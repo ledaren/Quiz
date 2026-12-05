@@ -1,0 +1,161 @@
+import { useEffect, useState, type ReactElement } from 'react';
+import type { TeamView } from '@julquiz/shared';
+import YearKeypad from '../components/YearKeypad';
+
+type Act = (action: Record<string, unknown>) => Promise<unknown>;
+
+export const RULE_TEXT: Record<string, string> = {
+  year: 'Gissa vilket år låten kom ut. Närmast får poäng, exakt rätt ger bonus.',
+  intro: 'Buzza så fort ni känner igen låten och ropa svaret.',
+  questions: 'Lyssna på låten och svara på frågorna.',
+  lyrics: 'Musiken stannar mitt i en rad. Skriv hur texten fortsätter.',
+  thread: 'Alla låtar har något gemensamt. Ju tidigare ni gissar rätt, desto fler poäng.',
+  timeline: 'Placera varje låt rätt på er tidslinje för att vinna kortet.',
+};
+
+/** Den aktiva delen av lagets mobil, beroende på grentyp och fas. */
+export function TeamRound({ view, act, secondsLeft }: { view: TeamView; act: Act; secondsLeft?: number }) {
+  const t = view.roundType;
+  if (t === 'intro' && (view.phase === 'playing' || view.phase === 'buzzed')) return <Buzz view={view} act={act} />;
+  if (t === 'thread' && view.phase !== 'roundIntro' && view.phase !== 'finished') return <ThreadGuess view={view} act={act} />;
+  if (view.phase !== 'answering') return null;
+  const head = <p className="answer-head">{t === 'timeline' ? 'Var hör låten hemma?' : t === 'year' ? 'Vilket år?' : 'Ert svar'} <span className="countdown-small">{secondsLeft} s</span></p>;
+  if (t === 'year') {
+    return (
+      <section className="answer">
+        {head}
+        <YearKeypad initial={view.myAnswer} onSubmit={year => act({ type: 'submitYear', year }).then(() => {})} />
+        {view.myAnswer && <p className="sent">Svar skickat: {view.myAnswer}. Ni kan ändra tills tiden är ute.</p>}
+      </section>
+    );
+  }
+  if (t === 'questions' || t === 'lyrics') return <section className="answer">{head}<TextAnswers view={view} act={act} /></section>;
+  if (t === 'timeline') return <section className="answer">{head}<TimelinePlacer view={view} act={act} /></section>;
+  return null;
+}
+
+function Buzz({ view, act }: { view: TeamView; act: Act }) {
+  const [error, setError] = useState('');
+  const me = view.me.id;
+  if (view.buzzTeamId === me) return <section className="wait"><h2>Ni buzzade!</h2><p>Ropa ert svar.</p></section>;
+  const locked = view.lockedOut.includes(me);
+  const taken = !!view.buzzTeamId;
+  const other = view.teams.find(x => x.id === view.buzzTeamId)?.name;
+  return (
+    <section className="buzz-wrap">
+      <button className="buzz" disabled={locked || taken} onClick={() => act({ type: 'buzz' }).catch(e => setError((e as Error).message))}>
+        {locked ? 'Utelåsta' : taken ? `${other} svarar` : 'BUZZ'}
+      </button>
+      {locked && <p className="sent">Fel svar – ni får vänta till nästa låt.</p>}
+      {error && <p className="error" role="alert">{error}</p>}
+    </section>
+  );
+}
+
+function TextAnswers({ view, act }: { view: TeamView; act: Act }) {
+  const qs = view.questions ?? [];
+  const [texts, setTexts] = useState<Record<string, string>>(view.myTexts ?? {});
+  const [error, setError] = useState('');
+  const [sending, setSending] = useState(false);
+  const sent = view.myTexts ?? {};
+  const changed = qs.some(q => (texts[q.id] ?? '') !== (sent[q.id] ?? ''));
+  const submit = async () => {
+    setSending(true); setError('');
+    try { await act({ type: 'submitTexts', texts }); } catch (e) { setError((e as Error).message); } finally { setSending(false); }
+  };
+  return (
+    <form className="stack" onSubmit={e => { e.preventDefault(); void submit(); }}>
+      {qs.map(q => (
+        <label key={q.id} className="field">
+          <span>{q.text}</span>
+          <input value={texts[q.id] ?? ''} maxLength={200} onChange={e => setTexts({ ...texts, [q.id]: e.target.value })} autoComplete="off" />
+        </label>
+      ))}
+      {error && <p className="error" role="alert">{error}</p>}
+      <button className="btn btn-big" disabled={sending || !changed}>{Object.keys(sent).length ? 'Uppdatera svar' : 'Skicka svar'}</button>
+      {Object.keys(sent).length > 0 && !changed && <p className="sent">Svar skickat. Ni kan ändra tills tiden är ute.</p>}
+    </form>
+  );
+}
+
+export function TimelineList({ years, slots, picked, onPick }: { years: number[]; slots?: boolean; picked?: number; onPick?: (slot: number) => void }) {
+  const items: ReactElement[] = [];
+  for (let i = 0; i <= years.length; i++) {
+    if (slots) {
+      items.push(
+        <li key={`s${i}`}>
+          <button type="button" className={`slot-btn${picked === i ? ' picked' : ''}`} onClick={() => onPick?.(i)} aria-pressed={picked === i}>
+            {picked === i ? 'Här ✓' : i === 0 ? 'Före' : i === years.length ? 'Efter' : 'Här'}
+          </button>
+        </li>,
+      );
+    }
+    if (i < years.length) items.push(<li key={`y${i}`} className="card-year">{years[i]}</li>);
+  }
+  return <ol className={`timeline${slots ? ' timeline-pick' : ''}`}>{items}</ol>;
+}
+
+function TimelinePlacer({ view, act }: { view: TeamView; act: Act }) {
+  const [error, setError] = useState('');
+  const years = view.timelines[view.me.id] ?? [];
+  const pick = (slot: number) => { setError(''); act({ type: 'place', slot }).catch(e => setError((e as Error).message)); };
+  return (
+    <>
+      <TimelineList years={years} slots picked={view.myPlacement} onPick={pick} />
+      {error && <p className="error" role="alert">{error}</p>}
+    </>
+  );
+}
+
+function ThreadGuess({ view, act }: { view: TeamView; act: Act }) {
+  const [text, setText] = useState('');
+  const [error, setError] = useState('');
+  const mine = view.myThreadGuesses;
+  const solved = mine.some(g => g.verdict === 'right');
+  const guessedNow = view.threadGuessedTeamIds.includes(view.me.id);
+  useEffect(() => { setText(''); }, [view.itemNo]);
+  const submit = async () => {
+    setError('');
+    try { await act({ type: 'guessThread', text }); setText(''); } catch (e) { setError((e as Error).message); }
+  };
+  return (
+    <section className="answer">
+      <p className="answer-head">Röda tråden <span className="countdown-small">låt {view.itemNo} av {view.itemCount}</span></p>
+      {solved ? <p className="result">Rätt! Ni har knäckt tråden.</p> : guessedNow ? <p className="sent">Gissning skickad. Ni kan gissa igen på nästa låt.</p> : (
+        <form className="row" onSubmit={e => { e.preventDefault(); if (text.trim()) void submit(); }}>
+          <input value={text} onChange={e => setText(e.target.value)} maxLength={120} placeholder="Vad har låtarna gemensamt?" aria-label="Er gissning" autoComplete="off" />
+          <button className="btn" disabled={!text.trim()}>Gissa</button>
+        </form>
+      )}
+      {error && <p className="error" role="alert">{error}</p>}
+      {mine.length > 0 && (
+        <ul className="guess-list">
+          {mine.map((g, i) => <li key={i}><span>Låt {g.itemIndex + 1}: {g.text}</span> <em>{g.verdict === 'right' ? 'Rätt' : g.verdict === 'wrong' ? 'Fel' : 'Väntar'}</em></li>)}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** Lagets resultat vid facit, per grentyp. */
+export function TeamReveal({ view }: { view: TeamView }) {
+  const r = view.reveal!;
+  const me = view.me.id;
+  const award = r.awards[me];
+  const t = view.roundType;
+  let line: string;
+  if (t === 'year') line = view.myAnswer ? `Ni gissade ${view.myAnswer}.` : 'Ni hann inte svara.';
+  else if (t === 'intro') line = award ? 'Ni tog den!' : '';
+  else if (t === 'timeline') line = r.placements?.[me] === undefined ? 'Ni placerade inte låten.' : award ? 'Rätt placerad – kortet är ert!' : 'Fel plats den här gången.';
+  else if (t === 'thread') line = view.thread ? `Röda tråden var: ${view.thread}` : '';
+  else line = (view.questions ?? []).map(q => `${q.text} ${r.questionAnswers?.[q.id] ?? ''}`).join(' · ');
+  return (
+    <section className="reveal-mini">
+      <p className="facit-year">{r.year}</p>
+      <p className="facit-song">{r.artist} – {r.title}</p>
+      {line && <p className="result">{line}</p>}
+      {t !== 'thread' && <p className="result">{award ? `+${award} poäng!` : 'Inga poäng den här gången.'}</p>}
+      {t === 'timeline' && <TimelineList years={view.timelines[me] ?? []} />}
+    </section>
+  );
+}

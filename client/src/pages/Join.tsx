@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import type { TeamView } from '@julquiz/shared';
 import { call, useConnected, useOnConnect, useView } from '../socket';
 import { colorHex, TEAM_COLORS, useSecondsLeft } from '../shared-ui';
-import YearKeypad from '../components/YearKeypad';
+import { RULE_TEXT, TeamReveal, TeamRound, TimelineList } from '../rounds/TeamRound';
 
 interface Saved { token: string; name: string; color: string }
 const key = (code: string) => `julquiz:${code}`;
@@ -76,7 +76,8 @@ export default function Join() {
   }
 
   const me = view.me;
-  const award = view.reveal?.awards[me.id];
+  const act = (action: Record<string, unknown>) => call('team:action', { code, token: saved.token, action });
+  const active = TeamRound({ view, act, secondsLeft });
   return (
     <main className="page team" style={{ ['--team' as string]: colorHex(me.color) }}>
       <header className="team-bar">
@@ -86,21 +87,13 @@ export default function Join() {
       </header>
 
       {view.phase === 'lobby' && <Wait title="Ni är med!" text="Quizet börjar snart." />}
-      {view.phase === 'roundIntro' && <Wait title={view.roundTitle ?? ''} text={`Runda ${view.roundNo}: gissa vilket år låten kom ut.`} />}
-      {view.phase === 'playing' && <Wait title="Lyssna…" text={view.myAnswer ? `Ert svar: ${view.myAnswer}` : 'Ni kan svara när quizmastern öppnar.'} />}
-      {view.phase === 'answering' && (
-        <section className="answer">
-          <p className="answer-head">Vilket år? <span className="countdown-small">{secondsLeft} s</span></p>
-          <YearKeypad initial={view.myAnswer} onSubmit={year => call('team:answer', { code, token: saved.token, year }).then(() => {})} />
-          {view.myAnswer && <p className="sent">Svar skickat: {view.myAnswer}. Ni kan ändra tills tiden är ute.</p>}
-        </section>
-      )}
-      {view.phase === 'revealed' && view.reveal && (
-        <section className="reveal-mini">
-          <p className="facit-year">{view.reveal.year}</p>
-          <p className="facit-song">{view.reveal.artist} – {view.reveal.title}</p>
-          <p className="result">{view.myAnswer ? `Ni gissade ${view.myAnswer}.` : 'Ni hann inte svara.'} {award ? `+${award} poäng!` : 'Inga poäng den här gången.'}</p>
-        </section>
+      {view.phase === 'roundIntro' && <Wait title={view.roundTitle ?? ''} text={`Runda ${view.roundNo}: ${RULE_TEXT[view.roundType]}`} />}
+      {view.phase === 'revealed' && view.reveal && <TeamReveal view={view} />}
+      {active ?? ((view.phase === 'playing' || view.phase === 'buzzed' || view.phase === 'answering') && (
+        <Wait title="Lyssna…" text={view.roundType === 'timeline' || view.roundType === 'year' || view.roundType === 'questions' || view.roundType === 'lyrics' ? 'Ni kan svara när quizmastern öppnar.' : ''} />
+      ))}
+      {view.roundType === 'timeline' && view.phase === 'playing' && (
+        <section className="answer"><p className="muted">Er tidslinje</p><TimelineList years={view.timelines[me.id] ?? []} /></section>
       )}
       {view.phase === 'finished' && <Wait title="Quizet är slut" text={`Ni fick ${me.score} poäng.`} />}
     </main>

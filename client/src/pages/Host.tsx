@@ -4,6 +4,7 @@ import type { HostActionIn, HostView, SpotifyDevice } from '@julquiz/shared';
 import { call, socket, useConnected, useOnConnect, useView } from '../socket';
 import { getClientId, startSpotifyLogin, takePendingTokens } from '../spotifyAuth';
 import { Qr, TeamDot, useJoinBase, useSecondsLeft } from '../shared-ui';
+import { HostJudge, teamAnswerText } from '../rounds/HostRound';
 
 type Step = { label: string; action: HostActionIn } | undefined;
 
@@ -11,7 +12,11 @@ function primaryStep(v: HostView): Step {
   switch (v.phase) {
     case 'lobby': return { label: `Starta runda 1`, action: { type: 'startRound' } };
     case 'roundIntro': return { label: 'Spela första låten', action: { type: 'play' } };
-    case 'playing': return { label: 'Öppna för svar', action: { type: 'openAnswers' } };
+    case 'playing':
+      return v.roundType === 'intro' || v.roundType === 'thread'
+        ? { label: v.roundType === 'intro' ? 'Ingen kunde – visa facit' : 'Visa låten', action: { type: 'reveal' } }
+        : { label: 'Öppna för svar', action: { type: 'openAnswers' } };
+    case 'buzzed': return undefined;
     case 'answering': return { label: 'Visa facit', action: { type: 'reveal' } };
     case 'revealed': {
       const lastItem = v.itemNo >= v.itemCount;
@@ -136,6 +141,7 @@ export default function Host() {
         <section className="panel facit">
           <p className="muted">{view.roundTitle}</p>
           <p className="facit-year">{item.year}</p>
+          {view.roundType === 'lyrics' && item.pauseMs !== undefined && <p className="muted">Pausar vid {Math.round(item.pauseMs / 1000)} s</p>}
           <p className="facit-song">{item.artist} – {item.title}</p>
           <div className="row">
             <button className="btn btn-quiet" onClick={() => act({ type: 'play' })}>Spela igen</button>
@@ -147,6 +153,8 @@ export default function Host() {
         </section>
       )}
 
+      <HostJudge view={view} act={act} />
+
       <section className="panel">
         <h2>Lag</h2>
         {sorted.length === 0 && <p className="muted">Inga lag har gått med än.</p>}
@@ -155,7 +163,7 @@ export default function Host() {
             <li key={t.id}>
               <TeamDot team={t} />
               <span className="team-name">{t.name}</span>
-              <span className="team-answer">{view.answers[t.id] ?? (view.phase === 'answering' ? '…' : '')}</span>
+              <span className="team-answer">{teamAnswerText(view, t.id)}</span>
               {view.reveal?.awards[t.id] ? <span className="award">+{view.reveal.awards[t.id]}</span> : null}
               <span className="team-score">{t.score}</span>
               <button className="btn-mini" aria-label={`Ta bort en poäng från ${t.name}`} onClick={() => act({ type: 'adjustScore', teamId: t.id, delta: -1 })}>−</button>

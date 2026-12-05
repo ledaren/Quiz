@@ -174,3 +174,65 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---- Fas 2: grenar ---- */
+.key, .buzz, .slot-btn, .verdict, .btn, .btn-mini { touch-action: manipulation; }
+
+/* Buzzer: en stor lingonröd knapp, det enda som syns */
+.buzz-wrap { display: grid; place-items: center; padding: 2rem 0; gap: 1rem; }
+.buzz {
+  width: min(78vw, 20rem); aspect-ratio: 1; border-radius: 50%; border: 0; cursor: pointer;
+  font: clamp(2.5rem, 14vw, 4.5rem) var(--display); color: var(--snow);
+  background: radial-gradient(circle at 35% 30%, #E8505D, var(--lingon) 55%, var(--lingon-dark));
+  box-shadow: 0 10px 0 #7E1520, 0 0 0 8px rgba(255,253,247,.12);
+}
+.buzz:active { transform: translateY(6px); box-shadow: 0 4px 0 #7E1520, 0 0 0 8px rgba(255,253,247,.12); }
+.buzz:disabled { background: var(--spruce-3); box-shadow: none; font-size: 1.5rem; color: var(--muted); cursor: default; }
+
+/* Tidslinje */
+.timeline { list-style: none; padding: 0; margin: .5rem 0; display: grid; gap: .35rem; }
+.card-year { font: 1.5rem var(--display); color: var(--spruce); background: var(--snow); border-radius: 10px; padding: .4rem .8rem; text-align: center; box-shadow: 0 3px 0 var(--saffron); }
+.slot-btn { width: 100%; padding: .45rem; border-radius: 10px; border: 2px dashed rgba(255,253,247,.4); background: transparent; color: var(--snow); font: 600 .9375rem var(--body); cursor: pointer; }
+.slot-btn.picked { border-style: solid; border-color: var(--saffron); background: rgba(242,178,51,.18); color: var(--saffron); font-weight: 800; }
+
+/* Röda tråden */
+.guess-list { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; gap: .3rem; }
+.guess-list li { display: flex; justify-content: space-between; gap: .5rem; color: var(--muted); }
+.guess-list em { font-style: normal; font-weight: 800; color: var(--snow); }
+
+/* Quizmasterns dömning */
+.judge-buzz { text-align: center; }
+.buzzed-name { font: 2rem var(--display); color: var(--saffron); }
+.judge-buzz .row { justify-content: center; }
+.btn-right { background: #2E8B57; box-shadow: 0 3px 0 #1D5E3A; }
+.btn-wrong { background: var(--lingon); }
+.btn-mini.btn-right, .btn-mini.btn-wrong { box-shadow: none; }
+.judge-q { margin-bottom: 1rem; }
+.judge-list { list-style: none; padding: 0; margin: .25rem 0 0; }
+.judge-list li { display: flex; align-items: center; gap: .5rem; padding: .45rem 0; border-top: 1px solid var(--spruce-3); flex-wrap: wrap; }
+.judge-team { font-weight: 800; min-width: 6rem; }
+.judge-answer { flex: 1; }
+.judge-list em { font-style: normal; font-weight: 800; }
+.judge-list .ok { color: #7FD6A0; }
+.judge-list .nok { color: #FFB3AA; }
+.verdicts { display: inline-flex; border-radius: 999px; overflow: hidden; border: 2px solid var(--spruce-3); }
+.verdict { border: 0; background: transparent; color: var(--snow); font: 600 .875rem var(--body); padding: .45rem .7rem; cursor: pointer; }
+.verdict + .verdict { border-left: 2px solid var(--spruce-3); }
+.verdict-right.on { background: #2E8B57; }
+.verdict-half.on { background: var(--saffron); color: var(--spruce); }
+.verdict-wrong.on { background: var(--lingon); }
+
+/* TV */
+.buzzed-team { animation: pop .35s cubic-bezier(.2,.8,.3,1.4) both; }
+@keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+.countdown-mid { font: clamp(3rem, 8vw, 7rem)/1 var(--display); color: var(--saffron); margin: 0 0 1vw; }
+.screen-questions { list-style: none; padding: 0; margin: 0; font-size: 1.75em; font-weight: 800; display: grid; gap: .4em; }
+.screen-qa { margin-top: 1.5vw; }
+.screen-q { font-size: 1.25em; }
+.screen-q strong { color: var(--saffron); }
+.thread-progress { font: clamp(2.5rem, 6vw, 5rem) var(--display); margin: 0; }
+.screen-timelines { display: flex; gap: 2vw; justify-content: center; flex-wrap: wrap; margin-top: 1.5vw; }
+.screen-timeline { min-width: 9rem; padding: .6em; border-radius: 12px; background: var(--spruce-2); border-top: .4em solid var(--team); }
+.screen-timeline .name { font-weight: 800; }
+.screen-timeline .card-year { font-size: 1.25em; }
+.screen-timeline .won { color: var(--saffron); font-weight: 800; }
