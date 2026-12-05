@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Server, type Socket } from 'socket.io';
 import {
-  HOST_ACTIONS, hostView, publicView, teamView,
+  HOST_ACTIONS, TEAM_ACTIONS, hostView, publicView, teamView,
   type Action, type Ack, type ClientToServer, type GameState, type ServerToClient,
 } from '@julquiz/shared';
 import { Store } from './store';
@@ -72,10 +72,12 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     if (!sp) return notifyHost(code, 'error', 'Koppla Spotify först för att spela låtar');
     try {
       await sp.play(item.spotifyUri, item.startMs, rooms.get(code).deviceId);
-      if (item.clipMs) {
+      // Fortsätt texten pausar vid pauseMs; annars ev. klipplängd.
+      const stopAfter = item.pauseMs !== undefined ? item.pauseMs - item.startMs : item.clipMs;
+      if (stopAfter) {
         clipTimers.set(code, setTimeout(() => {
           sp.pause().catch(e => notifyHost(code, 'error', errText(e)));
-        }, item.clipMs));
+        }, stopAfter));
       }
     } catch (e) {
       notifyHost(code, 'error', errText(e));
@@ -84,6 +86,13 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
   const rooms = new RoomManager(store, (code, state, action) => {
     broadcast(code, state);
     if (action?.type === 'play') void onPlay(code, state);
+    if (action?.type === 'buzz') {
+      clearTimeout(clipTimers.get(code));
+      spotifyFor(code)?.pause().catch(e => notifyHost(code, 'error', errText(e)));
+    }
+    if (action?.type === 'judgeBuzz' && !action.correct) {
+      spotifyFor(code)?.resume(rooms.get(code).deviceId).catch(e => notifyHost(code, 'error', errText(e)));
+    }
     if (action?.type === 'next') {
       clearTimeout(clipTimers.get(code));
       if (state.phase === 'playing') void onPlay(code, state); // nästa låt i rundan startar direkt
@@ -185,11 +194,20 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
       return res;
     }));
 
-    s.on('team:answer', safe(({ code, token, year }) => {
+    s.on('team:action', safe(({ code, token, action }) => {
       const c = rooms.get(code).state.code;
       const teamId = rooms.teamForToken(c, token);
       if (!teamId) throw new Error('Okänt lag – gå med igen');
-      rooms.dispatch(c, { type: 'submitYear', teamId, year: Number(year), now: Date.now() });
+      if (!action || !TEAM_ACTIONS.includes(action.type as any)) throw new Error('Okänd action');
+      const now = Date.now();
+      const a = action as any;
+      const full: Action =
+        a.type === 'buzz' ? { type: 'buzz', teamId, now }
+        : a.type === 'submitYear' ? { type: 'submitYear', teamId, year: Number(a.year), now }
+        : a.type === 'submitTexts' ? { type: 'submitTexts', teamId, texts: Object(a.texts), now }
+        : a.type === 'place' ? { type: 'place', teamId, slot: Number(a.slot), now }
+        : { type: 'guessThread', teamId, text: String(a.text ?? '') };
+      rooms.dispatch(c, full);
       return {};
     }));
 

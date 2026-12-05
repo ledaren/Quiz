@@ -2,10 +2,19 @@ import type { Action } from './types';
 
 export type Ack<T = {}> = (res: ({ ok: true } & T) | { ok: false; error: string }) => void;
 
-export type HostAction = Extract<Action, { type: 'startRound' | 'play' | 'openAnswers' | 'closeAnswers' | 'reveal' | 'next' | 'adjustScore' }>;
+export type HostAction = Extract<Action, { type: 'startRound' | 'play' | 'openAnswers' | 'closeAnswers' | 'reveal' | 'next' | 'adjustScore' | 'judgeBuzz' | 'judgeText' | 'judgeThread' }>;
 /** openAnswers.now sätts av servern, så klienten skickar den utan now. */
 export type HostActionIn = Exclude<HostAction, { type: 'openAnswers' }> | { type: 'openAnswers' };
-export const HOST_ACTIONS = ['startRound', 'play', 'openAnswers', 'closeAnswers', 'reveal', 'next', 'adjustScore'] as const;
+export const HOST_ACTIONS = ['startRound', 'play', 'openAnswers', 'closeAnswers', 'reveal', 'next', 'adjustScore', 'judgeBuzz', 'judgeText', 'judgeThread'] as const;
+
+/** Lag-actions som klienten skickar; servern lägger till teamId och now. */
+export type TeamActionIn =
+  | { type: 'buzz' }
+  | { type: 'submitYear'; year: number }
+  | { type: 'submitTexts'; texts: Record<string, string> }
+  | { type: 'place'; slot: number }
+  | { type: 'guessThread'; text: string };
+export const TEAM_ACTIONS = ['buzz', 'submitYear', 'submitTexts', 'place', 'guessThread'] as const;
 
 export interface SpotifyTokens { accessToken: string; refreshToken: string; expiresAt: number; clientId: string }
 /** Det hostens webbläsare skickar: expiresIn (sekunder) räknas om på servern. */
@@ -21,7 +30,7 @@ export interface ClientToServer {
   'host:setDevice': (p: { code: string; deviceId: string }, ack: Ack) => void;
   'host:pause': (p: { code: string }, ack: Ack) => void;
   'team:join': (p: { code: string; name: string; color: string; token?: string }, ack: Ack<{ token: string; teamId: string }>) => void;
-  'team:answer': (p: { code: string; token: string; year: number }, ack: Ack) => void;
+  'team:action': (p: { code: string; token: string; action: TeamActionIn }, ack: Ack) => void;
   'screen:watch': (p: { code: string }, ack: Ack) => void;
 }
 

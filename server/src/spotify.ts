@@ -17,6 +17,12 @@ export class SpotifyClient {
     await this.call('PUT', `/me/player/play${q}`, { uris: [uri], position_ms: Math.max(0, Math.round(positionMs)) });
   }
 
+  /** Fortsätter där musiken pausades. */
+  async resume(deviceId?: string): Promise<void> {
+    const q = deviceId ? `?device_id=${encodeURIComponent(deviceId)}` : '';
+    await this.call('PUT', `/me/player/play${q}`);
+  }
+
   async pause(): Promise<void> {
     await this.call('PUT', '/me/player/pause');
   }

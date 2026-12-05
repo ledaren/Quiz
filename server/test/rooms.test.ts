@@ -66,7 +66,7 @@ describe('rooms over sockets', () => {
     for (const type of ['startRound', 'play', 'openAnswers']) {
       expect((await call(host, 'host:action', { code, action: { type } })).ok).toBe(true);
     }
-    expect((await call(ta, 'team:answer', { code, token: a.token, year: 1984 })).ok).toBe(true);
+    expect((await call(ta, 'team:action', { code, token: a.token, action: { type: 'submitYear', year: 1984 } })).ok).toBe(true);
     const revealed = nextView(screen, v => v.phase === 'revealed');
     await call(host, 'host:action', { code, action: { type: 'reveal' } });
     const v = await revealed;
@@ -140,5 +140,45 @@ describe('rooms over sockets', () => {
     const b = await call(connect(srv.port), 'team:join', { code, name: ' tomtarna ', color: 'red' });
     expect(b.teamId).toBe(a.teamId);
     expect(srv.rooms.get(code).state.teams).toHaveLength(1);
+  });
+
+  it('teams cannot send host actions through team:action', async () => {
+    const { srv } = await boot();
+    const { host, code } = await setup(srv.port);
+    const t = connect(srv.port);
+    const a = await call(t, 'team:join', { code, name: 'Tomtarna', color: 'red' });
+    await call(host, 'host:action', { code, action: { type: 'startRound' } });
+    for (const type of ['reveal', 'judgeBuzz', 'adjustScore', 'next']) {
+      expect((await call(t, 'team:action', { code, token: a.token, action: { type, teamId: a.teamId, delta: 99, correct: true } })).ok).toBe(false);
+    }
+    expect(srv.rooms.get(code).state.teams[0].score).toBe(0);
+  });
+
+  it('an unknown token cannot act', async () => {
+    const { srv } = await boot();
+    const { code } = await setup(srv.port);
+    expect((await call(connect(srv.port), 'team:action', { code, token: 'fake', action: { type: 'submitYear', year: 1984 } })).ok).toBe(false);
+  });
+
+  it('a buzz survives a server restart and can be judged', async () => {
+    const introQuiz = { id: 'q', title: 'T', rounds: [{ id: 'r', type: 'intro', title: 'Intro', items: [{ id: 'i', spotifyUri: 'spotify:track:a', title: 'A', artist: 'B', year: 1990 }] }] };
+    const { srv, dataDir } = await boot();
+    const host = connect(srv.port);
+    const { code } = await call(host, 'host:create', { quiz: introQuiz, pin: '1234' });
+    await call(host, 'host:auth', { code, pin: '1234' });
+    const t = connect(srv.port);
+    const a = await call(t, 'team:join', { code, name: 'Tomtarna', color: 'red' });
+    await call(host, 'host:action', { code, action: { type: 'startRound' } });
+    await call(host, 'host:action', { code, action: { type: 'play' } });
+    expect((await call(t, 'team:action', { code, token: a.token, action: { type: 'buzz' } })).ok).toBe(true);
+    sockets.forEach(s => s.close()); sockets = [];
+    await srv.close(); servers = [];
+
+    const { srv: srv2 } = await boot(dataDir);
+    const h2 = connect(srv2.port);
+    await call(h2, 'host:auth', { code, pin: '1234' });
+    expect(srv2.rooms.get(code).state.phase).toBe('buzzed');
+    expect((await call(h2, 'host:action', { code, action: { type: 'judgeBuzz', correct: true } })).ok).toBe(true);
+    expect(srv2.rooms.get(code).state.teams[0].score).toBe(2);
   });
 });

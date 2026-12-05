@@ -65,4 +65,12 @@ describe('SpotifyClient', () => {
     await Promise.all([c.pause(), c.pause()]);
     expect(f.calls.filter(x => x.url.includes('/api/token'))).toHaveLength(1);
   });
+
+  it('resume continues playback without a body', async () => {
+    const f = fakeFetch([{ status: 204 }]);
+    await new SpotifyClient(fresh(), f.fn).resume('dev1');
+    expect(f.calls[0].method).toBe('PUT');
+    expect(f.calls[0].url).toBe('https://api.spotify.com/v1/me/player/play?device_id=dev1');
+    expect(f.calls[0].body).toBeUndefined();
+  });
 });
