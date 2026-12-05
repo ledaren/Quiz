@@ -26,7 +26,7 @@ export function RoundList({ quiz, selected, onSelect, onAddRound, onMoveRound, o
             <div className="tree-line">
               <button className={`tree-node${same(selected, { kind: 'round', round: ri }) ? ' on' : ''}`} onClick={() => onSelect({ kind: 'round', round: ri })}>
                 <span>{ri + 1}. {r.title || 'Namnlös runda'}{r.final ? ' (final)' : ''}</span>
-                <small className="muted">{TYPE_NAMES[r.type] ?? r.type} · {r.items.length} låtar</small>
+                <small className="muted">{TYPE_NAMES[r.type] ?? r.type} · {r.items.length} {r.items.length === 1 ? 'låt' : 'låtar'}</small>
               </button>
               <span className="tree-tools">
                 <button className="tool" aria-label={`Flytta runda ${ri + 1} upp`} disabled={ri === 0} onClick={() => onMoveRound(ri, -1)}>↑</button>
