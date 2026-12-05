@@ -73,7 +73,8 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     try {
       await sp.play(item.spotifyUri, item.startMs, rooms.get(code).deviceId);
       // Fortsätt texten pausar vid pauseMs; annars ev. klipplängd.
-      const stopAfter = item.pauseMs !== undefined ? item.pauseMs - item.startMs : item.clipMs;
+      // Efter facit spelas låten vidare så att alla får höra fortsättningen.
+      const stopAfter = state.phase === 'revealed' ? undefined : item.pauseMs !== undefined ? item.pauseMs - item.startMs : item.clipMs;
       if (stopAfter) {
         clipTimers.set(code, setTimeout(() => {
           sp.pause().catch(e => notifyHost(code, 'error', errText(e)));

@@ -33,7 +33,7 @@ Lagen buzzar. Första buzz pausar musiken. Du dömer det muntliga svaret: **Rät
 Varje låt har `questions`: `[{ "id": "film", "text": "Vilken film?", "answer": "Love Actually", "points": 1 }]` (`id` och `points` är frivilliga). Lagen skriver svar, du dömer Rätt / Halv / Fel. Svarstid 60 s.
 
 ### `lyrics` – Fortsätt texten
-Som `questions` med exakt en fråga: `"questions": [{ "answer": "på jordens mörka rund" }]` (frågetexten blir "Hur fortsätter texten?" om du inte anger `text`). `pauseMs` krävs: positionen i låten där musiken stannar, efter `startMs`.
+Som `questions` med exakt en fråga: `"questions": [{ "answer": "på jordens mörka rund" }]` (frågetexten blir "Hur fortsätter texten?" om du inte anger `text`). `pauseMs` krävs: positionen i låten där musiken stannar, efter `startMs`. Efter facit spelar "Spela igen" låten vidare utan paus, så alla hör fortsättningen.
 
 ### `thread` – Röda tråden
 `"thread": "Snö"` är svaret, och rundan har 2–8 låtar. Varje lag gissar en gång per låt. Rätt under låt 1 ger `maxPoints` (standard = antal låtar), sedan en poäng mindre per låt, minst 1. Tråden visas vid sista låtens facit.

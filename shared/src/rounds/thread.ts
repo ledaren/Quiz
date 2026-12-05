@@ -22,6 +22,7 @@ export const threadRules: RoundRules = {
       const g = s.threadGuesses[a.guessIndex];
       if (!g) throw new GameError('Okänd gissning');
       if (g.verdict) throw new GameError('Gissningen är redan dömd');
+      if (a.correct && s.threadGuesses.some(o => o.teamId === g.teamId && o.verdict === 'right')) throw new GameError('Laget har redan rätt svar');
       g.verdict = a.correct ? 'right' : 'wrong';
       if (a.correct) {
         const pts = Math.max(currentRound(s)!.settings.maxPoints - g.itemIndex, 1);

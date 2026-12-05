@@ -31,7 +31,13 @@ export const questionRules: RoundRules = {
       const mine = { ...(s.texts[a.teamId] ?? {}) };
       for (const [qid, text] of Object.entries(a.texts ?? {})) {
         if (!ids.has(qid)) throw new GameError('Okänd fråga');
-        mine[qid] = String(text ?? '').trim().slice(0, MAX_LEN);
+        const t = String(text ?? '').trim().slice(0, MAX_LEN);
+        // Ändrat svar ska dömas på nytt.
+        if (t !== mine[qid] && s.judgments[a.teamId]?.[qid]) {
+          const { [qid]: _old, ...rest } = s.judgments[a.teamId];
+          s.judgments[a.teamId] = rest;
+        }
+        mine[qid] = t;
       }
       s.texts[a.teamId] = mine;
       return true;

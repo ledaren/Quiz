@@ -69,4 +69,20 @@ describe('lyrics round', () => {
       { type: 'reveal' });
     expect(s.lastAwards).toEqual({ a: 1 });
   });
+
+  it('changing an answer clears its earlier judgment', () => {
+    const s = run(answering(),
+      { type: 'submitTexts', teamId: 'a', texts: { film: 'Love Actually' }, now: 1 },
+      { type: 'judgeText', teamId: 'a', questionId: 'film', verdict: 'right' },
+      { type: 'submitTexts', teamId: 'a', texts: { film: 'Titanic' }, now: 2 });
+    expect(s.judgments.a?.film).toBeUndefined();
+  });
+
+  it('resending the same answer keeps its judgment', () => {
+    const s = run(answering(),
+      { type: 'submitTexts', teamId: 'a', texts: { film: 'Love Actually' }, now: 1 },
+      { type: 'judgeText', teamId: 'a', questionId: 'film', verdict: 'right' },
+      { type: 'submitTexts', teamId: 'a', texts: { film: 'Love Actually', ar: '2003' }, now: 2 });
+    expect(s.judgments.a?.film).toBe('right');
+  });
 });

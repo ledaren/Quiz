@@ -130,4 +130,23 @@ describe('server spotify integration', () => {
     await new Promise(r => setTimeout(r, 400));
     expect(urls).toContain('PUT https://api.spotify.com/v1/me/player/pause');
   });
+
+  it('replaying a lyrics song after the reveal does not stop at pauseMs', async () => {
+    const urls: string[] = [];
+    const fetchFn = (async (url: string, init: RequestInit = {}) => { urls.push(`${init.method} ${url}`); return new Response(null, { status: 204 }); }) as unknown as typeof fetch;
+    srv = await startServer({ port: 0, dataDir: mkdtempSync(join(tmpdir(), 'julquiz-')), fetchFn });
+    sock = ioc(`http://127.0.0.1:${srv.port}`, { transports: ['websocket'], forceNew: true });
+    const lyricsQuiz = { id: 'q', title: 'T', rounds: [{ id: 'r', type: 'lyrics', title: 'Text', items: [{ id: 'i', spotifyUri: 'spotify:track:a', title: 'A', artist: 'B', year: 1990, startMs: 10000, pauseMs: 10100, questions: [{ answer: 'x' }] }] }] };
+    const { code } = await call(sock, 'host:create', { quiz: lyricsQuiz, pin: '1234' });
+    await call(sock, 'host:auth', { code, pin: '1234' });
+    await call(sock, 'host:spotify', { code, tokens });
+    await call(sock, 'host:action', { code, action: { type: 'startRound' } });
+    await call(sock, 'host:action', { code, action: { type: 'play' } });
+    expect((await call(sock, 'host:action', { code, action: { type: 'reveal' } })).ok).toBe(true);
+    urls.length = 0;
+    await call(sock, 'host:action', { code, action: { type: 'play' } });
+    await new Promise(r => setTimeout(r, 400));
+    expect(urls.some(u => u.includes('/me/player/play'))).toBe(true);
+    expect(urls).not.toContain('PUT https://api.spotify.com/v1/me/player/pause');
+  });
 });

@@ -68,4 +68,13 @@ describe('red thread', () => {
     const s = toSong(applyAction(thread(), { type: 'guessThread', teamId: 'a', text: 'x' }), 1);
     expect(s.threadGuesses).toHaveLength(1);
   });
+
+  it('a team can only be judged right once in a round', () => {
+    let s = applyAction(thread(), { type: 'guessThread', teamId: 'a', text: 'Kalle Anka' });
+    s = toSong(s, 1);
+    s = applyAction(s, { type: 'guessThread', teamId: 'a', text: 'Kalle Anka' });
+    s = applyAction(s, { type: 'judgeThread', guessIndex: 0, correct: true });
+    expect(() => applyAction(s, { type: 'judgeThread', guessIndex: 1, correct: true })).toThrow(GameError);
+    expect(score(s, 'a')).toBe(5);
+  });
 });
