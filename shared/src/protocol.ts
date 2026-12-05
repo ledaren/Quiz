@@ -1,0 +1,28 @@
+import type { Action } from './types';
+
+export type Ack<T = {}> = (res: ({ ok: true } & T) | { ok: false; error: string }) => void;
+
+export type HostAction = Extract<Action, { type: 'startRound' | 'play' | 'openAnswers' | 'closeAnswers' | 'reveal' | 'next' | 'adjustScore' }>;
+/** openAnswers.now sätts av servern, så klienten skickar den utan now. */
+export type HostActionIn = Exclude<HostAction, { type: 'openAnswers' }> | { type: 'openAnswers' };
+export const HOST_ACTIONS = ['startRound', 'play', 'openAnswers', 'closeAnswers', 'reveal', 'next', 'adjustScore'] as const;
+
+export interface SpotifyTokens { accessToken: string; refreshToken: string; expiresAt: number; clientId: string }
+export interface SpotifyDevice { id: string; name: string; type: string; isActive: boolean }
+
+export interface ClientToServer {
+  'host:create': (p: { quiz: unknown; pin: string }, ack: Ack<{ code: string }>) => void;
+  'host:auth': (p: { code: string; pin: string }, ack: Ack) => void;
+  'host:action': (p: { code: string; action: HostActionIn }, ack: Ack) => void;
+  'host:spotify': (p: { code: string; tokens: SpotifyTokens }, ack: Ack) => void;
+  'host:devices': (p: { code: string }, ack: Ack<{ devices: SpotifyDevice[]; deviceId?: string }>) => void;
+  'host:setDevice': (p: { code: string; deviceId: string }, ack: Ack) => void;
+  'team:join': (p: { code: string; name: string; color: string; token?: string }, ack: Ack<{ token: string; teamId: string }>) => void;
+  'team:answer': (p: { code: string; token: string; year: number }, ack: Ack) => void;
+  'screen:watch': (p: { code: string }, ack: Ack) => void;
+}
+
+export interface ServerToClient {
+  view: (v: unknown) => void;
+  notice: (n: { level: 'info' | 'error'; text: string }) => void;
+}

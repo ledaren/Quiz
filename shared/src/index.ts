@@ -3,3 +3,4 @@ export * from './quiz';
 export * from './score';
 export * from './game';
 export * from './views';
+export * from './protocol';

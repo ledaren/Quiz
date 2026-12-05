@@ -1,0 +1,135 @@
+import { describe, it, expect, afterEach } from 'vitest';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { io as ioc, type Socket } from 'socket.io-client';
+import { startServer, type RunningServer } from '../src/index';
+
+const quiz = {
+  id: 'q', title: 'Testquiz',
+  rounds: [{ id: 'r1', type: 'year', title: 'Årtal', items: [
+    { id: 'i1', spotifyUri: 'spotify:track:a', title: 'Last Christmas', artist: 'Wham!', year: 1984 },
+    { id: 'i2', spotifyUri: 'spotify:track:b', title: 'Jul, jul', artist: 'X', year: 1990 },
+  ] }],
+};
+
+let servers: RunningServer[] = [];
+let sockets: Socket[] = [];
+afterEach(async () => {
+  sockets.forEach(s => s.close());
+  for (const s of servers) await s.close();
+  servers = []; sockets = [];
+});
+
+async function boot(dataDir = mkdtempSync(join(tmpdir(), 'julquiz-'))) {
+  const srv = await startServer({ port: 0, dataDir });
+  servers.push(srv);
+  return { srv, dataDir };
+}
+function connect(port: number) {
+  const s = ioc(`http://127.0.0.1:${port}`, { transports: ['websocket'], forceNew: true });
+  sockets.push(s);
+  return s;
+}
+const call = (s: Socket, ev: string, p: unknown): Promise<any> => new Promise(r => s.emit(ev, p, r));
+const nextView = (s: Socket, pred: (v: any) => boolean = () => true): Promise<any> =>
+  new Promise(r => { const h = (v: any) => { if (pred(v)) { s.off('view', h); r(v); } }; s.on('view', h); });
+
+async function setup(port: number) {
+  const host = connect(port);
+  const created = await call(host, 'host:create', { quiz, pin: '1234' });
+  expect(created.ok).toBe(true);
+  const code: string = created.code;
+  expect(code).toMatch(/^[A-HJ-NP-Z]{4}$/);
+  expect((await call(host, 'host:auth', { code, pin: '1234' })).ok).toBe(true);
+  return { host, code };
+}
+
+describe('rooms over sockets', () => {
+  it('teams join and host sees them', async () => {
+    const { srv } = await boot();
+    const { host, code } = await setup(srv.port);
+    const seen = nextView(host, v => v.teams.length === 2);
+    const a = await call(connect(srv.port), 'team:join', { code, name: 'Tomtarna', color: 'red' });
+    const b = await call(connect(srv.port), 'team:join', { code, name: 'Renarna', color: 'green' });
+    expect(a.ok && b.ok).toBe(true);
+    expect((await seen).teams.map((t: any) => t.name)).toEqual(['Tomtarna', 'Renarna']);
+  });
+
+  it('plays a full item and the screen shows the score', async () => {
+    const { srv } = await boot();
+    const { host, code } = await setup(srv.port);
+    const screen = connect(srv.port);
+    expect((await call(screen, 'screen:watch', { code })).ok).toBe(true);
+    const ta = connect(srv.port);
+    const a = await call(ta, 'team:join', { code, name: 'Tomtarna', color: 'red' });
+    for (const type of ['startRound', 'play', 'openAnswers']) {
+      expect((await call(host, 'host:action', { code, action: { type } })).ok).toBe(true);
+    }
+    expect((await call(ta, 'team:answer', { code, token: a.token, year: 1984 })).ok).toBe(true);
+    const revealed = nextView(screen, v => v.phase === 'revealed');
+    await call(host, 'host:action', { code, action: { type: 'reveal' } });
+    const v = await revealed;
+    expect(v.teams[0].score).toBe(3);
+    expect(v.reveal.year).toBe(1984);
+  });
+
+  it('a team rejoining with its token keeps id and score', async () => {
+    const { srv } = await boot();
+    const { host, code } = await setup(srv.port);
+    const t1 = connect(srv.port);
+    const a = await call(t1, 'team:join', { code, name: 'Tomtarna', color: 'red' });
+    await call(host, 'host:action', { code, action: { type: 'adjustScore', teamId: a.teamId, delta: 2 } });
+    const offline = nextView(host, v => v.teams[0].connected === false);
+    t1.close();
+    await offline;
+    const t2 = connect(srv.port);
+    const view = nextView(t2);
+    const again = await call(t2, 'team:join', { code, name: 'Tomtarna', color: 'red', token: a.token });
+    expect(again.teamId).toBe(a.teamId);
+    const v = await view;
+    expect(v.me.score).toBe(2);
+    expect(v.me.connected).toBe(true);
+  });
+
+  it('survives a server restart', async () => {
+    const { srv, dataDir } = await boot();
+    const { host, code } = await setup(srv.port);
+    const a = await call(connect(srv.port), 'team:join', { code, name: 'Tomtarna', color: 'red' });
+    await call(host, 'host:action', { code, action: { type: 'adjustScore', teamId: a.teamId, delta: 5 } });
+    await call(host, 'host:action', { code, action: { type: 'startRound' } });
+    sockets.forEach(s => s.close()); sockets = [];
+    await srv.close(); servers = [];
+
+    const { srv: srv2 } = await boot(dataDir);
+    const t = connect(srv2.port);
+    const view = nextView(t);
+    const again = await call(t, 'team:join', { code, name: 'Tomtarna', color: 'red', token: a.token });
+    expect(again.teamId).toBe(a.teamId);
+    const v = await view;
+    expect(v.me.score).toBe(5);
+    expect(v.phase).toBe('roundIntro');
+    const h = connect(srv2.port);
+    expect((await call(h, 'host:auth', { code, pin: '1234' })).ok).toBe(true);
+  });
+
+  it('rejects wrong pin and unauthenticated or team host actions', async () => {
+    const { srv } = await boot();
+    const { code } = await setup(srv.port);
+    const other = connect(srv.port);
+    expect((await call(other, 'host:auth', { code, pin: '9999' })).ok).toBe(false);
+    expect((await call(other, 'host:action', { code, action: { type: 'startRound' } })).ok).toBe(false);
+    const team = connect(srv.port);
+    await call(team, 'team:join', { code, name: 'Tomtarna', color: 'red' });
+    expect((await call(team, 'host:action', { code, action: { type: 'startRound' } })).ok).toBe(false);
+  });
+
+  it('rejects an invalid quiz and unknown room codes', async () => {
+    const { srv } = await boot();
+    const s = connect(srv.port);
+    const bad = await call(s, 'host:create', { quiz: { id: 'x' }, pin: '1234' });
+    expect(bad.ok).toBe(false);
+    expect(bad.error).toMatch(/rundor/);
+    expect((await call(s, 'team:join', { code: 'ZZZZ', name: 'X', color: 'red' })).ok).toBe(false);
+  });
+});
