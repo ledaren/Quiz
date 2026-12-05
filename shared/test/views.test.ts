@@ -53,3 +53,68 @@ describe('progress numbers', () => {
     expect([v.roundNo, v.roundCount, v.itemNo, v.itemCount, v.roundTitle]).toEqual([1, 1, 1, 1, 'Årtal']);
   });
 });
+
+import { gameWith, item, run as runH } from './helpers';
+
+describe('phase 2 views', () => {
+  const qs = [{ id: 'film', text: 'Vilken film?', answer: 'Hemligfilm' }];
+  const questionsAnswering = () => runH(gameWith({ type: 'questions', items: [item('x', 1777, { questions: qs })] }),
+    { type: 'play' }, { type: 'openAnswers', now: 0 },
+    { type: 'submitTexts', teamId: 'a', texts: { film: 'Svar-A' }, now: 1 },
+    { type: 'submitTexts', teamId: 'b', texts: { film: 'Svar-B' }, now: 1 });
+
+  it('questions: shows question texts but no answer key or other teams answers', () => {
+    const s = questionsAnswering();
+    const pub = publicView(s);
+    expect(pub.roundType).toBe('questions');
+    expect(pub.questions).toEqual([{ id: 'film', text: 'Vilken film?' }]);
+    expect(leaks(pub, 'Hemligfilm', 'Svar-A', 'Svar-B', '1777')).toEqual([]);
+    const ta = teamView(s, 'a');
+    expect(ta.myTexts).toEqual({ film: 'Svar-A' });
+    expect(leaks(ta, 'Hemligfilm', 'Svar-B', '1777')).toEqual([]);
+    expect(hostView(s).texts).toEqual({ a: { film: 'Svar-A' }, b: { film: 'Svar-B' } });
+  });
+
+  it('questions: reveal includes answer key, texts and judgments', () => {
+    const s = runH(questionsAnswering(), { type: 'judgeText', teamId: 'a', questionId: 'film', verdict: 'right' }, { type: 'reveal' });
+    const r = publicView(s).reveal!;
+    expect(r.questionAnswers).toEqual({ film: 'Hemligfilm' });
+    expect(r.texts).toEqual({ a: { film: 'Svar-A' }, b: { film: 'Svar-B' } });
+    expect(r.judgments).toEqual({ a: { film: 'right' } });
+  });
+
+  it('intro: shows who buzzed and who is locked out', () => {
+    const s = runH(gameWith({ type: 'intro', items: [item('x')] }), { type: 'play' }, { type: 'buzz', teamId: 'b', now: 1 });
+    expect(publicView(s).buzzTeamId).toBe('b');
+    const s2 = runH(s, { type: 'judgeBuzz', correct: false });
+    expect(publicView(s2).lockedOut).toEqual(['b']);
+  });
+
+  it('thread: hides the thread and others guesses until revealed', () => {
+    const s = runH(gameWith({ type: 'thread', thread: 'Hemligtråd', items: [item('x'), item('y')] }), { type: 'play' },
+      { type: 'guessThread', teamId: 'a', text: 'Gissning-A' }, { type: 'guessThread', teamId: 'b', text: 'Gissning-B' });
+    const pub = publicView(s);
+    expect(pub.threadGuessedTeamIds.sort()).toEqual(['a', 'b']);
+    expect(leaks(pub, 'Hemligtråd', 'Gissning-A', 'Gissning-B')).toEqual([]);
+    const ta = teamView(s, 'a');
+    expect(ta.myThreadGuesses.map(g => g.text)).toEqual(['Gissning-A']);
+    expect(leaks(ta, 'Hemligtråd', 'Gissning-B')).toEqual([]);
+    expect(hostView(s).allThreadGuesses).toHaveLength(2);
+    const done = runH(s, { type: 'reveal' }, { type: 'next' }, { type: 'reveal' });
+    expect(publicView(done).thread).toBe('Hemligtråd');
+    expect(publicView(done).threadGuesses).toHaveLength(2);
+  });
+
+  it('timeline: shows timelines and start year but not the current year or others placements', () => {
+    const s = runH(gameWith({ type: 'timeline', items: [item('start', 1950), item('x', 1777)] }), { type: 'play' }, { type: 'openAnswers', now: 0 },
+      { type: 'place', teamId: 'a', slot: 0, now: 1 }, { type: 'place', teamId: 'b', slot: 1, now: 1 });
+    const pub = publicView(s);
+    expect(pub.timelines).toEqual({ a: [1950], b: [1950] });
+    expect(pub.startYear).toBe(1950);
+    expect(leaks(pub, '1777')).toEqual([]);
+    expect(teamView(s, 'a').myPlacement).toBe(0);
+    expect(JSON.stringify(teamView(s, 'a'))).not.toContain('"placements"');
+    expect(hostView(s).placements).toEqual({ a: 0, b: 1 });
+    expect(publicView(runH(s, { type: 'reveal' })).reveal!.placements).toEqual({ a: 0, b: 1 });
+  });
+});
