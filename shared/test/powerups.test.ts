@@ -105,3 +105,64 @@ describe('powerup inventory and joker', () => {
     expect(applyAction(n, joker()).jokers).toEqual(['a']);
   });
 });
+
+describe('blocker', () => {
+  const block = (teamId = 'a', targetId = 'b'): Action => ({ type: 'usePowerup', teamId, kind: 'blocker', targetId });
+  const qRound = { type: 'questions', items: [item('q', 1990, { questions: [{ text: 'F?', answer: 'X' }] }), item('q2', 1991, { questions: [{ text: 'G?', answer: 'Y' }] })] };
+  const open = (s: GameState) => run(s, { type: 'play' }, { type: 'openAnswers', now: 0 });
+
+  it('removes the target year answer', () => {
+    const s = run(open(gameWith(yearRound)), { type: 'submitYear', teamId: 'b', year: 1984, now: 1 }, block());
+    expect(s.answers.b).toBeUndefined();
+    expect(s.blocked).toEqual({ b: 'a' });
+    expect(s.powerups.a.blocker).toBe(0);
+    expect(s.effect).toMatchObject({ kind: 'blocker', teamId: 'a', targetId: 'b' });
+  });
+
+  it('removes the target texts, judgments and placement', () => {
+    let s = run(open(gameWith(qRound)), { type: 'submitTexts', teamId: 'b', texts: { q1: 'X' }, now: 1 },
+      { type: 'judgeText', teamId: 'b', questionId: 'q1', verdict: 'right' }, block());
+    expect(s.texts.b).toBeUndefined();
+    expect(s.judgments.b).toBeUndefined();
+    s = run(open(gameWith({ type: 'timeline', items: [item('t0', 1950), item('t1', 1980)] })), { type: 'place', teamId: 'b', slot: 1, now: 1 }, block());
+    expect(s.placements.b).toBeUndefined();
+  });
+
+  it('blocked team cannot answer until next song', () => {
+    let s = run(open(gameWith(qRound)), block());
+    expect(() => applyAction(s, { type: 'submitTexts', teamId: 'b', texts: { q1: 'X' }, now: 1 })).toThrow('Ni är blockerade på den här låten');
+    s = run(s, { type: 'reveal' }, { type: 'next' }, { type: 'openAnswers', now: 0 });
+    expect(applyAction(s, { type: 'submitTexts', teamId: 'b', texts: { q1: 'Y' }, now: 1 }).texts.b).toEqual({ q1: 'Y' });
+  });
+
+  it('removes points of a thread guess already judged right, joker included', () => {
+    const s = run(gameWith({ type: 'thread', thread: 'X', items: ['1', '2', '3', '4', '5'].map(x => item(x)) }),
+      joker('b'), { type: 'play' }, { type: 'guessThread', teamId: 'b', text: 'X' }, { type: 'judgeThread', guessIndex: 0, correct: true }, block());
+    expect(score(s, 'b')).toBe(0);
+    expect(s.threadGuesses[0].verdict).toBe('wrong');
+    expect(s.threadGuesses[0].points).toBeUndefined();
+    expect(() => applyAction(s, { type: 'guessThread', teamId: 'b', text: 'Y' })).toThrow(GameError);
+  });
+
+  it('locks the target out in intro', () => {
+    const s = run(gameWith({ type: 'intro', items: [item('i')] }), { type: 'play' }, block());
+    expect(s.buzz.lockedOut).toContain('b');
+    expect(() => applyAction(s, { type: 'buzz', teamId: 'b', now: 1 })).toThrow(GameError);
+  });
+
+  it('not while buzzed, not on yourself, not twice on the same target, not in revealed', () => {
+    const intro = run(gameWith({ type: 'intro', items: [item('i')] }), { type: 'play' }, { type: 'buzz', teamId: 'b', now: 1 });
+    expect(() => applyAction(intro, block())).toThrow(GameError);
+    const s = open(multi([yearRound], { blocker: 2 }));
+    expect(() => applyAction(s, block('a', 'a'))).toThrow(GameError);
+    expect(() => applyAction(s, block('a', 'zz'))).toThrow(GameError);
+    expect(() => applyAction(applyAction(s, block()), block())).toThrow(GameError);
+    expect(() => applyAction(applyAction(s, { type: 'reveal' }), block())).toThrow(GameError);
+  });
+
+  it('a failed blocker keeps the inventory', () => {
+    const s = open(gameWith(yearRound));
+    expect(() => applyAction(s, block('a', 'a'))).toThrow();
+    expect(s.powerups.a.blocker).toBe(1);
+  });
+});

@@ -5,6 +5,8 @@ import { handlePowerup } from './powerups';
 
 export { GameError, currentItem, MIN_YEAR, MAX_YEAR } from './rounds';
 export const MAX_TEAMS = 5;
+/** Lagens svar i grenarna; spärras för blockerade lag. */
+const TEAM_ROUND_ACTIONS = new Set<Action['type']>(['buzz', 'submitYear', 'submitTexts', 'place', 'guessThread']);
 
 export function createGame(code: string, quiz: Quiz): GameState {
   return {
@@ -124,6 +126,7 @@ export function applyAction(prev: GameState, a: Action): GameState {
       handlePowerup(s, a);
       return s;
     default:
+      if ('teamId' in a && TEAM_ROUND_ACTIONS.has(a.type) && s.blocked[a.teamId]) throw new GameError('Ni är blockerade på den här låten');
       if (!currentItem(s) || !rules.handle(s, a)) throw new GameError('Går inte i den här rundan');
       if (a.type === 'judgeText' && s.phase === 'revealed') rescore(s);
       return s;

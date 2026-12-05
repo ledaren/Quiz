@@ -17,6 +17,27 @@ function joker(s: GameState, a: Use) {
   s.jokers.push(a.teamId);
 }
 
+/** Blockerare: mitt under låten tas mållagets svar bort och laget kan inte svara förrän nästa låt. */
+function blocker(s: GameState, a: Use) {
+  requirePhase(s, 'playing', 'answering');
+  const target = a.targetId;
+  if (!target || !s.teams.some(t => t.id === target)) throw new GameError('Välj ett lag att blockera');
+  if (target === a.teamId) throw new GameError('Ni kan inte blockera er själva');
+  if (s.blocked[target]) throw new GameError('Laget är redan blockerat på den här låten');
+  s.blocked[target] = a.teamId;
+  delete s.answers[target];
+  delete s.texts[target];
+  delete s.judgments[target];
+  delete s.placements[target];
+  if (!s.buzz.lockedOut.includes(target)) s.buzz.lockedOut.push(target);
+  for (const g of s.threadGuesses) {
+    if (g.teamId !== target || g.itemIndex !== s.itemIndex) continue;
+    if (g.points) requireTeam(s, target).score -= g.points;
+    g.verdict = 'wrong';
+    delete g.points;
+  }
+}
+
 /** Använder en power-up: kontrollerar förrådet, kör effekten och annonserar den. */
 export function handlePowerup(s: GameState, a: Use) {
   requireTeam(s, a.teamId);
@@ -24,6 +45,7 @@ export function handlePowerup(s: GameState, a: Use) {
   if (!left || !(a.kind in left)) throw new GameError('Okänd power-up');
   if (left[a.kind] <= 0) throw new GameError(NONE_LEFT[a.kind]);
   if (a.kind === 'joker') joker(s, a);
+  else if (a.kind === 'blocker') blocker(s, a);
   else throw new GameError('Den här power-upen finns inte än');
   left[a.kind]--;
   s.effect = { id: (s.effect?.id ?? 0) + 1, kind: a.kind, teamId: a.teamId, ...(a.targetId ? { targetId: a.targetId } : {}) };
