@@ -1,4 +1,5 @@
 import type { Action, GameState, Quiz } from './types';
+import { validateQuiz } from './quiz';
 import { currentItem, currentRound, GameError, requirePhase, requireTeam, resetItemState, RULES } from './rounds';
 
 export { GameError, currentItem, MIN_YEAR, MAX_YEAR } from './rounds';
@@ -9,6 +10,12 @@ export function createGame(code: string, quiz: Quiz): GameState {
     code, quiz, teams: [], phase: 'lobby', roundIndex: 0, itemIndex: 0,
     answers: {}, texts: {}, judgments: {}, buzz: { lockedOut: [] }, threadGuesses: [], timelines: {}, placements: {},
   };
+}
+
+/** Fyller i fält som saknas i state sparat av en äldre version (t.ex. fas 1). */
+export function normalizeState(old: GameState): GameState {
+  const fresh = createGame(old.code, validateQuiz(old.quiz));
+  return { ...fresh, ...old, quiz: fresh.quiz, buzz: old.buzz ?? fresh.buzz };
 }
 
 const rulesFor = (s: GameState) => RULES[currentRound(s)?.type ?? 'year'];

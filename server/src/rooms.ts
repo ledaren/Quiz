@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { applyAction, createGame, validateQuiz, type Action, type GameState } from '@julquiz/shared';
+import { applyAction, createGame, normalizeState, validateQuiz, type Action, type GameState } from '@julquiz/shared';
 import type { RoomRecord, Store } from './store';
 
 const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // utan I och O
@@ -33,6 +33,7 @@ export class RoomManager {
     if (!rec) {
       rec = this.store.load(key);
       if (!rec) throw new Error('Hittar inget quiz med den koden');
+      rec.state = normalizeState(rec.state);
       this.rooms.set(key, rec);
       this.scheduleClose(key, rec.state);
     }
@@ -88,7 +89,10 @@ export class RoomManager {
     this.rooms.set(code, rec);
     this.store.save(code, rec);
     const state = rec.state;
-    setImmediate(() => this.onChange(code, state, action));
+    setImmediate(() => {
+      // Ett fel i en utsändning får aldrig ta ner servern mitt i quizet.
+      try { this.onChange(code, state, action); } catch (e) { console.error('Utsändning misslyckades', code, e); }
+    });
   }
 
   private scheduleClose(code: string, state: GameState) {

@@ -182,3 +182,26 @@ describe('rooms over sockets', () => {
     expect(srv2.rooms.get(code).state.teams[0].score).toBe(2);
   });
 });
+
+describe('older saved rooms', () => {
+  it('a room saved before phase 2 loads and can be played', async () => {
+    const { Store } = await import('../src/store');
+    const { hashPin } = await import('../src/rooms');
+    const dataDir = mkdtempSync(join(tmpdir(), 'julquiz-'));
+    const store = new Store(dataDir);
+    const oldQuiz = { id: 'q', title: 'T', rounds: [{ id: 'r', type: 'year', title: 'Årtal', settings: { closestPoints: 1, exactBonus: 2, answerSeconds: 30 },
+      items: [{ id: 'i', spotifyUri: 'spotify:track:a', title: 'A', artist: 'B', year: 1990, startMs: 0 }] }] };
+    const oldState = { code: 'OLDR', quiz: oldQuiz, teams: [], phase: 'lobby', roundIndex: 0, itemIndex: 0, answers: {} };
+    store.save('OLDR', { state: oldState as any, pinHash: hashPin('OLDR', '1234'), tokens: {} });
+    store.close();
+
+    const { srv } = await boot(dataDir);
+    const host = connect(srv.port);
+    const view = nextView(host);
+    expect((await call(host, 'host:auth', { code: 'OLDR', pin: '1234' })).ok).toBe(true);
+    expect((await view).phase).toBe('lobby');
+    expect((await call(host, 'host:action', { code: 'OLDR', action: { type: 'startRound' } })).ok).toBe(true);
+    expect((await call(host, 'host:action', { code: 'OLDR', action: { type: 'play' } })).ok).toBe(true);
+    expect((await fetch(`http://127.0.0.1:${srv.port}/health`)).status).toBe(200);
+  });
+});
