@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { api, ApiError, type EditorStatus, type QuizDoc } from '../editorApi';
+import { api, ApiError, savePendingSpotify, type EditorStatus, type QuizDoc } from '../editorApi';
 import { moveItem, type DraftQuiz, type DraftRound } from '../editor/quizDraft';
 import { RoundList, type Selection } from '../editor/RoundList';
 import { RoundForm } from '../editor/RoundForm';
@@ -44,6 +44,7 @@ export default function Editor() {
       try {
         const st = await api<EditorStatus>('GET', '/api/editor/status');
         if (!st.authed) return nav('/editor', { replace: true });
+        if (await savePendingSpotify()) st.spotify = true;
         const doc = await api<QuizDoc>('GET', `/api/quizzes/${id}`);
         if (!live) return;
         const q = doc.quiz as unknown as DraftQuiz;

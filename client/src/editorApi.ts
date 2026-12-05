@@ -1,3 +1,5 @@
+import { takePendingTokens } from './spotifyAuth';
+
 const TOKEN_KEY = 'julquiz:editorToken';
 
 export const editorToken = () => localStorage.getItem(TOKEN_KEY) ?? '';
@@ -10,7 +12,7 @@ export class ApiError extends Error {
 }
 
 /** Anropar editorns API med sessionsnyckeln. 401 loggar ut. */
-export async function api<T = unknown>(method: string, path: string, body?: unknown): Promise<T> {
+export async function api<T = unknown>(method: string, path: string, body?: unknown, opts: { keepalive?: boolean } = {}): Promise<T> {
   const token = editorToken();
   let r: Response;
   try {
@@ -18,6 +20,7 @@ export async function api<T = unknown>(method: string, path: string, body?: unkn
       method,
       headers: { ...(body !== undefined ? { 'content-type': 'application/json' } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}) },
       body: body === undefined ? undefined : JSON.stringify(body),
+      ...(opts.keepalive ? { keepalive: true } : {}),
     });
   } catch {
     throw new ApiError('Servern svarar inte – kontrollera att den är igång', 0);
@@ -32,3 +35,11 @@ export interface EditorStatus { setup: boolean; authed: boolean; spotify: boolea
 export interface QuizSummary { id: string; title: string; updated: number; roundCount: number; problems: number }
 export interface QuizDoc { id: string; quiz: Record<string, unknown>; updated: number; problems: string[] }
 export interface ImportedTrack { spotifyId: string; spotifyUri: string; title: string; artist: string; year: number; album: string; durationMs: number }
+
+/** Efter Spotify-inloggning: gör den till editorns gemensamma koppling. Sant om det fanns en att spara. */
+export async function savePendingSpotify(): Promise<boolean> {
+  const tokens = takePendingTokens();
+  if (!tokens) return false;
+  await api('POST', '/api/editor/spotify', { tokens });
+  return true;
+}

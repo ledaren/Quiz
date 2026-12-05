@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { SpotifyDevice } from '@julquiz/shared';
-import { api, ApiError, setEditorToken, type EditorStatus, type QuizDoc, type QuizSummary } from '../editorApi';
-import { getClientId, startSpotifyLogin, takePendingTokens } from '../spotifyAuth';
+import { api, ApiError, savePendingSpotify, setEditorToken, type EditorStatus, type QuizDoc, type QuizSummary } from '../editorApi';
+import { getClientId, startSpotifyLogin } from '../spotifyAuth';
 
 const when = (ms: number) => new Date(ms).toLocaleString('sv-SE', { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -114,11 +114,7 @@ export default function EditorHome() {
     try {
       const s = await api<EditorStatus>('GET', '/api/editor/status');
       if (s.authed) {
-        const pending = takePendingTokens();
-        if (pending) {
-          await api('POST', '/api/editor/spotify', { tokens: pending });
-          s.spotify = true;
-        }
+        if (await savePendingSpotify()) s.spotify = true;
         setQuizzes(await api<QuizSummary[]>('GET', '/api/quizzes'));
       }
       setStatus(s);
