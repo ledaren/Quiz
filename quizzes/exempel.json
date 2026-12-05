@@ -1,6 +1,7 @@
 {
   "id": "exempel-2026",
   "title": "Julquiz 2026",
+  "powerups": { "joker": 1, "blocker": 1, "fifty": 1 },
   "rounds": [
     {
       "id": "intro",
@@ -31,8 +32,8 @@
         {
           "id": "christmas-lights", "spotifyUri": "spotify:track:5W2GDvOrv0NEqUL0r7VbIX", "title": "Christmas Lights", "artist": "Coldplay", "year": 2010, "startMs": 0,
           "questions": [
-            { "id": "artist", "text": "Vilket band?", "answer": "Coldplay" },
-            { "id": "stad", "text": "I vilken stad spelades musikvideon in?", "answer": "London", "points": 2 }
+            { "id": "artist", "text": "Vilket band?", "answer": "Coldplay", "wrong": "Keane" },
+            { "id": "stad", "text": "I vilken stad spelades musikvideon in?", "answer": "London", "wrong": "Manchester", "points": 2 }
           ]
         }
       ]
@@ -45,7 +46,7 @@
         {
           "id": "nu-tandas", "spotifyUri": "spotify:track:6Rd9BYzsH0z1n5jFqv0Ln3", "title": "Nu tändas tusen juleljus", "artist": "Agnetha Fältskog & Linda Ulvaeus", "year": 1981,
           "startMs": 0, "pauseMs": 14000,
-          "questions": [{ "answer": "på jordens mörka rund" }]
+          "questions": [{ "answer": "på jordens mörka rund", "wrong": "i stugan varm och god" }]
         }
       ]
     },
@@ -69,6 +70,17 @@
         { "id": "wonderful", "spotifyUri": "spotify:track:6oRp8tL9WZqZ0F1BzZtGKH", "title": "Wonderful Christmastime", "artist": "Paul McCartney", "year": 1979, "startMs": 0, "clipMs": 20000 },
         { "id": "mistletoe", "spotifyUri": "spotify:track:7xapw9Oy21WpfEcib2ErSA", "title": "Mistletoe", "artist": "Justin Bieber", "year": 2011, "startMs": 0, "clipMs": 20000 },
         { "id": "happy-xmas", "spotifyUri": "spotify:track:27F1OEflc5cA2Q3n5Yr5bc", "title": "Happy Xmas (War Is Over)", "artist": "John Lennon & Yoko Ono", "year": 1971, "startMs": 0, "clipMs": 20000 }
+      ]
+    },
+    {
+      "id": "final",
+      "type": "year",
+      "title": "Finalen",
+      "final": true,
+      "settings": { "yearTolerance": 2, "answerSeconds": 30 },
+      "items": [
+        { "id": "feliz", "spotifyUri": "spotify:track:0oPdaY4dXtc3ZsaG17V972", "title": "Feliz Navidad", "artist": "José Feliciano", "year": 1970, "startMs": 0, "clipMs": 20000 },
+        { "id": "santa-baby", "spotifyUri": "spotify:track:1foCxQtxBweJtZmdxhEHVO", "title": "Santa Baby", "artist": "Eartha Kitt", "year": 1953, "startMs": 0, "clipMs": 20000 }
       ]
     }
   ]
