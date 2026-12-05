@@ -1,47 +1,54 @@
 # Quizformat (JSON)
 
-Ett quiz är en JSON-fil som laddas in på startsidan. Exempel: [`quizzes/exempel.json`](../quizzes/exempel.json).
+Ett quiz är en JSON-fil som laddas in på startsidan. Exempel med en runda av varje typ: [`quizzes/exempel.json`](../quizzes/exempel.json). Låtadresserna och frågorna i exemplet är platshållare: byt dem mot låtar från din egen spellista och kontrollera fakta.
 
 ```json
 {
   "id": "julquiz-2026",
   "title": "Julquiz 2026",
-  "rounds": [
-    {
-      "id": "artal-1",
-      "type": "year",
-      "title": "Vilket år?",
-      "settings": { "closestPoints": 1, "exactBonus": 2, "answerSeconds": 30 },
-      "items": [
-        {
-          "id": "last-christmas",
-          "spotifyUri": "spotify:track:2FRnf9qhLbvw8fu4IBXx78",
-          "title": "Last Christmas",
-          "artist": "Wham!",
-          "year": 1984,
-          "startMs": 0,
-          "clipMs": 20000
-        }
-      ]
-    }
-  ]
+  "rounds": [ { "id": "r1", "type": "year", "title": "Vilket år?", "items": [ … ] } ]
 }
 ```
 
-## Fält
+## Gemensamt för alla låtar (`items[]`)
 
 | Fält | Krävs | Betydelse |
 |------|-------|-----------|
-| `id`, `title` | ja | Quizets id och namn (namnet visas på TV:n). |
-| `rounds[]` | ja | Minst en runda. |
-| `rounds[].type` | ja | Rundtyp. Fas 1 har bara `year` (årtalsgissning). |
-| `rounds[].settings` | nej | `closestPoints` (standard 1) till lag som är närmast; `exactBonus` (standard 2) extra vid exakt rätt; `answerSeconds` (standard 30) svarstid. |
-| `items[].spotifyUri` | ja | Måste börja med `spotify:track:`. Från en Spotify-länk `https://open.spotify.com/track/ABC?si=…` blir det `spotify:track:ABC`. |
-| `items[].title`, `artist` | ja | Visas som facit. |
-| `items[].year` | ja | Rätt år. Kontrollera originalåret: Spotify visar ofta samlingsskivans år. |
-| `items[].startMs` | nej | Var låten börjar spela, i millisekunder (standard 0). |
-| `items[].clipMs` | nej | Pausa automatiskt efter så här många millisekunder. Utelämna för att spela tills du pausar. |
+| `id` | ja | Unikt inom rundan. |
+| `spotifyUri` | ja | `spotify:track:…`. Från länken `https://open.spotify.com/track/ABC?si=…` blir det `spotify:track:ABC`. |
+| `title`, `artist` | ja | Visas som facit. |
+| `year` | ja | Originalåret (Spotify visar ofta samlingsskivans år). |
+| `startMs` | nej | Var låten börjar spela, i millisekunder (standard 0). |
+| `clipMs` | nej | Pausa automatiskt efter så många millisekunder. |
 
-## Poäng i årtalsrundan
+## Rundtyper
 
-Alla lag som är närmast rätt år får `closestPoints` (lika nära ger delad seger). Exakt rätt år ger dessutom `exactBonus`. Du kan alltid justera poäng med + och − i quizmastervyn.
+### `year` – Vilket år?
+Alla lag gissar årtal. Närmast får `closestPoints` (1), exakt rätt ger dessutom `exactBonus` (2). Svarstid `answerSeconds` (30).
+
+### `intro` – Introtävling
+Lagen buzzar. Första buzz pausar musiken. Du dömer det muntliga svaret: **Rätt** ger `correctPoints` (2), **Fel** låser ute laget för låten och musiken fortsätter.
+
+### `questions` – Låt + följdfrågor
+Varje låt har `questions`: `[{ "id": "film", "text": "Vilken film?", "answer": "Love Actually", "points": 1 }]` (`id` och `points` är frivilliga). Lagen skriver svar, du dömer Rätt / Halv / Fel. Svarstid 60 s.
+
+### `lyrics` – Fortsätt texten
+Som `questions` med exakt en fråga: `"questions": [{ "answer": "på jordens mörka rund" }]` (frågetexten blir "Hur fortsätter texten?" om du inte anger `text`). `pauseMs` krävs: positionen i låten där musiken stannar, efter `startMs`.
+
+### `thread` – Röda tråden
+`"thread": "Snö"` är svaret, och rundan har 2–8 låtar. Varje lag gissar en gång per låt. Rätt under låt 1 ger `maxPoints` (standard = antal låtar), sedan en poäng mindre per låt, minst 1. Tråden visas vid sista låtens facit.
+
+### `timeline` – Tidslinje
+Minst 2 låtar. Den första är startkortet och dess år visas för alla. Varje följande låt placerar alla lag samtidigt på sin tidslinje. Rätt placering ger kortet och `cardPoints` (1).
+
+## Inställningar (`settings`, alla frivilliga)
+
+| Fält | Standard | Gäller |
+|------|----------|--------|
+| `answerSeconds` | 30 (60 för questions/lyrics) | year, questions, lyrics, timeline |
+| `closestPoints`, `exactBonus` | 1, 2 | year |
+| `correctPoints` | 2 | intro |
+| `maxPoints` | antal låtar | thread |
+| `cardPoints` | 1 | timeline |
+
+Du kan alltid justera poäng med + och − i quizmastervyn.

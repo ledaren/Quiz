@@ -38,6 +38,7 @@ describe('example quiz file', () => {
     const { readFileSync } = await import('node:fs');
     const json = JSON.parse(readFileSync(new URL('../../quizzes/exempel.json', import.meta.url), 'utf8'));
     expect(validateQuiz(json).rounds[0].items).toHaveLength(3);
+    expect(validateQuiz(json).rounds.map(r => r.type)).toEqual(['intro', 'year', 'questions', 'lyrics', 'thread', 'timeline']);
   });
 });
 
