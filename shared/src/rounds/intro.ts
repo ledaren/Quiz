@@ -1,4 +1,4 @@
-import { currentRound, GameError, requirePhase, requireTeam, type RoundRules } from './common';
+import { award, currentRound, GameError, requirePhase, requireTeam, type RoundRules } from './common';
 
 /** Intro: första buzz pausar, quizmastern dömer muntligt svar. Poäng ges vid rätt dom, inte vid reveal. */
 export const introRules: RoundRules = {
@@ -18,8 +18,7 @@ export const introRules: RoundRules = {
       const teamId = s.buzz.teamId;
       if (!teamId) throw new GameError('Ingen har buzzat');
       if (a.correct) {
-        const pts = currentRound(s)!.settings.correctPoints;
-        requireTeam(s, teamId).score += pts;
+        const pts = award(s, teamId, currentRound(s)!.settings.correctPoints);
         s.lastAwards = { [teamId]: pts };
         s.phase = 'revealed';
       } else {

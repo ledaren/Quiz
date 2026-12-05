@@ -46,14 +46,8 @@ export const questionRules: RoundRules = {
       requirePhase(s, 'playing', 'answering', 'revealed');
       if (!['right', 'half', 'wrong'].includes(a.verdict)) throw new GameError('Okänd dom');
       if (s.texts[a.teamId]?.[a.questionId] === undefined) throw new GameError('Laget har inte svarat på frågan');
-      const before = teamPoints(s, a.teamId);
       s.judgments[a.teamId] = { ...(s.judgments[a.teamId] ?? {}), [a.questionId]: a.verdict };
-      if (s.phase === 'revealed') {
-        // Rättning i efterhand: justera poängen med skillnaden.
-        const after = teamPoints(s, a.teamId);
-        requireTeam(s, a.teamId).score += after - before;
-        s.lastAwards = scoreAll(s);
-      }
+      // Dömning efter facit justeras centralt i game.ts (rescore).
       return true;
     }
     return false;

@@ -1,4 +1,4 @@
-import { currentRound, GameError, requirePhase, requireTeam, type RoundRules } from './common';
+import { award, currentRound, GameError, requirePhase, requireTeam, type RoundRules } from './common';
 
 const MAX_LEN = 120;
 
@@ -25,8 +25,7 @@ export const threadRules: RoundRules = {
       if (a.correct && s.threadGuesses.some(o => o.teamId === g.teamId && o.verdict === 'right')) throw new GameError('Laget har redan rätt svar');
       g.verdict = a.correct ? 'right' : 'wrong';
       if (a.correct) {
-        const pts = Math.max(currentRound(s)!.settings.maxPoints - g.itemIndex, 1);
-        requireTeam(s, g.teamId).score += pts;
+        g.points = award(s, g.teamId, Math.max(currentRound(s)!.settings.maxPoints - g.itemIndex, 1));
       }
       return true;
     }

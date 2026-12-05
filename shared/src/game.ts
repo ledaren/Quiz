@@ -1,6 +1,7 @@
 import type { Action, GameState, Quiz } from './types';
 import { validateQuiz } from './quiz';
-import { currentItem, currentRound, GameError, requirePhase, requireTeam, resetItemState, RULES } from './rounds';
+import { currentItem, currentRound, GameError, jokerFactor, requirePhase, requireTeam, resetItemState, RULES } from './rounds';
+import { handlePowerup } from './powerups';
 
 export { GameError, currentItem, MIN_YEAR, MAX_YEAR } from './rounds';
 export const MAX_TEAMS = 5;
@@ -9,13 +10,33 @@ export function createGame(code: string, quiz: Quiz): GameState {
   return {
     code, quiz, teams: [], phase: 'lobby', roundIndex: 0, itemIndex: 0,
     answers: {}, texts: {}, judgments: {}, buzz: { lockedOut: [] }, threadGuesses: [], timelines: {}, placements: {},
+    powerups: {}, jokers: [], blocked: {}, fifty: [], wagers: {},
   };
 }
 
 /** Fyller i fält som saknas i state sparat av en äldre version (t.ex. fas 1). */
 export function normalizeState(old: GameState): GameState {
   const fresh = createGame(old.code, validateQuiz(old.quiz));
-  return { ...fresh, ...old, quiz: fresh.quiz, buzz: old.buzz ?? fresh.buzz };
+  const s: GameState = { ...fresh, ...old, quiz: fresh.quiz, buzz: old.buzz ?? fresh.buzz };
+  s.powerups = { ...(old.powerups ?? {}) };
+  for (const t of s.teams) s.powerups[t.id] ??= { ...s.quiz.powerups };
+  return s;
+}
+
+/** Utdelning för aktuell låt vid facit, med jokern tillämpad. */
+export function computeAwards(s: GameState): Record<string, number> {
+  const raw = rulesFor(s).score(s);
+  return Object.fromEntries(Object.entries(raw).map(([t, p]) => [t, p * jokerFactor(s, t)]));
+}
+
+/** Räknar om facit-utdelningen och justerar poängen med skillnaden (dömning efter facit). */
+export function rescore(s: GameState) {
+  const before = s.lastAwards ?? {};
+  const after = computeAwards(s);
+  for (const t of new Set([...Object.keys(before), ...Object.keys(after)])) {
+    requireTeam(s, t).score += (after[t] ?? 0) - (before[t] ?? 0);
+  }
+  s.lastAwards = after;
 }
 
 const rulesFor = (s: GameState) => RULES[currentRound(s)?.type ?? 'year'];
@@ -27,6 +48,7 @@ function beginRound(s: GameState) {
   s.timelines = {};
   s.threadGuesses = [];
   s.threadRevealed = undefined;
+  s.jokers = [];
   resetItemState(s);
   rulesFor(s).onRoundStart?.(s);
 }
@@ -43,6 +65,7 @@ export function applyAction(prev: GameState, a: Action): GameState {
       } else {
         if (s.teams.length >= MAX_TEAMS) throw new GameError(`Max ${MAX_TEAMS} lag`);
         s.teams.push({ id: a.teamId, name: a.name, color: a.color, score: 0, connected: true });
+        s.powerups[a.teamId] = { ...s.quiz.powerups };
         if (s.phase !== 'lobby' && s.phase !== 'finished') rules.onJoin?.(s, a.teamId);
       }
       return s;
@@ -71,7 +94,7 @@ export function applyAction(prev: GameState, a: Action): GameState {
       return s;
     case 'reveal': {
       requirePhase(s, 'playing', 'answering');
-      const awards = rules.score(s);
+      const awards = computeAwards(s);
       for (const [teamId, pts] of Object.entries(awards)) requireTeam(s, teamId).score += pts;
       s.lastAwards = awards;
       s.answersClosesAt = undefined;
@@ -97,8 +120,12 @@ export function applyAction(prev: GameState, a: Action): GameState {
     case 'adjustScore':
       requireTeam(s, a.teamId).score += a.delta;
       return s;
+    case 'usePowerup':
+      handlePowerup(s, a);
+      return s;
     default:
       if (!currentItem(s) || !rules.handle(s, a)) throw new GameError('Går inte i den här rundan');
+      if (a.type === 'judgeText' && s.phase === 'revealed') rescore(s);
       return s;
   }
 }

@@ -42,6 +42,19 @@ export function resetItemState(s: GameState) {
   s.placements = {};
   s.lastAwards = undefined;
   s.answersClosesAt = undefined;
+  s.blocked = {};
+  s.fifty = [];
+  s.wagers = {};
+}
+
+/** Faktor för lagets poäng i aktuell runda: joker dubblar (aldrig i finalen). */
+export const jokerFactor = (s: GameState, teamId: string) => (s.jokers.includes(teamId) && !currentRound(s)?.final ? 2 : 1);
+
+/** Ger laget poäng med jokern tillämpad. Returnerar de poäng som faktiskt lades till. */
+export function award(s: GameState, teamId: string, pts: number): number {
+  const added = pts * jokerFactor(s, teamId);
+  requireTeam(s, teamId).score += added;
+  return added;
 }
 
 export const noRules: RoundRules = { handle: () => false, score: () => ({}), usesAnswerWindow: true };
