@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, ApiError, savePendingSpotify, type EditorStatus, type QuizDoc } from '../editorApi';
 import { moveItem, type DraftQuiz, type DraftRound } from '../editor/quizDraft';
+import { AutoSaver, type SaveState } from '../editor/autosave';
 import { RoundList, type Selection } from '../editor/RoundList';
 import { RoundForm } from '../editor/RoundForm';
 import { ItemForm } from '../editor/ItemForm';
 import { downloadQuiz, SpotifyPanel, startQuiz } from './EditorHome';
 
-type SaveState = 'saved' | 'pending' | 'saving' | 'conflict' | 'error';
 const SAVE_DELAY_MS = 800;
 const POWERUP_NAMES: Record<string, string> = { joker: 'Joker', blocker: 'Blockerare', fifty: '50/50' };
 
@@ -32,11 +32,8 @@ export default function Editor() {
   const [pin, setPin] = useState('');
   const [startError, setStartError] = useState('');
 
-  const updatedRef = useRef(0);
-  const latest = useRef<DraftQuiz>(undefined);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const inFlight = useRef(false);
-  const dirty = useRef(false);
+  const saver = useRef<AutoSaver<DraftQuiz>>(undefined);
+  const unsaved = useRef(false);
 
   useEffect(() => {
     let live = true;
@@ -49,52 +46,40 @@ export default function Editor() {
         if (!live) return;
         const q = doc.quiz as unknown as DraftQuiz;
         q.rounds = Array.isArray(q.rounds) ? q.rounds : [];
-        latest.current = q;
-        updatedRef.current = doc.updated;
+        saver.current = new AutoSaver<DraftQuiz>(
+          (quiz, baseUpdated, opts) => api('PUT', `/api/quizzes/${id}`, { quiz, baseUpdated }, opts),
+          doc.updated,
+          (state, info) => {
+            unsaved.current = state !== 'saved';
+            setSave(state);
+            if (info?.problems) setProblems(info.problems);
+            if (state === 'error') {
+              if (info?.error instanceof ApiError && info.error.status === 401) return void nav('/editor');
+              setSaveError((info?.error as Error)?.message ?? '');
+            }
+          },
+          SAVE_DELAY_MS,
+        );
         setQuiz(q); setProblems(doc.problems); setSpotify(st.spotify);
       } catch (e) {
         if (e instanceof ApiError && e.status === 401) return nav('/editor', { replace: true });
         setLoadError((e as Error).message);
       }
     })();
-    return () => { live = false; };
-  }, [id, nav]);
-
-  const flush = useCallback(async () => {
-    if (inFlight.current || !dirty.current || !latest.current) return;
-    inFlight.current = true; dirty.current = false;
-    setSave('saving');
-    try {
-      const r = await api<{ updated: number; problems: string[] }>('PUT', `/api/quizzes/${id}`, { quiz: latest.current, baseUpdated: updatedRef.current });
-      updatedRef.current = r.updated;
-      setProblems(r.problems);
-      setSave(dirty.current ? 'pending' : 'saved');
-    } catch (e) {
-      dirty.current = true;
-      if (e instanceof ApiError && e.status === 409) setSave('conflict');
-      else if (e instanceof ApiError && e.status === 401) return void nav('/editor');
-      else { setSave('error'); setSaveError((e as Error).message); }
-      return void (inFlight.current = false);
-    }
-    inFlight.current = false;
-    if (dirty.current) timer.current = setTimeout(() => void flush(), SAVE_DELAY_MS);
+    // Lämnar man sidan i appen skickas det osparade ändå.
+    return () => { live = false; saver.current?.dispose(); };
   }, [id, nav]);
 
   // Varna om man stänger fliken innan allt är sparat.
   useEffect(() => {
-    const warn = (e: BeforeUnloadEvent) => { if (dirty.current || inFlight.current) e.preventDefault(); };
+    const warn = (e: BeforeUnloadEvent) => { if (unsaved.current) e.preventDefault(); };
     addEventListener('beforeunload', warn);
-    return () => { removeEventListener('beforeunload', warn); clearTimeout(timer.current); };
+    return () => removeEventListener('beforeunload', warn);
   }, []);
 
   const change = (q: DraftQuiz) => {
-    latest.current = q;
     setQuiz(q);
-    if (save === 'conflict') return;
-    dirty.current = true;
-    setSave('pending');
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => void flush(), SAVE_DELAY_MS);
+    saver.current?.change(q);
   };
   const setRound = (ri: number, r: DraftRound) => change({ ...quiz!, rounds: quiz!.rounds.map((x, i) => (i === ri ? r : x)) });
 
@@ -133,8 +118,7 @@ export default function Editor() {
 
   const start = async () => {
     setStartError('');
-    clearTimeout(timer.current);
-    await flush();
+    if (!(await saver.current?.flushNow())) return setStartError('Quizet är inte sparat – rätta felet ovan innan du startar');
     try { await startQuiz(id, pin, nav); } catch (e) { setStartError((e as Error).message); }
   };
 
@@ -157,7 +141,7 @@ export default function Editor() {
       {save === 'error' && (
         <div className="error banner" role="alert">
           Kunde inte spara: {saveError}
-          <button className="btn" onClick={() => void flush()}>Försök igen</button>
+          <button className="btn" onClick={() => void saver.current?.flushNow()}>Försök igen</button>
         </div>
       )}
 
