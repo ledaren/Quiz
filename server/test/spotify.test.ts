@@ -74,3 +74,53 @@ describe('SpotifyClient', () => {
     expect(f.calls[0].body).toBeUndefined();
   });
 });
+
+describe('spotify links', () => {
+  it('parses playlist and track links in all forms', async () => {
+    const { parseSpotifyLink } = await import('../src/spotifyLinks');
+    expect(parseSpotifyLink('https://open.spotify.com/playlist/37i9dQZF1DX0Yxoavh5qJV?si=abc123')).toEqual({ kind: 'playlist', id: '37i9dQZF1DX0Yxoavh5qJV' });
+    expect(parseSpotifyLink(' https://open.spotify.com/intl-sv/track/4uLU6hMCjMI75M1A2tKUQC ')).toEqual({ kind: 'track', id: '4uLU6hMCjMI75M1A2tKUQC' });
+    expect(parseSpotifyLink('spotify:track:4uLU6hMCjMI75M1A2tKUQC')).toEqual({ kind: 'track', id: '4uLU6hMCjMI75M1A2tKUQC' });
+    expect(parseSpotifyLink('spotify:playlist:37i9dQZF1DX0Yxoavh5qJV')).toEqual({ kind: 'playlist', id: '37i9dQZF1DX0Yxoavh5qJV' });
+  });
+
+  it('rejects other links', async () => {
+    const { parseSpotifyLink } = await import('../src/spotifyLinks');
+    expect(parseSpotifyLink('https://open.spotify.com/album/1A2GTWGtFfWp7KSQTwWOyo')).toBeUndefined();
+    expect(parseSpotifyLink('https://example.com/playlist/abc')).toBeUndefined();
+    expect(parseSpotifyLink('hej')).toBeUndefined();
+  });
+});
+
+const tr = (id: string, extra: Record<string, unknown> = {}) => ({
+  type: 'track', id, uri: `spotify:track:${id}`, name: `Låt ${id}`, duration_ms: 200_000, is_local: false,
+  artists: [{ name: 'Wham!' }], album: { name: 'Album', release_date: '1984-12-03' }, ...extra,
+});
+
+describe('SpotifyClient import', () => {
+  it('imports every page of a playlist and skips local and removed tracks', async () => {
+    const f = fakeFetch([
+      { status: 200, json: { items: [{ item: tr('a') }, { item: null }], next: 'https://api.spotify.com/v1/playlists/P/items?offset=2&limit=100' } },
+      { status: 200, json: { items: [{ item: tr('b', { is_local: true }) }, { item: { type: 'episode', id: 'e' } }, { item: tr('c') }], next: null } },
+    ]);
+    const list = await new SpotifyClient(fresh(), f.fn).playlistTracks('P');
+    expect(list.map(t => t.spotifyId)).toEqual(['a', 'c']);
+    expect(f.calls[0].url).toMatch(/^https:\/\/api\.spotify\.com\/v1\/playlists\/P\/items/);
+    expect(f.calls[1].url).toBe('https://api.spotify.com/v1/playlists/P/items?offset=2&limit=100');
+  });
+
+  it('maps artists and album year', async () => {
+    const f = fakeFetch([{ status: 200, json: tr('x', { artists: [{ name: 'Band Aid' }, { name: 'Bono' }], album: { name: 'Christmas Hits', release_date: '2004' } }) }]);
+    const t = await new SpotifyClient(fresh(), f.fn).track('x');
+    expect(f.calls[0].url).toBe('https://api.spotify.com/v1/tracks/x');
+    expect(t).toEqual({ spotifyId: 'x', spotifyUri: 'spotify:track:x', title: 'Låt x', artist: 'Band Aid & Bono', year: 2004, album: 'Christmas Hits', durationMs: 200_000 });
+  });
+
+  it('playerState returns progress and uri, null when nothing plays (204)', async () => {
+    const f = fakeFetch([{ status: 200, json: { progress_ms: 61_500, is_playing: true, item: { uri: 'spotify:track:x' } } }, { status: 204 }]);
+    const sp = new SpotifyClient(fresh(), f.fn);
+    expect(await sp.playerState()).toEqual({ uri: 'spotify:track:x', progressMs: 61_500, isPlaying: true });
+    expect(f.calls[0].url).toBe('https://api.spotify.com/v1/me/player');
+    expect(await sp.playerState()).toBeNull();
+  });
+});
