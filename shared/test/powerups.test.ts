@@ -190,3 +190,13 @@ describe('fifty-fifty', () => {
     expect(() => run(s, { type: 'reveal' }, fifty('b'))).toThrow(GameError);
   });
 });
+
+describe('blocked team and powerups', () => {
+  it('a blocked team cannot use powerups on that song', () => {
+    const s = run(gameWith(yearRound), { type: 'play' }, { type: 'usePowerup', teamId: 'a', kind: 'blocker', targetId: 'b' });
+    expect(() => applyAction(s, { type: 'usePowerup', teamId: 'b', kind: 'fifty' })).toThrow('Ni är blockerade på den här låten');
+    expect(() => applyAction(s, { type: 'usePowerup', teamId: 'b', kind: 'blocker', targetId: 'a' })).toThrow(GameError);
+    expect(s.powerups.b).toEqual({ joker: 1, blocker: 1, fifty: 1 });
+  });
+});
+

@@ -92,6 +92,8 @@ export interface GameState {
   /** year: teamId -> år, för aktuell låt */
   answers: Record<string, number>;
   answersClosesAt?: number; // epoch ms
+  /** Svaren har öppnats på aktuell låt (finalens insats låses då, även om svaren stängs igen). */
+  answersOpened?: boolean;
   lastAwards?: Record<string, number>; // teamId -> poäng för aktuell låt
   /** questions/lyrics: teamId -> questionId -> svar */
   texts: Record<string, Record<string, string>>;

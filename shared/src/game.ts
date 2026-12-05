@@ -99,6 +99,7 @@ export function applyAction(prev: GameState, a: Action): GameState {
       requirePhase(s, 'playing');
       if (!rules.usesAnswerWindow) throw new GameError('Den här rundtypen har inget svarsfönster');
       s.phase = 'answering';
+      s.answersOpened = true;
       s.answersClosesAt = a.now + currentRound(s)!.settings.answerSeconds * 1000;
       return s;
     case 'closeAnswers':
@@ -138,6 +139,7 @@ export function applyAction(prev: GameState, a: Action): GameState {
     case 'placeWager': {
       requirePhase(s, 'roundIntro', 'playing');
       if (!currentRound(s)?.final) throw new GameError('Satsning finns bara i finalen');
+      if (s.answersOpened) throw new GameError('Insatsen är låst – svaren har redan öppnats');
       const max = Math.max(Math.floor(requireTeam(s, a.teamId).score), 0);
       if (!Number.isInteger(a.amount) || a.amount < 0 || a.amount > max) throw new GameError(`Satsa mellan 0 och ${max}`);
       s.wagers[a.teamId] = a.amount;

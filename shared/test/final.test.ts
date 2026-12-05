@@ -102,4 +102,13 @@ describe('final round', () => {
     s = run(s, { type: 'play' }, { type: 'reveal' });
     expect(publicView(s).reveal!.wagers).toEqual({ a: 7 });
   });
+
+  it('wager stays locked when answers close back to playing', () => {
+    const s = run(yearFinal(), wager('a', 1), { type: 'play' }, { type: 'openAnswers', now: 0 },
+      { type: 'submitYear', teamId: 'a', year: 1984, now: 1 }, { type: 'closeAnswers' });
+    expect(s.phase).toBe('playing');
+    expect(() => applyAction(s, wager('a', 10))).toThrow(GameError);
+    expect(publicView(s).answersOpened).toBe(true);
+  });
 });
+

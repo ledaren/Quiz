@@ -85,8 +85,10 @@ export function WagerForm({ view, act }: { view: TeamView; act: Act }) {
   const max = Math.max(Math.floor(view.me.score), 0);
   const [amount, setAmount] = useState(String(view.myWager ?? 0));
   const [error, setError] = useState('');
-  if (!view.final || (view.phase !== 'roundIntro' && view.phase !== 'playing')) {
-    return view.final && view.myWager !== undefined && view.phase === 'answering' ? <p className="wager-locked">Ni satsade {view.myWager} poäng</p> : null;
+  const open = view.phase === 'roundIntro' || (view.phase === 'playing' && !view.answersOpened);
+  if (!view.final || !open) {
+    return view.final && view.phase !== 'revealed' && view.phase !== 'finished' && view.answersOpened
+      ? <p className="wager-locked">Ni satsade {view.myWager ?? 0} poäng</p> : null;
   }
   const submit = () => {
     setError('');

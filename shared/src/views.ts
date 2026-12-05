@@ -48,6 +48,8 @@ export interface PublicView {
   /** senaste power-up, för TV-effekten */
   effect?: GameState['effect'];
   final: boolean;
+  /** svaren har öppnats på aktuell låt */
+  answersOpened: boolean;
 }
 
 /** 50/50-ledtråd för ett lag. */
@@ -111,6 +113,7 @@ export function publicView(s: GameState): PublicView {
     blocked: { ...s.blocked },
     effect: s.effect && { ...s.effect },
     final: !!round?.final,
+    answersOpened: !!s.answersOpened,
   };
   if (item?.questions) v.questions = item.questions.map(q => ({ id: q.id, text: q.text }));
   if (type === 'timeline' && round) v.startYear = round.items[0].year;

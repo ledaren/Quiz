@@ -44,6 +44,7 @@ export function resetItemState(s: GameState) {
   s.placements = {};
   s.lastAwards = undefined;
   s.answersClosesAt = undefined;
+  s.answersOpened = undefined;
   s.blocked = {};
   s.fifty = [];
   s.wagers = {};
