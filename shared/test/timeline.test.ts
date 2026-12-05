@@ -1,0 +1,51 @@
+import { describe, it, expect } from 'vitest';
+import { applyAction, GameError } from '../src/game';
+import { gameWith, item, run, score } from './helpers';
+
+// Startkort 1990, sedan 1984, 1990, 2000
+const timeline = () => gameWith({ type: 'timeline', items: [item('start', 1990), item('a', 1984), item('b', 1990), item('c', 2000)] });
+const answering = () => run(timeline(), { type: 'play' }, { type: 'openAnswers', now: 0 });
+
+describe('timeline', () => {
+  it('gives every team the start card and starts at the second song', () => {
+    const s = timeline();
+    expect(s.timelines).toEqual({ a: [1990], b: [1990] });
+    expect(s.itemIndex).toBe(1);
+  });
+
+  it('a right placement adds the card sorted and gives a point', () => {
+    const s = run(answering(), { type: 'place', teamId: 'a', slot: 0, now: 1 }, { type: 'reveal' });
+    expect(s.timelines.a).toEqual([1984, 1990]);
+    expect(s.lastAwards).toEqual({ a: 1 });
+    expect(score(s, 'a')).toBe(1);
+  });
+
+  it('a wrong placement gives nothing', () => {
+    const s = run(answering(), { type: 'place', teamId: 'b', slot: 1, now: 1 }, { type: 'reveal' });
+    expect(s.timelines.b).toEqual([1990]);
+    expect(score(s, 'b')).toBe(0);
+  });
+
+  it('an equal year is right on both sides', () => {
+    let s = run(answering(), { type: 'reveal' }, { type: 'next' }, { type: 'openAnswers', now: 0 }); // låt b = 1990
+    s = run(s, { type: 'place', teamId: 'a', slot: 0, now: 1 }, { type: 'place', teamId: 'b', slot: 1, now: 1 }, { type: 'reveal' });
+    expect(s.lastAwards).toEqual({ a: 1, b: 1 });
+    expect(s.timelines.a).toEqual([1990, 1990]);
+  });
+
+  it('rejects a slot outside the timeline', () => {
+    expect(() => applyAction(answering(), { type: 'place', teamId: 'a', slot: 2, now: 1 })).toThrow(GameError);
+    expect(() => applyAction(answering(), { type: 'place', teamId: 'a', slot: -1, now: 1 })).toThrow(GameError);
+    expect(() => applyAction(answering(), { type: 'place', teamId: 'a', slot: 0.5, now: 1 })).toThrow(GameError);
+  });
+
+  it('a team that joins after the round started gets the start card', () => {
+    const s = applyAction(timeline(), { type: 'join', teamId: 'c', name: 'C', color: 'frost' });
+    expect(s.timelines.c).toEqual([1990]);
+  });
+
+  it('the latest placement counts', () => {
+    const s = run(answering(), { type: 'place', teamId: 'a', slot: 1, now: 1 }, { type: 'place', teamId: 'a', slot: 0, now: 2 });
+    expect(s.placements.a).toBe(0);
+  });
+});

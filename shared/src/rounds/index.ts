@@ -1,12 +1,14 @@
 import type { RoundType } from '../types';
-import { noRules, type RoundRules } from './common';
+import type { RoundRules } from './common';
 import { yearRules } from './year';
 import { introRules } from './intro';
 import { questionRules } from './questions';
 import { threadRules } from './thread';
+import { timelineRules } from './timeline';
 
 export * from './common';
 export { MIN_YEAR, MAX_YEAR } from './year';
+export { placementFits } from './timeline';
 
 export const RULES: Record<RoundType, RoundRules> = {
   year: yearRules,
@@ -14,5 +16,5 @@ export const RULES: Record<RoundType, RoundRules> = {
   questions: questionRules,
   lyrics: questionRules,
   thread: threadRules,
-  timeline: noRules,
+  timeline: timelineRules,
 };
