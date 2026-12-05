@@ -9,7 +9,48 @@ let srv: RunningServer | undefined; let sock: Socket | undefined;
 afterEach(async () => { sock?.close(); await srv?.close(); srv = undefined; });
 const call = (s: Socket, ev: string, p: unknown): Promise<any> => new Promise(r => s.emit(ev, p, r));
 
+async function editorSession(fetchFn?: typeof fetch) {
+  srv = await startServer({ port: 0, dataDir: mkdtempSync(join(tmpdir(), 'julquiz-st-')), fetchFn });
+  const base = `http://127.0.0.1:${srv.port}`;
+  const json = (url: string, body: unknown, token?: string) => fetch(base + url, {
+    method: 'POST', body: JSON.stringify(body),
+    headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
+  }).then(async r => ({ status: r.status, body: await r.json() as any }));
+  const { body: { token } } = await json('/api/editor/setup', { password: 'tomtenisse' });
+  const quiz = { title: 'Jul', rounds: [{ id: 'r1', type: 'year', title: 'Årtal', items: [{ id: 'i1', spotifyUri: 'spotify:track:a', title: 'T', artist: 'A', year: 1984, startMs: 5000 }] }] };
+  const { body: { id } } = await json('/api/quizzes', { quiz }, token);
+  const { body: { code } } = await json(`/api/quizzes/${id}/start`, { pin: '4321' }, token);
+  sock = ioc(base, { transports: ['websocket'], forceNew: true });
+  await call(sock, 'host:auth', { code, pin: '4321' });
+  return { json, token: token as string, code: code as string };
+}
+
 describe('starting a saved quiz', () => {
+  it('a room without its own spotify plays through the global connection on the global device', async () => {
+    const urls: string[] = [];
+    const fetchFn = (async (url: string, init: RequestInit = {}) => {
+      urls.push(`${init.method} ${url} ${init.body ?? ''}`);
+      return new Response(null, { status: 204 });
+    }) as unknown as typeof fetch;
+    const { json, token, code } = await editorSession(fetchFn);
+    await json('/api/editor/spotify', { tokens: { accessToken: 'AT', refreshToken: 'RT', clientId: 'CID', expiresIn: 3600 } }, token);
+    await json('/api/editor/device', { deviceId: 'tv' }, token);
+    await call(sock!, 'host:action', { code, action: { type: 'startRound' } });
+    expect((await call(sock!, 'host:action', { code, action: { type: 'play' } })).ok).toBe(true);
+    await new Promise(r => setTimeout(r, 50));
+    expect(urls).toContain('PUT https://api.spotify.com/v1/me/player/play?device_id=tv {"uris":["spotify:track:a"],"position_ms":5000}');
+  });
+
+  it('a room starts fine without any spotify connection', async () => {
+    const { code } = await editorSession();
+    const notices: any[] = [];
+    sock!.on('notice', n => notices.push(n));
+    await call(sock!, 'host:action', { code, action: { type: 'startRound' } });
+    expect((await call(sock!, 'host:action', { code, action: { type: 'play' } })).ok).toBe(true);
+    await new Promise(r => setTimeout(r, 50));
+    expect(notices).toEqual([{ level: 'error', text: 'Koppla Spotify först för att spela låtar' }]);
+  });
+
   it('start creates a room playable over sockets', async () => {
     srv = await startServer({ port: 0, dataDir: mkdtempSync(join(tmpdir(), 'julquiz-st-')) });
     const base = `http://127.0.0.1:${srv.port}`;

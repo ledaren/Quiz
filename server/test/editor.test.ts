@@ -4,15 +4,15 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Store } from '../src/store';
-import { registerEditor } from '../src/editor';
+import { registerEditor, type EditorDeps } from '../src/editor';
 
 let app: FastifyInstance | undefined; let store: Store | undefined;
 afterEach(async () => { await app?.close(); store?.close(); app = undefined; store = undefined; });
 
-async function make() {
+async function make(deps: EditorDeps = {}) {
   store = new Store(mkdtempSync(join(tmpdir(), 'julquiz-ed-')));
   app = Fastify();
-  registerEditor(app, store, {});
+  registerEditor(app, store, deps);
   await app.ready();
   return app;
 }
@@ -83,8 +83,8 @@ const valid = {
 };
 const put = (a: FastifyInstance, url: string, payload: unknown, token: string) =>
   a.inject({ method: 'PUT', url, payload: payload as any, headers: { authorization: `Bearer ${token}` } });
-async function authed() {
-  const a = await make();
+async function authed(deps: EditorDeps = {}) {
+  const a = await make(deps);
   const { token } = (await post(a, '/api/editor/setup', { password: 'tomtenisse' })).json();
   return { a, token: token as string };
 }
@@ -151,5 +151,52 @@ describe('quiz api', () => {
     expect((await get(a, `/api/quizzes/${id}`)).statusCode).toBe(401);
     expect((await post(a, '/api/quizzes', {})).statusCode).toBe(401);
     expect((await post(a, `/api/quizzes/${id}/start`, { pin: '1' })).statusCode).toBe(401);
+  });
+});
+
+const tr = (id: string) => ({ type: 'track', id, uri: `spotify:track:${id}`, name: `Låt ${id}`, duration_ms: 1000, is_local: false, artists: [{ name: 'A' }], album: { name: 'B', release_date: '1999-01-01' } });
+function spotifyFake(routes: Record<string, unknown>) {
+  const calls: string[] = [];
+  const fn = (async (url: string, init: RequestInit = {}) => {
+    calls.push(`${init.method ?? 'GET'} ${url}`);
+    const key = Object.keys(routes).find(k => url.includes(k));
+    const body = key ? routes[key] : undefined;
+    return new Response(body === undefined ? null : JSON.stringify(body), { status: body === undefined ? 204 : 200 });
+  }) as unknown as typeof fetch;
+  return { fn, calls };
+}
+const spotifyTokens = { accessToken: 'AT', refreshToken: 'RT', clientId: 'CID', expiresIn: 3600 };
+
+describe('editor spotify', () => {
+  it('import endpoint returns tracks for a playlist link and 400 for junk', async () => {
+    const f = spotifyFake({ '/playlists/PL/items': { items: [{ item: tr('a') }], next: null } });
+    const { a, token } = await authed({ fetchFn: f.fn });
+    expect((await post(a, '/api/editor/spotify', { tokens: spotifyTokens }, token)).statusCode).toBe(200);
+    expect((await get(a, '/api/editor/status', token)).json().spotify).toBe(true);
+    const r = await post(a, '/api/editor/import', { link: 'https://open.spotify.com/playlist/PL?si=x' }, token);
+    expect(r.json().tracks.map((t: any) => t.spotifyId)).toEqual(['a']);
+    const bad = await post(a, '/api/editor/import', { link: 'hej' }, token);
+    expect(bad.statusCode).toBe(400);
+    expect(bad.json().error).toBe('Klistra in en länk till en Spotify-spellista eller låt');
+  });
+
+  it('import without a spotify connection asks to connect', async () => {
+    const { a, token } = await authed();
+    const r = await post(a, '/api/editor/import', { link: 'spotify:track:abc' }, token);
+    expect(r.statusCode).toBe(400);
+    expect(r.json().error).toBe('Koppla Spotify först');
+  });
+
+  it('position endpoint returns the player state', async () => {
+    const f = spotifyFake({ '/me/player/devices': { devices: [{ id: 'd1', name: 'Högtalare', type: 'Speaker', is_active: true }] }, '/me/player': { progress_ms: 42_000, is_playing: true, item: { uri: 'spotify:track:a' } } });
+    const { a, token } = await authed({ fetchFn: f.fn });
+    await post(a, '/api/editor/spotify', { tokens: spotifyTokens }, token);
+    expect((await post(a, '/api/editor/device', { deviceId: 'd1' }, token)).statusCode).toBe(200);
+    expect((await get(a, '/api/editor/devices', token)).json()).toEqual({ devices: [{ id: 'd1', name: 'Högtalare', type: 'Speaker', isActive: true }], deviceId: 'd1' });
+    expect((await post(a, '/api/editor/play', { uri: 'spotify:track:a', positionMs: 1000 }, token)).statusCode).toBe(200);
+    expect(f.calls).toContain('PUT https://api.spotify.com/v1/me/player/play?device_id=d1');
+    expect((await get(a, '/api/editor/position', token)).json()).toEqual({ uri: 'spotify:track:a', progressMs: 42_000, isPlaying: true });
+    expect((await post(a, '/api/editor/pause', {}, token)).statusCode).toBe(200);
+    expect((await get(a, '/api/editor/position')).statusCode).toBe(401);
   });
 });

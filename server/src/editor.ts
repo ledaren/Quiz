@@ -1,9 +1,26 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
-import { quizProblems } from '@julquiz/shared';
+import { quizProblems, type SpotifyTokens } from '@julquiz/shared';
+import { SpotifyClient } from './spotify';
+import { parseSpotifyLink } from './spotifyLinks';
 import type { Store } from './store';
 
-export interface EditorDeps { now?: () => number; createRoom?: (quiz: unknown, pin: string) => string }
+export interface EditorDeps { now?: () => number; createRoom?: (quiz: unknown, pin: string) => string; fetchFn?: typeof fetch }
+
+export interface EditorApi {
+  /** Den gemensamma Spotify-kopplingen, om den finns. */
+  spotify(): SpotifyClient | undefined;
+  /** Den gemensamma uppspelningsenheten, om vald. */
+  deviceId(): string | undefined;
+}
+
+/** Tokens från webbläsaren; utgångstiden räknas på serverns klocka. */
+export function tokensFrom(raw: unknown): SpotifyTokens {
+  const t = (raw ?? {}) as Record<string, any>;
+  if (!t.accessToken || !t.refreshToken || !t.clientId) throw new Error('Ofullständig Spotify-inloggning');
+  const expiresAt = Number(t.expiresIn) > 0 ? Date.now() + Number(t.expiresIn) * 1000 : Number(t.expiresAt) || 0;
+  return { accessToken: t.accessToken, refreshToken: t.refreshToken, clientId: t.clientId, expiresAt };
+}
 
 const SESSION_MS = 30 * 24 * 3600 * 1000;
 const MAX_ATTEMPTS = 10;
@@ -28,8 +45,8 @@ const bearer = (req: FastifyRequest) => {
 
 export type EditorGuard = (req: FastifyRequest, reply: FastifyReply) => Promise<void>;
 
-/** Editorns inloggning och skydd. Returnerar preHandlern som skyddar editorns rutter. */
-export function registerEditor(app: FastifyInstance, store: Store, deps: EditorDeps): EditorGuard {
+/** Editorns inloggning, sparade quiz och den gemensamma Spotify-kopplingen. */
+export function registerEditor(app: FastifyInstance, store: Store, deps: EditorDeps): EditorApi {
   const now = deps.now ?? Date.now;
   const attempts = new Map<string, number[]>();
 
@@ -135,5 +152,49 @@ export function registerEditor(app: FastifyInstance, store: Store, deps: EditorD
     return { code: deps.createRoom(row.data, pin) };
   });
 
-  return requireEditor;
+  let client: SpotifyClient | undefined;
+  const spotify = () => {
+    if (client) return client;
+    const raw = store.getSetting('spotify');
+    if (!raw) return undefined;
+    client = new SpotifyClient(JSON.parse(raw) as SpotifyTokens, deps.fetchFn ?? fetch, t => store.setSetting('spotify', JSON.stringify(t)));
+    return client;
+  };
+  const deviceId = () => store.getSetting('spotifyDevice') || undefined;
+  const needSpotify = () => {
+    const sp = spotify();
+    if (!sp) throw new Error('Koppla Spotify först');
+    return sp;
+  };
+  /** Spotify-fel blir 400 med svensk text i stället för 500. */
+  const spotifyRoute = (fn: (req: FastifyRequest) => Promise<unknown>) => async (req: FastifyRequest, reply: FastifyReply) => {
+    try {
+      return (await fn(req)) ?? {};
+    } catch (e) {
+      return reply.code(400).send({ error: e instanceof Error ? e.message : String(e) });
+    }
+  };
+
+  app.post('/api/editor/spotify', guard, spotifyRoute(async req => {
+    store.setSetting('spotify', JSON.stringify(tokensFrom(asObj(req.body).tokens)));
+    client = undefined;
+  }));
+  app.get('/api/editor/devices', guard, spotifyRoute(async () => ({ devices: await needSpotify().devices(), deviceId: deviceId() ?? null })));
+  app.post('/api/editor/device', guard, spotifyRoute(async req => {
+    store.setSetting('spotifyDevice', String(asObj(req.body).deviceId ?? ''));
+  }));
+  app.post('/api/editor/import', guard, spotifyRoute(async req => {
+    const link = parseSpotifyLink(String(asObj(req.body).link ?? ''));
+    if (!link) throw new Error('Klistra in en länk till en Spotify-spellista eller låt');
+    const sp = needSpotify();
+    return { tracks: link.kind === 'playlist' ? await sp.playlistTracks(link.id) : [await sp.track(link.id)] };
+  }));
+  app.post('/api/editor/play', guard, spotifyRoute(async req => {
+    const b = asObj(req.body);
+    await needSpotify().play(String(b.uri ?? ''), Number(b.positionMs) || 0, deviceId());
+  }));
+  app.post('/api/editor/pause', guard, spotifyRoute(async () => { await needSpotify().pause(); }));
+  app.get('/api/editor/position', guard, spotifyRoute(async () => (await needSpotify().playerState()) ?? { progressMs: 0, isPlaying: false }));
+
+  return { spotify, deviceId };
 }
