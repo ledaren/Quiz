@@ -12,6 +12,7 @@ import {
 import { Store } from './store';
 import { RoomManager } from './rooms';
 import { SpotifyClient } from './spotify';
+import { registerEditor } from './editor';
 import { currentItem } from '@julquiz/shared';
 
 export interface ServerOptions { port: number; dataDir: string; clientDist?: string; host?: string; fetchFn?: typeof fetch }
@@ -112,6 +113,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     app.setNotFoundHandler((_req, reply) => reply.sendFile('index.html'));
   }
   app.get('/health', async () => ({ ok: true }));
+  registerEditor(app, store, {});
   // Datorns adress i hemnätverket, så att QR-koden fungerar för mobilerna i dev-läge.
   app.get('/api/lan', async () => {
     const addr = Object.values(networkInterfaces()).flat()
