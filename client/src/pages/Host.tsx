@@ -4,6 +4,7 @@ import type { HostActionIn, HostView, SpotifyDevice } from '@julquiz/shared';
 import { call, socket, useConnected, useOnConnect, useView } from '../socket';
 import { getClientId, startSpotifyLogin, takePendingTokens } from '../spotifyAuth';
 import { Qr, TeamDot, useJoinBase, useSecondsLeft } from '../shared-ui';
+import { fmtPts } from '../rounds/Powerups';
 import { HostJudge, teamAnswerText } from '../rounds/HostRound';
 
 type Step = { label: string; action: HostActionIn } | undefined;
@@ -163,10 +164,10 @@ export default function Host() {
           {sorted.map(t => (
             <li key={t.id}>
               <TeamDot team={t} />
-              <span className="team-name">{t.name}</span>
-              <span className="team-answer">{teamAnswerText(view, t.id)}</span>
-              {view.reveal?.awards[t.id] ? <span className="award">+{view.reveal.awards[t.id]}</span> : null}
-              <span className="team-score">{t.score}</span>
+              <span className="team-name">{t.name}{view.jokers.includes(t.id) && !view.final ? ' 🃏' : ''}{view.blocked[t.id] ? ' ⛔' : ''}</span>
+              <span className="team-answer">{teamAnswerText(view, t.id)}{view.final && view.phase !== 'revealed' ? ` satsar ${view.wagers[t.id] ?? 0}` : ''}</span>
+              {view.reveal?.awards[t.id] ? <span className="award">{fmtPts(view.reveal.awards[t.id])}</span> : null}
+              <span className="team-score">{fmtPts(t.score, false)}</span>
               <button className="btn-mini" aria-label={`Ta bort en poäng från ${t.name}`} onClick={() => act({ type: 'adjustScore', teamId: t.id, delta: -1 })}>−</button>
               <button className="btn-mini" aria-label={`Ge ${t.name} en poäng`} onClick={() => act({ type: 'adjustScore', teamId: t.id, delta: 1 })}>+</button>
             </li>

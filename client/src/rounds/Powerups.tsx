@@ -1,0 +1,136 @@
+import { useEffect, useRef, useState } from 'react';
+import type { PowerupKind, PublicView, TeamView } from '@julquiz/shared';
+import { colorHex } from '../shared-ui';
+
+type Act = (action: Record<string, unknown>) => Promise<unknown>;
+
+const LABEL: Record<PowerupKind, string> = { joker: 'Joker', blocker: 'Blockera', fifty: '50/50' };
+const HELP: Record<PowerupKind, string> = {
+  joker: 'Dubbla poäng hela rundan. Används innan första låten.',
+  blocker: 'Välj ett lag som inte får svara på den här låten.',
+  fifty: 'Få en ledtråd på den här låten.',
+};
+
+/** Poäng med svensk decimal och tecken, t.ex. "+2,5" eller "−3". */
+export function fmtPts(n: number, sign = true): string {
+  const abs = Math.abs(n).toLocaleString('sv-SE');
+  if (!sign) return n < 0 ? `−${abs}` : abs;
+  return n < 0 ? `−${abs}` : `+${abs}`;
+}
+
+const nameOf = (v: PublicView, id?: string) => v.teams.find(t => t.id === id)?.name ?? '?';
+
+/** Lagets power-up-knappar, blockeringsväljare och status. */
+export function PowerupBar({ view, act }: { view: TeamView; act: Act }) {
+  const [picking, setPicking] = useState(false);
+  const [error, setError] = useState('');
+  const me = view.me.id;
+  const left = view.powerups[me] ?? { joker: 0, blocker: 0, fifty: 0 };
+  const live = view.phase === 'playing' || view.phase === 'answering';
+  const blockedBy = view.blocked[me];
+  useEffect(() => { setPicking(false); setError(''); }, [view.phase, view.itemNo]);
+
+  const can: Record<PowerupKind, boolean> = {
+    joker: view.phase === 'roundIntro' && !view.final && !view.jokers.includes(me),
+    blocker: live && !blockedBy,
+    fifty: live && !blockedBy && view.roundType !== 'thread' && !view.myFifty,
+  };
+  const use = (kind: PowerupKind, targetId?: string) => {
+    setError('');
+    act({ type: 'usePowerup', kind, ...(targetId ? { targetId } : {}) }).then(() => setPicking(false)).catch(e => setError((e as Error).message));
+  };
+  if (view.phase === 'lobby' || view.phase === 'finished') return null;
+  const targets = view.teams.filter(t => t.id !== me && !view.blocked[t.id]);
+
+  return (
+    <section className="powerups" aria-label="Power-ups">
+      {blockedBy && <p className="blocked-banner">⛔ Blockerade av {nameOf(view, blockedBy)} – ni får vänta till nästa låt.</p>}
+      {view.jokers.includes(me) && !view.final && <p className="joker-on">🃏 Joker aktiv – dubbla poäng den här rundan</p>}
+      <div className="powerup-row">
+        {(['joker', 'blocker', 'fifty'] as PowerupKind[]).map(k => (
+          <button key={k} type="button" className={`powerup powerup-${k}`} disabled={!can[k] || left[k] <= 0}
+            title={HELP[k]} aria-pressed={k === 'blocker' ? picking : undefined}
+            onClick={() => (k === 'blocker' ? setPicking(p => !p) : use(k))}>
+            <span className="powerup-name">{LABEL[k]}</span>
+            <span className="powerup-left" aria-label={`${left[k]} kvar`}>{left[k]}</span>
+          </button>
+        ))}
+      </div>
+      {picking && (
+        <div className="block-picker" role="group" aria-label="Välj lag att blockera">
+          {targets.length === 0 && <p className="muted">Inget lag att blockera.</p>}
+          {targets.map(t => (
+            <button key={t.id} type="button" className="btn" style={{ background: colorHex(t.color) }} onClick={() => use('blocker', t.id)}>Blockera {t.name}</button>
+          ))}
+        </div>
+      )}
+      {error && <p className="error" role="alert">{error}</p>}
+      <FiftyHint view={view} />
+    </section>
+  );
+}
+
+/** Ledtråden från 50/50 (alternativen för textfrågor visas i svarsformuläret). */
+function FiftyHint({ view }: { view: TeamView }) {
+  const h = view.myFifty;
+  if (!h || (view.phase !== 'playing' && view.phase !== 'answering' && view.phase !== 'buzzed')) return null;
+  if (h.decade !== undefined) return <p className="fifty-hint">50/50: låten är från {h.decade}-talet</p>;
+  if (h.initials) return <p className="fifty-hint">50/50: artisten börjar på <strong>{h.initials.artist}</strong>, titeln på <strong>{h.initials.title}</strong></p>;
+  if (h.options) return <p className="fifty-hint">50/50: välj ett av alternativen nedan</p>;
+  return null;
+}
+
+/** Finalens insats, före svaren öppnas. */
+export function WagerForm({ view, act }: { view: TeamView; act: Act }) {
+  const max = Math.max(Math.floor(view.me.score), 0);
+  const [amount, setAmount] = useState(String(view.myWager ?? 0));
+  const [error, setError] = useState('');
+  if (!view.final || (view.phase !== 'roundIntro' && view.phase !== 'playing')) {
+    return view.final && view.myWager !== undefined && view.phase === 'answering' ? <p className="wager-locked">Ni satsade {view.myWager} poäng</p> : null;
+  }
+  const submit = () => {
+    setError('');
+    act({ type: 'placeWager', amount: Number(amount) }).catch(e => setError((e as Error).message));
+  };
+  return (
+    <form className="panel wager" onSubmit={e => { e.preventDefault(); submit(); }}>
+      <label className="field">
+        <span>Final! Satsa 0–{max} poäng</span>
+        <input inputMode="numeric" value={amount} onChange={e => setAmount(e.target.value.replace(/\D/g, ''))} aria-label="Insats" />
+      </label>
+      <div className="row">
+        <button type="button" className="btn btn-quiet" onClick={() => setAmount(String(max))}>Allt</button>
+        <button className="btn" disabled={amount === '' || Number(amount) > max}>Satsa</button>
+      </div>
+      <p className="sent">{view.myWager !== undefined ? `Insats: ${view.myWager} poäng. Ni kan ändra tills svaren öppnas.` : 'Ingen insats ännu – utan insats står ni på 0.'}</p>
+      <p className="muted">Rätt svar ger insatsen, fel svar tar den.</p>
+      {error && <p className="error" role="alert">{error}</p>}
+    </form>
+  );
+}
+
+/** TV: kort effekt när en power-up används. Visar inte effekter som hänt innan sidan öppnades. */
+export function ScreenEffect({ view }: { view: PublicView }) {
+  const seen = useRef<number | undefined>(view.effect?.id);
+  const [shown, setShown] = useState<PublicView['effect']>();
+  useEffect(() => {
+    const e = view.effect;
+    if (!e || e.id === seen.current) return;
+    seen.current = e.id;
+    setShown(e);
+    const t = setTimeout(() => setShown(undefined), 3000);
+    return () => clearTimeout(t);
+  }, [view.effect]);
+  if (!shown) return null;
+  const who = nameOf(view, shown.teamId);
+  const text = shown.kind === 'joker' ? `${who} kör joker!`
+    : shown.kind === 'blocker' ? `${who} blockerar ${nameOf(view, shown.targetId)}!`
+    : `${who} tar 50/50`;
+  const color = colorHex(view.teams.find(t => t.id === shown.teamId)?.color ?? '');
+  return (
+    <div className={`screen-effect effect-${shown.kind}`} role="status" style={{ ['--team' as string]: color }}>
+      <span className="effect-icon" aria-hidden>{shown.kind === 'joker' ? '🃏' : shown.kind === 'blocker' ? '⛔' : '½'}</span>
+      <span className="effect-text">{text}</span>
+    </div>
+  );
+}

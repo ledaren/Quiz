@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactElement } from 'react';
 import type { TeamView } from '@julquiz/shared';
 import YearKeypad from '../components/YearKeypad';
+import { fmtPts } from './Powerups';
 
 type Act = (action: Record<string, unknown>) => Promise<unknown>;
 
@@ -68,6 +69,13 @@ function TextAnswers({ view, act }: { view: TeamView; act: Act }) {
       {qs.map(q => (
         <label key={q.id} className="field">
           <span>{q.text}</span>
+          {view.myFifty?.options?.[q.id] && (
+            <span className="fifty-options" role="group" aria-label="50/50-alternativ">
+              {view.myFifty.options[q.id].map(o => (
+                <button key={o} type="button" className={`verdict${texts[q.id] === o ? ' on' : ''}`} aria-pressed={texts[q.id] === o} onClick={() => setTexts({ ...texts, [q.id]: o })}>{o}</button>
+              ))}
+            </span>
+          )}
           <input value={texts[q.id] ?? ''} maxLength={200} onChange={e => setTexts({ ...texts, [q.id]: e.target.value })} autoComplete="off" />
         </label>
       ))}
@@ -154,7 +162,8 @@ export function TeamReveal({ view }: { view: TeamView }) {
       <p className="facit-year">{r.year}</p>
       <p className="facit-song">{r.artist} – {r.title}</p>
       {line && <p className="result">{line}</p>}
-      {t !== 'thread' && <p className="result">{award ? `+${award} poäng!` : 'Inga poäng den här gången.'}</p>}
+      {view.final && r.wagers && <p className="result">Insats: {r.wagers[me] ?? 0} poäng</p>}
+      {t !== 'thread' && <p className="result">{award ? `${fmtPts(award)} poäng${award > 0 ? '!' : ''}` : 'Inga poäng den här gången.'}</p>}
       {t === 'timeline' && <TimelineList years={view.timelines[me] ?? []} />}
     </section>
   );

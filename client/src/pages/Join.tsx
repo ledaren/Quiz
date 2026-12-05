@@ -4,6 +4,7 @@ import type { TeamView } from '@julquiz/shared';
 import { call, useConnected, useOnConnect, useView } from '../socket';
 import { colorHex, TEAM_COLORS, useSecondsLeft } from '../shared-ui';
 import { RULE_TEXT, TeamReveal, TeamRound, TimelineList } from '../rounds/TeamRound';
+import { fmtPts, PowerupBar, WagerForm } from '../rounds/Powerups';
 
 interface Saved { token: string; name: string; color: string }
 const key = (code: string) => `julquiz:${code}`;
@@ -77,25 +78,27 @@ export default function Join() {
 
   const me = view.me;
   const act = (action: Record<string, unknown>) => call('team:action', { code, token: saved.token, action });
-  const active = TeamRound({ view, act, secondsLeft });
+  const active = view.blocked[me.id] ? null : TeamRound({ view, act, secondsLeft });
   return (
     <main className="page team" style={{ ['--team' as string]: colorHex(me.color) }}>
       <header className="team-bar">
         <span className="team-name">{me.name}</span>
-        <span className="team-score">{me.score} p</span>
+        <span className="team-score">{fmtPts(me.score, false)} p</span>
         {!connected && <span className="badge badge-warn">Återansluter…</span>}
       </header>
 
+      <PowerupBar view={view} act={act} />
+      <WagerForm view={view} act={act} />
       {view.phase === 'lobby' && <Wait title="Ni är med!" text="Quizet börjar snart." />}
-      {view.phase === 'roundIntro' && <Wait title={view.roundTitle ?? ''} text={`Runda ${view.roundNo}: ${RULE_TEXT[view.roundType]}`} />}
+      {view.phase === 'roundIntro' && <Wait title={view.roundTitle ?? ''} text={`${view.final ? 'FINAL! ' : ''}Runda ${view.roundNo}: ${RULE_TEXT[view.roundType]}`} />}
       {view.phase === 'revealed' && view.reveal && <TeamReveal view={view} />}
-      {active ?? ((view.phase === 'playing' || view.phase === 'buzzed' || view.phase === 'answering') && (
+      {active ?? (!view.blocked[me.id] && (view.phase === 'playing' || view.phase === 'buzzed' || view.phase === 'answering') && (
         <Wait title="Lyssna…" text={view.roundType === 'timeline' || view.roundType === 'year' || view.roundType === 'questions' || view.roundType === 'lyrics' ? 'Ni kan svara när quizmastern öppnar.' : ''} />
       ))}
       {view.roundType === 'timeline' && view.phase === 'playing' && (
         <section className="answer"><p className="muted">Er tidslinje</p><TimelineList years={view.timelines[me.id] ?? []} /></section>
       )}
-      {view.phase === 'finished' && <Wait title="Quizet är slut" text={`Ni fick ${me.score} poäng.`} />}
+      {view.phase === 'finished' && <Wait title="Quizet är slut" text={`Ni fick ${fmtPts(me.score, false)} poäng.`} />}
     </main>
   );
 }
