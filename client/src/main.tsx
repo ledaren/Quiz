@@ -8,6 +8,7 @@ import Join from './pages/Join';
 import Screen from './pages/Screen';
 import Callback from './pages/Callback';
 import EditorHome from './pages/EditorHome';
+import Editor from './pages/Editor';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -20,6 +21,7 @@ createRoot(document.getElementById('root')!).render(
         <Route path="/screen/:code" element={<Screen />} />
         <Route path="/callback" element={<Callback />} />
         <Route path="/editor" element={<EditorHome />} />
+        <Route path="/editor/:id" element={<Editor />} />
       </Routes>
     </BrowserRouter>
   </StrictMode>,

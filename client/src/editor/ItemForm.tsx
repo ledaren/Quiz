@@ -1,0 +1,139 @@
+import { useEffect, useRef, useState } from 'react';
+import { api } from '../editorApi';
+import { formatTime, type DraftItem, type DraftQuestion } from './quizDraft';
+import { TimeField } from './TimeField';
+
+const LYRICS_QUESTION = 'Hur fortsätter texten?';
+
+/** Spelaren i editorn: spela, pausa och läs av var låten är. */
+function usePlayer() {
+  const stopTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(stopTimer.current), []);
+  return {
+    play: async (uri: string, ms: number, stopAfterMs?: number) => {
+      clearTimeout(stopTimer.current);
+      await api('POST', '/api/editor/play', { uri, positionMs: ms });
+      if (stopAfterMs !== undefined && stopAfterMs > 0) {
+        stopTimer.current = setTimeout(() => { void api('POST', '/api/editor/pause').catch(() => {}); }, stopAfterMs);
+      }
+    },
+    pause: async () => { clearTimeout(stopTimer.current); await api('POST', '/api/editor/pause'); },
+    position: async (uri: string) => {
+      const p = await api<{ uri?: string; progressMs: number }>('GET', '/api/editor/position');
+      if (p.uri !== uri) throw new Error('Spela låten först – Spotify spelar en annan låt just nu');
+      return p.progressMs;
+    },
+  };
+}
+
+export function ItemForm({ item, type, onChange }: { item: DraftItem; type: string; onChange: (i: DraftItem) => void }) {
+  const player = usePlayer();
+  const [error, setError] = useState('');
+  const [info, setInfo] = useState('');
+  useEffect(() => { setError(''); setInfo(''); }, [item.id]);
+  const run = async (fn: () => Promise<void>) => {
+    setError(''); setInfo('');
+    try { await fn(); } catch (e) { setError((e as Error).message); }
+  };
+  const set = (patch: Partial<DraftItem>) => {
+    const next = { ...item, ...patch };
+    for (const k of Object.keys(patch) as (keyof DraftItem)[]) if (patch[k] === undefined) delete next[k];
+    onChange(next);
+  };
+  const start = item.startMs ?? 0;
+  const lyrics = type === 'lyrics';
+  const hasQuestions = type === 'questions' || lyrics;
+  const questions = item.questions ?? [];
+
+  const setQuestion = (i: number, patch: Partial<DraftQuestion>) => {
+    const qs = questions.map((q, j) => {
+      if (j !== i) return q;
+      const n = { ...q, ...patch };
+      for (const k of Object.keys(patch) as (keyof DraftQuestion)[]) if (patch[k] === undefined || patch[k] === '') delete n[k];
+      return n;
+    });
+    set({ questions: qs });
+  };
+  const addQuestion = () => {
+    const used = new Set(questions.map(q => q.id));
+    let n = questions.length + 1;
+    while (used.has(`q${n}`)) n++;
+    set({ questions: [...questions, { id: `q${n}`, text: lyrics ? LYRICS_QUESTION : '', answer: '' }] });
+  };
+  const here = (apply: (ms: number) => void, what: string) => run(async () => {
+    const ms = await player.position(item.spotifyUri);
+    apply(ms);
+    setInfo(`${what}: ${formatTime(ms)}`);
+  });
+
+  return (
+    <section className="panel form-grid">
+      <h2>Låt</h2>
+      <div className="settings">
+        <label className="field"><span>Titel</span><input value={item.title} onChange={e => set({ title: e.target.value })} /></label>
+        <label className="field"><span>Artist</span><input value={item.artist} onChange={e => set({ artist: e.target.value })} /></label>
+        <label className="field">
+          <span>År</span>
+          <input type="number" value={item.year ?? ''} onChange={e => set({ year: e.target.value === '' ? undefined : Number(e.target.value) })} />
+          {item.album && <small className="muted">Från albumet "{item.album}". Är det en samlingsskiva, rätta till låtens eget år.</small>}
+        </label>
+      </div>
+
+      <div className="listen">
+        <div className="row">
+          <button className="btn" onClick={() => void run(() => player.play(item.spotifyUri, start))}>Spela från start</button>
+          <button className="btn btn-quiet" onClick={() => void run(() => player.pause())}>Pausa</button>
+          {(lyrics ? item.pauseMs !== undefined : item.clipMs !== undefined) && (
+            <button className="btn btn-quiet" onClick={() => void run(() => player.play(item.spotifyUri, start, lyrics ? (item.pauseMs ?? 0) - start : item.clipMs))}>
+              Provlyssna som i quizet
+            </button>
+          )}
+        </div>
+        <div className="settings">
+          <TimeField label="Start" value={item.startMs ?? 0} onChange={ms => set({ startMs: ms ?? 0 })}>
+            <button className="btn btn-quiet" onClick={() => void here(ms => set({ startMs: ms }), 'Start')}>Starta här</button>
+          </TimeField>
+          {lyrics ? (
+            <TimeField label="Paus (där texten ska fortsättas)" value={item.pauseMs} optional onChange={ms => set({ pauseMs: ms })}>
+              <button className="btn btn-quiet" onClick={() => void here(ms => set({ pauseMs: ms }), 'Paus')}>Pausa här</button>
+            </TimeField>
+          ) : (
+            <TimeField label="Klipplängd (tom = spela tills du går vidare)" value={item.clipMs} optional onChange={ms => set({ clipMs: ms })}>
+              <button className="btn btn-quiet" onClick={() => void here(ms => {
+                if (ms <= start) throw new Error('Klipp efter starten');
+                set({ clipMs: ms - start });
+              }, 'Klipp vid')}>Klipp här</button>
+            </TimeField>
+          )}
+        </div>
+        {error && <p className="error" role="alert">{error}</p>}
+        {info && <p className="muted" role="status">{info}</p>}
+      </div>
+
+      {hasQuestions && (
+        <div className="questions">
+          <h3>{lyrics ? 'Facit' : 'Frågor'}</h3>
+          {questions.map((q, i) => (
+            <fieldset key={q.id} className="question">
+              {!lyrics && (
+                <label className="field"><span>Fråga {i + 1}</span>
+                  <input value={q.text ?? ''} onChange={e => setQuestion(i, { text: e.target.value })} placeholder="Vem sjunger?" />
+                </label>
+              )}
+              <div className="settings">
+                <label className="field"><span>Rätt svar</span><input value={q.answer ?? ''} onChange={e => setQuestion(i, { answer: e.target.value })} /></label>
+                <label className="field"><span>Fel alternativ (för 50/50)</span><input value={q.wrong ?? ''} onChange={e => setQuestion(i, { wrong: e.target.value })} /></label>
+                <label className="field"><span>Poäng</span>
+                  <input type="number" min={0} step={0.5} value={q.points ?? ''} placeholder="1"
+                    onChange={e => setQuestion(i, { points: e.target.value === '' ? undefined : Number(e.target.value) })} />
+                </label>
+              </div>
+              {!lyrics && <button className="btn btn-quiet" onClick={() => set({ questions: questions.filter((_, j) => j !== i) })}>Ta bort frågan</button>}
+            </fieldset>
+          ))}
+          {(!lyrics || questions.length === 0) && <button className="btn btn-quiet" onClick={addQuestion}>+ {lyrics ? 'Facit' : 'Fråga'}</button>}
+        </div>
+      )}
+    </section>
+  );
+}
