@@ -67,7 +67,7 @@ function validateItem(v: unknown, where: string, type: RoundType): Item {
   return item;
 }
 
-function validateRound(v: unknown, idx: number): Round {
+function validateRound(v: unknown, idx: number, itemProblems?: string[]): Round {
   const where = `Runda ${idx + 1}`;
   if (!isObj(v)) throw new Error(`${where} är inte ett objekt`);
   if (!ROUND_TYPES.includes(v.type as RoundType)) throw new Error(`${where}: okänd rundtyp "${String(v.type)}"`);
@@ -80,7 +80,10 @@ function validateRound(v: unknown, idx: number): Round {
     id: str(v.id, `${where}: id`),
     type,
     title: str(v.title, `${where}: title`),
-    items: v.items.map((it, i) => validateItem(it, `${where}, låt ${i + 1}`, type)),
+    items: v.items.flatMap((it, i) => {
+      if (!itemProblems) return [validateItem(it, `${where}, låt ${i + 1}`, type)];
+      try { return [validateItem(it, `${where}, låt ${i + 1}`, type)]; } catch (e) { itemProblems.push((e as Error).message); return []; }
+    }),
     settings: {
       answerSeconds: optNum(s.answerSeconds, `${where}: answerSeconds`, type === 'questions' || type === 'lyrics' ? 60 : 30),
       closestPoints: optNum(s.closestPoints, `${where}: closestPoints`, 1),
@@ -107,9 +110,26 @@ export function validateQuiz(json: unknown): Quiz {
   const quiz: Quiz = {
     id: str(json.id, 'Quizets id'),
     title: str(json.title, 'Quizets title'),
-    rounds: json.rounds.map(validateRound),
+    rounds: json.rounds.map((r, i) => validateRound(r, i)),
     powerups: validatePowerups(json.powerups),
   };
   if (quiz.rounds.slice(0, -1).some(r => r.final)) throw new Error('Bara sista rundan kan vara final');
   return quiz;
+}
+
+/** Listar alla problem i ett (möjligen ofärdigt) quiz. Tom lista = giltigt. */
+export function quizProblems(json: unknown): string[] {
+  if (!isObj(json)) return ['Quizet måste vara ett JSON-objekt'];
+  const problems: string[] = [];
+  const attempt = (f: () => unknown) => { try { f(); } catch (e) { problems.push((e as Error).message); } };
+  attempt(() => str(json.id, 'Quizets id'));
+  attempt(() => str(json.title, 'Quizets title'));
+  attempt(() => validatePowerups(json.powerups));
+  if (!Array.isArray(json.rounds) || json.rounds.length === 0) {
+    problems.push('Quizet har inga rundor');
+    return problems;
+  }
+  json.rounds.forEach((r, i) => attempt(() => validateRound(r, i, problems)));
+  if (json.rounds.slice(0, -1).some(r => isObj(r) && r.final === true)) problems.push('Bara sista rundan kan vara final');
+  return problems;
 }
