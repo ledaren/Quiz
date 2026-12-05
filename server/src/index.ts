@@ -113,7 +113,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     app.setNotFoundHandler((_req, reply) => reply.sendFile('index.html'));
   }
   app.get('/health', async () => ({ ok: true }));
-  registerEditor(app, store, {});
+  registerEditor(app, store, { createRoom: (quiz, pin) => rooms.create(quiz, pin) });
   // Datorns adress i hemnätverket, så att QR-koden fungerar för mobilerna i dev-läge.
   app.get('/api/lan', async () => {
     const addr = Object.values(networkInterfaces()).flat()

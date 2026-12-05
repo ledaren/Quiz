@@ -1,0 +1,30 @@
+import { describe, it, expect, afterEach } from 'vitest';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { io as ioc, type Socket } from 'socket.io-client';
+import { startServer, type RunningServer } from '../src/index';
+
+let srv: RunningServer | undefined; let sock: Socket | undefined;
+afterEach(async () => { sock?.close(); await srv?.close(); srv = undefined; });
+const call = (s: Socket, ev: string, p: unknown): Promise<any> => new Promise(r => s.emit(ev, p, r));
+
+describe('starting a saved quiz', () => {
+  it('start creates a room playable over sockets', async () => {
+    srv = await startServer({ port: 0, dataDir: mkdtempSync(join(tmpdir(), 'julquiz-st-')) });
+    const base = `http://127.0.0.1:${srv.port}`;
+    const json = (url: string, body: unknown, token?: string) => fetch(base + url, {
+      method: 'POST', body: JSON.stringify(body),
+      headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
+    }).then(async r => ({ status: r.status, body: await r.json() as any }));
+    const { body: { token } } = await json('/api/editor/setup', { password: 'tomtenisse' });
+    const quiz = { title: 'Jul', rounds: [{ id: 'r1', type: 'year', title: 'Årtal', items: [{ id: 'i1', spotifyUri: 'spotify:track:a', title: 'T', artist: 'A', year: 1984 }] }] };
+    const { body: { id } } = await json('/api/quizzes', { quiz }, token);
+    const start = await json(`/api/quizzes/${id}/start`, { pin: '4321' }, token);
+    expect(start.status).toBe(200);
+    expect(start.body.code).toMatch(/^[A-Z]{4}$/);
+    sock = ioc(base, { transports: ['websocket'], forceNew: true });
+    expect((await call(sock, 'host:auth', { code: start.body.code, pin: '4321' })).ok).toBe(true);
+    expect((await call(sock, 'host:action', { code: start.body.code, action: { type: 'startRound' } })).ok).toBe(true);
+  });
+});

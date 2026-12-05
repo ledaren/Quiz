@@ -76,3 +76,80 @@ describe('editor auth', () => {
     expect((await get(a, '/api/editor/status')).json().setup).toBe(false);
   });
 });
+
+const valid = {
+  id: 'ignored', title: 'Jul 2026',
+  rounds: [{ id: 'r1', type: 'year', title: 'Årtal', items: [{ id: 'i1', spotifyUri: 'spotify:track:a', title: 'Last Christmas', artist: 'Wham!', year: 1984 }] }],
+};
+const put = (a: FastifyInstance, url: string, payload: unknown, token: string) =>
+  a.inject({ method: 'PUT', url, payload: payload as any, headers: { authorization: `Bearer ${token}` } });
+async function authed() {
+  const a = await make();
+  const { token } = (await post(a, '/api/editor/setup', { password: 'tomtenisse' })).json();
+  return { a, token: token as string };
+}
+
+describe('quiz api', () => {
+  it('create, list, get, save and delete a quiz', async () => {
+    const { a, token } = await authed();
+    const { id, updated } = (await post(a, '/api/quizzes', {}, token)).json();
+    let got = (await get(a, `/api/quizzes/${id}`, token)).json();
+    expect(got.quiz).toMatchObject({ id, title: 'Nytt quiz', rounds: [] });
+    expect(got.problems).toEqual(['Quizet har inga rundor']);
+    const saved = await put(a, `/api/quizzes/${id}`, { quiz: { ...valid, id }, baseUpdated: updated }, token);
+    expect(saved.statusCode).toBe(200);
+    expect(saved.json().problems).toEqual([]);
+    expect(saved.json().updated).toBeGreaterThan(updated);
+    expect((await get(a, '/api/quizzes', token)).json()).toEqual([{ id, title: 'Jul 2026', updated: saved.json().updated, roundCount: 1, problems: 0 }]);
+    expect((await a.inject({ method: 'DELETE', url: `/api/quizzes/${id}`, headers: { authorization: `Bearer ${token}` } })).statusCode).toBe(200);
+    expect((await get(a, `/api/quizzes/${id}`, token)).statusCode).toBe(404);
+  });
+
+  it('saving with an old baseUpdated is 409 and keeps the newer quiz', async () => {
+    const { a, token } = await authed();
+    const { id, updated } = (await post(a, '/api/quizzes', {}, token)).json();
+    await put(a, `/api/quizzes/${id}`, { quiz: { ...valid, title: 'Ny' }, baseUpdated: updated }, token);
+    const r = await put(a, `/api/quizzes/${id}`, { quiz: { ...valid, title: 'Gammal' }, baseUpdated: updated }, token);
+    expect(r.statusCode).toBe(409);
+    expect(r.json().error).toBe('Quizet har ändrats i en annan flik – ladda om');
+    expect((await get(a, `/api/quizzes/${id}`, token)).json().quiz.title).toBe('Ny');
+  });
+
+  it('an invalid draft is saved and lists its problems', async () => {
+    const { a, token } = await authed();
+    const { id, updated } = (await post(a, '/api/quizzes', {}, token)).json();
+    const draft = { title: 'Utkast', rounds: [{ id: 'r1', type: 'thread', title: 'Tråd', items: [] }] };
+    const r = await put(a, `/api/quizzes/${id}`, { quiz: draft, baseUpdated: updated }, token);
+    expect(r.statusCode).toBe(200);
+    expect(r.json().problems).toHaveLength(1);
+    const got = (await get(a, `/api/quizzes/${id}`, token)).json();
+    expect(got.quiz.title).toBe('Utkast');
+    expect(got.quiz.id).toBe(id);
+    expect((await get(a, '/api/quizzes', token)).json()[0].problems).toBe(1);
+  });
+
+  it('start rejects an invalid quiz with its problems', async () => {
+    const { a, token } = await authed();
+    const { id } = (await post(a, '/api/quizzes', {}, token)).json();
+    const r = await post(a, `/api/quizzes/${id}/start`, { pin: '1234' }, token);
+    expect(r.statusCode).toBe(400);
+    expect(r.json()).toEqual({ error: 'Quizet har fel – rätta dem först', problems: ['Quizet har inga rundor'] });
+  });
+
+  it('import replaces the id', async () => {
+    const { a, token } = await authed();
+    const { id } = (await post(a, '/api/quizzes', { quiz: valid }, token)).json();
+    expect(id).not.toBe('ignored');
+    const got = (await get(a, `/api/quizzes/${id}`, token)).json();
+    expect(got.quiz).toMatchObject({ id, title: 'Jul 2026' });
+    expect(got.problems).toEqual([]);
+  });
+
+  it('editing routes need a session', async () => {
+    const { a, token } = await authed();
+    const { id } = (await post(a, '/api/quizzes', {}, token)).json();
+    expect((await get(a, `/api/quizzes/${id}`)).statusCode).toBe(401);
+    expect((await post(a, '/api/quizzes', {})).statusCode).toBe(401);
+    expect((await post(a, `/api/quizzes/${id}/start`, { pin: '1' })).statusCode).toBe(401);
+  });
+});

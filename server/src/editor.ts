@@ -1,8 +1,9 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import { randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
+import { quizProblems } from '@julquiz/shared';
 import type { Store } from './store';
 
-export interface EditorDeps { now?: () => number }
+export interface EditorDeps { now?: () => number; createRoom?: (quiz: unknown, pin: string) => string }
 
 const SESSION_MS = 30 * 24 * 3600 * 1000;
 const MAX_ATTEMPTS = 10;
@@ -77,8 +78,62 @@ export function registerEditor(app: FastifyInstance, store: Store, deps: EditorD
     return newSession();
   });
 
-  app.get('/api/quizzes', { preHandler: requireEditor }, async () =>
-    store.listQuizzes().map(({ id, title, updated }) => ({ id, title, updated })));
+  const guard = { preHandler: requireEditor };
+  type Params = { Params: { id: string } };
+  const asObj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? { ...(v as Record<string, unknown>) } : {});
+  const titleOf = (q: Record<string, unknown>) => (typeof q.title === 'string' && q.title.trim() ? q.title : 'Namnlöst quiz');
+  let lastUpdated = 0;
+  const stamp = () => (lastUpdated = Math.max(now(), lastUpdated + 1));
+
+  app.get('/api/quizzes', guard, async () =>
+    store.listQuizzes().map(({ id, title, updated, data }) => {
+      const rounds = asObj(data).rounds;
+      return { id, title, updated, roundCount: Array.isArray(rounds) ? rounds.length : 0, problems: quizProblems(data).length };
+    }));
+
+  app.post('/api/quizzes', guard, async req => {
+    const given = asObj(req.body).quiz;
+    const id = randomUUID();
+    const quiz = given === undefined ? { title: 'Nytt quiz', rounds: [] } : asObj(given);
+    quiz.id = id;
+    const updated = stamp();
+    store.putQuiz(id, titleOf(quiz), quiz, updated);
+    return { id, updated };
+  });
+
+  app.get<Params>('/api/quizzes/:id', guard, async (req, reply) => {
+    const row = store.getQuiz(req.params.id);
+    if (!row) return reply.code(404).send({ error: 'Quizet finns inte' });
+    return { id: row.id, quiz: row.data, updated: row.updated, problems: quizProblems(row.data) };
+  });
+
+  app.put<Params>('/api/quizzes/:id', guard, async (req, reply) => {
+    const row = store.getQuiz(req.params.id);
+    if (!row) return reply.code(404).send({ error: 'Quizet finns inte' });
+    const body = asObj(req.body);
+    if (body.baseUpdated !== row.updated) return reply.code(409).send({ error: 'Quizet har ändrats i en annan flik – ladda om' });
+    const quiz = asObj(body.quiz);
+    quiz.id = row.id;
+    const updated = stamp();
+    store.putQuiz(row.id, titleOf(quiz), quiz, updated);
+    return { updated, problems: quizProblems(quiz) };
+  });
+
+  app.delete<Params>('/api/quizzes/:id', guard, async req => {
+    store.deleteQuiz(req.params.id);
+    return {};
+  });
+
+  app.post<Params>('/api/quizzes/:id/start', guard, async (req, reply) => {
+    const row = store.getQuiz(req.params.id);
+    if (!row) return reply.code(404).send({ error: 'Quizet finns inte' });
+    const problems = quizProblems(row.data);
+    if (problems.length) return reply.code(400).send({ error: 'Quizet har fel – rätta dem först', problems });
+    const pin = String(asObj(req.body).pin ?? '').trim();
+    if (!pin) return reply.code(400).send({ error: 'Välj en PIN-kod' });
+    if (!deps.createRoom) return reply.code(500).send({ error: 'Rum kan inte skapas här' });
+    return { code: deps.createRoom(row.data, pin) };
+  });
 
   return requireEditor;
 }
