@@ -3,7 +3,7 @@ import type { PublicView } from '@julquiz/shared';
 import { call, useOnConnect, useView } from '../socket';
 import { colorHex, Qr, TeamDot, useJoinBase, useSecondsLeft } from '../shared-ui';
 import { ScreenPlaying, ScreenReveal } from '../rounds/ScreenRound';
-import { RULE_TEXT } from '../rounds/TeamRound';
+import { ruleText } from '../rounds/TeamRound';
 import { fmtPts, ScreenEffect } from '../rounds/Powerups';
 
 export default function Screen() {
@@ -40,7 +40,7 @@ export default function Screen() {
           <div className="screen-center">
             <p className="screen-kicker">{view.final ? 'FINAL – satsa era poäng!' : `Runda ${view.roundNo} av ${view.roundCount}`}</p>
             <h1 className="logo logo-huge">{view.roundTitle}</h1>
-            <p className="screen-sub">{RULE_TEXT[view.roundType]}</p>
+            <p className="screen-sub">{ruleText(view)}</p>
             {view.roundType === 'timeline' && view.startYear && <p className="screen-sub">Startkort: <strong>{view.startYear}</strong></p>}
           </div>
         )}

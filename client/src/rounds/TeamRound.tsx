@@ -14,6 +14,10 @@ export const RULE_TEXT: Record<string, string> = {
   timeline: 'Placera varje låt rätt på er tidslinje för att vinna kortet.',
 };
 
+export const FINAL_TEXT = 'Satsa före varje låt. Rätt svar vinner insatsen, fel svar tar den.';
+/** Regeltext för rundan; finalen har egna regler. */
+export const ruleText = (v: { roundType: string; final: boolean }) => (v.final ? FINAL_TEXT : RULE_TEXT[v.roundType]);
+
 /** Den aktiva delen av lagets mobil, beroende på grentyp och fas. */
 export function TeamRound({ view, act, secondsLeft }: { view: TeamView; act: Act; secondsLeft?: number }) {
   const t = view.roundType;

@@ -49,7 +49,7 @@ export function PowerupBar({ view, act }: { view: TeamView; act: Act }) {
       <div className="powerup-row">
         {(['joker', 'blocker', 'fifty'] as PowerupKind[]).map(k => (
           <button key={k} type="button" className={`powerup powerup-${k}`} disabled={!can[k] || left[k] <= 0}
-            title={HELP[k]} aria-pressed={k === 'blocker' ? picking : undefined}
+            title={HELP[k]} aria-label={`${LABEL[k]}, ${left[k]} kvar`} aria-pressed={k === 'blocker' ? picking : undefined}
             onClick={() => (k === 'blocker' ? setPicking(p => !p) : use(k))}>
             <span className="powerup-name">{LABEL[k]}</span>
             <span className="powerup-left" aria-label={`${left[k]} kvar`}>{left[k]}</span>
@@ -65,7 +65,7 @@ export function PowerupBar({ view, act }: { view: TeamView; act: Act }) {
         </div>
       )}
       {error && <p className="error" role="alert">{error}</p>}
-      <FiftyHint view={view} />
+      {!blockedBy && <FiftyHint view={view} />}
     </section>
   );
 }

@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import type { TeamView } from '@julquiz/shared';
 import { call, useConnected, useOnConnect, useView } from '../socket';
 import { colorHex, TEAM_COLORS, useSecondsLeft } from '../shared-ui';
-import { RULE_TEXT, TeamReveal, TeamRound, TimelineList } from '../rounds/TeamRound';
+import { ruleText, TeamReveal, TeamRound, TimelineList } from '../rounds/TeamRound';
 import { fmtPts, PowerupBar, WagerForm } from '../rounds/Powerups';
 
 interface Saved { token: string; name: string; color: string }
@@ -90,7 +90,7 @@ export default function Join() {
       <PowerupBar view={view} act={act} />
       <WagerForm view={view} act={act} />
       {view.phase === 'lobby' && <Wait title="Ni är med!" text="Quizet börjar snart." />}
-      {view.phase === 'roundIntro' && <Wait title={view.roundTitle ?? ''} text={`${view.final ? 'FINAL! ' : ''}Runda ${view.roundNo}: ${RULE_TEXT[view.roundType]}`} />}
+      {view.phase === 'roundIntro' && <Wait title={view.roundTitle ?? ''} text={`${view.final ? 'FINAL! ' : ''}Runda ${view.roundNo}: ${ruleText(view)}`} />}
       {view.phase === 'revealed' && view.reveal && <TeamReveal view={view} />}
       {active ?? (!view.blocked[me.id] && (view.phase === 'playing' || view.phase === 'buzzed' || view.phase === 'answering') && (
         <Wait title="Lyssna…" text={view.roundType === 'timeline' || view.roundType === 'year' || view.roundType === 'questions' || view.roundType === 'lyrics' ? 'Ni kan svara när quizmastern öppnar.' : ''} />
