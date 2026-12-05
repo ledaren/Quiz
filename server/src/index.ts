@@ -10,8 +10,10 @@ import {
 } from '@julquiz/shared';
 import { Store } from './store';
 import { RoomManager } from './rooms';
+import { SpotifyClient } from './spotify';
+import { currentItem } from '@julquiz/shared';
 
-export interface ServerOptions { port: number; dataDir: string; clientDist?: string; host?: string }
+export interface ServerOptions { port: number; dataDir: string; clientDist?: string; host?: string; fetchFn?: typeof fetch }
 export interface RunningServer { port: number; close(): Promise<void>; rooms: RoomManager; io: Server }
 
 interface SocketData { hostCodes: Set<string>; team?: { code: string; teamId: string } }
@@ -44,8 +46,34 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     io.to(`screen:${code}`).emit('view', publicView(state));
     for (const t of state.teams) io.to(`team:${code}:${t.id}`).emit('view', teamView(state, t.id));
   };
+  const notifyHost = (code: string, level: 'info' | 'error', text: string) => io.to(`host:${code}`).emit('notice', { level, text });
+  const spotifyFor = (code: string): SpotifyClient | undefined => {
+    const rec = rooms.get(code);
+    if (!rec.spotify) return undefined;
+    return new SpotifyClient(rec.spotify, opts.fetchFn ?? fetch, t => rooms.update(code, r => { r.spotify = t; }));
+  };
+  const clipTimers = new Map<string, NodeJS.Timeout>();
+  const onPlay = async (code: string, state: GameState) => {
+    clearTimeout(clipTimers.get(code));
+    const item = currentItem(state);
+    const sp = spotifyFor(code);
+    if (!item) return;
+    if (!sp) return notifyHost(code, 'error', 'Koppla Spotify först för att spela låtar');
+    try {
+      await sp.play(item.spotifyUri, item.startMs, rooms.get(code).deviceId);
+      if (item.clipMs) {
+        clipTimers.set(code, setTimeout(() => {
+          sp.pause().catch(e => notifyHost(code, 'error', errText(e)));
+        }, item.clipMs));
+      }
+    } catch (e) {
+      notifyHost(code, 'error', errText(e));
+    }
+  };
   const rooms = new RoomManager(store, (code, state, action) => {
     broadcast(code, state);
+    if (action?.type === 'play') void onPlay(code, state);
+    if (action?.type === 'next') clearTimeout(clipTimers.get(code));
     if (action && opts.onAction) opts.onAction(code, state, action, io);
   });
 
@@ -90,6 +118,34 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
       return {};
     }));
 
+    s.on('host:spotify', safe(({ code, tokens }) => {
+      const c = requireHost(s, code);
+      const t = tokens ?? ({} as any);
+      if (!t.accessToken || !t.refreshToken || !t.clientId) throw new Error('Ofullständig Spotify-inloggning');
+      rooms.update(c, r => { r.spotify = { accessToken: t.accessToken, refreshToken: t.refreshToken, clientId: t.clientId, expiresAt: Number(t.expiresAt) || 0 }; });
+      return {};
+    }));
+
+    s.on('host:devices', safe(async ({ code }) => {
+      const c = requireHost(s, code);
+      const sp = spotifyFor(c);
+      if (!sp) throw new Error('Koppla Spotify först');
+      return { devices: await sp.devices(), deviceId: rooms.get(c).deviceId };
+    }));
+
+    s.on('host:setDevice', safe(({ code, deviceId }) => {
+      const c = requireHost(s, code);
+      rooms.update(c, r => { r.deviceId = String(deviceId); });
+      return {};
+    }));
+
+    s.on('host:pause', safe(async ({ code }) => {
+      const c = requireHost(s, code);
+      clearTimeout(clipTimers.get(c));
+      await spotifyFor(c)?.pause();
+      return {};
+    }));
+
     s.on('screen:watch', safe(({ code }) => {
       const c = rooms.get(code).state.code;
       s.join(`screen:${c}`);
@@ -129,6 +185,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     port, rooms, io: io as unknown as Server,
     async close() {
       rooms.close();
+      clipTimers.forEach(t => clearTimeout(t));
       await new Promise<void>(r => io.close(() => r()));
       await app.close().catch(() => {});
       await new Promise(r => setImmediate(r));
