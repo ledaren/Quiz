@@ -27,7 +27,19 @@ export function normalizeState(old: GameState): GameState {
 
 /** Utdelning för aktuell låt vid facit, med jokern tillämpad. */
 export function computeAwards(s: GameState): Record<string, number> {
-  const raw = rulesFor(s).score(s);
+  const rules = rulesFor(s);
+  if (currentRound(s)?.final && rules.fraction) {
+    // Final: insatsen ersätter rundans poäng. Inget rätt = −insats, annars insats × andel (avrundat till 0,5).
+    const out: Record<string, number> = {};
+    for (const t of s.teams) {
+      const w = s.wagers[t.id] ?? 0;
+      if (!w) continue;
+      const f = rules.fraction(s, t.id);
+      out[t.id] = f > 0 ? Math.round(w * f * 2) / 2 : -w;
+    }
+    return out;
+  }
+  const raw = rules.score(s);
   return Object.fromEntries(Object.entries(raw).map(([t, p]) => [t, p * jokerFactor(s, t)]));
 }
 
@@ -97,6 +109,7 @@ export function applyAction(prev: GameState, a: Action): GameState {
     case 'reveal': {
       requirePhase(s, 'playing', 'answering');
       const awards = computeAwards(s);
+      if (currentRound(s)?.final) rules.score(s); // sidoeffekter, t.ex. tidslinjens kort
       for (const [teamId, pts] of Object.entries(awards)) requireTeam(s, teamId).score += pts;
       s.lastAwards = awards;
       s.answersClosesAt = undefined;
@@ -122,6 +135,14 @@ export function applyAction(prev: GameState, a: Action): GameState {
     case 'adjustScore':
       requireTeam(s, a.teamId).score += a.delta;
       return s;
+    case 'placeWager': {
+      requirePhase(s, 'roundIntro', 'playing');
+      if (!currentRound(s)?.final) throw new GameError('Satsning finns bara i finalen');
+      const max = Math.max(Math.floor(requireTeam(s, a.teamId).score), 0);
+      if (!Number.isInteger(a.amount) || a.amount < 0 || a.amount > max) throw new GameError(`Satsa mellan 0 och ${max}`);
+      s.wagers[a.teamId] = a.amount;
+      return s;
+    }
     case 'usePowerup':
       handlePowerup(s, a);
       return s;

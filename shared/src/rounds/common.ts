@@ -11,6 +11,8 @@ export interface RoundRules {
   onRoundStart?(s: GameState): void;
   /** Anropas när ett nytt lag går med under rundan. */
   onJoin?(s: GameState, teamId: string): void;
+  /** Final: hur stor andel (0–1) av insatsen laget vinner på aktuell låt. */
+  fraction?(s: GameState, teamId: string): number;
   /** Får quizmastern öppna för svar i den här typen? */
   usesAnswerWindow: boolean;
 }

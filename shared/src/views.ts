@@ -11,6 +11,8 @@ export interface RevealInfo {
   texts?: Record<string, Record<string, string>>;
   judgments?: Record<string, Record<string, Verdict>>;
   placements?: Record<string, number>;
+  /** final: insatserna */
+  wagers?: Record<string, number>;
 }
 
 export interface PublicView {
@@ -62,6 +64,7 @@ export interface TeamView extends PublicView {
   myPlacement?: number;
   myThreadGuesses: ThreadGuess[];
   myFifty?: FiftyHint;
+  myWager?: number;
 }
 export interface HostView extends PublicView {
   item?: Item;
@@ -73,6 +76,8 @@ export interface HostView extends PublicView {
   allThreadGuesses: ThreadGuess[];
   /** röda tråden: svaret, för quizmasterns dömning */
   threadAnswer?: string;
+  /** final: alla insatser för aktuell låt */
+  wagers: Record<string, number>;
 }
 
 /** Lag som har lämnat något svar på aktuell låt, oavsett grentyp. */
@@ -124,6 +129,7 @@ export function publicView(s: GameState): PublicView {
       v.reveal.judgments = structuredClone(s.judgments);
     }
     if (type === 'timeline') v.reveal.placements = { ...s.placements };
+    if (round?.final) v.reveal.wagers = { ...s.wagers };
   }
   return v;
 }
@@ -155,6 +161,7 @@ export function teamView(s: GameState, teamId: string): TeamView {
     myPlacement: s.placements[teamId],
     myThreadGuesses: s.threadGuesses.filter(g => g.teamId === teamId).map(g => ({ ...g })),
     myFifty: s.fifty.includes(teamId) ? fiftyHint(s) : undefined,
+    myWager: s.wagers[teamId],
   };
 }
 
@@ -169,5 +176,6 @@ export function hostView(s: GameState): HostView {
     placements: { ...s.placements },
     allThreadGuesses: structuredClone(s.threadGuesses),
     threadAnswer: s.quiz.rounds[s.roundIndex]?.thread,
+    wagers: { ...s.wagers },
   };
 }

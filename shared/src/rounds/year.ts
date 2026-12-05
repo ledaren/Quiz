@@ -16,6 +16,10 @@ export const yearRules: RoundRules = {
     s.answers[a.teamId] = a.year;
     return true;
   },
+  fraction(s, teamId) {
+    const y = s.answers[teamId];
+    return y !== undefined && Math.abs(y - currentItem(s)!.year) <= currentRound(s)!.settings.yearTolerance ? 1 : 0;
+  },
   score(s) {
     return scoreYear(s.answers, currentItem(s)!.year, currentRound(s)!.settings);
   },

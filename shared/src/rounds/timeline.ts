@@ -25,6 +25,10 @@ export const timelineRules: RoundRules = {
     s.placements[a.teamId] = a.slot;
     return true;
   },
+  fraction(s, teamId) {
+    const slot = s.placements[teamId];
+    return slot !== undefined && placementFits(s.timelines[teamId] ?? [], slot, currentItem(s)!.year) ? 1 : 0;
+  },
   /** Vid reveal: lägg in kortet hos lag som placerat rätt. */
   score(s) {
     const year = currentItem(s)!.year;

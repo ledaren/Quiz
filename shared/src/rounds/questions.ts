@@ -52,5 +52,9 @@ export const questionRules: RoundRules = {
     }
     return false;
   },
+  fraction(s, teamId) {
+    const total = (currentItem(s)?.questions ?? []).reduce((sum, q) => sum + q.points, 0);
+    return total > 0 ? teamPoints(s, teamId) / total : 0;
+  },
   score: scoreAll,
 };
