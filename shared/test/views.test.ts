@@ -119,3 +119,39 @@ describe('phase 2 views', () => {
     expect(publicView(runH(s, { type: 'reveal' })).reveal!.placements).toEqual({ a: 0, b: 1 });
   });
 });
+
+describe('views – powerups', () => {
+  const qs = { type: 'questions', items: [item('q', 1990, { questions: [{ text: 'F?', answer: 'Love Actually', wrong: 'Titanic' }, { text: 'G?', answer: 'X' }] })] };
+  const fifty = (teamId = 'a'): Action => ({ type: 'usePowerup', teamId, kind: 'fifty' });
+
+  it('teamView shows myFifty only for the team that used it', () => {
+    const s = runH(gameWith(qs), { type: 'play' }, fifty());
+    expect(teamView(s, 'a').myFifty).toEqual({ options: { q1: ['Love Actually', 'Titanic'] } });
+    expect(teamView(s, 'b').myFifty).toBeUndefined();
+  });
+  it('publicView never contains fifty hints', () => {
+    const s = runH(gameWith(qs), { type: 'play' }, fifty());
+    expect(leaks(publicView(s), 'Titanic', 'Love Actually')).toEqual([]);
+    expect(leaks(teamView(s, 'b'), 'Titanic', 'Love Actually')).toEqual([]);
+  });
+  it('year and timeline fifty give the decade', () => {
+    const y = runH(gameWith({ type: 'year', items: [item('y', 1984)] }), { type: 'play' }, fifty());
+    expect(teamView(y, 'a').myFifty).toEqual({ decade: 1980 });
+    const t = runH(gameWith({ type: 'timeline', items: [item('t0', 1950), item('t1', 1979)] }), { type: 'play' }, fifty());
+    expect(teamView(t, 'a').myFifty).toEqual({ decade: 1970 });
+  });
+  it('intro fifty gives initials', () => {
+    const s = runH(gameWith({ type: 'intro', items: [item('i', 1984, { artist: 'Wham!', title: 'Last Christmas' })] }), { type: 'play' }, fifty());
+    expect(teamView(s, 'a').myFifty).toEqual({ initials: { artist: 'W', title: 'L' } });
+  });
+  it('public view has inventories, jokers, blocked and effect', () => {
+    const s = runH(gameWith({ type: 'year', items: [item('y', 1984)] }), { type: 'usePowerup', teamId: 'a', kind: 'joker' }, { type: 'play' },
+      { type: 'usePowerup', teamId: 'b', kind: 'blocker', targetId: 'a' });
+    const v = publicView(s);
+    expect(v.powerups.a).toEqual({ joker: 0, blocker: 1, fifty: 1 });
+    expect(v.jokers).toEqual(['a']);
+    expect(v.blocked).toEqual({ a: 'b' });
+    expect(v.effect).toMatchObject({ kind: 'blocker', teamId: 'b', targetId: 'a' });
+    expect(v.final).toBe(false);
+  });
+});

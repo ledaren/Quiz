@@ -166,3 +166,27 @@ describe('blocker', () => {
     expect(s.powerups.a.blocker).toBe(1);
   });
 });
+
+describe('fifty-fifty', () => {
+  const fifty = (teamId = 'a'): Action => ({ type: 'usePowerup', teamId, kind: 'fifty' });
+  const qs = (wrong?: string) => ({ type: 'questions', items: [item('q', 1990, { questions: [{ text: 'F?', answer: 'Love Actually', ...(wrong ? { wrong } : {}) }, { text: 'G?', answer: 'X' }] })] });
+
+  it('marks the team for the current song and uses up inventory', () => {
+    const s = run(gameWith(qs('Titanic')), { type: 'play' }, fifty());
+    expect(s.fifty).toEqual(['a']);
+    expect(s.powerups.a.fifty).toBe(0);
+  });
+  it('rejected in thread', () => {
+    const s = run(gameWith({ type: 'thread', thread: 'X', items: [item('1'), item('2')] }), { type: 'play' });
+    expect(() => applyAction(s, fifty())).toThrow(GameError);
+  });
+  it('rejected when no question has wrong', () => {
+    expect(() => run(gameWith(qs()), { type: 'play' }, fifty())).toThrow(GameError);
+  });
+  it('rejected in roundIntro and revealed, and twice on one song', () => {
+    expect(() => applyAction(gameWith(yearRound), fifty())).toThrow(GameError);
+    const s = run(multi([yearRound], { fifty: 2 }), { type: 'play' }, fifty());
+    expect(() => applyAction(s, fifty())).toThrow(GameError);
+    expect(() => run(s, { type: 'reveal' }, fifty('b'))).toThrow(GameError);
+  });
+});

@@ -1,4 +1,4 @@
-import type { GameState, Item, Phase, RoundType, Team, ThreadGuess, Verdict } from './types';
+import type { GameState, Item, Phase, Powerups, RoundType, Team, ThreadGuess, Verdict } from './types';
 import { currentItem } from './game';
 
 export interface RevealInfo {
@@ -39,13 +39,29 @@ export interface PublicView {
   thread?: string;
   threadGuesses?: ThreadGuess[];
   reveal?: RevealInfo;
+  /** power-ups kvar per lag, lag med joker i rundan, blockerade lag på låten (mål -> blockerare) */
+  powerups: Record<string, Powerups>;
+  jokers: string[];
+  blocked: Record<string, string>;
+  /** senaste power-up, för TV-effekten */
+  effect?: GameState['effect'];
+  final: boolean;
 }
+
+/** 50/50-ledtråd för ett lag. */
+export interface FiftyHint {
+  options?: Record<string, [string, string]>;
+  decade?: number;
+  initials?: { artist: string; title: string };
+}
+
 export interface TeamView extends PublicView {
   me: Team;
   myAnswer?: number;
   myTexts?: Record<string, string>;
   myPlacement?: number;
   myThreadGuesses: ThreadGuess[];
+  myFifty?: FiftyHint;
 }
 export interface HostView extends PublicView {
   item?: Item;
@@ -85,6 +101,11 @@ export function publicView(s: GameState): PublicView {
     lockedOut: [...s.buzz.lockedOut],
     timelines: structuredClone(s.timelines),
     threadGuessedTeamIds: s.threadGuesses.filter(g => g.itemIndex === s.itemIndex).map(g => g.teamId),
+    powerups: structuredClone(s.powerups),
+    jokers: [...s.jokers],
+    blocked: { ...s.blocked },
+    effect: s.effect && { ...s.effect },
+    final: !!round?.final,
   };
   if (item?.questions) v.questions = item.questions.map(q => ({ id: q.id, text: q.text }));
   if (type === 'timeline' && round) v.startYear = round.items[0].year;
@@ -107,6 +128,22 @@ export function publicView(s: GameState): PublicView {
   return v;
 }
 
+function fiftyHint(s: GameState): FiftyHint | undefined {
+  const item = currentItem(s);
+  const type = s.quiz.rounds[s.roundIndex]?.type;
+  if (!item) return undefined;
+  if (type === 'questions' || type === 'lyrics') {
+    const options: Record<string, [string, string]> = {};
+    for (const q of item.questions ?? []) {
+      if (q.wrong) options[q.id] = [q.answer, q.wrong].sort((x, y) => x.localeCompare(y, 'sv')) as [string, string];
+    }
+    return { options };
+  }
+  if (type === 'year' || type === 'timeline') return { decade: Math.floor(item.year / 10) * 10 };
+  if (type === 'intro') return { initials: { artist: item.artist.trim().charAt(0).toUpperCase(), title: item.title.trim().charAt(0).toUpperCase() } };
+  return undefined;
+}
+
 export function teamView(s: GameState, teamId: string): TeamView {
   const me = s.teams.find(t => t.id === teamId);
   if (!me) throw new Error('Okänt lag');
@@ -117,6 +154,7 @@ export function teamView(s: GameState, teamId: string): TeamView {
     myTexts: s.texts[teamId] && { ...s.texts[teamId] },
     myPlacement: s.placements[teamId],
     myThreadGuesses: s.threadGuesses.filter(g => g.teamId === teamId).map(g => ({ ...g })),
+    myFifty: s.fifty.includes(teamId) ? fiftyHint(s) : undefined,
   };
 }
 
