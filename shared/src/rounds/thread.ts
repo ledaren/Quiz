@@ -10,6 +10,7 @@ export const threadRules: RoundRules = {
       requirePhase(s, 'playing', 'answering', 'revealed');
       requireTeam(s, a.teamId);
       const mine = s.threadGuesses.filter(g => g.teamId === a.teamId);
+      if (s.threadRevealed) throw new GameError('Tråden är redan avslöjad');
       if (mine.some(g => g.verdict === 'right')) throw new GameError('Ni har redan rätt svar');
       if (mine.some(g => g.itemIndex === s.itemIndex)) throw new GameError('Ni har redan gissat på den här låten');
       const text = String(a.text ?? '').trim().slice(0, MAX_LEN);

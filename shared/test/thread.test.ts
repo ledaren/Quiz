@@ -59,6 +59,11 @@ describe('red thread', () => {
     expect(s.lastAwards).toEqual({});
   });
 
+  it('rejects guesses once the thread is revealed', () => {
+    const s = applyAction(toSong(thread(2), 1), { type: 'reveal' });
+    expect(() => applyAction(s, { type: 'guessThread', teamId: 'a', text: 'Kalle Anka' })).toThrow(GameError);
+  });
+
   it('keeps guesses across songs within the round', () => {
     const s = toSong(applyAction(thread(), { type: 'guessThread', teamId: 'a', text: 'x' }), 1);
     expect(s.threadGuesses).toHaveLength(1);

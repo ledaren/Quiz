@@ -121,7 +121,7 @@ function ThreadGuess({ view, act }: { view: TeamView; act: Act }) {
   return (
     <section className="answer">
       <p className="answer-head">Röda tråden <span className="countdown-small">låt {view.itemNo} av {view.itemCount}</span></p>
-      {solved ? <p className="result">Rätt! Ni har knäckt tråden.</p> : guessedNow ? <p className="sent">Gissning skickad. Ni kan gissa igen på nästa låt.</p> : (
+      {solved ? <p className="result">Rätt! Ni har knäckt tråden.</p> : view.thread ? null : guessedNow ? <p className="sent">Gissning skickad. Ni kan gissa igen på nästa låt.</p> : (
         <form className="row" onSubmit={e => { e.preventDefault(); if (text.trim()) void submit(); }}>
           <input value={text} onChange={e => setText(e.target.value)} maxLength={120} placeholder="Vad har låtarna gemensamt?" aria-label="Er gissning" autoComplete="off" />
           <button className="btn" disabled={!text.trim()}>Gissa</button>
