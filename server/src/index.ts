@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Server, type Socket } from 'socket.io';
 import {
-  HOST_ACTIONS, TEAM_ACTIONS, hostView, publicView, teamView,
+  HOST_ACTIONS, POWERUP_KINDS, TEAM_ACTIONS, hostView, publicView, teamView, type PowerupKind,
   type Action, type Ack, type ClientToServer, type GameState, type ServerToClient,
 } from '@julquiz/shared';
 import { Store } from './store';
@@ -39,6 +39,12 @@ function safe<P, T extends object>(fn: (p: P) => T | Promise<T>) {
 }
 
 export type ActionHook = (code: string, state: GameState, action: Action, io: IO) => void;
+
+/** Bygger en usePowerup från klientens data; kind måste vara känd. */
+function powerupAction(teamId: string, a: { kind?: unknown; targetId?: unknown }): Action {
+  if (!POWERUP_KINDS.includes(a.kind as PowerupKind)) throw new Error('Okänd power-up');
+  return { type: 'usePowerup', teamId, kind: a.kind as PowerupKind, ...(a.targetId !== undefined ? { targetId: String(a.targetId) } : {}) };
+}
 
 export async function startServer(opts: ServerOptions & { onAction?: ActionHook }): Promise<RunningServer> {
   const app = Fastify();
@@ -207,6 +213,8 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
         : a.type === 'submitYear' ? { type: 'submitYear', teamId, year: Number(a.year), now }
         : a.type === 'submitTexts' ? { type: 'submitTexts', teamId, texts: Object(a.texts), now }
         : a.type === 'place' ? { type: 'place', teamId, slot: Number(a.slot), now }
+        : a.type === 'usePowerup' ? powerupAction(teamId, a)
+        : a.type === 'placeWager' ? { type: 'placeWager', teamId, amount: Number(a.amount) }
         : { type: 'guessThread', teamId, text: String(a.text ?? '') };
       rooms.dispatch(c, full);
       return {};

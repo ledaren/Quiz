@@ -1,4 +1,4 @@
-import type { Action } from './types';
+import type { Action, PowerupKind } from './types';
 
 export type Ack<T = {}> = (res: ({ ok: true } & T) | { ok: false; error: string }) => void;
 
@@ -13,8 +13,10 @@ export type TeamActionIn =
   | { type: 'submitYear'; year: number }
   | { type: 'submitTexts'; texts: Record<string, string> }
   | { type: 'place'; slot: number }
-  | { type: 'guessThread'; text: string };
-export const TEAM_ACTIONS = ['buzz', 'submitYear', 'submitTexts', 'place', 'guessThread'] as const;
+  | { type: 'guessThread'; text: string }
+  | { type: 'usePowerup'; kind: PowerupKind; targetId?: string }
+  | { type: 'placeWager'; amount: number };
+export const TEAM_ACTIONS = ['buzz', 'submitYear', 'submitTexts', 'place', 'guessThread', 'usePowerup', 'placeWager'] as const;
 
 export interface SpotifyTokens { accessToken: string; refreshToken: string; expiresAt: number; clientId: string }
 /** Det hostens webbläsare skickar: expiresIn (sekunder) räknas om på servern. */

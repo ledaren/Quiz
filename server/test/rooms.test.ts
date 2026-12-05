@@ -154,6 +154,21 @@ describe('rooms over sockets', () => {
     expect(srv.rooms.get(code).state.teams[0].score).toBe(0);
   });
 
+  it('teams use powerups and the server takes teamId from the token', async () => {
+    const { srv } = await boot();
+    const { host, code } = await setup(srv.port);
+    const a = await call(connect(srv.port), 'team:join', { code, name: 'Tomtarna', color: 'red' });
+    const b = await call(connect(srv.port), 'team:join', { code, name: 'Renarna', color: 'green' });
+    const ta = connect(srv.port);
+    await call(host, 'host:action', { code, action: { type: 'startRound' } });
+    expect((await call(ta, 'team:action', { code, token: a.token, action: { type: 'usePowerup', kind: 'joker', teamId: b.teamId } })).ok).toBe(true);
+    expect(srv.rooms.get(code).state.jokers).toEqual([a.teamId]);
+    expect((await call(ta, 'team:action', { code, token: a.token, action: { type: 'usePowerup', kind: 'nuke' } })).ok).toBe(false);
+    await call(host, 'host:action', { code, action: { type: 'play' } });
+    expect((await call(ta, 'team:action', { code, token: a.token, action: { type: 'usePowerup', kind: 'blocker', targetId: b.teamId } })).ok).toBe(true);
+    expect(srv.rooms.get(code).state.blocked).toEqual({ [b.teamId]: a.teamId });
+  });
+
   it('an unknown token cannot act', async () => {
     const { srv } = await boot();
     const { code } = await setup(srv.port);
