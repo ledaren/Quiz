@@ -3,7 +3,7 @@ import { createGame, applyAction, currentItem, GameError } from '../src/game';
 import type { Action, GameState, Quiz } from '../src/types';
 
 const item = (id: string, year: number) => ({ id, spotifyUri: `spotify:track:${id}`, title: `T${id}`, artist: `A${id}`, year, startMs: 0 });
-const settings = { closestPoints: 1, exactBonus: 2, answerSeconds: 30 };
+const settings = { closestPoints: 1, exactBonus: 2, answerSeconds: 30, correctPoints: 2, maxPoints: 5, cardPoints: 1 };
 const quiz: Quiz = {
   id: 'q', title: 'Julquiz',
   rounds: [

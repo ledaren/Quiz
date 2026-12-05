@@ -12,7 +12,7 @@ describe('validateQuiz', () => {
   it('accepts a quiz with a year round and fills default settings', () => {
     const q = validateQuiz(quiz());
     expect(q.rounds[0].items).toHaveLength(2);
-    expect(q.rounds[0].settings).toEqual({ closestPoints: 1, exactBonus: 2, answerSeconds: 30 });
+    expect(q.rounds[0].settings).toMatchObject({ closestPoints: 1, exactBonus: 2, answerSeconds: 30 });
     expect(q.rounds[0].items[0].startMs).toBe(0);
   });
 
@@ -38,5 +38,46 @@ describe('example quiz file', () => {
     const { readFileSync } = await import('node:fs');
     const json = JSON.parse(readFileSync(new URL('../../quizzes/exempel.json', import.meta.url), 'utf8'));
     expect(validateQuiz(json).rounds[0].items).toHaveLength(3);
+  });
+});
+
+describe('phase 2 round types', () => {
+  const it2 = (id: string, extra: Record<string, unknown> = {}) => ({ id, spotifyUri: `spotify:track:${id}`, title: 'T', artist: 'A', year: 1990, ...extra });
+  const q = (round: Record<string, unknown>) => ({ id: 'q', title: 'Q', rounds: [{ id: 'r', title: 'R', ...round }] });
+
+  it('accepts a minimal round of every type', () => {
+    expect(() => validateQuiz(q({ type: 'intro', items: [it2('a')] }))).not.toThrow();
+    expect(() => validateQuiz(q({ type: 'questions', items: [it2('a', { questions: [{ text: 'Vilken film?', answer: 'Love Actually' }] })] }))).not.toThrow();
+    expect(() => validateQuiz(q({ type: 'lyrics', items: [it2('a', { startMs: 1000, pauseMs: 5000, questions: [{ answer: 'och sen' }] })] }))).not.toThrow();
+    expect(() => validateQuiz(q({ type: 'thread', thread: 'Kalle Anka', items: [it2('a'), it2('b')] }))).not.toThrow();
+    expect(() => validateQuiz(q({ type: 'timeline', items: [it2('a'), it2('b')] }))).not.toThrow();
+  });
+
+  it('fills question defaults', () => {
+    const r = validateQuiz(q({ type: 'questions', items: [it2('a', { questions: [{ text: 'Vilken film?', answer: 'X' }] })] })).rounds[0];
+    expect(r.items[0].questions).toEqual([{ id: 'q1', text: 'Vilken film?', answer: 'X', points: 1 }]);
+    expect(r.settings.answerSeconds).toBe(60);
+  });
+
+  it('gives lyrics a default question text', () => {
+    const r = validateQuiz(q({ type: 'lyrics', items: [it2('a', { pauseMs: 5000, questions: [{ answer: 'och sen' }] })] })).rounds[0];
+    expect(r.items[0].questions![0].text).toBe('Hur fortsätter texten?');
+  });
+
+  it('rejects lyrics without pauseMs', () => {
+    expect(() => validateQuiz(q({ type: 'lyrics', items: [it2('a', { questions: [{ answer: 'x' }] })] }))).toThrow(/pauseMs/);
+  });
+
+  it('rejects a thread round without the thread', () => {
+    expect(() => validateQuiz(q({ type: 'thread', items: [it2('a'), it2('b')] }))).toThrow(/röda tråden/i);
+  });
+
+  it('rejects a timeline with one item', () => {
+    expect(() => validateQuiz(q({ type: 'timeline', items: [it2('a')] }))).toThrow();
+  });
+
+  it('defaults thread maxPoints to the number of songs', () => {
+    const r = validateQuiz(q({ type: 'thread', thread: 'X', items: ['a', 'b', 'c', 'd', 'e'].map(x => it2(x)) })).rounds[0];
+    expect(r.settings.maxPoints).toBe(5);
   });
 });

@@ -1,7 +1,7 @@
-import type { Item, Quiz, Round, RoundType } from './types';
+import type { Item, Question, Quiz, Round, RoundType } from './types';
 
-const ROUND_TYPES: RoundType[] = ['year'];
-const DEFAULT_SETTINGS = { closestPoints: 1, exactBonus: 2, answerSeconds: 30 };
+const ROUND_TYPES: RoundType[] = ['year', 'intro', 'questions', 'lyrics', 'thread', 'timeline'];
+export const LYRICS_DEFAULT_QUESTION = 'Hur fortsätter texten?';
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const str = (v: unknown, what: string): string => {
@@ -12,8 +12,20 @@ const num = (v: unknown, what: string): number => {
   if (typeof v !== 'number' || !Number.isFinite(v)) throw new Error(`${what} saknas eller är inte ett tal`);
   return v;
 };
+const optNum = (v: unknown, what: string, dflt: number) => (v === undefined ? dflt : num(v, what));
 
-function validateItem(v: unknown, where: string): Item {
+function validateQuestion(v: unknown, idx: number, where: string, defaultText?: string): Question {
+  const w = `${where}, fråga ${idx + 1}`;
+  if (!isObj(v)) throw new Error(`${w} är inte ett objekt`);
+  return {
+    id: v.id === undefined ? `q${idx + 1}` : str(v.id, `${w}: id`),
+    text: v.text === undefined && defaultText ? defaultText : str(v.text, `${w}: text`),
+    answer: str(v.answer, `${w}: answer`),
+    points: optNum(v.points, `${w}: points`, 1),
+  };
+}
+
+function validateItem(v: unknown, where: string, type: RoundType): Item {
   if (!isObj(v)) throw new Error(`${where}: låten är inte ett objekt`);
   const spotifyUri = str(v.spotifyUri, `${where}: spotifyUri`);
   if (!spotifyUri.startsWith('spotify:track:')) throw new Error(`${where}: spotifyUri måste börja med spotify:track:`);
@@ -23,9 +35,21 @@ function validateItem(v: unknown, where: string): Item {
     title: str(v.title, `${where}: title`),
     artist: str(v.artist, `${where}: artist`),
     year: Math.trunc(num(v.year, `${where}: år (year)`)),
-    startMs: v.startMs === undefined ? 0 : num(v.startMs, `${where}: startMs`),
+    startMs: optNum(v.startMs, `${where}: startMs`, 0),
   };
   if (v.clipMs !== undefined) item.clipMs = num(v.clipMs, `${where}: clipMs`);
+
+  if (type === 'questions' || type === 'lyrics') {
+    if (!Array.isArray(v.questions) || v.questions.length === 0) throw new Error(`${where}: questions saknas`);
+    if (type === 'lyrics' && v.questions.length !== 1) throw new Error(`${where}: fortsätt texten ska ha exakt en fråga`);
+    item.questions = v.questions.map((q, i) => validateQuestion(q, i, where, type === 'lyrics' ? LYRICS_DEFAULT_QUESTION : undefined));
+    const ids = new Set(item.questions.map(q => q.id));
+    if (ids.size !== item.questions.length) throw new Error(`${where}: två frågor har samma id`);
+  }
+  if (type === 'lyrics') {
+    item.pauseMs = num(v.pauseMs, `${where}: pauseMs`);
+    if (item.pauseMs <= item.startMs) throw new Error(`${where}: pauseMs måste vara efter startMs`);
+  }
   return item;
 }
 
@@ -33,19 +57,27 @@ function validateRound(v: unknown, idx: number): Round {
   const where = `Runda ${idx + 1}`;
   if (!isObj(v)) throw new Error(`${where} är inte ett objekt`);
   if (!ROUND_TYPES.includes(v.type as RoundType)) throw new Error(`${where}: okänd rundtyp "${String(v.type)}"`);
+  const type = v.type as RoundType;
   if (!Array.isArray(v.items) || v.items.length === 0) throw new Error(`${where}: items saknas eller är tom`);
+  if (type === 'timeline' && v.items.length < 2) throw new Error(`${where}: tidslinjen behöver minst 2 låtar (första är startkortet)`);
+  if (type === 'thread' && (v.items.length < 2 || v.items.length > 8)) throw new Error(`${where}: röda tråden behöver 2–8 låtar`);
   const s = isObj(v.settings) ? v.settings : {};
-  return {
+  const round: Round = {
     id: str(v.id, `${where}: id`),
-    type: v.type as RoundType,
+    type,
     title: str(v.title, `${where}: title`),
-    items: v.items.map((it, i) => validateItem(it, `${where}, låt ${i + 1}`)),
+    items: v.items.map((it, i) => validateItem(it, `${where}, låt ${i + 1}`, type)),
     settings: {
-      closestPoints: s.closestPoints === undefined ? DEFAULT_SETTINGS.closestPoints : num(s.closestPoints, `${where}: closestPoints`),
-      exactBonus: s.exactBonus === undefined ? DEFAULT_SETTINGS.exactBonus : num(s.exactBonus, `${where}: exactBonus`),
-      answerSeconds: s.answerSeconds === undefined ? DEFAULT_SETTINGS.answerSeconds : num(s.answerSeconds, `${where}: answerSeconds`),
+      answerSeconds: optNum(s.answerSeconds, `${where}: answerSeconds`, type === 'questions' || type === 'lyrics' ? 60 : 30),
+      closestPoints: optNum(s.closestPoints, `${where}: closestPoints`, 1),
+      exactBonus: optNum(s.exactBonus, `${where}: exactBonus`, 2),
+      correctPoints: optNum(s.correctPoints, `${where}: correctPoints`, 2),
+      maxPoints: optNum(s.maxPoints, `${where}: maxPoints`, v.items.length),
+      cardPoints: optNum(s.cardPoints, `${where}: cardPoints`, 1),
     },
   };
+  if (type === 'thread') round.thread = str(v.thread, `${where}: röda tråden (thread)`);
+  return round;
 }
 
 /** Validerar inläst quiz-JSON. Kastar Error med svensk text vid fel. */
