@@ -1,33 +1,22 @@
-import type { Action, GameState, Item, Phase, Quiz } from './types';
-import { scoreYear } from './score';
+import type { Action, GameState, Quiz } from './types';
+import { currentItem, currentRound, GameError, requirePhase, requireTeam, resetItemState, RULES } from './rounds';
 
+export { GameError, currentItem, MIN_YEAR, MAX_YEAR } from './rounds';
 export const MAX_TEAMS = 5;
-export const MIN_YEAR = 1900;
-export const MAX_YEAR = 2030;
-
-export class GameError extends Error {}
 
 export function createGame(code: string, quiz: Quiz): GameState {
-  return { code, quiz, teams: [], phase: 'lobby', roundIndex: 0, itemIndex: 0, answers: {} };
+  return {
+    code, quiz, teams: [], phase: 'lobby', roundIndex: 0, itemIndex: 0,
+    answers: {}, texts: {}, judgments: {}, buzz: { lockedOut: [] }, threadGuesses: [], timelines: {}, placements: {},
+  };
 }
 
-export function currentItem(s: GameState): Item | undefined {
-  return s.quiz.rounds[s.roundIndex]?.items[s.itemIndex];
-}
-
-function requirePhase(s: GameState, ...phases: Phase[]) {
-  if (!phases.includes(s.phase)) throw new GameError(`Går inte just nu (fas: ${s.phase})`);
-}
-
-function requireTeam(s: GameState, teamId: string) {
-  const t = s.teams.find(t => t.id === teamId);
-  if (!t) throw new GameError('Okänt lag');
-  return t;
-}
+const rulesFor = (s: GameState) => RULES[currentRound(s)?.type ?? 'year'];
 
 /** Ren reducer: returnerar nytt state, kastar GameError vid otillåten action. */
 export function applyAction(prev: GameState, a: Action): GameState {
   const s = structuredClone(prev);
+  const rules = rulesFor(s);
   switch (a.type) {
     case 'join': {
       const existing = s.teams.find(t => t.id === a.teamId);
@@ -36,6 +25,7 @@ export function applyAction(prev: GameState, a: Action): GameState {
       } else {
         if (s.teams.length >= MAX_TEAMS) throw new GameError(`Max ${MAX_TEAMS} lag`);
         s.teams.push({ id: a.teamId, name: a.name, color: a.color, score: 0, connected: true });
+        if (s.phase !== 'lobby' && s.phase !== 'finished') rules.onJoin?.(s, a.teamId);
       }
       return s;
     }
@@ -45,27 +35,22 @@ export function applyAction(prev: GameState, a: Action): GameState {
     case 'startRound':
       requirePhase(s, 'lobby', 'roundIntro');
       s.phase = 'roundIntro';
+      s.timelines = {};
+      s.threadGuesses = [];
+      s.threadRevealed = undefined;
+      resetItemState(s);
+      rules.onRoundStart?.(s);
       return s;
     case 'play':
-      requirePhase(s, 'roundIntro', 'playing', 'answering', 'revealed');
+      requirePhase(s, 'roundIntro', 'playing', 'buzzed', 'answering', 'revealed');
       if (s.phase === 'roundIntro') s.phase = 'playing';
       return s;
-    case 'openAnswers': {
+    case 'openAnswers':
       requirePhase(s, 'playing');
+      if (!rules.usesAnswerWindow) throw new GameError('Den här rundtypen har inget svarsfönster');
       s.phase = 'answering';
-      s.answersClosesAt = a.now + s.quiz.rounds[s.roundIndex].settings.answerSeconds * 1000;
+      s.answersClosesAt = a.now + currentRound(s)!.settings.answerSeconds * 1000;
       return s;
-    }
-    case 'submitYear': {
-      requirePhase(s, 'answering');
-      if (s.answersClosesAt !== undefined && a.now > s.answersClosesAt) throw new GameError('Tiden är ute');
-      requireTeam(s, a.teamId);
-      if (!Number.isInteger(a.year) || a.year < MIN_YEAR || a.year > MAX_YEAR) {
-        throw new GameError(`Årtalet måste vara ett heltal mellan ${MIN_YEAR} och ${MAX_YEAR}`);
-      }
-      s.answers[a.teamId] = a.year;
-      return s;
-    }
     case 'closeAnswers':
       requirePhase(s, 'answering');
       s.phase = 'playing';
@@ -73,19 +58,18 @@ export function applyAction(prev: GameState, a: Action): GameState {
       return s;
     case 'reveal': {
       requirePhase(s, 'playing', 'answering');
-      const item = currentItem(s)!;
-      const awards = scoreYear(s.answers, item.year, s.quiz.rounds[s.roundIndex].settings);
+      const awards = rules.score(s);
       for (const [teamId, pts] of Object.entries(awards)) requireTeam(s, teamId).score += pts;
       s.lastAwards = awards;
       s.answersClosesAt = undefined;
       s.phase = 'revealed';
+      if (currentRound(s)?.type === 'thread' && s.itemIndex === currentRound(s)!.items.length - 1) s.threadRevealed = true;
       return s;
     }
     case 'next': {
       requirePhase(s, 'revealed');
-      s.answers = {};
-      s.lastAwards = undefined;
-      const round = s.quiz.rounds[s.roundIndex];
+      resetItemState(s);
+      const round = currentRound(s)!;
       if (s.itemIndex + 1 < round.items.length) {
         s.itemIndex++;
         s.phase = 'playing';
@@ -100,6 +84,9 @@ export function applyAction(prev: GameState, a: Action): GameState {
     }
     case 'adjustScore':
       requireTeam(s, a.teamId).score += a.delta;
+      return s;
+    default:
+      if (!currentItem(s) || !rules.handle(s, a)) throw new GameError('Går inte i den här rundan');
       return s;
   }
 }

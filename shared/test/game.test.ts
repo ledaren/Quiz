@@ -115,3 +115,10 @@ describe('phase guards and score adjust', () => {
     expect(s.teams[0].score).toBe(0);
   });
 });
+
+describe('createGame', () => {
+  it('initialises state for every round type', () => {
+    const s = createGame('ABCD', quiz);
+    expect(s).toMatchObject({ texts: {}, judgments: {}, buzz: { lockedOut: [] }, threadGuesses: [], timelines: {}, placements: {} });
+  });
+});
