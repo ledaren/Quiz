@@ -82,3 +82,35 @@ describe('phase 2 round types', () => {
     expect(r.settings.maxPoints).toBe(5);
   });
 });
+
+describe('validateQuiz – fas 3', () => {
+  const two = (a: Record<string, unknown>, b: Record<string, unknown>) =>
+    ({ id: 'q1', title: 'Julquiz', rounds: [{ id: 'r1', type: 'year', title: 'A', items: [item()], ...a }, { id: 'r2', type: 'year', title: 'B', items: [item()], ...b }] });
+  it('defaults powerups to one of each', () => {
+    expect(validateQuiz(quiz()).powerups).toEqual({ joker: 1, blocker: 1, fifty: 1 });
+  });
+  it('reads powerup counts', () => {
+    expect(validateQuiz({ ...quiz(), powerups: { joker: 2, blocker: 0 } }).powerups).toEqual({ joker: 2, blocker: 0, fifty: 1 });
+  });
+  it('rejects negative or fractional powerup counts', () => {
+    expect(() => validateQuiz({ ...quiz(), powerups: { joker: -1 } })).toThrow();
+    expect(() => validateQuiz({ ...quiz(), powerups: { fifty: 1.5 } })).toThrow();
+  });
+  it('final only on the last round', () => {
+    expect(() => validateQuiz(two({ final: true }, {}))).toThrow(/sista/);
+    expect(validateQuiz(two({}, { final: true })).rounds[1].final).toBe(true);
+  });
+  it('final not allowed for intro or thread', () => {
+    expect(() => validateQuiz(quiz({ type: 'intro', final: true }))).toThrow();
+    expect(() => validateQuiz(quiz({ type: 'thread', thread: 'X', final: true }))).toThrow();
+  });
+  it('yearTolerance defaults to 0', () => {
+    expect(validateQuiz(quiz()).rounds[0].settings.yearTolerance).toBe(0);
+    expect(validateQuiz(quiz({ settings: { yearTolerance: 2 } })).rounds[0].settings.yearTolerance).toBe(2);
+  });
+  it('keeps question.wrong', () => {
+    const r = validateQuiz(quiz({ type: 'questions', items: [item({ questions: [{ text: 'Film?', answer: 'Love Actually', wrong: 'Titanic' }] })] })).rounds[0];
+    expect(r.items[0].questions![0].wrong).toBe('Titanic');
+  });
+});
+

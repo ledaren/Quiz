@@ -4,8 +4,8 @@ import { publicView, teamView, hostView } from '../src/views';
 import type { Action, GameState, Quiz } from '../src/types';
 
 const quiz: Quiz = {
-  id: 'q', title: 'Julquiz',
-  rounds: [{ id: 'r1', type: 'year', title: 'Årtal', settings: { closestPoints: 1, exactBonus: 2, answerSeconds: 30, correctPoints: 2, maxPoints: 5, cardPoints: 1 },
+  id: 'q', title: 'Julquiz', powerups: { joker: 1, blocker: 1, fifty: 1 },
+  rounds: [{ id: 'r1', type: 'year', title: 'Årtal', settings: { closestPoints: 1, exactBonus: 2, answerSeconds: 30, correctPoints: 2, maxPoints: 5, cardPoints: 1, yearTolerance: 0 },
     items: [{ id: 'i1', spotifyUri: 'spotify:track:x', title: 'Hemligtitel', artist: 'Hemligartist', year: 1777, startMs: 0 }] }],
 };
 const run = (s: GameState, ...as: Action[]) => as.reduce(applyAction, s);

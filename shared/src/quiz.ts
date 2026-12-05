@@ -1,4 +1,4 @@
-import type { Item, Question, Quiz, Round, RoundType } from './types';
+import { POWERUP_KINDS, type Item, type Powerups, type Question, type Quiz, type Round, type RoundType } from './types';
 
 const ROUND_TYPES: RoundType[] = ['year', 'intro', 'questions', 'lyrics', 'thread', 'timeline'];
 export const LYRICS_DEFAULT_QUESTION = 'Hur fortsätter texten?';
@@ -22,7 +22,21 @@ function validateQuestion(v: unknown, idx: number, where: string, defaultText?: 
     text: v.text === undefined && defaultText ? defaultText : str(v.text, `${w}: text`),
     answer: str(v.answer, `${w}: answer`),
     points: optNum(v.points, `${w}: points`, 1),
+    ...(v.wrong === undefined ? {} : { wrong: str(v.wrong, `${w}: wrong`) }),
   };
+}
+
+const FINAL_TYPES: RoundType[] = ['questions', 'lyrics', 'year', 'timeline'];
+
+function validatePowerups(v: unknown): Powerups {
+  const p = isObj(v) ? v : {};
+  const out = {} as Powerups;
+  for (const k of POWERUP_KINDS) {
+    const n = optNum(p[k], `powerups.${k}`, 1);
+    if (!Number.isInteger(n) || n < 0) throw new Error(`powerups.${k} måste vara ett heltal 0 eller större`);
+    out[k] = n;
+  }
+  return out;
 }
 
 function validateItem(v: unknown, where: string, type: RoundType): Item {
@@ -74,8 +88,14 @@ function validateRound(v: unknown, idx: number): Round {
       correctPoints: optNum(s.correctPoints, `${where}: correctPoints`, 2),
       maxPoints: optNum(s.maxPoints, `${where}: maxPoints`, v.items.length),
       cardPoints: optNum(s.cardPoints, `${where}: cardPoints`, 1),
+      yearTolerance: optNum(s.yearTolerance, `${where}: yearTolerance`, 0),
     },
   };
+  if (v.final !== undefined && v.final !== false) {
+    if (v.final !== true) throw new Error(`${where}: final ska vara true eller false`);
+    if (!FINAL_TYPES.includes(type)) throw new Error(`${where}: finalen kan inte vara av typen ${type}`);
+    round.final = true;
+  }
   if (type === 'thread') round.thread = str(v.thread, `${where}: röda tråden (thread)`);
   return round;
 }
@@ -84,9 +104,12 @@ function validateRound(v: unknown, idx: number): Round {
 export function validateQuiz(json: unknown): Quiz {
   if (!isObj(json)) throw new Error('Quizet måste vara ett JSON-objekt');
   if (!Array.isArray(json.rounds) || json.rounds.length === 0) throw new Error('Quizet har inga rundor');
-  return {
+  const quiz: Quiz = {
     id: str(json.id, 'Quizets id'),
     title: str(json.title, 'Quizets title'),
     rounds: json.rounds.map(validateRound),
+    powerups: validatePowerups(json.powerups),
   };
+  if (quiz.rounds.slice(0, -1).some(r => r.final)) throw new Error('Bara sista rundan kan vara final');
+  return quiz;
 }

@@ -5,7 +5,13 @@ export interface Question {
   text: string;
   answer: string;
   points: number;
+  /** 50/50: ett felaktigt alternativ. */
+  wrong?: string;
 }
+
+export type PowerupKind = 'joker' | 'blocker' | 'fifty';
+export type Powerups = Record<PowerupKind, number>;
+export const POWERUP_KINDS: PowerupKind[] = ['joker', 'blocker', 'fifty'];
 
 export interface Item {
   id: string;
@@ -32,6 +38,8 @@ export interface RoundSettings {
   maxPoints: number;
   /** timeline */
   cardPoints: number;
+  /** final med year: så många år fel räknas ändå som rätt */
+  yearTolerance: number;
 }
 
 export interface Round {
@@ -42,12 +50,16 @@ export interface Round {
   settings: RoundSettings;
   /** Röda tråden: svaret. */
   thread?: string;
+  /** Finalrunda med satsning (bara sista rundan). */
+  final?: boolean;
 }
 
 export interface Quiz {
   id: string;
   title: string;
   rounds: Round[];
+  /** Antal power-ups per lag. */
+  powerups: Powerups;
 }
 
 export interface Team {
@@ -66,6 +78,8 @@ export interface ThreadGuess {
   itemIndex: number;
   text: string;
   verdict?: 'right' | 'wrong';
+  /** Poäng som faktiskt delades ut (med joker), så att blockering kan dra av dem. */
+  points?: number;
 }
 
 export interface GameState {
@@ -91,6 +105,18 @@ export interface GameState {
   timelines: Record<string, number[]>;
   /** timeline: teamId -> vald lucka för aktuell låt */
   placements: Record<string, number>;
+  /** power-ups kvar per lag */
+  powerups: Record<string, Powerups>;
+  /** lag med joker i aktuell runda */
+  jokers: string[];
+  /** aktuell låt: blockerat lag -> laget som blockerade */
+  blocked: Record<string, string>;
+  /** aktuell låt: lag som tagit 50/50 */
+  fifty: string[];
+  /** final, aktuell låt: teamId -> insats */
+  wagers: Record<string, number>;
+  /** senaste power-up, för TV-effekten */
+  effect?: { id: number; kind: PowerupKind; teamId: string; targetId?: string };
 }
 
 export type Action =
@@ -110,6 +136,8 @@ export type Action =
   | { type: 'guessThread'; teamId: string; text: string }
   | { type: 'judgeBuzz'; correct: boolean }
   | { type: 'judgeText'; teamId: string; questionId: string; verdict: Verdict }
-  | { type: 'judgeThread'; guessIndex: number; correct: boolean };
+  | { type: 'judgeThread'; guessIndex: number; correct: boolean }
+  | { type: 'usePowerup'; teamId: string; kind: PowerupKind; targetId?: string }
+  | { type: 'placeWager'; teamId: string; amount: number };
 
-export const quizSchemaVersion = 2;
+export const quizSchemaVersion = 3;

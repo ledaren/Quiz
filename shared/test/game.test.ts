@@ -3,9 +3,9 @@ import { createGame, applyAction, currentItem, GameError } from '../src/game';
 import type { Action, GameState, Quiz } from '../src/types';
 
 const item = (id: string, year: number) => ({ id, spotifyUri: `spotify:track:${id}`, title: `T${id}`, artist: `A${id}`, year, startMs: 0 });
-const settings = { closestPoints: 1, exactBonus: 2, answerSeconds: 30, correctPoints: 2, maxPoints: 5, cardPoints: 1 };
+const settings = { closestPoints: 1, exactBonus: 2, answerSeconds: 30, correctPoints: 2, maxPoints: 5, cardPoints: 1, yearTolerance: 0 };
 const quiz: Quiz = {
-  id: 'q', title: 'Julquiz',
+  id: 'q', title: 'Julquiz', powerups: { joker: 1, blocker: 1, fifty: 1 },
   rounds: [
     { id: 'r1', type: 'year', title: 'Årtal 1', items: [item('1', 1984), item('2', 1990)], settings },
     { id: 'r2', type: 'year', title: 'Årtal 2', items: [item('3', 2000)], settings },
