@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { call } from '../socket';
 
 export default function Home() {
@@ -53,6 +53,8 @@ export default function Home() {
         {error && <p className="error" role="alert">{error}</p>}
         <button className="btn btn-big" disabled={busy || !quizText || pin.length < 4} onClick={create}>Skapa quiz</button>
       </section>
+
+      <p className="muted">Bygg och spara quiz med Spotify-spellistor i <Link className="link" to="/editor">quizeditorn</Link> (på datorn).</p>
     </main>
   );
 }

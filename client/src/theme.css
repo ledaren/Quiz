@@ -282,3 +282,17 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
   100% { opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .screen-effect { animation: none; } }
+
+/* Editor (dator) */
+.page-wide { max-width: 72rem; }
+.editor-head { margin-bottom: .75rem; }
+.editor-head h2 { margin: 0 auto 0 0; }
+.badge-ok { background: #2E8B57; color: var(--snow); }
+.quiz-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.quiz-row { display: grid; grid-template-columns: 1fr auto auto; gap: .75rem; align-items: center; padding: .75rem; border-radius: 10px; background: var(--spruce-3); }
+.quiz-row-main { display: grid; gap: .15rem; }
+.quiz-title { color: var(--snow); font-weight: 800; font-size: 1.125rem; text-decoration: none; }
+.quiz-title:hover { text-decoration: underline; }
+.start-form { grid-column: 1 / -1; align-items: end; }
+.start-form .field { margin: 0; }
+.problems { margin: .25rem 0 0; padding-left: 1.25rem; color: #FFD7D2; }
