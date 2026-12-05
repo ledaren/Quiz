@@ -68,4 +68,28 @@ describe('starting a saved quiz', () => {
     expect((await call(sock, 'host:auth', { code: start.body.code, pin: '4321' })).ok).toBe(true);
     expect((await call(sock, 'host:action', { code: start.body.code, action: { type: 'startRound' } })).ok).toBe(true);
   });
+
+  it('a room created from the start page does not get the global spotify', async () => {
+    const urls: string[] = [];
+    const fetchFn = (async (url: string, init: RequestInit = {}) => {
+      urls.push(`${init.method} ${url}`);
+      return new Response(null, { status: 204 });
+    }) as unknown as typeof fetch;
+    const { json, token } = await editorSession(fetchFn);
+    await json('/api/editor/spotify', { tokens: { accessToken: 'AT', refreshToken: 'RT', clientId: 'CID', expiresIn: 3600 } }, token);
+    const quiz = { id: 'x', title: 'Främling', rounds: [{ id: 'r1', type: 'year', title: 'Å', items: [{ id: 'i1', spotifyUri: 'spotify:track:z', title: 'T', artist: 'A', year: 1984 }] }] };
+    const other = ioc(`http://127.0.0.1:${srv!.port}`, { transports: ['websocket'], forceNew: true });
+    try {
+      const { code } = await call(other, 'host:create', { quiz, pin: '1111' });
+      await call(other, 'host:auth', { code, pin: '1111' });
+      const notices: any[] = [];
+      other.on('notice', n => notices.push(n));
+      await call(other, 'host:action', { code, action: { type: 'startRound' } });
+      await call(other, 'host:action', { code, action: { type: 'play' } });
+      expect((await call(other, 'host:devices', { code })).ok).toBe(false);
+      await new Promise(r => setTimeout(r, 50));
+      expect(urls.filter(u => u.includes('/me/player'))).toEqual([]);
+      expect(notices).toEqual([{ level: 'error', text: 'Koppla Spotify först för att spela låtar' }]);
+    } finally { other.close(); }
+  });
 });

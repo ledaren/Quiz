@@ -57,14 +57,14 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     io.to(`screen:${code}`).emit('view', stamp(publicView(state)));
     for (const t of state.teams) io.to(`team:${code}:${t.id}`).emit('view', stamp(teamView(state, t.id)));
   };
-  const editor = registerEditor(app, store, { createRoom: (quiz, pin) => rooms.create(quiz, pin), fetchFn: opts.fetchFn });
+  const editor = registerEditor(app, store, { createRoom: (quiz, pin) => rooms.create(quiz, pin, { sharedSpotify: true }), fetchFn: opts.fetchFn });
   const notifyHost = (code: string, level: 'info' | 'error', text: string) => io.to(`host:${code}`).emit('notice', { level, text });
   // En klient per rum, så att samtidiga anrop delar på samma token-förnyelse.
   const spotifyClients = new Map<string, SpotifyClient>();
   // Rummets egen koppling om den finns, annars den gemensamma från editorn.
   const spotifyFor = (code: string): SpotifyClient | undefined => {
     const rec = rooms.get(code);
-    if (!rec.spotify) return editor.spotify();
+    if (!rec.spotify) return rec.sharedSpotify ? editor.spotify() : undefined;
     let c = spotifyClients.get(code);
     if (!c) {
       c = new SpotifyClient(rec.spotify, opts.fetchFn ?? fetch, t => rooms.update(code, r => { r.spotify = t; }));
@@ -72,7 +72,10 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     }
     return c;
   };
-  const deviceFor = (code: string) => rooms.get(code).deviceId ?? editor.deviceId();
+  const deviceFor = (code: string) => {
+    const rec = rooms.get(code);
+    return rec.deviceId ?? (rec.sharedSpotify ? editor.deviceId() : undefined);
+  };
   const clipTimers = new Map<string, NodeJS.Timeout>();
   const onPlay = async (code: string, state: GameState) => {
     clearTimeout(clipTimers.get(code));

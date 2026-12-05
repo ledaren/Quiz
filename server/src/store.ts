@@ -11,6 +11,8 @@ export interface RoomRecord {
   tokens: Record<string, string>; // token -> teamId
   spotify?: SpotifyTokens;
   deviceId?: string;
+  /** Startat från editorn: får använda den gemensamma Spotify-kopplingen. */
+  sharedSpotify?: boolean;
 }
 
 /** SQLite-lagring av hela rummet som JSON, en rad per rumskod. */

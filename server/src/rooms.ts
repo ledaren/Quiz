@@ -15,14 +15,14 @@ export class RoomManager {
 
   constructor(private store: Store, private onChange: ChangeListener) {}
 
-  create(quizJson: unknown, pin: string): string {
+  create(quizJson: unknown, pin: string, opts: { sharedSpotify?: boolean } = {}): string {
     const quiz = validateQuiz(quizJson);
     if (!/^\d{4,8}$/.test(pin)) throw new Error('PIN ska vara 4–8 siffror');
     let code: string;
     do {
       code = Array.from({ length: 4 }, () => CODE_LETTERS[randomBytes(1)[0] % CODE_LETTERS.length]).join('');
     } while (this.rooms.has(code) || this.store.exists(code));
-    const rec: RoomRecord = { state: createGame(code, quiz), pinHash: hashPin(code, pin), tokens: {} };
+    const rec: RoomRecord = { state: createGame(code, quiz), pinHash: hashPin(code, pin), tokens: {}, ...(opts.sharedSpotify ? { sharedSpotify: true } : {}) };
     this.persist(code, rec);
     return code;
   }
