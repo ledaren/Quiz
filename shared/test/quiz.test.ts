@@ -32,3 +32,11 @@ describe('validateQuiz', () => {
     expect(() => validateQuiz('hej')).toThrow();
   });
 });
+
+describe('example quiz file', () => {
+  it('quizzes/exempel.json is valid', async () => {
+    const { readFileSync } = await import('node:fs');
+    const json = JSON.parse(readFileSync(new URL('../../quizzes/exempel.json', import.meta.url), 'utf8'));
+    expect(validateQuiz(json).rounds[0].items).toHaveLength(3);
+  });
+});

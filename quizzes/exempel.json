@@ -1,0 +1,17 @@
+{
+  "id": "exempel-2026",
+  "title": "Julquiz 2026",
+  "rounds": [
+    {
+      "id": "artal-1",
+      "type": "year",
+      "title": "Vilket år?",
+      "settings": { "closestPoints": 1, "exactBonus": 2, "answerSeconds": 30 },
+      "items": [
+        { "id": "last-christmas", "spotifyUri": "spotify:track:2FRnf9qhLbvw8fu4IBXx78", "title": "Last Christmas", "artist": "Wham!", "year": 1984, "startMs": 0, "clipMs": 20000 },
+        { "id": "all-i-want", "spotifyUri": "spotify:track:0bYg9bo50gSsH3LtXe2SQn", "title": "All I Want for Christmas Is You", "artist": "Mariah Carey", "year": 1994, "startMs": 0, "clipMs": 20000 },
+        { "id": "fairytale", "spotifyUri": "spotify:track:3YdB5MD1sBJ8MxsZfOKgYy", "title": "Fairytale of New York", "artist": "The Pogues feat. Kirsty MacColl", "year": 1987, "startMs": 0, "clipMs": 20000 }
+      ]
+    }
+  ]
+}

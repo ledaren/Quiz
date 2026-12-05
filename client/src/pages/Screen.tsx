@@ -64,7 +64,7 @@ export default function Screen() {
                 .sort((a, b) => Math.abs(view.reveal!.answers[a.id] - view.reveal!.year) - Math.abs(view.reveal!.answers[b.id] - view.reveal!.year))
                 .map(t => (
                   <li key={t.id} className={view.reveal!.awards[t.id] ? 'win' : ''}>
-                    <TeamDot team={t} /> <span>{t.name}</span> <strong>{view.reveal!.answers[t.id]}</strong>
+                    <TeamDot team={t} /> <span className="guess-name">{t.name}</span> <strong>{view.reveal!.answers[t.id]}</strong>
                     {view.reveal!.awards[t.id] ? <em>+{view.reveal!.awards[t.id]}</em> : null}
                   </li>
                 ))}

@@ -156,7 +156,7 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .reveal-song { font-size: 1.75em; font-weight: 800; }
 .guesses { list-style: none; padding: 0; margin: 1.5vw auto 0; display: grid; gap: .4em; width: min(40rem, 100%); font-size: 1.25em; }
 .guesses li { display: flex; align-items: center; gap: .6em; padding: .3em .8em; border-radius: 10px; background: var(--spruce-2); }
-.guesses li span { flex: 1; text-align: left; }
+.guesses .guess-name { flex: 1; text-align: left; }
 .guesses strong { font-family: var(--display); font-weight: 400; }
 .guesses em { font-style: normal; color: var(--saffron); font-weight: 800; }
 .guesses li.win { background: var(--spruce-3); box-shadow: inset 4px 0 0 var(--saffron); }
