@@ -48,19 +48,20 @@ export default function Host() {
     } catch { setSpotifyOk(false); }
   }, [code]);
 
-  const auth = useCallback(async () => {
-    if (!pin) return;
+  // Tar PIN som argument: återanslutningen nedan registreras en gång och får annars en gammal (tom) pin.
+  const auth = useCallback(async (p: string) => {
+    if (!p) return;
     try {
-      await call('host:auth', { code, pin });
-      sessionStorage.setItem(`julquiz:pin:${code}`, pin);
+      await call('host:auth', { code, pin: p });
+      sessionStorage.setItem(`julquiz:pin:${code}`, p);
       setAuthed(true); setError('');
       const pending = takePendingTokens();
       if (pending) await call('host:spotify', { code, tokens: pending });
       await refreshDevices();
     } catch (e) { setError((e as Error).message); setAuthed(false); }
-  }, [code, pin, refreshDevices]);
+  }, [code, refreshDevices]);
 
-  useOnConnect(() => { if (sessionStorage.getItem(`julquiz:pin:${code}`)) void auth(); }, [code]);
+  useOnConnect(() => { const p = sessionStorage.getItem(`julquiz:pin:${code}`); if (p) void auth(p); }, [code]);
 
   useEffect(() => {
     const h = (n: { level: string; text: string }) => setNotice(n.text);
@@ -84,7 +85,7 @@ export default function Host() {
     return (
       <main className="page narrow">
         <h1 className="logo">Quizmaster <span className="room-code">{code}</span></h1>
-        <form className="panel" onSubmit={e => { e.preventDefault(); void auth(); }}>
+        <form className="panel" onSubmit={e => { e.preventDefault(); void auth(pin); }}>
           <label className="field"><span>PIN</span>
             <input inputMode="numeric" value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, ''))} autoFocus />
           </label>
