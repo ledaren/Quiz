@@ -151,3 +151,20 @@ describe('quizProblems', () => {
     expect(p).toHaveLength(2);
   });
 });
+
+describe('quizProblems wording for the editor', () => {
+  it('uses plain Swedish with the JSON field in parentheses', async () => {
+    const { quizProblems } = await import('../src/quiz');
+    const p = quizProblems({ id: 'q', title: ' ', rounds: [
+      { id: 'r1', type: 'year', title: 'A', items: [] },
+      { id: 'r2', type: 'lyrics', title: 'B', items: [{ id: 'a', spotifyUri: 'spotify:track:a', title: 'T', artist: 'A', year: 1990, questions: [{ id: 'q1' }] }] },
+      { id: 'r3', type: 'questions', title: 'C', items: [{ id: 'b', spotifyUri: 'spotify:track:b', title: '', artist: 'A', year: 1990 }] },
+    ] });
+    expect(p).toEqual([
+      'Quizets namn (title) saknas',
+      'Runda 1: lägg till låtar',
+      'Runda 2, låt 1, fråga 1: rätt svar (answer) saknas',
+      'Runda 3, låt 1: titel (title) saknas',
+    ]);
+  });
+});

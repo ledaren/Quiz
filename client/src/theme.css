@@ -328,3 +328,4 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .time-input { width: 6.5rem; font-variant-numeric: tabular-nums; }
 .field-error { color: #FFD7D2; }
 .question { border: 0; border-left: 3px solid var(--spruce-3); padding: 0 0 0 .75rem; margin: 0 0 1rem; }
+.check input { width: auto; margin: 0; accent-color: var(--saffron); }
