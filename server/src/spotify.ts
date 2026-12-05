@@ -26,8 +26,16 @@ export class SpotifyClient {
     return (d?.devices ?? []).map(x => ({ id: x.id, name: x.name, type: x.type, isActive: !!x.is_active }));
   }
 
-  private async refreshIfNeeded() {
-    if (this.tokens.expiresAt > Date.now() + REFRESH_MARGIN_MS) return;
+  private refreshing?: Promise<void>;
+
+  private async refreshIfNeeded(force = false) {
+    if (!force && this.tokens.expiresAt > Date.now() + REFRESH_MARGIN_MS) return;
+    // Samtidiga anrop delar på en och samma förnyelse (refresh-token kan bara användas en gång).
+    this.refreshing ??= this.refresh().finally(() => { this.refreshing = undefined; });
+    await this.refreshing;
+  }
+
+  private async refresh() {
     const r = await this.fetchFn(TOKEN_URL, {
       method: 'POST',
       headers: { 'content-type': 'application/x-www-form-urlencoded' },
@@ -46,11 +54,16 @@ export class SpotifyClient {
 
   private async call(method: string, path: string, body?: unknown): Promise<unknown> {
     await this.refreshIfNeeded();
-    const r = await this.fetchFn(API + path, {
+    const send = () => this.fetchFn(API + path, {
       method,
       headers: { Authorization: `Bearer ${this.tokens.accessToken}`, 'content-type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
+    let r = await send();
+    if (r.status === 401) {
+      await this.refreshIfNeeded(true);
+      r = await send();
+    }
     const text = await r.text();
     const data = text ? JSON.parse(text) : null;
     if (r.status === 404 && path.startsWith('/me/player')) throw new Error('Ingen aktiv Spotify-enhet – öppna Spotify och välj enhet');

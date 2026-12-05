@@ -1,13 +1,14 @@
 import { useParams } from 'react-router-dom';
 import type { PublicView } from '@julquiz/shared';
 import { call, useOnConnect, useView } from '../socket';
-import { colorHex, joinUrl, Qr, TeamDot, useSecondsLeft } from '../shared-ui';
+import { colorHex, Qr, TeamDot, useJoinBase, useSecondsLeft } from '../shared-ui';
 
 export default function Screen() {
   const code = (useParams().code ?? '').toUpperCase();
   const view = useView<PublicView>();
   useOnConnect(() => { void call('screen:watch', { code }).catch(() => {}); }, [code]);
   const secondsLeft = useSecondsLeft(view?.phase === 'answering' ? view.answersClosesAt : undefined);
+  const joinBase = useJoinBase();
 
   if (!view) return <main className="screen"><p className="muted">Ansluter till {code}…</p></main>;
   const sorted = [...view.teams].sort((a, b) => b.score - a.score);
@@ -19,10 +20,10 @@ export default function Screen() {
           <div className="screen-lobby">
             <h1 className="logo logo-huge">{view.quizTitle}</h1>
             <div className="join-box">
-              <Qr text={joinUrl(code)} size={300} />
+              <Qr text={`${joinBase}/join/${code}`} size={300} />
               <div>
                 <p>Scanna koden eller gå till</p>
-                <p className="join-url">{location.host}/join</p>
+                <p className="join-url">{joinBase.replace(/^https?:\/\//, '')}/join</p>
                 <p>och skriv</p>
                 <p className="room-code room-code-huge">{code}</p>
               </div>

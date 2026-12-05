@@ -38,4 +38,16 @@ export function TeamDot({ team }: { team: Pick<Team, 'color' | 'connected'> }) {
   return <span className={`dot${team.connected ? '' : ' dot-off'}`} style={{ background: colorHex(team.color) }} aria-hidden />;
 }
 
-export const joinUrl = (code: string) => `${location.origin}/join/${code}`;
+const LOOPBACK = ['127.0.0.1', 'localhost', '[::1]'];
+
+/** Adressen mobilerna ska använda. På 127.0.0.1 (dev på datorn) frågar vi servern om datorns nätverksadress. */
+export function useJoinBase() {
+  const [base, setBase] = useState(import.meta.env.VITE_PUBLIC_URL ?? location.origin);
+  useEffect(() => {
+    if (import.meta.env.VITE_PUBLIC_URL || !LOOPBACK.includes(location.hostname)) return;
+    fetch('/api/lan').then(r => r.json()).then(j => {
+      if (j.address) setBase(`${location.protocol}//${j.address}${location.port ? `:${location.port}` : ''}`);
+    }).catch(() => {});
+  }, []);
+  return base;
+}

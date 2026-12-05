@@ -9,6 +9,7 @@ const quiz = {
   id: 'q', title: 'Testquiz',
   rounds: [{ id: 'r1', type: 'year', title: 'Årtal', items: [
     { id: 'i1', spotifyUri: 'spotify:track:a', title: 'Last Christmas', artist: 'Wham!', year: 1984, startMs: 15000, clipMs: 100 },
+    { id: 'i2', spotifyUri: 'spotify:track:b', title: 'Jul', artist: 'X', year: 1990 },
   ] }],
 };
 const tokens = { accessToken: 'AT', refreshToken: 'RT', expiresAt: Date.now() + 3_600_000, clientId: 'CID' };
@@ -65,5 +66,31 @@ describe('server spotify integration', () => {
     await call(sock!, 'host:action', { code, action: { type: 'startRound' } });
     await call(sock!, 'host:action', { code, action: { type: 'play' } });
     expect((await notice).text).toMatch(/Koppla Spotify/);
+  });
+
+  it('starts the next song automatically when the host moves to the next item', async () => {
+    const urls: string[] = [];
+    const fetchFn = (async (url: string, init: RequestInit = {}) => { urls.push(`${init.method} ${url} ${init.body ?? ''}`); return new Response(null, { status: 204 }); }) as unknown as typeof fetch;
+    const code = await setup(fetchFn);
+    await call(sock!, 'host:spotify', { code, tokens });
+    for (const type of ['startRound', 'play', 'reveal', 'next']) await call(sock!, 'host:action', { code, action: { type } });
+    await new Promise(r => setTimeout(r, 200));
+    expect(urls.some(u => u.includes('"uris":["spotify:track:b"]'))).toBe(true);
+  });
+
+  it('computes token expiry from expiresIn on the server clock', async () => {
+    const code = await setup((async () => new Response(null, { status: 204 })) as unknown as typeof fetch);
+    const before = Date.now();
+    await call(sock!, 'host:spotify', { code, tokens: { accessToken: 'AT', refreshToken: 'RT', clientId: 'CID', expiresIn: 3600, expiresAt: 1 } });
+    const saved = srv!.rooms.get(code).spotify!;
+    expect(saved.expiresAt).toBeGreaterThanOrEqual(before + 3_599_000);
+  });
+
+  it('reports the LAN address for join links', async () => {
+    await setup((async () => new Response(null, { status: 204 })) as unknown as typeof fetch);
+    const r = await fetch(`http://127.0.0.1:${srv!.port}/api/lan`);
+    const j = await r.json();
+    expect(r.status).toBe(200);
+    expect(j.address === null || /^\d+\.\d+\.\d+\.\d+$/.test(j.address)).toBe(true);
   });
 });

@@ -50,4 +50,19 @@ describe('SpotifyClient', () => {
     const f = fakeFetch([{ status: 200, json: { devices: [{ id: 'd1', name: 'Vardagsrum', type: 'Speaker', is_active: true }] } }]);
     expect(await new SpotifyClient(fresh(), f.fn).devices()).toEqual([{ id: 'd1', name: 'Vardagsrum', type: 'Speaker', isActive: true }]);
   });
+
+  it('on 401 refreshes once and retries the call', async () => {
+    const f = fakeFetch([{ status: 401 }, { status: 200, json: { access_token: 'NEW', expires_in: 3600 } }, { status: 204 }]);
+    await new SpotifyClient(fresh(), f.fn).pause();
+    expect(f.calls.map(c => c.url)).toEqual([
+      'https://api.spotify.com/v1/me/player/pause', 'https://accounts.spotify.com/api/token', 'https://api.spotify.com/v1/me/player/pause']);
+    expect(f.calls[2].headers.Authorization).toBe('Bearer NEW');
+  });
+
+  it('shares one in-flight refresh between concurrent calls', async () => {
+    const f = fakeFetch([{ status: 200, json: { access_token: 'NEW', expires_in: 3600 } }, { status: 204 }, { status: 204 }]);
+    const c = new SpotifyClient({ ...fresh(), expiresAt: 0 }, f.fn);
+    await Promise.all([c.pause(), c.pause()]);
+    expect(f.calls.filter(x => x.url.includes('/api/token'))).toHaveLength(1);
+  });
 });

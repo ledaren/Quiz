@@ -21,7 +21,10 @@ Quizformatet finns beskrivet i [docs/quiz-format.md](docs/quiz-format.md).
 
 Kräver Spotify Premium. Skapa en app på developer.spotify.com/dashboard med **Web API** och lägg till redirect-URI:n
 `http://127.0.0.1:5173/callback` (i dev) och sedan den publika adressen + `/callback` när appen är driftsatt.
-Klistra in appens Client ID i quizmastervyn och tryck **Koppla Spotify**. Öppna Spotify på den högtalare eller
+Klistra in appens Client ID i quizmastervyn och tryck **Koppla Spotify**. Gör det på datorn
+(`http://127.0.0.1:5173`): Spotify tillåter inte inloggning via nätverksadressen. Efteråt kan du öppna
+quizmastervyn på mobilen via datorns nätverksadress (den som QR-koden visar) och logga in med din PIN.
+Spotify-kopplingen sparas på servern. Öppna Spotify på den högtalare eller
 telefon som ska spela, tryck **Uppdatera** och välj enheten.
 
 Sedan februari 2026 kan appar i utvecklingsläge bara läsa spellistor som du äger eller samarbetar på.

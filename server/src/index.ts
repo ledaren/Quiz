@@ -1,6 +1,7 @@
 import Fastify from 'fastify';
 import fastifyStatic from '@fastify/static';
 import { existsSync } from 'node:fs';
+import { networkInterfaces } from 'node:os';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Server, type Socket } from 'socket.io';
@@ -50,10 +51,17 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     for (const t of state.teams) io.to(`team:${code}:${t.id}`).emit('view', stamp(teamView(state, t.id)));
   };
   const notifyHost = (code: string, level: 'info' | 'error', text: string) => io.to(`host:${code}`).emit('notice', { level, text });
+  // En klient per rum, så att samtidiga anrop delar på samma token-förnyelse.
+  const spotifyClients = new Map<string, SpotifyClient>();
   const spotifyFor = (code: string): SpotifyClient | undefined => {
     const rec = rooms.get(code);
     if (!rec.spotify) return undefined;
-    return new SpotifyClient(rec.spotify, opts.fetchFn ?? fetch, t => rooms.update(code, r => { r.spotify = t; }));
+    let c = spotifyClients.get(code);
+    if (!c) {
+      c = new SpotifyClient(rec.spotify, opts.fetchFn ?? fetch, t => rooms.update(code, r => { r.spotify = t; }));
+      spotifyClients.set(code, c);
+    }
+    return c;
   };
   const clipTimers = new Map<string, NodeJS.Timeout>();
   const onPlay = async (code: string, state: GameState) => {
@@ -76,7 +84,10 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
   const rooms = new RoomManager(store, (code, state, action) => {
     broadcast(code, state);
     if (action?.type === 'play') void onPlay(code, state);
-    if (action?.type === 'next') clearTimeout(clipTimers.get(code));
+    if (action?.type === 'next') {
+      clearTimeout(clipTimers.get(code));
+      if (state.phase === 'playing') void onPlay(code, state); // nästa låt i rundan startar direkt
+    }
     if (action && opts.onAction) opts.onAction(code, state, action, io);
   });
 
@@ -85,6 +96,12 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     app.setNotFoundHandler((_req, reply) => reply.sendFile('index.html'));
   }
   app.get('/health', async () => ({ ok: true }));
+  // Datorns adress i hemnätverket, så att QR-koden fungerar för mobilerna i dev-läge.
+  app.get('/api/lan', async () => {
+    const addr = Object.values(networkInterfaces()).flat()
+      .find(i => i && i.family === 'IPv4' && !i.internal && !i.address.startsWith('169.254.'));
+    return { address: addr?.address ?? null };
+  });
 
   await app.listen({ port: opts.port, host: opts.host ?? '127.0.0.1' });
   io = new Server(app.server, { cors: { origin: true } });
@@ -125,7 +142,10 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
       const c = requireHost(s, code);
       const t = tokens ?? ({} as any);
       if (!t.accessToken || !t.refreshToken || !t.clientId) throw new Error('Ofullständig Spotify-inloggning');
-      rooms.update(c, r => { r.spotify = { accessToken: t.accessToken, refreshToken: t.refreshToken, clientId: t.clientId, expiresAt: Number(t.expiresAt) || 0 }; });
+      // Utgångstiden räknas på serverns klocka (hostmobilens klocka kan gå fel).
+      const expiresAt = Number(t.expiresIn) > 0 ? Date.now() + Number(t.expiresIn) * 1000 : Number(t.expiresAt) || 0;
+      rooms.update(c, r => { r.spotify = { accessToken: t.accessToken, refreshToken: t.refreshToken, clientId: t.clientId, expiresAt }; });
+      spotifyClients.delete(c);
       return {};
     }));
 

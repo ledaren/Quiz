@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom';
 import type { HostActionIn, HostView, SpotifyDevice } from '@julquiz/shared';
 import { call, socket, useConnected, useOnConnect, useView } from '../socket';
 import { getClientId, startSpotifyLogin, takePendingTokens } from '../spotifyAuth';
-import { joinUrl, Qr, TeamDot, useSecondsLeft } from '../shared-ui';
+import { Qr, TeamDot, useJoinBase, useSecondsLeft } from '../shared-ui';
 
 type Step = { label: string; action: HostActionIn } | undefined;
 
@@ -73,6 +73,7 @@ export default function Host() {
   };
 
   const secondsLeft = useSecondsLeft(view?.phase === 'answering' ? view.answersClosesAt : undefined);
+  const joinBase = useJoinBase();
 
   if (!authed) {
     return (
@@ -119,15 +120,15 @@ export default function Host() {
           <div className="stack">
             <p>Koppla din Spotify så att quizet kan spela låtarna.</p>
             <input value={clientId} onChange={e => setClientId(e.target.value.trim())} placeholder="Spotify Client ID" aria-label="Spotify Client ID" />
-            <button className="btn" disabled={!clientId} onClick={() => startSpotifyLogin(clientId, `/host/${code}`)}>Koppla Spotify</button>
+            <button className="btn" disabled={!clientId} onClick={() => startSpotifyLogin(clientId, `/host/${code}`).catch(e => setNotice((e as Error).message))}>Koppla Spotify</button>
           </div>
         )}
       </section>
 
       {view.phase === 'lobby' && (
         <section className="panel lobby-qr">
-          <Qr text={joinUrl(code)} size={180} />
-          <p>Lagen scannar koden eller går till <strong>{location.host}/join</strong> och skriver <strong>{code}</strong>.</p>
+          <Qr text={`${joinBase}/join/${code}`} size={180} />
+          <p>Lagen scannar koden eller går till <strong>{joinBase.replace(/^https?:\/\//, '')}/join</strong> och skriver <strong>{code}</strong>.</p>
         </section>
       )}
 

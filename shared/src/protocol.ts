@@ -8,13 +8,15 @@ export type HostActionIn = Exclude<HostAction, { type: 'openAnswers' }> | { type
 export const HOST_ACTIONS = ['startRound', 'play', 'openAnswers', 'closeAnswers', 'reveal', 'next', 'adjustScore'] as const;
 
 export interface SpotifyTokens { accessToken: string; refreshToken: string; expiresAt: number; clientId: string }
+/** Det hostens webbläsare skickar: expiresIn (sekunder) räknas om på servern. */
+export type SpotifyTokensIn = SpotifyTokens & { expiresIn?: number };
 export interface SpotifyDevice { id: string; name: string; type: string; isActive: boolean }
 
 export interface ClientToServer {
   'host:create': (p: { quiz: unknown; pin: string }, ack: Ack<{ code: string }>) => void;
   'host:auth': (p: { code: string; pin: string }, ack: Ack) => void;
   'host:action': (p: { code: string; action: HostActionIn }, ack: Ack) => void;
-  'host:spotify': (p: { code: string; tokens: SpotifyTokens }, ack: Ack) => void;
+  'host:spotify': (p: { code: string; tokens: SpotifyTokensIn }, ack: Ack) => void;
   'host:devices': (p: { code: string }, ack: Ack<{ devices: SpotifyDevice[]; deviceId?: string }>) => void;
   'host:setDevice': (p: { code: string; deviceId: string }, ack: Ack) => void;
   'host:pause': (p: { code: string }, ack: Ack) => void;

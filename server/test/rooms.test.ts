@@ -132,4 +132,13 @@ describe('rooms over sockets', () => {
     expect(bad.error).toMatch(/rundor/);
     expect((await call(s, 'team:join', { code: 'ZZZZ', name: 'X', color: 'red' })).ok).toBe(false);
   });
+
+  it('a join without token using an existing team name rejoins that team', async () => {
+    const { srv } = await boot();
+    const { code } = await setup(srv.port);
+    const a = await call(connect(srv.port), 'team:join', { code, name: 'Tomtarna', color: 'red' });
+    const b = await call(connect(srv.port), 'team:join', { code, name: ' tomtarna ', color: 'red' });
+    expect(b.teamId).toBe(a.teamId);
+    expect(srv.rooms.get(code).state.teams).toHaveLength(1);
+  });
 });

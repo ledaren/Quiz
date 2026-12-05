@@ -21,14 +21,16 @@ export default function Join() {
   const [color, setColor] = useState(saved?.color ?? TEAM_COLORS[0].id);
   const [error, setError] = useState('');
   const [codeInput, setCodeInput] = useState('');
+  const [joining, setJoining] = useState(false);
 
   const join = useCallback(async (n: string, c: string, token?: string) => {
+    setJoining(true);
     try {
       const r = await call<{ token: string }>('team:join', { code, name: n, color: c, token });
       const s = { token: r.token, name: n, color: c };
       localStorage.setItem(key(code), JSON.stringify(s));
       setSaved(s); setError('');
-    } catch (e) { setError((e as Error).message); }
+    } catch (e) { setError((e as Error).message); } finally { setJoining(false); }
   }, [code]);
 
   useOnConnect(() => { const s = loadSaved(code); if (code && s) void join(s.name, s.color, s.token); }, [code]);
@@ -67,7 +69,7 @@ export default function Join() {
             ))}
           </fieldset>
           {error && <p className="error" role="alert">{error}</p>}
-          <button className="btn btn-big" disabled={!name.trim()}>Gå med i quizet</button>
+          <button className="btn btn-big" disabled={!name.trim() || joining}>{joining ? 'Går med…' : 'Gå med i quizet'}</button>
         </form>
       </main>
     );

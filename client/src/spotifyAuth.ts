@@ -1,4 +1,4 @@
-import type { SpotifyTokens } from '@julquiz/shared';
+import type { SpotifyTokensIn } from '@julquiz/shared';
 
 const SCOPES = 'user-read-playback-state user-modify-playback-state playlist-read-private playlist-read-collaborative';
 const redirectUri = () => `${location.origin}/callback`;
@@ -9,6 +9,9 @@ export const getClientId = () => localStorage.getItem('julquiz:spotifyClientId')
 
 /** Startar Spotify-inloggning (PKCE). Efter inloggning kommer man tillbaka till /callback och sedan till returnPath. */
 export async function startSpotifyLogin(clientId: string, returnPath: string) {
+  if (!window.isSecureContext || !crypto.subtle) {
+    throw new Error('Koppla Spotify från datorn (http://127.0.0.1:5173). Spotify-inloggning fungerar inte via nätverksadressen. Sedan kan du styra quizet från mobilen.');
+  }
   localStorage.setItem('julquiz:spotifyClientId', clientId);
   const verifier = b64url(crypto.getRandomValues(new Uint8Array(64)));
   localStorage.setItem('julquiz:spotifyVerifier', verifier);
@@ -33,12 +36,12 @@ export async function finishSpotifyLogin(code: string): Promise<string> {
   });
   const j = await r.json();
   if (!j.access_token) throw new Error(`Spotify-inloggningen misslyckades: ${j.error_description ?? j.error ?? r.status}`);
-  const tokens: SpotifyTokens = { accessToken: j.access_token, refreshToken: j.refresh_token, expiresAt: Date.now() + j.expires_in * 1000, clientId };
+  const tokens: SpotifyTokensIn = { accessToken: j.access_token, refreshToken: j.refresh_token, expiresAt: Date.now() + j.expires_in * 1000, expiresIn: j.expires_in, clientId };
   sessionStorage.setItem('julquiz:pendingSpotify', JSON.stringify(tokens));
   return localStorage.getItem('julquiz:spotifyReturn') ?? '/';
 }
 
-export function takePendingTokens(): SpotifyTokens | undefined {
+export function takePendingTokens(): SpotifyTokensIn | undefined {
   const raw = sessionStorage.getItem('julquiz:pendingSpotify');
   sessionStorage.removeItem('julquiz:pendingSpotify');
   return raw ? JSON.parse(raw) : undefined;

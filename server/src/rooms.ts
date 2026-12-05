@@ -62,7 +62,9 @@ export class RoomManager {
     const cleanName = String(name ?? '').trim().slice(0, 24);
     if (!cleanName) throw new Error('Lagnamn saknas');
     const known = token ? rec.tokens[token] : undefined;
-    const teamId = known ?? randomUUID();
+    // Samma lagnamn utan token = samma lag (dubbeltryck, eller en mobil som tappat sin token).
+    const sameName = known ? undefined : rec.state.teams.find(t => t.name.toLowerCase() === cleanName.toLowerCase())?.id;
+    const teamId = known ?? sameName ?? randomUUID();
     const newToken = known ? token! : randomBytes(18).toString('base64url');
     rec.state = applyAction(rec.state, { type: 'join', teamId, name: cleanName, color: String(color ?? '') });
     rec.tokens[newToken] = teamId;
