@@ -55,6 +55,8 @@ export interface HostView extends PublicView {
   placements: Record<string, number>;
   /** alla gissningar i rundan, med index som används vid judgeThread */
   allThreadGuesses: ThreadGuess[];
+  /** röda tråden: svaret, för quizmasterns dömning */
+  threadAnswer?: string;
 }
 
 /** Lag som har lämnat något svar på aktuell låt, oavsett grentyp. */
@@ -128,5 +130,6 @@ export function hostView(s: GameState): HostView {
     judgments: structuredClone(s.judgments),
     placements: { ...s.placements },
     allThreadGuesses: structuredClone(s.threadGuesses),
+    threadAnswer: s.quiz.rounds[s.roundIndex]?.thread,
   };
 }

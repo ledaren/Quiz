@@ -49,3 +49,22 @@ describe('timeline', () => {
     expect(s.placements.a).toBe(0);
   });
 });
+
+describe('timeline as a later round', () => {
+  it('gets start cards when reached via next', async () => {
+    const { validateQuiz } = await import('../src/quiz');
+    const { createGame } = await import('../src/game');
+    const quiz = validateQuiz({ id: 'q', title: 'Q', rounds: [
+      { id: 'r1', type: 'thread', title: 'Tråd', thread: 'X', items: [item('t1'), item('t2')] },
+      { id: 'r2', type: 'timeline', title: 'Tidslinje', items: [item('s', 1970), item('x', 1980)] },
+    ] });
+    let s = run(createGame('ABCD', quiz), { type: 'join', teamId: 'a', name: 'A', color: 'lingon' }, { type: 'startRound' }, { type: 'play' },
+      { type: 'guessThread', teamId: 'a', text: 'gissning' });
+    s = run(s, { type: 'reveal' }, { type: 'next' }, { type: 'reveal' }, { type: 'next' });
+    expect(s.roundIndex).toBe(1);
+    expect(s.phase).toBe('roundIntro');
+    expect(s.timelines).toEqual({ a: [1970] });
+    expect(s.itemIndex).toBe(1);
+    expect(s.threadGuesses).toEqual([]);
+  });
+});

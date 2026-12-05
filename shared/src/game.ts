@@ -13,6 +13,17 @@ export function createGame(code: string, quiz: Quiz): GameState {
 
 const rulesFor = (s: GameState) => RULES[currentRound(s)?.type ?? 'year'];
 
+/** Nollställer rundans state och kör grentypens startlogik (t.ex. tidslinjens startkort). */
+function beginRound(s: GameState) {
+  s.phase = 'roundIntro';
+  s.itemIndex = 0;
+  s.timelines = {};
+  s.threadGuesses = [];
+  s.threadRevealed = undefined;
+  resetItemState(s);
+  rulesFor(s).onRoundStart?.(s);
+}
+
 /** Ren reducer: returnerar nytt state, kastar GameError vid otillåten action. */
 export function applyAction(prev: GameState, a: Action): GameState {
   const s = structuredClone(prev);
@@ -34,12 +45,7 @@ export function applyAction(prev: GameState, a: Action): GameState {
       return s;
     case 'startRound':
       requirePhase(s, 'lobby', 'roundIntro');
-      s.phase = 'roundIntro';
-      s.timelines = {};
-      s.threadGuesses = [];
-      s.threadRevealed = undefined;
-      resetItemState(s);
-      rules.onRoundStart?.(s);
+      beginRound(s);
       return s;
     case 'play':
       requirePhase(s, 'roundIntro', 'playing', 'buzzed', 'answering', 'revealed');
@@ -75,8 +81,7 @@ export function applyAction(prev: GameState, a: Action): GameState {
         s.phase = 'playing';
       } else if (s.roundIndex + 1 < s.quiz.rounds.length) {
         s.roundIndex++;
-        s.itemIndex = 0;
-        s.phase = 'roundIntro';
+        beginRound(s);
       } else {
         s.phase = 'finished';
       }

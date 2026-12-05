@@ -100,6 +100,7 @@ describe('phase 2 views', () => {
     expect(ta.myThreadGuesses.map(g => g.text)).toEqual(['Gissning-A']);
     expect(leaks(ta, 'Hemligtråd', 'Gissning-B')).toEqual([]);
     expect(hostView(s).allThreadGuesses).toHaveLength(2);
+    expect(hostView(s).threadAnswer).toBe('Hemligtråd');
     const done = runH(s, { type: 'reveal' }, { type: 'next' }, { type: 'reveal' });
     expect(publicView(done).thread).toBe('Hemligtråd');
     expect(publicView(done).threadGuesses).toHaveLength(2);
