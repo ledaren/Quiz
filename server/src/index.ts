@@ -20,6 +20,9 @@ interface SocketData { hostCodes: Set<string>; team?: { code: string; teamId: st
 type IO = Server<ClientToServer, ServerToClient, {}, SocketData>;
 type Sock = Socket<ClientToServer, ServerToClient, {}, SocketData>;
 
+/** Serverns klocka följer med varje vy så att mobilerna kan räkna ner rätt. */
+const stamp = <T extends object>(v: T) => ({ ...v, serverNow: Date.now() });
+
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /** Kör handler och svarar {ok:false,error} vid undantag. */
@@ -42,9 +45,9 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
   let io!: IO;
 
   const broadcast = (code: string, state: GameState) => {
-    io.to(`host:${code}`).emit('view', hostView(state));
-    io.to(`screen:${code}`).emit('view', publicView(state));
-    for (const t of state.teams) io.to(`team:${code}:${t.id}`).emit('view', teamView(state, t.id));
+    io.to(`host:${code}`).emit('view', stamp(hostView(state)));
+    io.to(`screen:${code}`).emit('view', stamp(publicView(state)));
+    for (const t of state.teams) io.to(`team:${code}:${t.id}`).emit('view', stamp(teamView(state, t.id)));
   };
   const notifyHost = (code: string, level: 'info' | 'error', text: string) => io.to(`host:${code}`).emit('notice', { level, text });
   const spotifyFor = (code: string): SpotifyClient | undefined => {
@@ -91,7 +94,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     if (!s.data.hostCodes.has(c)) throw new Error('Inte inloggad som quizmaster');
     return c;
   };
-  const sendLater = (s: Sock, fn: () => unknown) => setImmediate(() => s.emit('view', fn()));
+  const sendLater = (s: Sock, fn: () => object) => setImmediate(() => s.emit('view', stamp(fn())));
 
   io.on('connection', (s: Sock) => {
     s.data.hostCodes = new Set();

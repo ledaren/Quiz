@@ -10,10 +10,12 @@
   "scripts": {
     "test": "npm test -w shared && npm test -w server",
     "build": "npm run build -w client",
-    "start": "npm start -w server"
+    "start": "npm start -w server",
+    "dev": "concurrently -k -n server,client -c green,red \"npm run dev -w server\" \"npm run dev -w client\""
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
+    "concurrently": "^10.1.0",
     "typescript": "^7.0.2",
     "vitest": "^4.1.12"
   }
