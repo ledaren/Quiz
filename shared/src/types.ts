@@ -1,4 +1,4 @@
-export type RoundType = 'year' | 'intro' | 'questions' | 'lyrics' | 'thread' | 'timeline' | 'film';
+export type RoundType = 'year' | 'intro' | 'questions' | 'lyrics' | 'thread' | 'timeline' | 'film' | 'nearYear';
 
 export interface Question {
   id: string;
@@ -45,7 +45,15 @@ export interface RoundSettings {
   cardPoints: number;
   /** final med year: så många år fel räknas ändå som rätt */
   yearTolerance: number;
+  /** nearYear: poängskala, sorterad på within. */
+  nearScale: NearStep[];
+  /** year/nearYear: sliderns intervall i mobilen. */
+  sliderMin: number;
+  sliderMax: number;
 }
+
+/** Inom `within` år från rätt år ger `points` poäng. */
+export interface NearStep { within: number; points: number }
 
 export interface Round {
   id: string;

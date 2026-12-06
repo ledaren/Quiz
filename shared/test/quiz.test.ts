@@ -168,3 +168,43 @@ describe('quizProblems wording for the editor', () => {
     ]);
   });
 });
+
+describe('nearYear and slider range', () => {
+  const near = (roundOver: Record<string, unknown> = {}, items: unknown[] = [item({ year: 1984 }), item({ id: 'i2', year: 1999 })]) =>
+    quiz({ type: 'nearYear', title: 'Närmast', ...roundOver }, items);
+
+  it('nearYear round validates with default scale and range', () => {
+    const s = validateQuiz(near()).rounds[0].settings;
+    expect(s.nearScale).toEqual([{ within: 0, points: 5 }, { within: 2, points: 3 }, { within: 5, points: 1 }]);
+    expect(s.sliderMin).toBe(1950);
+    expect(s.sliderMax).toBe(2025);
+  });
+
+  it("default slider range widens to cover the round's songs", () => {
+    const s = validateQuiz(quiz({}, [item({ year: 1942 }), item({ id: 'i2', year: 2028 })])).rounds[0].settings;
+    expect([s.sliderMin, s.sliderMax]).toEqual([1940, 2030]);
+    const t = validateQuiz(quiz({}, [item({ year: 1899 }), item({ id: 'i2', year: 2031 })])).rounds[0].settings;
+    expect([t.sliderMin, t.sliderMax]).toEqual([1900, 2030]);
+  });
+
+  it('explicit slider range must cover the songs', () => {
+    expect(() => validateQuiz(near({ settings: { sliderMin: 1960 } }, [item({ year: 1955 })]))).toThrow(/utanför/);
+  });
+
+  it('slider range must be ordered and within 1900–2030', () => {
+    expect(() => validateQuiz(near({ settings: { sliderMin: 2000, sliderMax: 1990 } }))).toThrow();
+    expect(() => validateQuiz(near({ settings: { sliderMin: 1800 } }))).toThrow();
+  });
+
+  it('nearScale is validated and sorted', () => {
+    const s = validateQuiz(near({ settings: { nearScale: [{ within: 5, points: 1 }, { within: 0, points: 5 }] } })).rounds[0].settings;
+    expect(s.nearScale.map(r => r.within)).toEqual([0, 5]);
+    const bad = [[], [{ within: -1, points: 2 }], [{ within: 1.5, points: 2 }], [{ within: 1, points: -2 }],
+      [0, 1, 2, 3, 4, 5].map(w => ({ within: w, points: 1 }))];
+    for (const nearScale of bad) expect(() => validateQuiz(near({ settings: { nearScale } }))).toThrow();
+  });
+
+  it('nearYear cannot be final', () => {
+    expect(() => validateQuiz(near({ final: true }))).toThrow(/finalen/);
+  });
+});

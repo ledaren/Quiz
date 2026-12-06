@@ -1,7 +1,9 @@
 import { youtubeId } from './youtube';
-import { POWERUP_KINDS, type Item, type Powerups, type Question, type Quiz, type Round, type RoundType } from './types';
+import { POWERUP_KINDS, type Item, type NearStep, type Powerups, type Question, type Quiz, type Round, type RoundType } from './types';
 
-const ROUND_TYPES: RoundType[] = ['year', 'intro', 'questions', 'lyrics', 'thread', 'timeline', 'film'];
+const ROUND_TYPES: RoundType[] = ['year', 'intro', 'questions', 'lyrics', 'thread', 'timeline', 'film', 'nearYear'];
+export const DEFAULT_NEAR_SCALE: NearStep[] = [{ within: 0, points: 5 }, { within: 2, points: 3 }, { within: 5, points: 1 }];
+const YEAR_MIN = 1900, YEAR_MAX = 2030;
 export const LYRICS_DEFAULT_QUESTION = 'Hur fortsätter texten?';
 export const FILM_DEFAULT_QUESTION = 'Vilken film?';
 /** Bild sparad på servern. */
@@ -30,6 +32,36 @@ function validateQuestion(v: unknown, idx: number, where: string, defaultText?: 
     points: optNum(v.points, `${w}: points`, 1),
     ...(v.wrong === undefined ? {} : { wrong: str(v.wrong, `${w}: fel alternativ (wrong)`) }),
   };
+}
+
+function validateNearScale(v: unknown, where: string): NearStep[] {
+  if (v === undefined) return DEFAULT_NEAR_SCALE.map(r => ({ ...r }));
+  if (!Array.isArray(v) || v.length === 0 || v.length > 5) throw new Error(`${where}: poängskalan (nearScale) ska ha 1–5 rader`);
+  return v.map((r, i) => {
+    if (!isObj(r)) throw new Error(`${where}: rad ${i + 1} i poängskalan är inte ett objekt`);
+    const within = num(r.within, `${where}: poängskalan rad ${i + 1}, within`);
+    const points = num(r.points, `${where}: poängskalan rad ${i + 1}, points`);
+    if (!Number.isInteger(within) || within < 0) throw new Error(`${where}: poängskalan rad ${i + 1}: antal år måste vara ett heltal 0 eller större`);
+    if (points < 0) throw new Error(`${where}: poängskalan rad ${i + 1}: poängen får inte vara negativ`);
+    return { within, points };
+  }).sort((a, b) => a.within - b.within);
+}
+
+/** Sliderns intervall. Utan egna värden vidgas 1950–2025 så att rundans låtar ryms. */
+function sliderRange(s: Record<string, unknown>, items: Item[], where: string, check: boolean): { sliderMin: number; sliderMax: number } {
+  const clamp = (y: number) => Math.min(YEAR_MAX, Math.max(YEAR_MIN, y));
+  const years = check ? items.map(i => i.year) : [];
+  const lo = years.length ? Math.floor(Math.min(...years) / 10) * 10 : 1950;
+  const hi = years.length ? Math.ceil(Math.max(...years) / 10) * 10 : 2025;
+  const sliderMin = s.sliderMin === undefined ? clamp(Math.min(1950, lo)) : Math.trunc(num(s.sliderMin, `${where}: sliderMin`));
+  const sliderMax = s.sliderMax === undefined ? clamp(Math.max(2025, hi)) : Math.trunc(num(s.sliderMax, `${where}: sliderMax`));
+  if (sliderMin < YEAR_MIN || sliderMax > YEAR_MAX) throw new Error(`${where}: slidern måste ligga inom ${YEAR_MIN}–${YEAR_MAX}`);
+  if (sliderMin >= sliderMax) throw new Error(`${where}: sliderns från-år måste vara före till-året`);
+  if (check && (s.sliderMin !== undefined || s.sliderMax !== undefined)) {
+    const out = items.find(i => i.year < sliderMin || i.year > sliderMax);
+    if (out) throw new Error(`${where}: låt "${out.title}" (${out.year}) ligger utanför sliderns ${sliderMin}–${sliderMax}`);
+  }
+  return { sliderMin, sliderMax };
 }
 
 const FINAL_TYPES: RoundType[] = ['questions', 'lyrics', 'year', 'timeline'];
@@ -124,8 +156,12 @@ function validateRound(v: unknown, idx: number, itemProblems?: string[]): Round 
       maxPoints: optNum(s.maxPoints, `${where}: maxPoints`, v.items.length),
       cardPoints: optNum(s.cardPoints, `${where}: cardPoints`, 1),
       yearTolerance: optNum(s.yearTolerance, `${where}: yearTolerance`, 0),
+      nearScale: validateNearScale(s.nearScale, where),
+      sliderMin: 0,
+      sliderMax: 0,
     },
   };
+  Object.assign(round.settings, sliderRange(s, round.items, where, type === 'year' || type === 'nearYear'));
   if (v.final !== undefined && v.final !== false) {
     if (v.final !== true) throw new Error(`${where}: final ska vara true eller false`);
     if (!FINAL_TYPES.includes(type)) throw new Error(`${where}: finalen kan inte vara av typen ${type}`);
