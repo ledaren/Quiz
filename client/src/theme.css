@@ -391,3 +391,8 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .video-overlay { position: fixed; inset: 0; z-index: 40; background: #000; display: grid; place-items: center; }
 .video-frame, .video-frame > * { width: 100vw; height: 100vh; border: 0; }
 .tv-gate { position: fixed; inset: 0; z-index: 50; display: grid; place-content: center; gap: 1rem; text-align: center; background: rgba(14, 58, 44, .82); backdrop-filter: blur(3px); }
+
+/* Editorn: poängskalan i Närmast året */
+.scale { border: 1px solid rgba(255,253,247,.25); border-radius: 12px; padding: .75rem 1rem; display: grid; gap: .5rem; }
+.scale-row { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+.scale-row input { width: 4.5rem; }

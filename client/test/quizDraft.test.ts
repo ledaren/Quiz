@@ -49,3 +49,21 @@ describe('addFilm', () => {
     expect(addFilm(two).items.map(i => i.id)).toEqual(['f2', 'f1', 'f3']);
   });
 });
+
+import { quizProblems, DEFAULT_NEAR_SCALE } from '@julquiz/shared';
+import { setNearStep } from '../src/editor/quizDraft';
+describe('near year draft', () => {
+  it('nearYear draft round validates', () => {
+    const round = addTracks({ id: 'r', type: 'nearYear', title: 'Närmast', items: [], settings: { nearScale: [{ within: 0, points: 4 }], sliderMin: 1960 } }, [track('a')]);
+    expect(quizProblems({ id: 'q', title: 'Q', rounds: [round] })).toEqual([]);
+  });
+  it('setNearStep edits a copy of the default scale', () => {
+    const s = setNearStep(undefined, 0, 'points', '4');
+    expect(s.nearScale).toEqual([{ within: 0, points: 4 }, { within: 2, points: 3 }, { within: 5, points: 1 }]);
+    expect(DEFAULT_NEAR_SCALE[0].points).toBe(5);
+  });
+  it('setNearStep removes a row that is cleared and appends a new one', () => {
+    expect(setNearStep({}, 1, 'within', '').nearScale).toEqual([{ within: 0, points: 5 }, { within: 5, points: 1 }]);
+    expect(setNearStep({ nearScale: [{ within: 0, points: 5 }] }, 1, 'within', '3').nearScale).toEqual([{ within: 0, points: 5 }, { within: 3, points: 0 }]);
+  });
+});

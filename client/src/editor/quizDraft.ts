@@ -1,3 +1,4 @@
+import { DEFAULT_NEAR_SCALE, type NearStep } from '@julquiz/shared';
 import type { ImportedTrack } from '../editorApi';
 
 /** Ett utkast får vara ofullständigt; servern listar vad som saknas. */
@@ -10,9 +11,10 @@ export interface DraftItem {
   /** YouTube-länk som kan visas på TV:n */
   video?: string;
 }
+export type DraftSettings = Record<string, number | NearStep[]>;
 export interface DraftRound {
   id: string; type: string; title: string; items: DraftItem[];
-  settings?: Record<string, number>; thread?: string; final?: boolean;
+  settings?: DraftSettings; thread?: string; final?: boolean;
 }
 export interface DraftQuiz { id: string; title: string; rounds: DraftRound[]; powerups?: Record<string, number> }
 
@@ -60,4 +62,13 @@ export function moveItem<T>(list: T[], index: number, delta: -1 | 1): T[] {
   const out = [...list];
   [out[index], out[to]] = [out[to], out[index]];
   return out;
+}
+
+/** Ändrar en rad i Närmast årets poängskala. Tom ruta tar bort raden; en ny rad läggs sist. */
+export function setNearStep(settings: DraftSettings | undefined, index: number, field: keyof NearStep, raw: string): DraftSettings {
+  const scale = ((settings?.nearScale as NearStep[] | undefined) ?? DEFAULT_NEAR_SCALE).map(r => ({ ...r }));
+  if (raw.trim() === '') scale.splice(index, 1);
+  else if (index < scale.length) scale[index][field] = Number(raw);
+  else scale.push({ within: 0, points: 0, [field]: Number(raw) });
+  return { ...settings, nearScale: scale };
 }

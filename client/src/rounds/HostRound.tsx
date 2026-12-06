@@ -94,6 +94,12 @@ function VerdictButtons({ value, onPick }: { value?: Verdict; onPick: (v: Verdic
 export function teamAnswerText(view: HostView, teamId: string): string {
   switch (view.roundType) {
     case 'year': return view.answers[teamId] !== undefined ? String(view.answers[teamId]) : view.phase === 'answering' ? '…' : '';
+    case 'nearYear': {
+      const a = view.answers[teamId];
+      if (a === undefined) return view.phase === 'answering' ? '…' : '';
+      const p = view.awards?.[teamId];
+      return p ? `${a} (+${p})` : String(a);
+    }
     case 'questions': case 'lyrics': case 'film': return view.texts[teamId] ? '✓' : view.phase === 'answering' ? '…' : '';
     case 'timeline': return view.placements[teamId] !== undefined ? '✓' : view.phase === 'answering' ? '…' : '';
     case 'intro': return view.lockedOut.includes(teamId) ? 'ute' : view.buzzTeamId === teamId ? 'BUZZ' : '';

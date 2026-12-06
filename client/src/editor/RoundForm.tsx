@@ -1,18 +1,25 @@
 import { useState } from 'react';
 import { api, type ImportedTrack } from '../editorApi';
-import { addFilm, addTracks, type DraftRound } from './quizDraft';
+import { DEFAULT_NEAR_SCALE, type NearStep } from '@julquiz/shared';
+import { addFilm, addTracks, setNearStep, type DraftRound } from './quizDraft';
 import { TYPE_NAMES } from './RoundList';
 
 const FINAL_TYPES = ['questions', 'lyrics', 'year', 'timeline'];
 
 /** Inställningar som rundtypen använder, med spelets standardvärden. */
+const SLIDER = [
+  { key: 'sliderMin', label: 'Slidern från år (tomt = automatiskt)', dflt: 1950 },
+  { key: 'sliderMax', label: 'Slidern till år (tomt = automatiskt)', dflt: 2025 },
+];
 const SETTINGS: Record<string, { key: string; label: string; dflt: number; finalOnly?: boolean }[]> = {
   year: [
     { key: 'answerSeconds', label: 'Svarstid (sekunder)', dflt: 30 },
     { key: 'closestPoints', label: 'Poäng till närmast', dflt: 1 },
     { key: 'exactBonus', label: 'Bonus för exakt år', dflt: 2 },
     { key: 'yearTolerance', label: 'Finalen: så många år fel räknas som rätt', dflt: 0, finalOnly: true },
+    ...SLIDER,
   ],
+  nearYear: [{ key: 'answerSeconds', label: 'Svarstid (sekunder)', dflt: 30 }, ...SLIDER],
   intro: [{ key: 'correctPoints', label: 'Poäng för rätt', dflt: 2 }],
   questions: [{ key: 'answerSeconds', label: 'Svarstid (sekunder)', dflt: 60 }],
   lyrics: [{ key: 'answerSeconds', label: 'Svarstid (sekunder)', dflt: 60 }],
@@ -79,11 +86,12 @@ export function RoundForm({ round, isLast, onChange }: { round: DraftRound; isLa
         {(SETTINGS[round.type] ?? []).filter(s => !s.finalOnly || round.final).map(s => (
           <label key={s.key} className="field">
             <span>{s.label}</span>
-            <input type="number" min={0} value={settings[s.key] ?? ''} placeholder={s.key === 'maxPoints' ? 'antal låtar' : String(s.dflt)}
+            <input type="number" min={0} value={(settings[s.key] as number | undefined) ?? ''} placeholder={s.key === 'maxPoints' ? 'antal låtar' : String(s.dflt)}
               onChange={e => setSetting(s.key, e.target.value)} />
           </label>
         ))}
       </div>
+      {round.type === 'nearYear' && <ScaleFields round={round} onChange={onChange} />}
       {round.type === 'film' ? (
         <div className="import">
           <p className="muted">Lägg till en film i taget och klistra in en skärmdump från filmen.</p>
@@ -101,5 +109,29 @@ export function RoundForm({ round, isLast, onChange }: { round: DraftRound; isLa
         {msg.info && <p className="muted" role="status">{msg.info}</p>}
       </form>}
     </section>
+  );
+}
+
+/** Närmast årets poängskala: "Inom N år ger P poäng", tre rader. */
+function ScaleFields({ round, onChange }: { round: DraftRound; onChange: (r: DraftRound) => void }) {
+  const scale = (round.settings?.nearScale as NearStep[] | undefined) ?? DEFAULT_NEAR_SCALE;
+  const rows = [0, 1, 2].map(i => scale[i]);
+  const set = (i: number, field: keyof NearStep, raw: string) => onChange({ ...round, settings: setNearStep(round.settings, i, field, raw) });
+  const reset = () => {
+    const { nearScale: _drop, ...rest } = round.settings ?? {};
+    onChange({ ...round, settings: rest });
+  };
+  return (
+    <fieldset className="scale">
+      <legend>Poängskala</legend>
+      {rows.map((r, i) => (
+        <div key={i} className="scale-row">
+          Inom <input type="number" min={0} aria-label={`Rad ${i + 1}: antal år`} value={r?.within ?? ''} onChange={e => set(i, 'within', e.target.value)} /> år
+          ger <input type="number" min={0} aria-label={`Rad ${i + 1}: poäng`} value={r?.points ?? ''} onChange={e => set(i, 'points', e.target.value)} /> poäng
+        </div>
+      ))}
+      <p className="muted">0 år betyder exakt rätt. Första raden som täcker avståndet gäller.</p>
+      {round.settings?.nearScale !== undefined && <button type="button" className="btn-mini" onClick={reset}>Återställ</button>}
+    </fieldset>
   );
 }

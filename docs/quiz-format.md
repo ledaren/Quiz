@@ -27,6 +27,9 @@ Ett quiz är en JSON-fil som laddas in på startsidan. Exempel med en runda av v
 ### `year` – Vilket år?
 Alla lag gissar årtal. Närmast får `closestPoints` (1), exakt rätt ger dessutom `exactBonus` (2). Svarstid `answerSeconds` (30).
 
+### `nearYear` – Närmast året
+Alla lag gissar årtal med en slider och får poäng efter hur nära de själva kommer, enligt `nearScale`. Förval: exakt 5 p, inom 2 år 3 p, inom 5 år 1 p. Kan inte vara final. 50/50 låser slidern till rätt decennium. TV:n visar lagens gissningar på en tidslinje vid facit.
+
 ### `intro` – Introtävling
 Lagen buzzar. Första buzz pausar musiken. Du dömer det muntliga svaret: **Rätt** ger `correctPoints` (2), **Fel** låser ute laget för låten och musiken fortsätter.
 
@@ -62,5 +65,7 @@ Sista rundan kan vara en final av typen `year`, `questions`, `lyrics` eller `tim
 | `maxPoints` | antal låtar | thread |
 | `cardPoints` | 1 | timeline |
 | `yearTolerance` | 0 | final av typen year |
+| `nearScale` | `[{"within":0,"points":5},{"within":2,"points":3},{"within":5,"points":1}]` | nearYear: 1–5 rader, första raden vars `within` ≥ avståndet ger `points` |
+| `sliderMin`, `sliderMax` | 1950, 2025 (vidgas automatiskt så att rundans låtar ryms) | year, nearYear: sliderns intervall, inom 1900–2030; anger du egna måste låtarnas år rymmas |
 
 Du kan alltid justera poäng med + och − i quizmastervyn.
