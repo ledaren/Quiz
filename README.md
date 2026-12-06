@@ -54,7 +54,7 @@ Appen körs på en maskin i Stockholm som alltid är igång. Databasen ligger p�
 
 Första gången:
 1. Skapa ett konto på fly.io. Flys verktyg körs via Docker (Docker Desktop måste vara igång), eftersom Smart App Control i Windows blockerar `flyctl.exe`. Gör ett kortkommando i PowerShell, i mappen `julquiz`:
-   `function fly { docker run --rm -it -v flyhome:/root/.fly -v "${PWD}:/app" -w /app flyio/flyctl @args }`
+   `function fly { docker run --rm -it -e HOME=/root -v flyhome:/root/.fly -v "${PWD}:/app" -w /app flyio/flyctl @args }`
    (Inloggningen sparas i Docker-volymen `flyhome`.)
 2. Logga in: `fly auth login` och öppna länken som skrivs ut.
 3. Välj ett appnamn och skriv in det i `fly.toml`. Skapa sedan appen och volymen:
