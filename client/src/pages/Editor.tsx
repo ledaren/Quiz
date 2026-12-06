@@ -4,20 +4,13 @@ import { api, ApiError, savePendingSpotify, type EditorStatus, type QuizDoc } fr
 import { moveItem, type DraftQuiz, type DraftRound } from '../editor/quizDraft';
 import { AutoSaver, type SaveState } from '../editor/autosave';
 import { RoundList, type Selection } from '../editor/RoundList';
+import { selectionFor } from '../editor/problemTarget';
 import { RoundForm } from '../editor/RoundForm';
 import { ItemForm } from '../editor/ItemForm';
 import { downloadQuiz, SpotifyPanel, startQuiz } from './EditorHome';
 
 const SAVE_DELAY_MS = 800;
 const POWERUP_NAMES: Record<string, string> = { joker: 'Joker', blocker: 'Blockerare', fifty: '50/50' };
-
-/** "Runda 2, låt 3: …" → vad som ska väljas när man klickar på problemet. */
-function selectionFor(problem: string): Selection | undefined {
-  const m = problem.match(/^Runda (\d+)(?:, låt (\d+))?/);
-  if (!m) return { kind: 'quiz' };
-  const round = Number(m[1]) - 1;
-  return m[2] ? { kind: 'item', round, item: Number(m[2]) - 1 } : { kind: 'round', round };
-}
 
 export default function Editor() {
   const { id = '' } = useParams();

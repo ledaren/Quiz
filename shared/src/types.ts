@@ -1,4 +1,4 @@
-export type RoundType = 'year' | 'intro' | 'questions' | 'lyrics' | 'thread' | 'timeline' | 'film' | 'nearYear';
+export type RoundType = 'year' | 'intro' | 'questions' | 'lyrics' | 'thread' | 'timeline' | 'film' | 'nearYear' | 'clues';
 
 export interface Question {
   id: string;
@@ -30,6 +30,8 @@ export interface Item {
   pauseMs?: number;
   /** Låt + följdfrågor / fortsätt texten. */
   questions?: Question[];
+  /** Ledtrådar: raderna som visas en i taget (title är svaret). */
+  clues?: string[];
 }
 
 export interface RoundSettings {
@@ -50,6 +52,8 @@ export interface RoundSettings {
   /** year/nearYear: sliderns intervall i mobilen. */
   sliderMin: number;
   sliderMax: number;
+  /** clues: poäng per ledtrådssteg; steg n ger cluePoints[min(n, längd-1)]. */
+  cluePoints: number[];
 }
 
 /** Inom `within` år från rätt år ger `points` poäng. */
