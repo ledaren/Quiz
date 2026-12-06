@@ -46,6 +46,7 @@ export default function Screen() {
       holdTimer.current = setTimeout(() => {
         setHolding(false);
         const cur = prevView.current;
+        sfx.stop('drumroll');
         if (cur?.phase === 'revealed' && !cur.video) sfx.play('tada', cur.sfx);
       }, HOLD_MS);
     }
@@ -76,6 +77,7 @@ export default function Screen() {
   const beams = <div className="beams" aria-hidden />;
   if (view.standings) {
     const onStep = started && standingsSound && !view.video ? (_i: number, last: boolean) => {
+      if (last) sfx.stop('drumroll');
       sfx.play(last ? 'applause' : 'drumroll', view.sfx);
       if (last) setStandingsSound(false);
     } : undefined;

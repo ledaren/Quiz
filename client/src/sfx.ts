@@ -43,7 +43,7 @@ export function tickCue(prevSec: number | undefined, sec: number | undefined): b
   return sec !== undefined && sec >= 1 && sec <= 5 && sec !== prevSec;
 }
 
-export interface AudioLike { volume: number; currentTime: number; play(): Promise<void> | void; load?(): void }
+export interface AudioLike { volume: number; currentTime: number; play(): Promise<void> | void; load?(): void; pause?(): void }
 
 /** Ljudhanterare som tål saknade filer: allt som går fel blir tystnad. */
 export function createSfx(make: (url: string) => AudioLike = url => new Audio(url)) {
@@ -58,6 +58,10 @@ export function createSfx(make: (url: string) => AudioLike = url => new Audio(ur
     /** Anropas i klicket "Starta TV-vyn". */
     unlock() {
       for (const c of CUES) { try { get(c)?.load?.(); } catch { /* tyst */ } }
+    },
+    /** Tystar ett ljud som spelar, t.ex. trumvirveln när facit vänds fram. */
+    stop(cue: Cue) {
+      try { cache.get(cue)?.pause?.(); } catch { /* tyst */ }
     },
     play(cue: Cue, s: SfxSetting) {
       if (!s.on) return;

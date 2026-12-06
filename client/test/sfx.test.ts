@@ -131,6 +131,14 @@ describe('createSfx', () => {
     expect(() => throwing.unlock()).not.toThrow();
     await new Promise(r => setTimeout(r, 0));
   });
+  it('stop pauses a playing sound and ignores missing ones', () => {
+    const made: (AudioLike & { paused: number })[] = [];
+    const sfx = createSfx(() => { const a = { volume: 1, currentTime: 0, paused: 0, play() {}, pause() { a.paused++; } }; made.push(a); return a; });
+    expect(() => sfx.stop('drumroll')).not.toThrow();
+    sfx.play('drumroll', { on: true, volume: 2 });
+    sfx.stop('drumroll');
+    expect(made[made.length - 1].paused).toBe(1);
+  });
   it('unlock prepares every sound', () => {
     const { made, sfx } = fake();
     sfx.unlock();
