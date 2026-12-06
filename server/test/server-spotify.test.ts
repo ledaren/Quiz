@@ -266,6 +266,25 @@ describe('server spotify integration', () => {
     team.close();
   });
 
+  it('Ledtrådar: undoing the reveal stops the answer song', async () => {
+    const urls: string[] = [];
+    const fetchFn = (async (url: string, init: RequestInit = {}) => { urls.push(`${init.method} ${url}`); return new Response(null, { status: 204 }); }) as unknown as typeof fetch;
+    srv = await startServer({ port: 0, dataDir: mkdtempSync(join(tmpdir(), 'julquiz-')), fetchFn });
+    sock = ioc(`http://127.0.0.1:${srv.port}`, { transports: ['websocket'], forceNew: true });
+    const clues = { id: 'c', title: 'C', rounds: [{ id: 'r', type: 'clues', title: 'Ledtrådar', items: [
+      { id: 'a', title: 'Tomten', clues: ['🎅', '🎄'], spotifyUri: 'spotify:track:t' },
+    ] }] };
+    const { code } = await call(sock, 'host:create', { quiz: clues, pin: '1234' });
+    await call(sock, 'host:auth', { code, pin: '1234' });
+    await call(sock, 'host:spotify', { code, tokens });
+    for (const type of ['startRound', 'play', 'reveal']) await call(sock, 'host:action', { code, action: { type } });
+    await new Promise(r => setTimeout(r, 100));
+    const before = urls.length;
+    expect((await call(sock, 'host:action', { code, action: { type: 'undo' } })).ok).toBe(true);
+    await new Promise(r => setTimeout(r, 100));
+    expect(urls.slice(before).some(u => u.includes('/me/player/pause'))).toBe(true);
+  });
+
   it('startIntermission pauses spotify', async () => {
     const urls: string[] = [];
     const fetchFn = (async (url: string, init: RequestInit = {}) => { urls.push(`${init.method} ${url}`); return new Response(null, { status: 204 }); }) as unknown as typeof fetch;

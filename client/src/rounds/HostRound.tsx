@@ -61,7 +61,7 @@ export function HostJudge({ view, act }: { view: HostView; act: Act }) {
       </section>
     );
   }
-  if (t === 'clues' && view.phase !== 'roundIntro') {
+  if (t === 'clues' && (view.phase === 'playing' || view.phase === 'revealed')) {
     const guesses = view.teams.filter(team => view.allClueGuesses[team.id]);
     return (
       <section className="panel">

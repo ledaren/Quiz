@@ -210,7 +210,7 @@ function ClueForm({ item, set, run, play, pause, videoField, error, info, setInf
       <label className="field">
         <span>Ledtrådar – en rad per steg, den lättaste sist ({count} av 2–6)</span>
         <textarea rows={6} value={text} onChange={e => { setText(e.target.value); set({ clues: cluesFromText(e.target.value) }); }}
-          placeholder={'🎅 ❤️ 👨‍👧‍👦\n🎬 1999\nTomten är …'} aria-invalid={count > 6} />
+          placeholder={'🎅 ❤️ 👨‍👧‍👦\n🎬 1999\nTomten är …'} aria-invalid={count < 2 || count > 6} />
         <small className="muted">Flaggor (🇸🇪) visas som bokstäver i Windows – välj andra emoji om TV:n drivs av en Windows-dator.</small>
       </label>
       <fieldset className="question">

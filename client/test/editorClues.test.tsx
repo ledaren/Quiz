@@ -27,3 +27,22 @@ describe('editor for Ledtrådar', () => {
     expect(html).toContain('Ta bort låten');
   });
 });
+
+describe('quizmaster guesses panel', () => {
+  it('shows only while a rebus is played or revealed', async () => {
+    const { HostJudge } = await import('../src/rounds/HostRound');
+    const base = { roundType: 'clues', teams: [], allClueGuesses: {}, cluePoints: [10] } as unknown as import('@julquiz/shared').HostView;
+    const html = (phase: string) => renderToStaticMarkup(<HostJudge view={{ ...base, phase } as typeof base} act={() => {}} />);
+    expect(html('playing')).toContain('Gissningar');
+    expect(html('revealed')).toContain('Gissningar');
+    expect(html('lobby')).toBe('');
+    expect(html('finished')).toBe('');
+  });
+});
+
+describe('rebus clue count warning', () => {
+  it('marks too few clue lines', () => {
+    const html = renderToStaticMarkup(<ItemForm item={{ id: 'c1', title: 'T', artist: '', clues: ['🎅'] }} type="clues" onChange={() => {}} />);
+    expect(html).toContain('aria-invalid="true"');
+  });
+});

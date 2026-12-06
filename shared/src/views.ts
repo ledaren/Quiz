@@ -264,7 +264,8 @@ export function teamView(s: GameState, teamId: string): TeamView {
     myTexts: s.texts[teamId] && { ...s.texts[teamId] },
     myPlacement: s.placements[teamId],
     myThreadGuesses: s.threadGuesses.filter(g => g.teamId === teamId).map(g => ({ ...g })),
-    ...(myClue ? { myClueGuess: { ...myClue } } : {}),
+    // Domen syns i mobilen först vid facit, som för alla andra.
+    ...(myClue ? { myClueGuess: s.phase === 'revealed' ? { ...myClue } : { text: myClue.text, step: myClue.step } } : {}),
     myFifty: s.fifty.includes(teamId) ? fiftyHint(s) : undefined,
     myWager: s.wagers[teamId],
   };

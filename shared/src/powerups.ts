@@ -23,7 +23,7 @@ function blocker(s: GameState, a: Use) {
   const target = a.targetId;
   if (!target || !s.teams.some(t => t.id === target)) throw new GameError('Välj ett lag att blockera');
   if (target === a.teamId) throw new GameError('Ni kan inte blockera er själva');
-  if (s.blocked[target]) throw new GameError('Laget är redan blockerat på den här låten');
+  if (s.blocked[target]) throw new GameError(`Laget är redan blockerat på den här ${currentRound(s)?.type === 'clues' ? 'ledtråden' : 'låten'}`);
   if (currentRound(s)?.type === 'clues') {
     // Ingen ska förlora sin enda gissning, och ingen blockerare ska slösas bort.
     if (s.clueStep >= (currentItem(s)?.clues?.length ?? 1) - 1) throw new GameError('Går inte på sista ledtråden');

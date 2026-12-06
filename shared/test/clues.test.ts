@@ -76,6 +76,11 @@ describe('Ledtrådar', () => {
     expect(s.powerups.a.blocker).toBe(1);
   });
 
+  it('says ledtråden when a team is blocked twice', () => {
+    const three = run(gameWith({ type: 'clues', items: [rebus('c1')] }, ['a', 'b', 'c']), { type: 'play' }, block('a', 'b'));
+    expect(() => applyAction(three, block('c', 'b'))).toThrow(/blockerat på den här ledtråden/);
+  });
+
   it('refuses 50/50', () => {
     expect(() => applyAction(playing(), { type: 'usePowerup', teamId: 'a', kind: 'fifty' })).toThrow(/50\/50 går inte/);
   });
@@ -158,6 +163,12 @@ describe('Ledtrådar views', () => {
     expect(v.reveal?.winners).toEqual(['a']);
     expect(teamView(s, 'a').myAward).toBe(10);
     expect(teamView(s, 'b').myAward).toBe(0);
+  });
+
+  it('keeps the verdict from the phone until the reveal', () => {
+    const s = run(playing(), guess('a', 'Tomten'), judge('a', true));
+    expect(teamView(s, 'a').myClueGuess).toEqual({ text: 'Tomten', step: 0 });
+    expect(teamView(run(s, { type: 'reveal' }), 'a').myClueGuess).toEqual({ text: 'Tomten', step: 0, verdict: 'right', points: 10 });
   });
 
   it('has no clue fields in other round types', () => {

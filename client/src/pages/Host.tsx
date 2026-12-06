@@ -6,11 +6,11 @@ import { getClientId, startSpotifyLogin, takePendingTokens } from '../spotifyAut
 import { Qr, TeamDot, useJoinBase, useSecondsLeft } from '../shared-ui';
 import { fmtPts } from '../rounds/Powerups';
 import { HostJudge, teamAnswerText } from '../rounds/HostRound';
+import { winnersText } from '../podium';
 
 /** Ledtrådar: quizmastern är på rebusens sista ledtråd. */
 const onLastClue = (v: HostView) => (v.clueStep ?? 0) >= (v.clueCount ?? 1) - 1;
 const itemWord = (v: HostView) => (v.roundType === 'film' ? 'Bild' : v.roundType === 'clues' ? 'Rebus' : 'Låt');
-import { winnersText } from '../podium';
 
 type Step = { label: string; action: HostActionIn } | undefined;
 

@@ -143,6 +143,11 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     broadcast(code, state);
     if (action?.type === 'play') void onPlay(code, state);
     if (action?.type === 'reveal' && state.quiz.rounds[state.roundIndex]?.type === 'clues') void onPlay(code, state);
+    // Ledtrådar: låten hör till facit, så Ångra bort från facit tystar den.
+    if (action?.type === 'undo' && state.quiz.rounds[state.roundIndex]?.type === 'clues' && state.phase !== 'revealed') {
+      clearTimeout(clipTimers.get(code));
+      spotifyFor(code)?.pause().catch(e => notifyHost(code, 'error', errText(e)));
+    }
     if (action?.type === 'buzz' || action?.type === 'startIntermission' || action?.type === 'showVideo') {
       clearTimeout(clipTimers.get(code));
       spotifyFor(code)?.pause().catch(e => notifyHost(code, 'error', errText(e)));
