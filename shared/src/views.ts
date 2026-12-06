@@ -72,6 +72,8 @@ export interface PublicView {
   clueStep?: number;
   clueCount?: number;
   cluePointsNow?: number;
+  /** clues: rundans poängsteg, så att en gissnings poäng kan visas */
+  cluePoints?: number[];
   /** clues: lag som gissat på rebusen (inte vad, förrän vid facit) */
   clueGuessedTeamIds: string[];
   reveal?: RevealInfo;
@@ -204,6 +206,7 @@ export function publicView(s: GameState): PublicView {
     v.clueStep = s.clueStep;
     v.clueCount = item.clues.length;
     v.cluePointsNow = cluePointsAt(round.settings.cluePoints, s.clueStep);
+    v.cluePoints = [...round.settings.cluePoints];
   }
   if (s.threadRevealed) {
     v.thread = round?.thread;

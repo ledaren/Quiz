@@ -1,4 +1,4 @@
-import type { HostActionIn, HostView, Verdict } from '@julquiz/shared';
+import { cluePointsAt, type HostActionIn, type HostView, type Verdict } from '@julquiz/shared';
 
 type Act = (action: HostActionIn) => void;
 const name = (v: HostView, id: string) => v.teams.find(t => t.id === id)?.name ?? '?';
@@ -61,6 +61,32 @@ export function HostJudge({ view, act }: { view: HostView; act: Act }) {
       </section>
     );
   }
+  if (t === 'clues' && view.phase !== 'roundIntro') {
+    const guesses = view.teams.filter(team => view.allClueGuesses[team.id]);
+    return (
+      <section className="panel">
+        <h2>Gissningar</h2>
+        {guesses.length === 0 && <p className="muted">Inga gissningar än.</p>}
+        <ul className="judge-list">
+          {guesses.map(team => {
+            const g = view.allClueGuesses[team.id];
+            return (
+              <li key={team.id}>
+                <span className="judge-team">{team.name}</span>
+                <span className="judge-answer">{g.text} <span className="muted">ledtråd {g.step + 1} · {cluePointsAt(view.cluePoints ?? [0], g.step)} p</span></span>
+                {g.verdict ? <em className={g.verdict === 'right' ? 'ok' : 'nok'}>{g.verdict === 'right' ? 'Rätt' : 'Fel'}</em> : (
+                  <span className="row">
+                    <button className="btn-mini btn-right" aria-label={`Rätt för ${team.name}`} onClick={() => act({ type: 'judgeClue', teamId: team.id, correct: true })}>✓</button>
+                    <button className="btn-mini btn-wrong" aria-label={`Fel för ${team.name}`} onClick={() => act({ type: 'judgeClue', teamId: team.id, correct: false })}>✗</button>
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    );
+  }
   if (t === 'timeline' && (view.phase === 'answering' || view.phase === 'revealed' || Object.keys(view.placements).length)) {
     return (
       <section className="panel">
@@ -102,6 +128,7 @@ export function teamAnswerText(view: HostView, teamId: string): string {
     }
     case 'questions': case 'lyrics': case 'film': return view.texts[teamId] ? '✓' : view.phase === 'answering' ? '…' : '';
     case 'timeline': return view.placements[teamId] !== undefined ? '✓' : view.phase === 'answering' ? '…' : '';
+    case 'clues': return view.allClueGuesses[teamId] ? '✓' : '';
     case 'intro': return view.lockedOut.includes(teamId) ? 'ute' : view.buzzTeamId === teamId ? 'BUZZ' : '';
     default: return '';
   }

@@ -28,19 +28,22 @@ export function PowerupBar({ view, act }: { view: TeamView; act: Act }) {
   const left = view.powerups[me] ?? { joker: 0, blocker: 0, fifty: 0 };
   const live = view.phase === 'playing' || view.phase === 'answering';
   const blockedBy = view.blocked[me];
-  useEffect(() => { setPicking(false); setError(''); }, [view.phase, view.itemNo]);
+  useEffect(() => { setPicking(false); setError(''); }, [view.phase, view.itemNo, view.clueStep]);
+  const clues = view.roundType === 'clues';
+  const lastClue = clues && (view.clueStep ?? 0) >= (view.clueCount ?? 1) - 1;
 
   const can: Record<PowerupKind, boolean> = {
     joker: view.phase === 'roundIntro' && !view.final && !view.jokers.includes(me),
-    blocker: live && !blockedBy,
-    fifty: live && !blockedBy && view.roundType !== 'thread' && !view.myFifty,
+    blocker: live && !blockedBy && !lastClue,
+    fifty: live && !blockedBy && view.roundType !== 'thread' && !clues && !view.myFifty,
   };
   const use = (kind: PowerupKind, targetId?: string) => {
     setError('');
     act({ type: 'usePowerup', kind, ...(targetId ? { targetId } : {}) }).then(() => setPicking(false)).catch(e => setError((e as Error).message));
   };
   if (view.phase === 'lobby' || view.phase === 'finished') return null;
-  const targets = view.teams.filter(t => t.id !== me && !view.blocked[t.id]);
+  // I Ledtrådar går det inte att blockera ett lag som redan gissat (de förlorar då inget).
+  const targets = view.teams.filter(t => t.id !== me && !view.blocked[t.id] && !(clues && view.clueGuessedTeamIds.includes(t.id)));
 
   return (
     <section className="powerups" aria-label="Power-ups">

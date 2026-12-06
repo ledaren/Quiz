@@ -140,6 +140,7 @@ describe('Ledtrådar views', () => {
     expect(v.clueStep).toBe(1);
     expect(v.clueCount).toBe(3);
     expect(v.cluePointsNow).toBe(8);
+    expect(v.cluePoints).toEqual([10, 8, 6, 4, 2]);
     expect(v.clueGuessedTeamIds).toEqual(['a']);
     expect(JSON.stringify(v)).not.toContain('Tomten');
     expect(JSON.stringify(teamView(s, 'b'))).not.toContain('Tomten');

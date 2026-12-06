@@ -6,12 +6,18 @@ import { CUES, createSfx, FILES, holdCancelled, sfxCues, standingsStart, tickCue
 const team = (id: string) => ({ id, name: id.toUpperCase(), color: 'lingon', score: 0, connected: true });
 const view = (over: Partial<PublicView> = {}): PublicView => ({
   code: 'ABCD', phase: 'playing', quizTitle: 'Q', roundType: 'year', roundNo: 1, roundCount: 2, itemNo: 1, itemCount: 3,
-  teams: [team('a'), team('b')], answeredTeamIds: [], lockedOut: [], timelines: {}, threadGuessedTeamIds: [],
+  teams: [team('a'), team('b')], answeredTeamIds: [], lockedOut: [], timelines: {}, threadGuessedTeamIds: [], clueGuessedTeamIds: [],
   powerups: {}, jokers: [], blocked: {}, final: false, answersOpened: false, intermission: false,
   sfx: { on: true, volume: 2 }, undoCount: 0, ...over,
 });
 
 describe('sfxCues', () => {
+  it('a new clue swooshes, but not a new rebus or an undo', () => {
+    const clue = (over: Partial<PublicView>) => view({ roundType: 'clues', clueStep: 0, ...over });
+    expect(sfxCues(clue({}), clue({ clueStep: 1 }))).toEqual(['swoosh']);
+    expect(sfxCues(clue({ clueStep: 2, phase: 'revealed' }), clue({ itemNo: 2 }))).toEqual([]);
+    expect(sfxCues(clue({ clueStep: 1 }), clue({ clueStep: 0, undoCount: 1 }))).toEqual([]);
+  });
   it('first view is silent', () => {
     expect(sfxCues(undefined, view({ phase: 'finished' }))).toEqual([]);
   });

@@ -1,6 +1,6 @@
 import type { PublicView } from '@julquiz/shared';
 import { colorHex, TeamDot } from '../shared-ui';
-import { TimelineList } from './TeamRound';
+import { clueStepPoints, TimelineList } from './TeamRound';
 import { revealLeadsWithYear } from '../revealHead';
 
 const nameOf = (v: PublicView, id: string) => v.teams.find(t => t.id === id);
@@ -52,6 +52,21 @@ export function ScreenPlaying({ view, secondsLeft }: { view: PublicView; seconds
         <p className="thread-progress">Låt {view.itemNo} av {view.itemCount}</p>
         <div className="equalizer" aria-hidden><span /><span /><span /><span /><span /></div>
         <p className="screen-sub">{view.threadGuessedTeamIds.length ? `${view.threadGuessedTeamIds.map(id => nameOf(view, id)?.name).join(', ')} har gissat på den här låten` : 'Vad har låtarna gemensamt?'}</p>
+      </div>
+    );
+  }
+  if (t === 'clues' && view.phase === 'playing') {
+    const lines = view.clues ?? [];
+    return (
+      <div className="screen-center screen-clues">
+        <div className="clue-head">
+          <p className="screen-kicker">Rebus {view.itemNo} av {view.itemCount}</p>
+          <p className="clue-points" key={view.clueStep}>★ {view.cluePointsNow} p</p>
+        </div>
+        <ol className="clue-lines">
+          {lines.map((c, i) => <li key={`${view.itemNo}-${i}`} className={i === lines.length - 1 ? 'clue-new' : ''}>{c}</li>)}
+        </ol>
+        <Answered view={view} ids={view.clueGuessedTeamIds} />
       </div>
     );
   }
@@ -127,6 +142,28 @@ export function ScreenReveal({ view }: { view: PublicView }) {
       </div>
     );
   }
+  if (t === 'clues') {
+    const guesses = r.clueGuesses ?? {};
+    return (
+      <div className="screen-center reveal">
+        <h1 className="reveal-title">{r.title}</h1>
+        {r.artist && <p className="reveal-song">{r.artist}{r.year ? <span className="muted"> ({r.year})</span> : null}</p>}
+        <ol className="clue-lines clue-lines-done">{(view.clues ?? []).map((c, i) => <li key={i}>{c}</li>)}</ol>
+        <ul className="guesses">
+          {view.teams.filter(team => guesses[team.id]).map(team => {
+            const g = guesses[team.id];
+            return (
+              <li key={team.id} className={g.verdict === 'right' ? 'win' : ''}>
+                <TeamDot team={team} /> <span className="guess-name">{team.name}</span> <span>{g.text}</span>
+                <span className="muted clue-step">ledtråd {g.step + 1} · {clueStepPoints(view, g.step)} p</span>
+                {g.verdict === 'right' ? <em>✓</em> : null}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    );
+  }
   if (t === 'intro') {
     const winner = r.winners[0];
     return <div className="screen-center reveal">{head}{winner && <p className="screen-sub">{nameOf(view, winner)?.name} tog den!</p>}<Rights view={view} /></div>;
@@ -144,11 +181,11 @@ export function Rights({ view }: { view: PublicView }) {
   );
 }
 
-function Answered({ view }: { view: PublicView }) {
+function Answered({ view, ids = view.answeredTeamIds }: { view: PublicView; ids?: string[] }) {
   return (
     <div className="answered">
       {view.teams.map(t => (
-        <span key={t.id} className={`chip${view.answeredTeamIds.includes(t.id) ? ' chip-on' : ''}`} style={{ ['--team' as string]: colorHex(t.color) }}>{t.name}</span>
+        <span key={t.id} className={`chip${ids.includes(t.id) ? ' chip-on' : ''}`} style={{ ['--team' as string]: colorHex(t.color) }}>{t.name}</span>
       ))}
     </div>
   );

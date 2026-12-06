@@ -6,6 +6,10 @@ import { getClientId, startSpotifyLogin, takePendingTokens } from '../spotifyAut
 import { Qr, TeamDot, useJoinBase, useSecondsLeft } from '../shared-ui';
 import { fmtPts } from '../rounds/Powerups';
 import { HostJudge, teamAnswerText } from '../rounds/HostRound';
+
+/** Ledtrådar: quizmastern är på rebusens sista ledtråd. */
+const onLastClue = (v: HostView) => (v.clueStep ?? 0) >= (v.clueCount ?? 1) - 1;
+const itemWord = (v: HostView) => (v.roundType === 'film' ? 'Bild' : v.roundType === 'clues' ? 'Rebus' : 'Låt');
 import { winnersText } from '../podium';
 
 type Step = { label: string; action: HostActionIn } | undefined;
@@ -13,8 +17,9 @@ type Step = { label: string; action: HostActionIn } | undefined;
 function primaryStep(v: HostView): Step {
   switch (v.phase) {
     case 'lobby': return { label: `Starta runda 1`, action: { type: 'startRound' } };
-    case 'roundIntro': return { label: v.roundType === 'film' ? 'Visa första bilden' : 'Spela första låten', action: { type: 'play' } };
+    case 'roundIntro': return { label: v.roundType === 'film' ? 'Visa första bilden' : v.roundType === 'clues' ? 'Visa första ledtråden' : 'Spela första låten', action: { type: 'play' } };
     case 'playing':
+      if (v.roundType === 'clues') return onLastClue(v) ? { label: 'Visa facit', action: { type: 'reveal' } } : { label: 'Nästa ledtråd', action: { type: 'nextClue' } };
       return v.roundType === 'intro' || v.roundType === 'thread'
         ? { label: v.roundType === 'intro' ? 'Ingen kunde – visa facit' : 'Visa låten', action: { type: 'reveal' } }
         : { label: 'Öppna för svar', action: { type: 'openAnswers' } };
@@ -23,7 +28,7 @@ function primaryStep(v: HostView): Step {
     case 'revealed': {
       const lastItem = v.itemNo >= v.itemCount;
       const lastRound = v.roundNo >= v.roundCount;
-      return { label: !lastItem ? 'Nästa låt' : !lastRound ? 'Nästa runda' : 'Avsluta quizet', action: { type: 'next' } };
+      return { label: !lastItem ? `Nästa ${v.roundType === 'clues' ? 'rebus' : 'låt'}` : !lastRound ? 'Nästa runda' : 'Avsluta quizet', action: { type: 'next' } };
     }
     default: return undefined;
   }
@@ -110,7 +115,7 @@ export default function Host() {
       <header className="host-bar">
         <span className="room-code" title="Rumskod">{code}</span>
         <span className="muted">Runda {view.roundNo} av {view.roundCount}</span>
-        <span className="muted">Låt {view.itemNo} av {view.itemCount}</span>
+        <span className="muted">{itemWord(view)} {view.itemNo} av {view.itemCount}</span>
         {!connected && <span className="badge badge-warn">Återansluter…</span>}
         <a className="link" href={`/screen/${code}`} target="_blank" rel="noreferrer">Öppna TV-vyn</a>
       </header>
@@ -156,15 +161,26 @@ export default function Host() {
           {view.roundType === 'film' ? <>
             {item.image && <img className="host-still" src={item.image} alt="Bilden från filmen" />}
             <p className="facit-song">{item.title}</p>
+          </> : view.roundType === 'clues' ? <>
+            <p className="facit-song">{item.title}</p>
+            {item.artist && <p className="muted">{item.artist}{item.year ? ` (${item.year})` : ''}</p>}
+            <ol className="clue-lines clue-lines-host">
+              {(item.clues ?? []).map((c, i) => {
+                const step = view.phase === 'roundIntro' || view.phase === 'revealed' ? -1 : view.clueStep ?? 0;
+                return <li key={i} className={i === step ? 'clue-now' : i < step || view.phase === 'revealed' ? 'clue-shown' : ''} aria-current={i === step ? 'step' : undefined}>{c}</li>;
+              })}
+            </ol>
           </> : <>
             <p className="facit-year">{item.year}</p>
             {view.roundType === 'lyrics' && item.pauseMs !== undefined && <p className="muted">Pausar vid {Math.round(item.pauseMs / 1000)} s</p>}
             <p className="facit-song">{item.artist} – {item.title}</p>
           </>}
           {!view.intermission && <div className="row">
-            <button className="btn btn-quiet" onClick={() => act({ type: 'play' })}>{view.roundType === 'film' ? 'Visa bilden' : 'Spela igen'}</button>
-            {view.roundType !== 'film' && <button className="btn btn-quiet" onClick={() => call('host:pause', { code }).catch(e => setNotice(e.message))}>Pausa musiken</button>}
-            {item.video && !view.video && !view.intermission && ['roundIntro', 'playing', 'revealed'].includes(view.phase) && (
+            {(view.roundType !== 'clues' || (view.phase === 'revealed' && item.spotifyUri)) && (
+              <button className="btn btn-quiet" onClick={() => act({ type: 'play' })}>{view.roundType === 'film' ? 'Visa bilden' : 'Spela igen'}</button>
+            )}
+            {view.roundType !== 'film' && (view.roundType !== 'clues' || item.spotifyUri) && <button className="btn btn-quiet" onClick={() => call('host:pause', { code }).catch(e => setNotice(e.message))}>Pausa musiken</button>}
+            {item.video && !view.video && !view.intermission && (view.roundType === 'clues' ? ['revealed'] : ['roundIntro', 'playing', 'revealed']).includes(view.phase) && (
               <button className="btn btn-quiet" onClick={() => act({ type: 'showVideo' })}>Visa video</button>
             )}
             {view.video && <button className="btn" onClick={() => act({ type: 'closeVideo' })}>Stäng video</button>}
@@ -173,7 +189,7 @@ export default function Host() {
         </section>
       )}
 
-      {!view.intermission && ((view.phase === 'playing' && view.roundType !== 'intro' && view.roundType !== 'thread') || view.phase === 'answering') && (
+      {!view.intermission && ((view.phase === 'playing' && view.roundType !== 'intro' && view.roundType !== 'thread' && !(view.roundType === 'clues' && onLastClue(view))) || view.phase === 'answering') && (
         <div className="row host-secondary">
           {view.phase === 'playing' && <button className="btn btn-quiet" onClick={() => act({ type: 'reveal' })}>Visa facit direkt</button>}
           {view.phase === 'answering' && <button className="btn btn-quiet" onClick={() => act({ type: 'closeAnswers' })}>Stäng svaren</button>}

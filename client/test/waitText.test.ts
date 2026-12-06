@@ -14,6 +14,9 @@ describe('waitText', () => {
   it('intro just says listen', () => {
     expect(waitText({ phase: 'buzzed', roundType: 'intro', itemNo: 1, itemCount: 3 })).toEqual({ title: 'Låt 1 av 3', text: 'Lyssna noga.' });
   });
+  it('clues counts rebuses and says to watch the TV', () => {
+    expect(waitText({ phase: 'playing', roundType: 'clues', itemNo: 2, itemCount: 4 })).toEqual({ title: 'Rebus 2 av 4', text: 'Titta på TV:n – gissa när ni vet.' });
+  });
   it('while others answer', () => {
     expect(waitText({ phase: 'answering', roundType: 'nearYear', itemNo: 2, itemCount: 3 })).toEqual({ title: 'Låt 2 av 3', text: 'Väntar på de andra lagen.' });
   });
