@@ -6,6 +6,7 @@ import { ScreenPlaying, ScreenReveal } from '../rounds/ScreenRound';
 import { ruleText } from '../rounds/TeamRound';
 import { ScreenEffect } from '../rounds/Powerups';
 import { Standings } from '../components/Standings';
+import { YearLine } from '../components/YearLine';
 import { YouTubeOverlay } from '../components/YouTubeOverlay';
 import { useState } from 'react';
 
@@ -38,7 +39,8 @@ export default function Screen() {
       </main>
     );
   }
-  const special = view.roundType === 'year' ? null
+  const special = view.roundType === 'nearYear' ? (view.phase === 'revealed' && view.reveal ? <div className="screen-center reveal"><YearLine view={view} /></div> : null)
+    : view.roundType === 'year' ? null
     : view.phase === 'revealed' && view.reveal ? ScreenReveal({ view })
     : ScreenPlaying({ view, secondsLeft });
 

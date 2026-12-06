@@ -22,3 +22,14 @@ describe('yearSlider', () => {
     expect(scaleText([{ within: 0, points: 5 }, { within: 2, points: 3 }, { within: 5, points: 1 }])).toBe('Exakt 5 p · ±2 år 3 p · ±5 år 1 p');
   });
 });
+
+import { linePos } from '../src/yearSlider';
+describe('linePos', () => {
+  it('linePos maps and clamps', () => {
+    const r = { min: 1950, max: 2025 };
+    expect(linePos(1950, r)).toBe(0);
+    expect(linePos(2025, r)).toBe(100);
+    expect(linePos(1900, r)).toBe(0);
+    expect(linePos(1987.5, r)).toBe(50);
+  });
+});

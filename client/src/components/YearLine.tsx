@@ -1,0 +1,35 @@
+import type { PublicView } from '@julquiz/shared';
+import { colorHex } from '../shared-ui';
+import { linePos } from '../yearSlider';
+
+/** TV:ns facit i Närmast året: lagens gissningar som prickar, sedan faller rätt år ner och träffarna lyser. */
+export function YearLine({ view }: { view: PublicView }) {
+  const r = view.reveal!;
+  const range = view.yearRange ?? { min: 1950, max: 2025 };
+  const points = r.points ?? {};
+  const decades: number[] = [];
+  for (let d = Math.ceil(range.min / 10) * 10; d <= range.max; d += 10) decades.push(d);
+  const guesses = view.teams
+    .filter(t => r.answers[t.id] !== undefined)
+    .sort((a, b) => r.answers[a.id] - r.answers[b.id]);
+  return (
+    <div className="yl">
+      <p className="year-flip yl-year">{String(r.year).split('').map((d, i) => <span key={i} style={{ animationDelay: `${900 + i * 120}ms` }}>{d}</span>)}</p>
+      <div className="yl-track">
+        <div className="yl-line" />
+        {decades.map(d => <span key={d} className="yl-tick" style={{ left: `${linePos(d, range)}%` }}>{d}</span>)}
+        <span className="yl-correct" style={{ left: `${linePos(r.year, range)}%` }} aria-label={`Rätt år ${r.year}`} />
+        {guesses.map((t, i) => {
+          const p = points[t.id];
+          return (
+            <span key={t.id} className={`yl-dot ${i % 2 ? 'yl-below' : 'yl-above'}${p ? ' yl-hit' : ''}`}
+              style={{ left: `${linePos(r.answers[t.id], range)}%`, ['--team' as string]: colorHex(t.color), animationDelay: `${i * 120}ms` }}>
+              <span className="yl-label"><strong>{t.name}</strong> {r.answers[t.id]}{p ? <em> +{p}</em> : null}</span>
+            </span>
+          );
+        })}
+      </div>
+      <p className="reveal-song">{r.artist} – {r.title}</p>
+    </div>
+  );
+}

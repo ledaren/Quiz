@@ -22,3 +22,7 @@ export const crossedDecade = (prev: number, next: number) => Math.floor(prev / 1
 
 export const scaleText = (scale: NearStep[]) =>
   scale.map(r => (r.within === 0 ? `Exakt ${r.points} p` : `±${r.within} år ${r.points} p`)).join(' · ');
+
+/** Var ett år hamnar på TV:ns tidslinje, i procent 0–100. */
+export const linePos = (year: number, r: YearRange) =>
+  Math.min(100, Math.max(0, ((year - r.min) / (r.max - r.min)) * 100));
