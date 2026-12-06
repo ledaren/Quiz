@@ -48,6 +48,35 @@ telefon som ska spela, tryck **Uppdatera** och välj enheten.
 Sedan februari 2026 kan appar i utvecklingsläge bara läsa spellistor som du äger eller samarbetar på. Vill du
 importera någon annans spellista: spara låtarna i en egen spellista i Spotify först.
 
+## Driftsättning (Fly.io)
+
+Appen körs på en maskin i Stockholm som alltid är igång. Databasen ligger på en volym, så quiz, rum och Spotify-kopplingen finns kvar mellan versioner.
+
+Första gången:
+1. Skapa ett konto på fly.io och installera verktyget:
+   `pwsh -Command "iwr https://fly.io/install.ps1 -useb | iex"`
+2. Logga in: `fly auth login`.
+3. Välj ett appnamn och skriv in det i `fly.toml`. Skapa sedan appen och volymen:
+   - `fly apps create <namn>`
+   - `fly volumes create julquiz_data --region arn --size 1`
+4. Sätt editorlösenordet (minst 6 tecken): `fly secrets set EDITOR_PASSWORD=<lösenord>`.
+   Det används bara om inget lösenord redan är sparat.
+5. `fly deploy`.
+6. Lägg till `https://<namn>.fly.dev/callback` som redirect-URI i Spotifys dashboard.
+   Koppla sedan Spotify i editorn på den nya adressen.
+7. Flytta quiz från datorn: **Exportera JSON** i den lokala editorn och **Importera JSON** i den på nätet.
+
+Därefter:
+- `fly deploy` skickar ut en ny version.
+- `fly logs` visar serverns logg.
+- `fly machine restart` startar om servern.
+
+## Reservläge
+
+Om nätet eller Fly krånglar: kör `npm run dev` på datorn och öppna `http://127.0.0.1:5173`. QR-koden pekar då på datorns adress i hemnätverket, och mobilerna måste vara på samma wifi. Importera quizet (exporterad JSON) i den lokala editorn.
+
+Checklistan för generalrepet finns i [docs/generalrep.md](docs/generalrep.md).
+
 ## Utveckling
 
 - `npm test` – tester för spellogik (`shared/`), server (`server/`) och editorns hjälpfunktioner (`client/`).
