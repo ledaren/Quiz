@@ -54,7 +54,7 @@ Appen körs på en maskin i Stockholm som alltid är igång. Databasen ligger p�
 
 Första gången:
 1. Skapa ett konto på fly.io och installera verktyget:
-   `pwsh -Command "iwr https://fly.io/install.ps1 -useb | iex"`
+   `iwr https://fly.io/install.ps1 -useb | iex` (i PowerShell; öppna sedan en ny terminal)
 2. Logga in: `fly auth login`.
 3. Välj ett appnamn och skriv in det i `fly.toml`. Skapa sedan appen och volymen:
    - `fly apps create <namn>`
