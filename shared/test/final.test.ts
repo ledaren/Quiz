@@ -92,7 +92,7 @@ describe('final round', () => {
     expect(s.timelines.a).toEqual([1950, 1980]);
   });
 
-  it('wagers are hidden from other teams and the TV before reveal, shown at reveal', () => {
+  it('wagers are hidden from other teams and the TV, also at reveal (only in final standings)', () => {
     let s = run(yearFinal(), wager('a', 7));
     expect(teamView(s, 'a').myWager).toBe(7);
     expect(teamView(s, 'b').myWager).toBeUndefined();
@@ -100,7 +100,8 @@ describe('final round', () => {
     expect(JSON.stringify(teamView(s, 'b'))).not.toContain('"wagers"');
     expect(hostView(s).wagers).toEqual({ a: 7 });
     s = run(s, { type: 'play' }, { type: 'reveal' });
-    expect(publicView(s).reveal!.wagers).toEqual({ a: 7 });
+    expect(JSON.stringify(publicView(s))).not.toContain('wager');
+    expect(hostView(s).wagers).toEqual({ a: 7 });
   });
 
   it('wager stays locked when answers close back to playing', () => {

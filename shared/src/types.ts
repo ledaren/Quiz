@@ -119,6 +119,12 @@ export interface GameState {
   wagers: Record<string, number>;
   /** senaste power-up, för TV-effekten */
   effect?: { id: number; kind: PowerupKind; teamId: string; targetId?: string };
+  /** paus med ställning pågår */
+  intermission?: true;
+  /** placeringar vid förra pausen (för pilarna) */
+  lastPausePlaces?: Record<string, number>;
+  /** finalens insatser, summerade över finalens låtar (visas först i slutställningen) */
+  finalWagers?: Record<string, number>;
 }
 
 export type Action =
@@ -140,6 +146,8 @@ export type Action =
   | { type: 'judgeText'; teamId: string; questionId: string; verdict: Verdict }
   | { type: 'judgeThread'; guessIndex: number; correct: boolean }
   | { type: 'usePowerup'; teamId: string; kind: PowerupKind; targetId?: string }
-  | { type: 'placeWager'; teamId: string; amount: number };
+  | { type: 'placeWager'; teamId: string; amount: number }
+  | { type: 'startIntermission' }
+  | { type: 'endIntermission' };
 
 export const quizSchemaVersion = 3;

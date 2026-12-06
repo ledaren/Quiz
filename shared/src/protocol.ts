@@ -2,10 +2,10 @@ import type { Action, PowerupKind } from './types';
 
 export type Ack<T = {}> = (res: ({ ok: true } & T) | { ok: false; error: string }) => void;
 
-export type HostAction = Extract<Action, { type: 'startRound' | 'play' | 'openAnswers' | 'closeAnswers' | 'reveal' | 'next' | 'adjustScore' | 'judgeBuzz' | 'judgeText' | 'judgeThread' }>;
+export type HostAction = Extract<Action, { type: 'startRound' | 'play' | 'openAnswers' | 'closeAnswers' | 'reveal' | 'next' | 'adjustScore' | 'judgeBuzz' | 'judgeText' | 'judgeThread' | 'startIntermission' | 'endIntermission' }>;
 /** openAnswers.now sätts av servern, så klienten skickar den utan now. */
 export type HostActionIn = Exclude<HostAction, { type: 'openAnswers' }> | { type: 'openAnswers' };
-export const HOST_ACTIONS = ['startRound', 'play', 'openAnswers', 'closeAnswers', 'reveal', 'next', 'adjustScore', 'judgeBuzz', 'judgeText', 'judgeThread'] as const;
+export const HOST_ACTIONS = ['startRound', 'play', 'openAnswers', 'closeAnswers', 'reveal', 'next', 'adjustScore', 'judgeBuzz', 'judgeText', 'judgeThread', 'startIntermission', 'endIntermission'] as const;
 
 /** Lag-actions som klienten skickar; servern lägger till teamId och now. */
 export type TeamActionIn =

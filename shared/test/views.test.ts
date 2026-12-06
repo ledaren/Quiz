@@ -41,9 +41,9 @@ describe('views while answering', () => {
 });
 
 describe('views after reveal', () => {
-  it('public view includes the answer key, answers and awards', () => {
+  it('public view includes the answer key, answers and who scored (no amounts)', () => {
     const v = publicView(applyAction(answering(), { type: 'reveal' }));
-    expect(v.reveal).toEqual({ title: 'Hemligtitel', artist: 'Hemligartist', year: 1777, answers: { a: 1911, b: 1922 }, awards: { a: 1 } });
+    expect(v.reveal).toEqual({ title: 'Hemligtitel', artist: 'Hemligartist', year: 1777, answers: { a: 1911, b: 1922 }, winners: ['a'] });
   });
 });
 

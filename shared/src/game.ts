@@ -2,11 +2,14 @@ import type { Action, GameState, Quiz } from './types';
 import { validateQuiz } from './quiz';
 import { currentItem, currentRound, GameError, jokerFactor, requirePhase, requireTeam, resetItemState, RULES } from './rounds';
 import { handlePowerup } from './powerups';
+import { places } from './places';
 
 export { GameError, currentItem, MIN_YEAR, MAX_YEAR } from './rounds';
 export const MAX_TEAMS = 5;
 /** Lagens svar i grenarna; spärras för blockerade lag. */
 const TEAM_ROUND_ACTIONS = new Set<Action['type']>(['buzz', 'submitYear', 'submitTexts', 'place', 'guessThread']);
+/** Det enda som går medan pausen pågår. */
+const INTERMISSION_ACTIONS = new Set<Action['type']>(['endIntermission', 'adjustScore', 'join', 'setConnected']);
 
 export function createGame(code: string, quiz: Quiz): GameState {
   return {
@@ -71,7 +74,18 @@ function beginRound(s: GameState) {
 export function applyAction(prev: GameState, a: Action): GameState {
   const s = structuredClone(prev);
   const rules = rulesFor(s);
+  if (s.intermission && !INTERMISSION_ACTIONS.has(a.type)) throw new GameError('Pausen pågår – tryck Fortsätt först');
   switch (a.type) {
+    case 'startIntermission':
+      requirePhase(s, 'roundIntro', 'playing', 'revealed');
+      if (s.intermission) throw new GameError('Pausen pågår redan');
+      s.intermission = true;
+      return s;
+    case 'endIntermission':
+      if (!s.intermission) throw new GameError('Ingen paus pågår');
+      s.lastPausePlaces = places(s.teams);
+      delete s.intermission;
+      return s;
     case 'join': {
       const existing = s.teams.find(t => t.id === a.teamId);
       if (existing) {
@@ -113,6 +127,10 @@ export function applyAction(prev: GameState, a: Action): GameState {
       if (currentRound(s)?.final) rules.score(s); // sidoeffekter, t.ex. tidslinjens kort
       for (const [teamId, pts] of Object.entries(awards)) requireTeam(s, teamId).score += pts;
       s.lastAwards = awards;
+      if (currentRound(s)?.final) {
+        s.finalWagers = { ...(s.finalWagers ?? {}) };
+        for (const [t, w] of Object.entries(s.wagers)) s.finalWagers[t] = (s.finalWagers[t] ?? 0) + w;
+      }
       s.answersClosesAt = undefined;
       s.phase = 'revealed';
       if (currentRound(s)?.type === 'thread' && s.itemIndex === currentRound(s)!.items.length - 1) s.threadRevealed = true;

@@ -1,18 +1,35 @@
 import type { GameState, Item, Phase, Powerups, RoundType, Team, ThreadGuess, Verdict } from './types';
 import { currentItem } from './game';
+import { places } from './places';
+
+export { places };
 
 export interface RevealInfo {
   title: string;
   artist: string;
   year: number;
   answers: Record<string, number>;
-  awards: Record<string, number>;
+  /** lag som fick poäng på låten (utan belopp, så att ställningen inte går att räkna ut) */
+  winners: string[];
   questionAnswers?: Record<string, string>;
   texts?: Record<string, Record<string, string>>;
   judgments?: Record<string, Record<string, Verdict>>;
   placements?: Record<string, number>;
-  /** final: insatserna */
-  wagers?: Record<string, number>;
+}
+
+export interface StandingRow {
+  id: string; name: string; color: string; score: number; place: number;
+  /** placering vid förra pausen */
+  prevPlace?: number;
+  /** slutställningen: finalens insats */
+  wager?: number;
+}
+export interface Standings {
+  teams: StandingRow[];
+  /** rundan som kommer härnäst */
+  nextRoundTitle?: string;
+  /** slutställningen */
+  final: boolean;
 }
 
 export interface PublicView {
@@ -50,6 +67,10 @@ export interface PublicView {
   final: boolean;
   /** svaren har öppnats på aktuell låt */
   answersOpened: boolean;
+  /** paus med ställning pågår */
+  intermission: boolean;
+  /** ställningen: bara i pausen och när quizet är slut */
+  standings?: Standings;
 }
 
 /** 50/50-ledtråd för ett lag. */
@@ -67,6 +88,10 @@ export interface TeamView extends PublicView {
   myThreadGuesses: ThreadGuess[];
   myFifty?: FiftyHint;
   myWager?: number;
+  /** lagets egna poäng på låten vid facit */
+  myAward?: number;
+  /** finalen: så mycket laget kan satsa */
+  myMaxWager?: number;
 }
 export interface HostView extends PublicView {
   item?: Item;
@@ -80,6 +105,24 @@ export interface HostView extends PublicView {
   threadAnswer?: string;
   /** final: alla insatser för aktuell låt */
   wagers: Record<string, number>;
+  /** poäng per lag på aktuell låt vid facit */
+  awards: Record<string, number>;
+}
+
+/** Poängen syns bara i pausen och när quizet är slut. */
+const scoresVisible = (s: GameState) => !!s.intermission || s.phase === 'finished';
+
+function standings(s: GameState): Standings {
+  const now = places(s.teams);
+  const final = s.phase === 'finished';
+  const next = s.phase === 'roundIntro' ? s.quiz.rounds[s.roundIndex] : s.quiz.rounds[s.roundIndex + 1];
+  const teams: StandingRow[] = s.teams.map(t => ({
+    id: t.id, name: t.name, color: t.color, score: t.score, place: now[t.id],
+    ...(s.lastPausePlaces?.[t.id] !== undefined ? { prevPlace: s.lastPausePlaces[t.id] } : {}),
+    ...(final && s.finalWagers?.[t.id] !== undefined ? { wager: s.finalWagers[t.id] } : {}),
+  }));
+  teams.sort((a, b) => a.place - b.place || a.name.localeCompare(b.name, 'sv'));
+  return { teams, final, ...(!final && next ? { nextRoundTitle: next.title } : {}) };
 }
 
 /** Lag som har lämnat något svar på aktuell låt, oavsett grentyp. */
@@ -101,7 +144,7 @@ export function publicView(s: GameState): PublicView {
     roundCount: s.quiz.rounds.length,
     itemNo: type === 'timeline' ? s.itemIndex : s.itemIndex + 1,
     itemCount: type === 'timeline' ? (round?.items.length ?? 1) - 1 : round?.items.length ?? 0,
-    teams: s.teams.map(t => ({ ...t })),
+    teams: s.teams.map(t => ({ ...t, score: scoresVisible(s) ? t.score : 0 })),
     answeredTeamIds: answered(s),
     answersClosesAt: s.answersClosesAt,
     buzzTeamId: s.buzz.teamId,
@@ -114,7 +157,9 @@ export function publicView(s: GameState): PublicView {
     effect: s.effect && { ...s.effect },
     final: !!round?.final,
     answersOpened: !!s.answersOpened,
+    intermission: !!s.intermission,
   };
+  if (scoresVisible(s)) v.standings = standings(s);
   if (item?.questions) v.questions = item.questions.map(q => ({ id: q.id, text: q.text }));
   if (type === 'timeline' && round) v.startYear = round.items[0].year;
   if (s.threadRevealed) {
@@ -124,7 +169,8 @@ export function publicView(s: GameState): PublicView {
   if (s.phase === 'revealed' && item) {
     v.reveal = {
       title: item.title, artist: item.artist, year: item.year,
-      answers: { ...s.answers }, awards: { ...(s.lastAwards ?? {}) },
+      answers: { ...s.answers },
+      winners: Object.entries(s.lastAwards ?? {}).filter(([, p]) => p > 0).map(([t]) => t),
     };
     if (item.questions) {
       v.reveal.questionAnswers = Object.fromEntries(item.questions.map(q => [q.id, q.answer]));
@@ -132,7 +178,6 @@ export function publicView(s: GameState): PublicView {
       v.reveal.judgments = structuredClone(s.judgments);
     }
     if (type === 'timeline') v.reveal.placements = { ...s.placements };
-    if (round?.final) v.reveal.wagers = { ...s.wagers };
   }
   return v;
 }
@@ -156,9 +201,12 @@ function fiftyHint(s: GameState): FiftyHint | undefined {
 export function teamView(s: GameState, teamId: string): TeamView {
   const me = s.teams.find(t => t.id === teamId);
   if (!me) throw new Error('Okänt lag');
+  const award = s.phase === 'revealed' ? s.lastAwards?.[teamId] : undefined;
   return {
     ...publicView(s),
-    me: { ...me },
+    me: { ...me, score: scoresVisible(s) ? me.score : 0 },
+    ...(award !== undefined ? { myAward: award } : {}),
+    ...(s.quiz.rounds[s.roundIndex]?.final ? { myMaxWager: Math.max(Math.floor(me.score), 0) } : {}),
     myAnswer: s.answers[teamId],
     myTexts: s.texts[teamId] && { ...s.texts[teamId] },
     myPlacement: s.placements[teamId],
@@ -172,6 +220,8 @@ export function hostView(s: GameState): HostView {
   const item = currentItem(s);
   return {
     ...publicView(s),
+    teams: s.teams.map(t => ({ ...t })),
+    awards: { ...(s.lastAwards ?? {}) },
     item: item && structuredClone(item),
     answers: { ...s.answers },
     texts: structuredClone(s.texts),
