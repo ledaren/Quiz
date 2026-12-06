@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactElement } from 'react';
-import type { TeamView } from '@julquiz/shared';
-import YearKeypad from '../components/YearKeypad';
+import type { NearStep, TeamView } from '@julquiz/shared';
+import YearSlider from '../components/YearSlider';
+import { rangeFor, scaleText } from '../yearSlider';
 import { fmtPts } from './Powerups';
 
 type Act = (action: Record<string, unknown>) => Promise<unknown>;
@@ -13,11 +14,14 @@ export const RULE_TEXT: Record<string, string> = {
   thread: 'Alla låtar har något gemensamt. Ju tidigare ni gissar rätt, desto fler poäng.',
   timeline: 'Placera varje låt rätt på er tidslinje för att vinna kortet.',
   film: 'Titta på bilden på TV:n och skriv vilken film den är från.',
+  nearYear: 'Gissa året – ju närmare, desto fler poäng.',
 };
 
 export const FINAL_TEXT = 'Satsa före varje låt. Rätt svar vinner insatsen, fel svar tar den.';
 /** Regeltext för rundan; finalen har egna regler. */
-export const ruleText = (v: { roundType: string; final: boolean }) => (v.final ? FINAL_TEXT : RULE_TEXT[v.roundType]);
+export const ruleText = (v: { roundType: string; final: boolean; nearScale?: NearStep[] }) =>
+  v.final ? FINAL_TEXT : v.roundType === 'nearYear' && v.nearScale ? `${RULE_TEXT.nearYear}
+${scaleText(v.nearScale)}` : RULE_TEXT[v.roundType];
 
 /** Den aktiva delen av lagets mobil, beroende på grentyp och fas. */
 export function TeamRound({ view, act, secondsLeft }: { view: TeamView; act: Act; secondsLeft?: number }) {
@@ -25,13 +29,13 @@ export function TeamRound({ view, act, secondsLeft }: { view: TeamView; act: Act
   if (t === 'intro' && (view.phase === 'playing' || view.phase === 'buzzed')) return <Buzz view={view} act={act} />;
   if (t === 'thread' && view.phase !== 'roundIntro' && view.phase !== 'finished') return <ThreadGuess view={view} act={act} />;
   if (view.phase !== 'answering') return null;
-  const head = <p className="answer-head">{t === 'timeline' ? 'Var hör låten hemma?' : t === 'year' ? 'Vilket år?' : 'Ert svar'} <span className="countdown-small">{secondsLeft} s</span></p>;
-  if (t === 'year') {
+  const head = <p className="answer-head">{t === 'timeline' ? 'Var hör låten hemma?' : t === 'year' ? 'Vilket år?' : t === 'nearYear' ? 'Gissa året' : 'Ert svar'} <span className="countdown-small">{secondsLeft} s</span></p>;
+  if (t === 'year' || t === 'nearYear') {
     return (
       <section className="answer">
         {head}
-        <YearKeypad initial={view.myAnswer} onSubmit={year => act({ type: 'submitYear', year }).then(() => {})} />
-        {view.myAnswer && <p className="sent">Svar skickat: {view.myAnswer}. Ni kan ändra tills tiden är ute.</p>}
+        <YearSlider range={rangeFor(view.yearRange, view.myFifty?.decade)} initial={view.myAnswer} onSubmit={year => act({ type: 'submitYear', year }).then(() => {})} />
+        {view.myAnswer && <p className="sent">Låst: {view.myAnswer}. Ni kan ändra tills tiden är ute.</p>}
       </section>
     );
   }
@@ -157,7 +161,7 @@ export function TeamReveal({ view }: { view: TeamView }) {
   const award = view.myAward;
   const t = view.roundType;
   let line: string;
-  if (t === 'year') line = view.myAnswer ? `Ni gissade ${view.myAnswer}.` : 'Ni hann inte svara.';
+  if (t === 'year' || t === 'nearYear') line = view.myAnswer ? `Ni gissade ${view.myAnswer}.` : 'Ni hann inte svara.';
   else if (t === 'intro') line = award ? 'Ni tog den!' : '';
   else if (t === 'timeline') line = r.placements?.[me] === undefined ? 'Ni placerade inte låten.' : award ? 'Rätt placerad – kortet är ert!' : 'Fel plats den här gången.';
   else if (t === 'thread') line = view.thread ? `Röda tråden var: ${view.thread}` : '';

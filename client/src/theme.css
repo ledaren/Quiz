@@ -106,23 +106,19 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .reveal-mini .facit-year { font-size: 5rem; }
 .result { font-size: 1.25rem; font-weight: 600; margin-top: 1rem; }
 
-/* Årtalsrutorna och knappsatsen */
-.year-slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; margin: .5rem 0 1rem; }
-.slot {
-  aspect-ratio: 3 / 4; display: grid; place-items: center; border-radius: 10px;
-  font: clamp(2.5rem, 14vw, 4rem) var(--display); color: var(--spruce);
-  background: rgba(255, 253, 247, .12); border: 2px dashed rgba(255, 253, 247, .35);
-}
-.slot.filled { background: var(--snow); border: 2px solid var(--snow); box-shadow: 0 4px 0 var(--saffron); }
-.keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
-.key {
-  font: 1.75rem var(--display); color: var(--snow); background: var(--spruce-2);
-  border: 2px solid var(--spruce-3); border-radius: 12px; padding: .85rem 0; cursor: pointer;
-}
-.key:active { background: var(--spruce-3); }
-.key-fn { font-family: var(--body); }
-.key-send { font: 800 1.125rem var(--body); background: var(--lingon); border-color: var(--lingon); }
-.key:disabled { opacity: .4; }
+/* Årtalsslidern */
+.ys { display: grid; gap: .75rem; }
+.ys-year { font: clamp(4rem, 24vw, 6.5rem) / 1 var(--display); color: var(--saffron); text-align: center; font-variant-numeric: tabular-nums; margin: .25rem 0; }
+.ys-row { display: grid; grid-template-columns: 3.25rem 1fr 3.25rem; gap: .5rem; align-items: center; }
+.ys-step { height: 3.25rem; font: 800 1.125rem var(--body); color: var(--snow); background: var(--spruce-2); border: 2px solid var(--spruce-3); border-radius: 12px; cursor: pointer; }
+.ys-step:active { background: var(--spruce-3); }
+.ys-step:disabled { opacity: .4; }
+.ys-range { width: 100%; height: 3rem; accent-color: var(--saffron); background: transparent; }
+.ys-range::-webkit-slider-thumb { width: 44px; height: 44px; }
+.ys-range::-moz-range-thumb { width: 44px; height: 44px; }
+.ys-ends { display: flex; justify-content: space-between; color: var(--muted); font-size: .875rem; padding: 0 3.75rem; margin-top: -.5rem; }
+.ys-send { width: 100%; font-size: 1.125rem; }
+.wait p, .screen-sub { white-space: pre-line; }
 
 /* TV */
 .screen { min-height: 100vh; display: grid; grid-template-columns: 1fr; gap: 2vw; padding: 3vw; font-size: clamp(1rem, 1.6vw, 2rem); }
@@ -170,7 +166,7 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 }
 
 /* ---- Fas 2: grenar ---- */
-.key, .buzz, .slot-btn, .verdict, .btn, .btn-mini { touch-action: manipulation; }
+.ys-step, .buzz, .slot-btn, .verdict, .btn, .btn-mini { touch-action: manipulation; }
 
 /* Buzzer: en stor lingonröd knapp, det enda som syns */
 .buzz-wrap { display: grid; place-items: center; padding: 2rem 0; gap: 1rem; }
