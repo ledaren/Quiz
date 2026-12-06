@@ -106,8 +106,8 @@ export function ScreenReveal({ view }: { view: PublicView }) {
     );
   }
   if (t === 'intro') {
-    const winner = Object.keys(r.awards)[0];
-    return <div className="screen-center reveal">{head}{winner && <p className="screen-sub">{nameOf(view, winner)?.name} tog den! +{r.awards[winner]}</p>}</div>;
+    const winner = r.winners[0];
+    return <div className="screen-center reveal">{head}{winner && <p className="screen-sub">{nameOf(view, winner)?.name} tog den!</p>}</div>;
   }
   return null;
 }
@@ -129,7 +129,7 @@ function Timelines({ view, highlight }: { view: PublicView; highlight?: number }
         <div key={t.id} className="screen-timeline" style={{ ['--team' as string]: colorHex(t.color) }}>
           <p className="name">{t.name}</p>
           <TimelineList years={view.timelines[t.id] ?? []} />
-          {highlight !== undefined && view.reveal?.awards[t.id] ? <p className="won">+ {highlight}</p> : null}
+          {highlight !== undefined && view.reveal?.winners.includes(t.id) ? <p className="won">+ {highlight}</p> : null}
         </div>
       ))}
     </div>

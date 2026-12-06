@@ -56,7 +56,7 @@ describe('rooms over sockets', () => {
     expect((await seen).teams.map((t: any) => t.name)).toEqual(['Tomtarna', 'Renarna']);
   });
 
-  it('plays a full item and the screen shows the score', async () => {
+  it('plays a full item and the screen shows who scored, not the score', async () => {
     const { srv } = await boot();
     const { host, code } = await setup(srv.port);
     const screen = connect(srv.port);
@@ -70,7 +70,9 @@ describe('rooms over sockets', () => {
     const revealed = nextView(screen, v => v.phase === 'revealed');
     await call(host, 'host:action', { code, action: { type: 'reveal' } });
     const v = await revealed;
-    expect(v.teams[0].score).toBe(3);
+    expect(v.teams[0].score).toBe(0);
+    expect(v.reveal.winners).toEqual([a.teamId]);
+    expect(srv.rooms.get(code).state.teams[0].score).toBe(3);
     expect(v.reveal.year).toBe(1984);
   });
 
@@ -88,7 +90,7 @@ describe('rooms over sockets', () => {
     const again = await call(t2, 'team:join', { code, name: 'Tomtarna', color: 'red', token: a.token });
     expect(again.teamId).toBe(a.teamId);
     const v = await view;
-    expect(v.me.score).toBe(2);
+    expect(srv.rooms.get(code).state.teams[0].score).toBe(2);
     expect(v.me.connected).toBe(true);
   });
 
@@ -107,7 +109,7 @@ describe('rooms over sockets', () => {
     const again = await call(t, 'team:join', { code, name: 'Tomtarna', color: 'red', token: a.token });
     expect(again.teamId).toBe(a.teamId);
     const v = await view;
-    expect(v.me.score).toBe(5);
+    expect(srv2.rooms.get(code).state.teams[0].score).toBe(5);
     expect(v.phase).toBe('roundIntro');
     const h = connect(srv2.port);
     expect((await call(h, 'host:auth', { code, pin: '1234' })).ok).toBe(true);

@@ -149,4 +149,15 @@ describe('server spotify integration', () => {
     expect(urls.some(u => u.includes('/me/player/play'))).toBe(true);
     expect(urls).not.toContain('PUT https://api.spotify.com/v1/me/player/pause');
   });
+
+  it('startIntermission pauses spotify', async () => {
+    const urls: string[] = [];
+    const fetchFn = (async (url: string, init: RequestInit = {}) => { urls.push(`${init.method} ${url}`); return new Response(null, { status: 204 }); }) as unknown as typeof fetch;
+    const code = await setup(fetchFn);
+    await call(sock!, 'host:spotify', { code, tokens });
+    await call(sock!, 'host:action', { code, action: { type: 'startRound' } });
+    expect((await call(sock!, 'host:action', { code, action: { type: 'startIntermission' } })).ok).toBe(true);
+    await new Promise(r => setTimeout(r, 100));
+    expect(urls.some(u => u.startsWith('PUT https://api.spotify.com/v1/me/player/pause'))).toBe(true);
+  });
 });

@@ -82,7 +82,7 @@ function FiftyHint({ view }: { view: TeamView }) {
 
 /** Finalens insats, före svaren öppnas. */
 export function WagerForm({ view, act }: { view: TeamView; act: Act }) {
-  const max = Math.max(Math.floor(view.me.score), 0);
+  const max = view.myMaxWager ?? 0;
   const [amount, setAmount] = useState(String(view.myWager ?? 0));
   const [error, setError] = useState('');
   const open = view.phase === 'roundIntro' || (view.phase === 'playing' && !view.answersOpened);
@@ -97,7 +97,7 @@ export function WagerForm({ view, act }: { view: TeamView; act: Act }) {
   return (
     <form className="panel wager" onSubmit={e => { e.preventDefault(); submit(); }}>
       <label className="field">
-        <span>Final! Satsa 0–{max} poäng</span>
+        <span>Final! Ni kan satsa 0–{max} poäng</span>
         <input inputMode="numeric" value={amount} onChange={e => setAmount(e.target.value.replace(/\D/g, ''))} aria-label="Insats" />
       </label>
       <div className="row">

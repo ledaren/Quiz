@@ -86,10 +86,10 @@ export default function Join() {
     <main className={`page team${pulse ? ' countdown-pulse' : ''}`} style={{ ['--team' as string]: colorHex(me.color) }}>
       <header className="team-bar">
         <span className="team-name">{me.name}</span>
-        <span className="team-score">{fmtPts(me.score, false)} p</span>
         {!connected && <span className="badge badge-warn">Återansluter…</span>}
       </header>
 
+      {view.intermission ? <Intermission view={view} /> : <>
       <PowerupBar view={view} act={act} />
       <WagerForm view={view} act={act} />
       {view.phase === 'lobby' && <Wait title="Ni är med!" text="Quizet börjar snart." />}
@@ -101,8 +101,34 @@ export default function Join() {
       {view.roundType === 'timeline' && view.phase === 'playing' && (
         <section className="answer"><p className="muted">Er tidslinje</p><TimelineList years={view.timelines[me.id] ?? []} /></section>
       )}
-      {view.phase === 'finished' && <Wait title="Quizet är slut" text={`Ni fick ${fmtPts(me.score, false)} poäng.`} />}
+      {view.phase === 'finished' && <FinalStandings view={view} />}
+      </>}
     </main>
+  );
+}
+
+function Intermission({ view }: { view: TeamView }) {
+  const mine = view.standings?.teams.find(t => t.id === view.me.id);
+  return (
+    <section className="wait">
+      <h2>Paus – titta på TV:n</h2>
+      {mine && <p>Ni ligger på plats {mine.place} med {fmtPts(mine.score, false)} poäng.</p>}
+    </section>
+  );
+}
+
+function FinalStandings({ view }: { view: TeamView }) {
+  return (
+    <section className="wait">
+      <h2>Quizet är slut</h2>
+      <ol className="final-list">
+        {(view.standings?.teams ?? []).map(t => (
+          <li key={t.id} className={t.id === view.me.id ? 'mine' : ''}>
+            <span>{t.place}. {t.name}</span> <strong>{fmtPts(t.score, false)}</strong>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 

@@ -101,6 +101,7 @@ export default function Host() {
   const step = primaryStep(view);
   const item = view.item;
   const sorted = [...view.teams].sort((a, b) => b.score - a.score);
+  const canPause = !view.intermission && (view.phase === 'roundIntro' || view.phase === 'playing' || view.phase === 'revealed');
 
   return (
     <main className="page host">
@@ -166,7 +167,7 @@ export default function Host() {
               <TeamDot team={t} />
               <span className="team-name">{t.name}{view.jokers.includes(t.id) && !view.final ? ' 🃏' : ''}{view.blocked[t.id] ? ' ⛔' : ''}</span>
               <span className="team-answer">{teamAnswerText(view, t.id)}{view.final && view.phase !== 'revealed' ? ` satsar ${view.wagers[t.id] ?? 0}` : ''}</span>
-              {view.reveal?.awards[t.id] ? <span className="award">{fmtPts(view.reveal.awards[t.id])}</span> : null}
+              {view.phase === 'revealed' && view.awards[t.id] ? <span className="award">{fmtPts(view.awards[t.id])}</span> : null}
               <span className="team-score">{fmtPts(t.score, false)}</span>
               <button className="btn-mini" aria-label={`Ta bort en poäng från ${t.name}`} onClick={() => act({ type: 'adjustScore', teamId: t.id, delta: -1 })}>−</button>
               <button className="btn-mini" aria-label={`Ge ${t.name} en poäng`} onClick={() => act({ type: 'adjustScore', teamId: t.id, delta: 1 })}>+</button>
@@ -177,9 +178,15 @@ export default function Host() {
 
       {view.phase === 'finished' && <section className="panel"><h2>Quizet är slut</h2><p>Vinnare: {sorted[0]?.name ?? '–'}</p></section>}
 
-      {step && (
+      {view.intermission ? (
         <div className="sticky-action">
-          <button className="btn btn-big" onClick={() => act(step.action)}>{step.label}</button>
+          <p className="muted">Paus – ställningen visas på TV:n.</p>
+          <button className="btn btn-big" onClick={() => act({ type: 'endIntermission' })}>Fortsätt</button>
+        </div>
+      ) : (step || canPause) && (
+        <div className="sticky-action">
+          {canPause && <button className="btn btn-quiet" onClick={() => act({ type: 'startIntermission' })}>Paus – visa ställningen</button>}
+          {step && <button className="btn btn-big" onClick={() => act(step.action)}>{step.label}</button>}
         </div>
       )}
     </main>

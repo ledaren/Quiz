@@ -153,7 +153,7 @@ function ThreadGuess({ view, act }: { view: TeamView; act: Act }) {
 export function TeamReveal({ view }: { view: TeamView }) {
   const r = view.reveal!;
   const me = view.me.id;
-  const award = r.awards[me];
+  const award = view.myAward;
   const t = view.roundType;
   let line: string;
   if (t === 'year') line = view.myAnswer ? `Ni gissade ${view.myAnswer}.` : 'Ni hann inte svara.';
@@ -166,7 +166,7 @@ export function TeamReveal({ view }: { view: TeamView }) {
       <p className="facit-year">{r.year}</p>
       <p className="facit-song">{r.artist} – {r.title}</p>
       {line && <p className="result">{line}</p>}
-      {view.final && r.wagers && <p className="result">Insats: {r.wagers[me] ?? 0} poäng</p>}
+      {view.final && <p className="result">Insats: {view.myWager ?? 0} poäng</p>}
       {t !== 'thread' && <p className="result">{award ? `${fmtPts(award)} poäng${award > 0 ? '!' : ''}` : 'Inga poäng den här gången.'}</p>}
       {t === 'timeline' && <TimelineList years={view.timelines[me] ?? []} />}
     </section>

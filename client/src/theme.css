@@ -125,7 +125,7 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .key:disabled { opacity: .4; }
 
 /* TV */
-.screen { min-height: 100vh; display: grid; grid-template-columns: 1fr minmax(16rem, 24vw); gap: 2vw; padding: 3vw; font-size: clamp(1rem, 1.6vw, 2rem); }
+.screen { min-height: 100vh; display: grid; grid-template-columns: 1fr; gap: 2vw; padding: 3vw; font-size: clamp(1rem, 1.6vw, 2rem); }
 .screen-main { display: grid; place-items: center; }
 .screen-center { text-align: center; }
 .logo-huge { font-size: clamp(3rem, 7vw, 8rem); }
@@ -160,12 +160,6 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .guesses strong { font-family: var(--display); font-weight: 400; }
 .guesses em { font-style: normal; color: var(--saffron); font-weight: 800; }
 .guesses li.win { background: var(--spruce-3); box-shadow: inset 4px 0 0 var(--saffron); }
-
-.scoreboard { align-self: center; display: grid; gap: .5em; }
-.score-row { display: grid; grid-template-columns: 1.5em 1fr auto; gap: .6em; align-items: center; padding: .6em .9em; border-radius: 12px; background: var(--spruce-2); border-left: .4em solid var(--team); font-size: 1.15em; }
-.score-row .place { color: var(--muted); font-weight: 800; }
-.score-row .name { font-weight: 800; }
-.score-row .pts { font: 1.5em var(--display); }
 
 @media (max-width: 800px) {
   .screen { grid-template-columns: 1fr; }
@@ -337,6 +331,32 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
   50% { box-shadow: inset 0 0 0 14px var(--team); background-color: color-mix(in srgb, var(--team) 18%, transparent); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .countdown-pulse { animation: countdown-blink 1s steps(2, jump-none) infinite; }
+  .countdown-pulse { animation: countdown-blink 1s steps(2, jump-none) infinite !important; }
   @keyframes countdown-blink { 50% { box-shadow: inset 0 0 0 10px var(--team); } }
 }
+
+/* Paus och slutställning på TV:n */
+.standings { width: min(60rem, 100%); text-align: center; }
+.standings-title { font-size: clamp(2.5rem, 5vw, 5.5rem); margin: 0 0 2vw; }
+.st-list { list-style: none; padding: 0; margin: 0; display: grid; gap: .6em; }
+.st-row {
+  display: grid; grid-template-columns: 2em 1fr auto auto; gap: .8em; align-items: center;
+  padding: .55em 1em; border-radius: 14px; background: var(--spruce-2); border-left: .45em solid var(--team);
+  font-size: 1.5em; opacity: 0; transform: translateX(-1.5em); transition: opacity .5s, transform .5s cubic-bezier(.2,.8,.3,1.2);
+}
+.st-row.st-in { opacity: 1; transform: none; }
+.st-place { color: var(--muted); font-weight: 800; }
+.st-name { font-weight: 800; text-align: left; }
+.st-score { font: 1.4em var(--display); min-width: 3ch; text-align: right; }
+.st-arrow { font-size: .9em; }
+.st-up { color: var(--saffron); }
+.st-down { color: var(--lingon); }
+.st-same { color: var(--muted); }
+.st-wager { color: var(--muted); font-size: .8em; }
+.st-leader.st-in { background: var(--spruce-3); box-shadow: 0 0 0 3px var(--saffron); }
+.standings-final .st-leader { font-size: 2em; }
+.st-winner { font: clamp(2rem, 4vw, 4rem) var(--display); color: var(--saffron); margin-top: 2vw; }
+.final-list { list-style: none; padding: 0; display: grid; gap: .4em; text-align: left; }
+.final-list li { display: flex; justify-content: space-between; padding: .4em .8em; border-radius: 10px; background: var(--spruce-2); }
+.final-list li.mine { box-shadow: inset 4px 0 0 var(--team); }
+@media (prefers-reduced-motion: reduce) { .st-row { opacity: 1; transform: none; } }

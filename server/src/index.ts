@@ -107,7 +107,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
   const rooms = new RoomManager(store, (code, state, action) => {
     broadcast(code, state);
     if (action?.type === 'play') void onPlay(code, state);
-    if (action?.type === 'buzz') {
+    if (action?.type === 'buzz' || action?.type === 'startIntermission') {
       clearTimeout(clipTimers.get(code));
       spotifyFor(code)?.pause().catch(e => notifyHost(code, 'error', errText(e)));
     }

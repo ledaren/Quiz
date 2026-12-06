@@ -4,7 +4,8 @@ import { call, useOnConnect, useView } from '../socket';
 import { colorHex, Qr, TeamDot, useJoinBase, useSecondsLeft } from '../shared-ui';
 import { ScreenPlaying, ScreenReveal } from '../rounds/ScreenRound';
 import { ruleText } from '../rounds/TeamRound';
-import { fmtPts, ScreenEffect } from '../rounds/Powerups';
+import { ScreenEffect } from '../rounds/Powerups';
+import { Standings } from '../components/Standings';
 
 export default function Screen() {
   const code = (useParams().code ?? '').toUpperCase();
@@ -14,7 +15,14 @@ export default function Screen() {
   const joinBase = useJoinBase();
 
   if (!view) return <main className="screen"><p className="muted">Ansluter till {code}…</p></main>;
-  const sorted = [...view.teams].sort((a, b) => b.score - a.score);
+  if (view.standings) {
+    return (
+      <main className="screen screen-standings">
+        <div className="screen-main"><Standings data={view.standings} view={view} /></div>
+        <ScreenEffect view={view} />
+      </main>
+    );
+  }
   const special = view.roundType === 'year' ? null
     : view.phase === 'revealed' && view.reveal ? ScreenReveal({ view })
     : ScreenPlaying({ view, secondsLeft });
@@ -72,44 +80,15 @@ export default function Screen() {
                 .filter(t => view.reveal!.answers[t.id] !== undefined)
                 .sort((a, b) => Math.abs(view.reveal!.answers[a.id] - view.reveal!.year) - Math.abs(view.reveal!.answers[b.id] - view.reveal!.year))
                 .map(t => (
-                  <li key={t.id} className={view.reveal!.awards[t.id] ? 'win' : ''}>
+                  <li key={t.id} className={view.reveal!.winners.includes(t.id) ? 'win' : ''}>
                     <TeamDot team={t} /> <span className="guess-name">{t.name}</span> <strong>{view.reveal!.answers[t.id]}</strong>
-                    {view.reveal!.awards[t.id] ? <em>{fmtPts(view.reveal!.awards[t.id])}</em> : null}
+                    {view.reveal!.winners.includes(t.id) ? <em>Rätt!</em> : null}
                   </li>
                 ))}
             </ul>
           </div>
         )}
-        {view.phase === 'revealed' && view.reveal?.wagers && (
-          <ul className="guesses wagers">
-            {view.teams.map(t => {
-              const w = view.reveal!.wagers![t.id] ?? 0;
-              const got = view.reveal!.awards[t.id] ?? 0;
-              return (
-                <li key={t.id} className={got > 0 ? 'win' : ''}>
-                  <TeamDot team={t} /> <span className="guess-name">{t.name}</span> <span>satsade {w}</span>
-                  <em>{got ? fmtPts(got) : '±0'}</em>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        {view.phase === 'finished' && (
-          <div className="screen-center">
-            <p className="screen-kicker">Vinnare</p>
-            <h1 className="logo logo-huge">{sorted[0]?.name ?? '–'}</h1>
-          </div>
-        )}
       </div>
-      <aside className="scoreboard" aria-label="Poängställning">
-        {sorted.map((t, i) => (
-          <div key={t.id} className="score-row" style={{ ['--team' as string]: colorHex(t.color) }}>
-            <span className="place">{i + 1}</span>
-            <span className="name">{t.name}{view.jokers.includes(t.id) && !view.final ? ' 🃏' : ''}{view.blocked[t.id] ? ' ⛔' : ''}</span>
-            <span className="pts">{fmtPts(t.score, false)}</span>
-          </div>
-        ))}
-      </aside>
       <ScreenEffect view={view} />
     </main>
   );
