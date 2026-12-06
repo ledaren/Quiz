@@ -10,8 +10,10 @@ export interface DraftItem {
   image?: string;
   /** YouTube-länk som kan visas på TV:n */
   video?: string;
+  /** Ledtrådar: en rad per steg */
+  clues?: string[];
 }
-export type DraftSettings = Record<string, number | NearStep[]>;
+export type DraftSettings = Record<string, number | number[] | NearStep[]>;
 export interface DraftRound {
   id: string; type: string; title: string; items: DraftItem[];
   settings?: DraftSettings; thread?: string; final?: boolean;
@@ -53,6 +55,26 @@ export function addFilm<R extends { items: DraftItem[] }>(round: R): R {
   let n = 1;
   while (used.has(`f${n}`)) n++;
   return { ...round, items: [...round.items, { id: `f${n}`, title: '', artist: '', questions: [{ id: 'q1', text: 'Vilken film?', answer: '' }] }] };
+}
+
+/** Lägger till en tom rebus sist i rundan (Ledtrådar). */
+export function addClue<R extends { items: DraftItem[] }>(round: R): R {
+  const used = new Set(round.items.map(i => i.id));
+  let n = 1;
+  while (used.has(`c${n}`)) n++;
+  return { ...round, items: [...round.items, { id: `c${n}`, title: '', artist: '', clues: [] }] };
+}
+
+/** En ledtråd per rad; raderna trimmas och tomma rader tas bort. */
+export function cluesFromText(text: string): string[] {
+  return text.split(/\n/).map(l => l.trim()).filter(Boolean);
+}
+
+/** "10, 8, 6" → [10, 8, 6]. Tomt eller något som inte är tal → undefined (standardstegen gäller). */
+export function parseCluePoints(text: string): number[] | undefined {
+  const parts = text.split(',').map(p => p.trim()).filter(Boolean);
+  if (!parts.length || parts.some(p => !/^\d+$/.test(p))) return undefined;
+  return parts.map(Number);
 }
 
 /** Flyttar ett element ett steg upp (-1) eller ner (+1). Vid kanten händer inget. */

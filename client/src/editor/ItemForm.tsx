@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { youtubeId } from '@julquiz/shared';
-import { api, uploadImage } from '../editorApi';
-import { formatTime, type DraftItem, type DraftQuestion } from './quizDraft';
+import { api, uploadImage, type ImportedTrack } from '../editorApi';
+import { cluesFromText, formatTime, type DraftItem, type DraftQuestion } from './quizDraft';
 import { TimeField } from './TimeField';
 import { VideoCheck } from '../components/VideoCheck';
 
@@ -110,6 +110,9 @@ export function ItemForm({ item, type, onChange }: { item: DraftItem; type: stri
         </div>
   );
 
+  if (type === 'clues') return <ClueForm item={item} set={set} run={run} play={() => void run(() => player.play(item.spotifyUri ?? '', start))}
+    pause={() => void run(() => player.pause())} videoField={videoField} error={error} info={info} setInfo={setInfo} />;
+
   if (film) {
     return (
       <section className="panel form-grid" onPaste={e => {
@@ -179,6 +182,58 @@ export function ItemForm({ item, type, onChange }: { item: DraftItem; type: stri
 
       {videoField}
       {questionFields}
+    </section>
+  );
+}
+
+/** Ledtrådar: svaret, en ledtråd per rad och en valfri låt som spelas vid facit. */
+function ClueForm({ item, set, run, play, pause, videoField, error, info, setInfo }: {
+  item: DraftItem; set: (p: Partial<DraftItem>) => void; run: (fn: () => Promise<void>) => Promise<void>;
+  play: () => void; pause: () => void; videoField: React.ReactNode; error: string; info: string; setInfo: (s: string) => void;
+}) {
+  // Texten hålls lokalt, så att en ny tom rad finns kvar medan man skriver nästa ledtråd.
+  const [text, setText] = useState((item.clues ?? []).join('\n'));
+  const [link, setLink] = useState('');
+  const count = cluesFromText(text).length;
+  const takeSong = () => run(async () => {
+    const { tracks } = await api<{ tracks: ImportedTrack[] }>('POST', '/api/editor/import', { link });
+    const t = tracks[0];
+    if (!t) throw new Error('Hittade ingen låt i länken');
+    set({ spotifyUri: t.spotifyUri, artist: t.artist, year: t.year, album: t.album, startMs: item.startMs ?? 0 });
+    setLink('');
+    setInfo(`Låten är vald: ${t.artist} – ${t.title}`);
+  });
+  return (
+    <section className="panel form-grid">
+      <h2>Rebus</h2>
+      <label className="field"><span>Svaret (visas vid facit)</span><input value={item.title} onChange={e => set({ title: e.target.value })} placeholder="Tomten är far till alla barnen" /></label>
+      <label className="field">
+        <span>Ledtrådar – en rad per steg, den lättaste sist ({count} av 2–6)</span>
+        <textarea rows={6} value={text} onChange={e => { setText(e.target.value); set({ clues: cluesFromText(e.target.value) }); }}
+          placeholder={'🎅 ❤️ 👨‍👧‍👦\n🎬 1999\nTomten är …'} aria-invalid={count > 6} />
+        <small className="muted">Flaggor (🇸🇪) visas som bokstäver i Windows – välj andra emoji om TV:n drivs av en Windows-dator.</small>
+      </label>
+      <fieldset className="question">
+        <legend>Låt vid facit (valfri)</legend>
+        {item.spotifyUri ? <>
+          <p>{item.artist || 'Okänd artist'}{item.year ? ` (${item.year})` : ''} <span className="muted">{item.spotifyUri}</span></p>
+          <div className="row">
+            <button className="btn" onClick={play}>Spela från start</button>
+            <button className="btn btn-quiet" onClick={pause}>Pausa</button>
+            <button className="btn btn-quiet" onClick={() => set({ spotifyUri: undefined, artist: '', year: undefined, album: undefined, startMs: undefined, clipMs: undefined })}>Ta bort låten</button>
+          </div>
+          <TimeField label="Start" value={item.startMs ?? 0} onChange={ms => set({ startMs: ms ?? 0 })} />
+        </> : (
+          <form className="row" onSubmit={e => { e.preventDefault(); if (link.trim()) void takeSong(); }}>
+            <input value={link} onChange={e => setLink(e.target.value)} placeholder="https://open.spotify.com/track/…" aria-label="Spotify-låtlänk" />
+            <button className="btn" disabled={!link.trim()}>Välj låt</button>
+          </form>
+        )}
+      </fieldset>
+      {videoField}
+      <p className="muted">Videon kan bara visas efter facit i Ledtrådar.</p>
+      {error && <p className="error" role="alert">{error}</p>}
+      {info && <p className="muted" role="status">{info}</p>}
     </section>
   );
 }

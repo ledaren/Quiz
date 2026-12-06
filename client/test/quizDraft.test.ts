@@ -72,3 +72,24 @@ describe('near year draft', () => {
     expect(setNearStep({ nearScale: [{ within: 0, points: 5 }] }, 1, 'within', '3').nearScale).toEqual([{ within: 0, points: 5 }, { within: 3, points: 0 }]);
   });
 });
+
+describe('Ledtrådar draft', () => {
+  it('adds an empty rebus with a free id', async () => {
+    const { addClue } = await import('../src/editor/quizDraft');
+    const one = addClue({ items: [] });
+    expect(one.items).toEqual([{ id: 'c1', title: '', artist: '', clues: [] }]);
+    expect(addClue({ items: [{ ...one.items[0] }] }).items.map(i => i.id)).toEqual(['c1', 'c2']);
+  });
+  it('reads one clue per line, trimmed, empty lines dropped', async () => {
+    const { cluesFromText } = await import('../src/editor/quizDraft');
+    expect(cluesFromText(' 🎅 ❤️ \n\n🇸🇪 🎬\r\n  1999  \n')).toEqual(['🎅 ❤️', '🇸🇪 🎬', '1999']);
+    expect(cluesFromText('')).toEqual([]);
+  });
+  it('reads the points ladder', async () => {
+    const { parseCluePoints } = await import('../src/editor/quizDraft');
+    expect(parseCluePoints('10, 8, 6')).toEqual([10, 8, 6]);
+    expect(parseCluePoints('10,,8')).toEqual([10, 8]);
+    expect(parseCluePoints('  ')).toBeUndefined();
+    expect(parseCluePoints('a')).toBeUndefined();
+  });
+});

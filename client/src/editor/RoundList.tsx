@@ -3,8 +3,12 @@ import type { DraftQuiz } from './quizDraft';
 export type Selection = { kind: 'quiz' } | { kind: 'round'; round: number } | { kind: 'item'; round: number; item: number };
 
 export const TYPE_NAMES: Record<string, string> = {
-  year: 'Årtal', intro: 'Intro (buzzer)', questions: 'Låt + frågor', lyrics: 'Fortsätt texten', thread: 'Röda tråden', timeline: 'Tidslinje', film: 'Gissa filmen', nearYear: 'Närmast året',
+  year: 'Årtal', intro: 'Intro (buzzer)', questions: 'Låt + frågor', lyrics: 'Fortsätt texten', thread: 'Röda tråden', timeline: 'Tidslinje', film: 'Gissa filmen', nearYear: 'Närmast året', clues: 'Ledtrådar (rebus)',
 };
+
+/** Vad rundans saker heter, i ental och plural. */
+export const itemNoun = (type: string, n: number) =>
+  type === 'film' ? (n === 1 ? 'film' : 'filmer') : type === 'clues' ? (n === 1 ? 'rebus' : 'rebusar') : n === 1 ? 'låt' : 'låtar';
 
 const same = (a: Selection, b: Selection) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -26,7 +30,7 @@ export function RoundList({ quiz, selected, onSelect, onAddRound, onMoveRound, o
             <div className="tree-line">
               <button className={`tree-node${same(selected, { kind: 'round', round: ri }) ? ' on' : ''}`} onClick={() => onSelect({ kind: 'round', round: ri })}>
                 <span>{ri + 1}. {r.title || 'Namnlös runda'}{r.final ? ' (final)' : ''}</span>
-                <small className="muted">{TYPE_NAMES[r.type] ?? r.type} · {r.items.length} {r.items.length === 1 ? 'låt' : 'låtar'}</small>
+                <small className="muted">{TYPE_NAMES[r.type] ?? r.type} · {r.items.length} {itemNoun(r.type, r.items.length)}</small>
               </button>
               <span className="tree-tools">
                 <button className="tool" aria-label={`Flytta runda ${ri + 1} upp`} disabled={ri === 0} onClick={() => onMoveRound(ri, -1)}>↑</button>
@@ -40,7 +44,7 @@ export function RoundList({ quiz, selected, onSelect, onAddRound, onMoveRound, o
                   <li key={`${it.id}-${ii}`} className="tree-line">
                     <button className={`tree-node tree-item${same(selected, { kind: 'item', round: ri, item: ii }) ? ' on' : ''}`}
                       onClick={() => onSelect({ kind: 'item', round: ri, item: ii })}>
-                      <span>{it.title || 'Namnlös låt'}</span>
+                      <span>{it.title || `Namnlös ${itemNoun(r.type, 1)}`}</span>
                       <small className="muted">{it.artist}{it.year ? ` · ${it.year}` : ''}</small>
                     </button>
                     <span className="tree-tools">

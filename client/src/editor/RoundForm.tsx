@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { api, type ImportedTrack } from '../editorApi';
-import { DEFAULT_NEAR_SCALE, type NearStep } from '@julquiz/shared';
-import { addFilm, addTracks, setNearStep, type DraftRound } from './quizDraft';
+import { DEFAULT_CLUE_POINTS, DEFAULT_NEAR_SCALE, type NearStep } from '@julquiz/shared';
+import { addClue, addFilm, addTracks, parseCluePoints, setNearStep, type DraftRound } from './quizDraft';
 import { TYPE_NAMES } from './RoundList';
 
 const FINAL_TYPES = ['questions', 'lyrics', 'year', 'timeline'];
@@ -92,7 +92,13 @@ export function RoundForm({ round, isLast, onChange }: { round: DraftRound; isLa
         ))}
       </div>
       {round.type === 'nearYear' && <ScaleFields round={round} onChange={onChange} />}
-      {round.type === 'film' ? (
+      {round.type === 'clues' && <CluePointsField round={round} onChange={onChange} />}
+      {round.type === 'clues' ? (
+        <div className="import">
+          <p className="muted">Lägg till en rebus i taget: svaret och en ledtråd per rad. En låt till facit är valfri.</p>
+          <button className="btn" onClick={() => onChange(addClue(round))}>+ Lägg till rebus</button>
+        </div>
+      ) : round.type === 'film' ? (
         <div className="import">
           <p className="muted">Lägg till en film i taget och klistra in en skärmdump från filmen.</p>
           <button className="btn" onClick={() => onChange(addFilm(round))}>+ Lägg till film</button>
@@ -109,6 +115,27 @@ export function RoundForm({ round, isLast, onChange }: { round: DraftRound; isLa
         {msg.info && <p className="muted" role="status">{msg.info}</p>}
       </form>}
     </section>
+  );
+}
+
+/** Ledtrådar: poängen per ledtrådssteg som en kommaseparerad rad. Texten hålls lokalt så att man kan skriva klart. */
+function CluePointsField({ round, onChange }: { round: DraftRound; onChange: (r: DraftRound) => void }) {
+  const saved = round.settings?.cluePoints as number[] | undefined;
+  const [text, setText] = useState(saved ? saved.join(', ') : '');
+  const bad = text.trim() !== '' && !parseCluePoints(text);
+  const set = (raw: string) => {
+    setText(raw);
+    const pts = parseCluePoints(raw);
+    const { cluePoints: _drop, ...rest } = round.settings ?? {};
+    if (raw.trim() === '') onChange({ ...round, settings: rest });
+    else if (pts) onChange({ ...round, settings: { ...rest, cluePoints: pts } });
+  };
+  return (
+    <label className="field">
+      <span>Poäng per ledtråd (första, andra, …; sista värdet gäller resten)</span>
+      <input value={text} onChange={e => set(e.target.value)} placeholder={DEFAULT_CLUE_POINTS.join(', ')} aria-invalid={bad} />
+      {bad && <small className="error">Skriv heltal med komma emellan, t.ex. 10, 8, 6, 4, 2.</small>}
+    </label>
   );
 }
 

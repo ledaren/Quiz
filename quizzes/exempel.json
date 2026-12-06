@@ -73,6 +73,18 @@
       ]
     },
     {
+      "id": "ledtradar",
+      "type": "clues",
+      "title": "Ledtrådar",
+      "settings": { "cluePoints": [10, 8, 6, 4, 2] },
+      "items": [
+        { "id": "tomten-far", "title": "Tomten är far till alla barnen",
+          "clues": ["🎅 ❤️ 👨‍👧‍👦", "🎬 1999", "🏠 🎄 💔 🍷", "Tomten är …"] },
+        { "id": "ensam-hemma", "title": "Ensam hemma",
+          "clues": ["🏠 👦", "✈️ 👨‍👩‍👧‍👦 ❌", "🪤 🦹 🦹", "Macaulay Culkin"] }
+      ]
+    },
+    {
       "id": "final",
       "type": "year",
       "title": "Finalen",

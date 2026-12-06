@@ -45,12 +45,23 @@ Som `questions` med exakt en fråga: `"questions": [{ "answer": "på jordens mö
 ### `timeline` – Tidslinje
 Minst 2 låtar. Den första är startkortet och dess år visas för alla. Varje följande låt placerar alla lag samtidigt på sin tidslinje. Rätt placering ger kortet och `cardPoints` (1).
 
+### `clues` – Ledtrådar (rebus)
+1–8 rebusar. Varje rebus har `title` (svaret) och `clues`: 2–6 rader text eller emoji, högst 120 tecken var, den lättaste sist. `spotifyUri` är valfri: finns den spelas låten från `startMs` när du visar facit (inget klipp). `artist` och `year` är valfria och visas bara vid facit. Ingen musik spelas medan ledtrådarna visas.
+
+```json
+{ "id": "tomten", "title": "Tomten är far till alla barnen", "clues": ["🎅 ❤️ 👨‍👧‍👦", "🎬 1999", "Tomten är …"] }
+```
+
+Ledtrådarna kommer en i taget när du trycker Nästa ledtråd. Varje lag har **en** gissning per rebus, och den låses vid stegets poäng: `cluePoints` (standard `[10, 8, 6, 4, 2]`), där steg bortom listan får det sista värdet. Du dömer Rätt eller Fel, före eller efter facit. TV:n visar vilka lag som gissat men inte vad, förrän vid facit. En video kan bara visas efter facit. Kan inte vara final.
+
+Tips: flaggemoji (🇸🇪) visas som bokstäver i Windows, så undvik dem om TV-vyn körs på en Windows-dator.
+
 ## Power-ups (`powerups`, frivilligt)
 Antal av varje per lag, standard 1: `"powerups": { "joker": 1, "blocker": 1, "fifty": 1 }`. Sätt 0 för att stänga av en.
 
 - **Joker** – används när rundans intro visas, före första låten. Dubbla poäng för laget hela rundan, även poäng du delar ut direkt och dömning efter facit. Inte i finalen.
-- **Blockera** – används medan låten spelas eller svaren är öppna, men inte när någon har buzzat. Laget väljer ett annat lag: det lagets svar på låten tas bort (en redan dömd trådgissning blir Fel och poängen dras av), och laget kan inte svara, buzza eller gissa förrän nästa låt.
-- **50/50** – används medan låten spelas eller svaren är öppna. Bara laget självt ser ledtråden: följdfrågor och fortsätt texten visar rätt svar och `wrong` (frågor utan `wrong` får ingen ledtråd, och utan någon `wrong` på låten går 50/50 inte att använda); årtal och tidslinje visar rätt decennium; intro visar första bokstaven i artist och titel. Går inte i röda tråden.
+- **Blockera** – används medan låten spelas eller svaren är öppna, men inte när någon har buzzat. Laget väljer ett annat lag: det lagets svar på låten tas bort (en redan dömd trådgissning blir Fel och poängen dras av), och laget kan inte svara, buzza eller gissa förrän nästa låt. I Ledtrådar gäller spärren bara den aktuella ledtråden: blockeraren går inte att använda på sista ledtråden eller mot ett lag som redan gissat, och en lämnad gissning påverkas aldrig.
+- **50/50** – används medan låten spelas eller svaren är öppna. Bara laget självt ser ledtråden: följdfrågor och fortsätt texten visar rätt svar och `wrong` (frågor utan `wrong` får ingen ledtråd, och utan någon `wrong` på låten går 50/50 inte att använda); årtal och tidslinje visar rätt decennium; intro visar första bokstaven i artist och titel. Går inte i röda tråden eller Ledtrådar.
 
 ## Final (`"final": true`)
 Sista rundan kan vara en final av typen `year`, `questions`, `lyrics` eller `timeline`. Före varje låt satsar lagen 0 till sin poäng (insatsen kan ändras tills du öppnar svaren). Insatsen ersätter rundans vanliga poäng: rätt ger insatsen, fel eller inget svar tar den. Följdfrågor ger en andel av insatsen efter hur många frågepoäng som dömts rätt (halv dom ger halva). För `year` räknas svar inom `yearTolerance` år som rätt. Insatserna visas på TV:n vid facit.
@@ -64,6 +75,7 @@ Sista rundan kan vara en final av typen `year`, `questions`, `lyrics` eller `tim
 | `correctPoints` | 2 | intro |
 | `maxPoints` | antal låtar | thread |
 | `cardPoints` | 1 | timeline |
+| `cluePoints` | `[10, 8, 6, 4, 2]` | clues: 1–6 positiva heltal, poäng per ledtrådssteg |
 | `yearTolerance` | 0 | final av typen year |
 | `nearScale` | `[{"within":0,"points":5},{"within":2,"points":3},{"within":5,"points":1}]` | nearYear: 1–5 rader, första raden vars `within` ≥ avståndet ger `points` |
 | `sliderMin`, `sliderMax` | 1950, 2025 (vidgas automatiskt så att rundans låtar ryms) | year, nearYear: sliderns intervall, inom 1900–2030; anger du egna måste låtarnas år rymmas |
