@@ -83,6 +83,9 @@ export interface Team {
   connected: boolean;
 }
 
+export type SfxVolume = 1 | 2 | 3;
+export interface SfxSetting { on: boolean; volume: SfxVolume }
+
 export type Phase = 'lobby' | 'roundIntro' | 'playing' | 'buzzed' | 'answering' | 'revealed' | 'finished';
 export type Verdict = 'right' | 'half' | 'wrong';
 
@@ -142,6 +145,8 @@ export interface GameState {
   video?: { id: number; youtubeId: string };
   /** räknare för videons id */
   videoSeq?: number;
+  /** TV:ns ljudeffekter */
+  sfx: SfxSetting;
 }
 
 export type Action =
@@ -167,6 +172,7 @@ export type Action =
   | { type: 'startIntermission' }
   | { type: 'endIntermission' }
   | { type: 'showVideo' }
-  | { type: 'closeVideo'; videoId?: number };
+  | { type: 'closeVideo'; videoId?: number }
+  | { type: 'setSfx'; on: boolean; volume: SfxVolume };
 
 export const quizSchemaVersion = 3;

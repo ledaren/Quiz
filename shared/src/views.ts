@@ -81,6 +81,8 @@ export interface PublicView {
   video?: { id: number; youtubeId: string };
   /** ställningen: bara i pausen och när quizet är slut */
   standings?: Standings;
+  /** TV:ns ljudeffekter */
+  sfx: GameState['sfx'];
 }
 
 /** 50/50-ledtråd för ett lag. */
@@ -168,6 +170,7 @@ export function publicView(s: GameState): PublicView {
     final: !!round?.final,
     answersOpened: !!s.answersOpened,
     intermission: !!s.intermission,
+    sfx: { ...s.sfx },
     ...(s.video ? { video: { ...s.video } } : {}),
   };
   if (scoresVisible(s)) v.standings = standings(s);

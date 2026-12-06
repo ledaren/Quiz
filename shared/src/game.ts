@@ -10,7 +10,7 @@ export const MAX_TEAMS = 5;
 /** Lagens svar i grenarna; spärras för blockerade lag. */
 const TEAM_ROUND_ACTIONS = new Set<Action['type']>(['buzz', 'submitYear', 'submitTexts', 'place', 'guessThread']);
 /** Det enda som går medan pausen pågår. */
-const INTERMISSION_ACTIONS = new Set<Action['type']>(['endIntermission', 'adjustScore', 'join', 'setConnected', 'closeVideo']);
+const INTERMISSION_ACTIONS = new Set<Action['type']>(['endIntermission', 'adjustScore', 'join', 'setConnected', 'closeVideo', 'setSfx']);
 /** Spelsteg som stänger en video som visas. */
 const CLEARS_VIDEO = new Set<Action['type']>(['play', 'openAnswers', 'reveal', 'next', 'startIntermission', 'startRound']);
 
@@ -19,6 +19,7 @@ export function createGame(code: string, quiz: Quiz): GameState {
     code, quiz, teams: [], phase: 'lobby', roundIndex: 0, itemIndex: 0,
     answers: {}, texts: {}, judgments: {}, buzz: { lockedOut: [] }, threadGuesses: [], timelines: {}, placements: {},
     powerups: {}, jokers: [], blocked: {}, fifty: [], wagers: {},
+    sfx: { on: true, volume: 2 },
   };
 }
 
@@ -26,6 +27,7 @@ export function createGame(code: string, quiz: Quiz): GameState {
 export function normalizeState(old: GameState): GameState {
   const fresh = createGame(old.code, validateQuiz(old.quiz));
   const s: GameState = { ...fresh, ...old, quiz: fresh.quiz, buzz: old.buzz ?? fresh.buzz };
+  s.sfx = old.sfx ?? fresh.sfx;
   s.powerups = { ...(old.powerups ?? {}) };
   for (const t of s.teams) s.powerups[t.id] ??= { ...s.quiz.powerups };
   return s;
@@ -89,6 +91,10 @@ export function applyAction(prev: GameState, a: Action): GameState {
       s.video = { id: s.videoSeq, youtubeId: id };
       return s;
     }
+    case 'setSfx':
+      if (typeof a.on !== 'boolean' || ![1, 2, 3].includes(a.volume)) throw new GameError('Ogiltig ljudinställning');
+      s.sfx = { on: a.on, volume: a.volume };
+      return s;
     case 'closeVideo':
       if (a.videoId === undefined || a.videoId === s.video?.id) delete s.video;
       return s;
