@@ -8,6 +8,7 @@ import { ScreenEffect } from '../rounds/Powerups';
 import { Standings } from '../components/Standings';
 import { YearLine } from '../components/YearLine';
 import { YouTubeOverlay } from '../components/YouTubeOverlay';
+import { Festive } from '../components/Festive';
 import { useEffect, useRef, useState } from 'react';
 import { createSfx, holdCancelled, sfxCues, standingsStart, tickCue } from '../sfx';
 
@@ -91,6 +92,7 @@ export default function Screen() {
     return (
       <main className="screen screen-standings">
         {beams}
+        <Festive view={view} />
         <div className="screen-main"><Standings data={view.standings} view={view} onStep={onStep} /></div>
         <ScreenEffect view={view} />
         {gate}
@@ -111,6 +113,7 @@ export default function Screen() {
   return (
     <main className="screen">
       {beams}
+      <Festive view={view} />
       <div className="screen-main">
         {view.phase === 'lobby' && (
           <div className="screen-lobby">

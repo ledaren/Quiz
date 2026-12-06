@@ -511,3 +511,38 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .sticky-row p { margin: 0; }
 .sfx-vol { display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap; }
 .video-probe { position: fixed; left: -10000px; top: 0; width: 320px; height: 180px; overflow: hidden; pointer-events: none; }
+
+/* ---- Jultema på TV:n: snö, släden och tomten (bara mellan frågorna) ---- */
+.festive { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+.flake { position: absolute; top: -2vh; border-radius: 50%; background: #fff; box-shadow: 0 0 6px rgba(255,255,255,.6); animation: snow-fall linear infinite; }
+@keyframes snow-fall { from { transform: translate(0, -2vh); } to { transform: translate(var(--drift), 106vh); } }
+.sleigh { position: absolute; top: 9vh; left: 0; width: 34vw; min-width: 260px; transform: translateX(110vw); }
+.sleigh-once { animation: sleigh-fly 7s ease-in-out .6s 1 both; }
+.sleigh-loop { animation: sleigh-loop 26s ease-in-out 3s infinite both; }
+.sleigh-svg { width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 0 10px var(--gold-glow)); }
+.sleigh-shape { fill: var(--saffron); }
+.sleigh-shape .antler, .sleigh-shape .leg, .sleigh-shape .rein, .sleigh-shape .runner { fill: none; stroke: var(--saffron); stroke-width: 3; stroke-linecap: round; }
+.sleigh-shape .rein { stroke-width: 1.5; opacity: .8; }
+.sleigh-trail circle { fill: #fff6c9; animation: twinkle 1s ease-in-out infinite alternate; }
+.sleigh-trail circle:nth-child(2n) { animation-delay: -.5s; }
+@keyframes twinkle { from { opacity: .2; } to { opacity: 1; } }
+/* Från höger till vänster, i en mjuk båge. */
+@keyframes sleigh-fly {
+  0% { transform: translate(110vw, 6vh) rotate(4deg); }
+  50% { transform: translate(35vw, -2vh) rotate(-2deg); }
+  100% { transform: translate(-45vw, 4vh) rotate(3deg); }
+}
+@keyframes sleigh-loop {
+  0% { transform: translate(110vw, 6vh) rotate(4deg); }
+  12% { transform: translate(35vw, -2vh) rotate(-2deg); }
+  24%, 100% { transform: translate(-45vw, 4vh) rotate(3deg); }
+}
+.gnome { position: absolute; left: 4vw; bottom: 0; width: 10vw; min-width: 90px; transform-origin: 50% 100%; transform: translateY(100%); animation: gnome-peek 18s ease-in-out 2s infinite both; }
+.gnome-svg { display: block; width: 100%; height: auto; }
+@keyframes gnome-peek {
+  0%, 55% { transform: translateY(100%) rotate(0); }
+  62%, 78% { transform: translateY(4%) rotate(-4deg); }
+  70% { transform: translateY(4%) rotate(4deg); }
+  86%, 100% { transform: translateY(100%) rotate(0); }
+}
+@media (prefers-reduced-motion: reduce) { .festive { display: none; } }
