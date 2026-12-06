@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Julquiz – förslag på TV-vyn</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rammetto+One&family=Figtree:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --spruce: #0E3A2C; --spruce-2: #17503D; --spruce-3: #22654E; --snow: #FFFDF7;
+    --lingon: #D4313F; --saffron: #F2B233; --muted: #A9C7B8; --ginger: #B86B3A; --frost: #5AA9DD;
+    --display: 'Rammetto One', Georgia, serif; --body: 'Figtree', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0a2a20; color: var(--snow); font-family: var(--body); padding: 2rem; }
+  h1 { font-family: var(--display); font-weight: 400; margin: 0 0 .3rem; }
+  .intro { max-width: 62rem; color: var(--muted); line-height: 1.5; margin-bottom: 2.5rem; }
+  section.dir { margin-bottom: 3.5rem; }
+  section.dir > h2 { font-family: var(--display); font-weight: 400; font-size: 2rem; margin: 0; }
+  section.dir > p { color: var(--muted); max-width: 60rem; margin: .4rem 0 1.2rem; line-height: 1.5; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem; }
+  figure { margin: 0; }
+  figcaption { color: var(--muted); font-size: .9rem; margin-top: .4rem; }
+  .tv { aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; position: relative; container-type: inline-size; box-shadow: 0 0 0 4px #000, 0 10px 30px rgba(0,0,0,.5); }
+  .tv * { margin: 0; }
+  .center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 2cqw; }
+  .disp { font-family: var(--display); font-weight: 400; line-height: 1; }
+
+  /* ---------- A: Julkalendern ---------- */
+  .a { background: radial-gradient(ellipse at 50% 120%, #2b7a5a 0%, var(--spruce) 55%, #08251b 100%); }
+  .a::before { content: ''; position: absolute; inset: 2.2cqw; border: .35cqw dashed rgba(242,178,51,.45); border-radius: 1.5cqw; pointer-events: none; }
+  .a .hatch { width: 18cqw; height: 18cqw; background: var(--lingon); border-radius: 1.6cqw; display: grid; place-items: center; box-shadow: inset 0 0 0 .6cqw rgba(255,255,255,.2), 0 1.5cqw 0 #8f1a25; transform: perspective(60cqw) rotateY(-24deg); transform-origin: left; margin: 0 auto; }
+  .a .hatch b { font: 10cqw var(--display); color: var(--snow); }
+  .a .kicker { font-weight: 800; font-size: 2.2cqw; color: var(--saffron); letter-spacing: .02em; }
+  .a .title { font-size: 6.5cqw; }
+  .a .qr { width: 18cqw; height: 18cqw; background: var(--snow); border-radius: 1cqw; margin: 0 auto; background-image: repeating-linear-gradient(90deg, var(--spruce) 0 1.4cqw, transparent 1.4cqw 2.4cqw), repeating-linear-gradient(0deg, var(--spruce) 0 1.4cqw, transparent 1.4cqw 2.6cqw); background-blend-mode: multiply; outline: 1cqw solid var(--snow); }
+  .a .code { font: 7cqw var(--display); color: var(--saffron); }
+  .a .doors { display: flex; gap: 1.2cqw; justify-content: center; }
+  .a .doors span { width: 8cqw; height: 10cqw; border-radius: .8cqw; background: var(--spruce-3); display: grid; place-items: center; font: 3cqw var(--display); color: var(--muted); }
+  .a .doors span.open { background: var(--saffron); color: var(--spruce); transform: translateY(-1cqw); }
+  .a .yr { display: flex; gap: 1cqw; justify-content: center; }
+  .a .yr span { font: 12cqw var(--display); background: var(--snow); color: var(--spruce); padding: .5cqw 1.2cqw; border-radius: 1.2cqw; box-shadow: 0 .8cqw 0 var(--saffron); }
+  .a .ok { display: flex; gap: 1.5cqw; justify-content: center; font-weight: 800; font-size: 2.3cqw; }
+  .a .ok span { padding: .6cqw 1.8cqw; border-radius: 99px; background: var(--spruce-2); }
+  .a .ok span.right { background: var(--snow); color: var(--spruce); }
+  .a .ok span.right::after { content: ' ✓'; color: var(--lingon); }
+  .a .stand { display: grid; gap: 1cqw; width: 60cqw; margin: 0 auto; }
+  .a .row { display: grid; grid-template-columns: 5cqw 1fr 4cqw 9cqw; align-items: center; background: var(--snow); color: var(--spruce); border-radius: 1cqw; padding: 1cqw 2cqw; font-weight: 800; font-size: 2.6cqw; box-shadow: 0 .6cqw 0 rgba(0,0,0,.25); }
+  .a .row .p { font: 3.3cqw var(--display); text-align: right; }
+  .a .row.first { background: var(--saffron); transform: scale(1.06); }
+  .up { color: #1d8a55; } .down { color: var(--lingon); }
+
+  /* ---------- B: Spelprogrammet ---------- */
+  .b { background: radial-gradient(circle at 50% 35%, #3a0f16 0%, #1a0609 60%, #0b0204 100%); }
+  .b .beams { position: absolute; inset: 0; background:
+      conic-gradient(from 200deg at 15% -10%, transparent 0deg, rgba(242,178,51,.18) 12deg, transparent 24deg),
+      conic-gradient(from 140deg at 85% -10%, transparent 0deg, rgba(242,178,51,.18) 12deg, transparent 24deg); }
+  .b .marquee { position: relative; padding: 2.4cqw 4.5cqw; border-radius: 2cqw; background: var(--lingon); box-shadow: 0 0 0 .7cqw #8f1a25, 0 0 6cqw rgba(212,49,63,.6); margin: 0 auto; }
+  .b .marquee::before { content: ''; position: absolute; inset: -.2cqw; border-radius: 2cqw; background: radial-gradient(circle, #fff6c9 0 .45cqw, transparent .5cqw) 0 0 / 2.6cqw 2.6cqw; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); padding: .9cqw; }
+  .b .marquee .disp { font-size: 6.5cqw; color: var(--snow); text-shadow: 0 .5cqw 0 #8f1a25; }
+  .b .sub { color: #f7d9a0; font-weight: 800; font-size: 2.3cqw; }
+  .b .code { font: 6cqw var(--display); color: var(--saffron); text-shadow: 0 0 3cqw rgba(242,178,51,.6); }
+  .b .eq { display: flex; gap: 1.2cqw; align-items: flex-end; justify-content: center; height: 18cqw; }
+  .b .eq i { width: 3cqw; border-radius: 1cqw 1cqw 0 0; background: linear-gradient(var(--saffron), var(--lingon)); box-shadow: 0 0 2cqw rgba(242,178,51,.5); }
+  .b .clock { font: 11cqw var(--display); color: var(--saffron); text-shadow: 0 0 4cqw rgba(242,178,51,.7); }
+  .b .podium { display: flex; align-items: flex-end; gap: 1.5cqw; justify-content: center; }
+  .b .podium div { width: 16cqw; border-radius: 1cqw 1cqw 0 0; display: grid; align-content: start; justify-items: center; padding-top: 1.2cqw; gap: .4cqw; font-weight: 800; font-size: 2.2cqw; color: var(--spruce); }
+  .b .podium .s1 { height: 22cqw; background: var(--saffron); box-shadow: 0 0 5cqw rgba(242,178,51,.55); }
+  .b .podium .s2 { height: 16cqw; background: #d9d4c7; }
+  .b .podium .s3 { height: 12cqw; background: #c98a5a; }
+  .b .podium b { font: 4cqw var(--display); }
+  .b .tag { font-size: 1.7cqw; font-weight: 800; padding: .2cqw 1cqw; border-radius: 99px; background: var(--spruce); color: var(--snow); }
+  .b .reveal { font: 5.5cqw var(--display); color: var(--snow); }
+  .b .rights { display: flex; gap: 1.2cqw; justify-content: center; }
+  .b .rights span { padding: .8cqw 2cqw; border-radius: 1cqw; font-weight: 800; font-size: 2.4cqw; border: .35cqw solid var(--saffron); color: var(--saffron); box-shadow: 0 0 2cqw rgba(242,178,51,.4); }
+  .b .rights span.no { border-color: #5a2a30; color: #8d5a60; box-shadow: none; }
+
+  /* ---------- C: Vinterkvällen ---------- */
+  .c { background: linear-gradient(#071a2b 0%, #0e3a52 55%, #1d5a6e 80%, #dfeef3 80.5%, #f4f9fb 100%); }
+  .c .snow { position: absolute; inset: 0; background-image:
+      radial-gradient(circle, rgba(255,255,255,.9) 0 .18cqw, transparent .22cqw),
+      radial-gradient(circle, rgba(255,255,255,.6) 0 .12cqw, transparent .16cqw);
+    background-size: 7cqw 7cqw, 4.5cqw 4.5cqw; background-position: 0 0, 2cqw 3cqw; }
+  .c .hills { position: absolute; left: 0; right: 0; bottom: 0; height: 26%; background:
+      radial-gradient(ellipse 40% 60% at 20% 100%, #f4f9fb 98%, transparent 100%),
+      radial-gradient(ellipse 50% 70% at 80% 100%, #e6f1f5 98%, transparent 100%); }
+  .c .tree { position: absolute; bottom: 14%; width: 0; height: 0; border-left: 3cqw solid transparent; border-right: 3cqw solid transparent; border-bottom: 9cqw solid #0f3d2f; }
+  .c .moon { position: absolute; top: 6cqw; right: 9cqw; width: 7cqw; height: 7cqw; border-radius: 50%; background: #fff6d8; box-shadow: 0 0 6cqw rgba(255,246,216,.6); }
+  .c .card { background: rgba(255,253,247,.1); border: .25cqw solid rgba(255,255,255,.25); backdrop-filter: blur(6px); border-radius: 2cqw; padding: 2.5cqw 4cqw; margin: 0 auto; }
+  .c .disp { color: #fff; text-shadow: 0 0 3cqw rgba(135,206,235,.5); }
+  .c .title { font-size: 6cqw; }
+  .c .sub { color: #cfe6ee; font-size: 2.2cqw; font-weight: 700; }
+  .c .code { font: 6cqw var(--display); color: #ffe7a3; text-shadow: 0 0 3cqw rgba(255,231,163,.6); }
+  .c .lights { display: flex; gap: 2.4cqw; justify-content: center; }
+  .c .lights i { width: 2.4cqw; height: 3.4cqw; border-radius: 50% 50% 45% 45%; box-shadow: 0 0 2.5cqw currentColor; background: currentColor; }
+  .c .yr { font: 13cqw var(--display); color: #fff; text-shadow: 0 0 4cqw rgba(255,231,163,.7); }
+  .c .mittens { display: flex; gap: 2cqw; justify-content: center; }
+  .c .mittens span { font-weight: 800; font-size: 2.2cqw; padding: .6cqw 1.6cqw; border-radius: 1.4cqw 1.4cqw 2cqw 2cqw; background: rgba(255,255,255,.12); color: #cfe6ee; }
+  .c .mittens span.right { background: #fff; color: #0e3a52; }
+  .c .stand { display: grid; gap: .9cqw; width: 54cqw; margin: 0 auto; }
+  .c .row { display: grid; grid-template-columns: 4cqw 1fr 4cqw 8cqw; align-items: center; padding: 1cqw 2cqw; border-radius: 1.2cqw; background: rgba(255,255,255,.12); font-weight: 800; font-size: 2.4cqw; }
+  .c .row .p { font: 3cqw var(--display); text-align: right; color: #ffe7a3; }
+  .c .row.first { background: rgba(255,231,163,.25); box-shadow: 0 0 3cqw rgba(255,231,163,.35); }
+  .c .up { color: #9be0b8; } .c .down { color: #ff9aa5; }
+</style>
+</head>
+<body>
+  <h1>Förslag: TV-vyn</h1>
+  <p class="intro">Tre riktningar för hur TV:n kan se ut. Varje riktning visar fyra scener: väntläget innan quizet börjar, när en låt spelas, facit och pausen med ställningen. Allt är bara skisser – välj en riktning (eller blanda, t.ex. "B:s paus men A:s facit"), så bygger jag den på riktigt. Lagnamn och siffror är påhittade.</p>
+
+  <section class="dir">
+    <h2>A · Julkalendern</h2>
+    <p>Varje runda är en lucka som öppnas. Varmt och hemtrevligt: granfärger, papperslappar med lagnamn och ett siffervändande facit som i dag, fast större. Ligger närmast dagens utseende, så det är minst att bygga om.</p>
+    <div class="grid">
+      <figure><div class="tv a"><div class="center">
+        <p class="kicker">Julquiz 2026</p>
+        <div class="qr"></div>
+        <p class="code">KÖRV</p>
+        <p class="kicker" style="color:var(--snow)">Tomtarna · Renarna · Pepparkakorna har gått med</p>
+      </div></div><figcaption>Väntläge</figcaption></figure>
+      <figure><div class="tv a"><div class="center">
+        <div class="hatch"><b>3</b></div>
+        <p class="disp title">Vilket år?</p>
+        <div class="doors"><span class="open">1</span><span class="open">2</span><span class="open">3</span><span>4</span><span>5</span></div>
+      </div></div><figcaption>Rundstart / uppspelning: luckan för runda 3 öppnas</figcaption></figure>
+      <figure><div class="tv a"><div class="center">
+        <div class="yr"><span>1</span><span>9</span><span>8</span><span>4</span></div>
+        <p class="disp" style="font-size:3.4cqw">Wham! – Last Christmas</p>
+        <div class="ok"><span class="right">Tomtarna</span><span>Renarna</span><span class="right">Pepparkakorna</span></div>
+      </div></div><figcaption>Facit: vilka som hade rätt, utan poäng</figcaption></figure>
+      <figure><div class="tv a"><div class="center">
+        <p class="kicker">Ställning efter runda 3 av 7</p>
+        <div class="stand">
+          <div class="row first"><span>1</span><span>Pepparkakorna</span><span class="up">▲</span><span class="p">14</span></div>
+          <div class="row"><span>2</span><span>Tomtarna</span><span class="down">▼</span><span class="p">12</span></div>
+          <div class="row"><span>3</span><span>Renarna</span><span>•</span><span class="p">9</span></div>
+        </div>
+        <p class="kicker" style="color:var(--muted)">Nästa: Röda tråden</p>
+      </div></div><figcaption>Paus: lappar som vänds upp från sista plats</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="dir">
+    <h2>B · Spelprogrammet</h2>
+    <p>Lördagskväll i tv-studion: mörk scen, strålkastare och en skylt med glödlampor. Mest drama: nedräkningen lyser och pausen blir en prispall där lagen kliver upp. Störst skillnad mot i dag och mest att bygga.</p>
+    <div class="grid">
+      <figure><div class="tv b"><div class="beams"></div><div class="center">
+        <div class="marquee"><p class="disp">JULQUIZ</p></div>
+        <p class="sub">Gå med på tomtebuzz.fly.dev/join</p>
+        <p class="code">KÖRV</p>
+      </div></div><figcaption>Väntläge med glödlampsskylt</figcaption></figure>
+      <figure><div class="tv b"><div class="beams"></div><div class="center">
+        <p class="sub">Runda 3 · Låt 2 av 5</p>
+        <div class="eq"><i style="height:40%"></i><i style="height:85%"></i><i style="height:60%"></i><i style="height:100%"></i><i style="height:50%"></i><i style="height:75%"></i></div>
+        <p class="clock">7</p>
+      </div></div><figcaption>Uppspelning med lysande nedräkning</figcaption></figure>
+      <figure><div class="tv b"><div class="beams"></div><div class="center">
+        <p class="sub">Rätt svar</p>
+        <p class="reveal">1984</p>
+        <p class="sub" style="color:var(--snow)">Wham! – Last Christmas</p>
+        <div class="rights"><span>Tomtarna</span><span class="no">Renarna</span><span>Pepparkakorna</span></div>
+      </div></div><figcaption>Facit: rätt lag lyser upp</figcaption></figure>
+      <figure><div class="tv b"><div class="beams"></div><div class="center">
+        <p class="sub">Ställning efter runda 3 av 7</p>
+        <div class="podium">
+          <div class="s2"><span class="tag">▼ Tomtarna</span><b>12</b></div>
+          <div class="s1"><span class="tag">▲ Pepparkakorna</span><b>14</b></div>
+          <div class="s3"><span class="tag">Renarna</span><b>9</b></div>
+        </div>
+      </div></div><figcaption>Paus: prispall som växer upp, ledaren sist</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="dir">
+    <h2>C · Vinterkvällen</h2>
+    <p>Lugn snönatt med måne, snö som faller och ljusslingor. Mjukt och stämningsfullt, men med lysande siffror när det gäller. Passar bra som bakgrund hela kvällen; mindre "tävlings-tv" än B.</p>
+    <div class="grid">
+      <figure><div class="tv c"><div class="snow"></div><div class="moon"></div><div class="hills"></div><div class="tree" style="left:8%"></div><div class="tree" style="left:13%;transform:scale(.7);transform-origin:bottom"></div><div class="tree" style="right:10%"></div><div class="center">
+        <div class="card"><p class="disp title">Julquiz 2026</p><p class="sub">tomtebuzz.fly.dev/join</p><p class="code">KÖRV</p></div>
+      </div></div><figcaption>Väntläge</figcaption></figure>
+      <figure><div class="tv c"><div class="snow"></div><div class="moon"></div><div class="hills"></div><div class="center">
+        <p class="sub">Runda 3 · Vilket år?</p>
+        <div class="lights"><i style="color:#ff5d6c"></i><i style="color:#ffd66b"></i><i style="color:#7be0a4"></i><i style="color:#7cc6ff"></i><i style="color:#ff5d6c"></i><i style="color:#ffd66b"></i></div>
+        <p class="disp" style="font-size:10cqw">12</p>
+      </div></div><figcaption>Uppspelning: ljusslingan blinkar i takt</figcaption></figure>
+      <figure><div class="tv c"><div class="snow"></div><div class="hills"></div><div class="center">
+        <p class="yr">1984</p>
+        <p class="sub" style="color:#fff">Wham! – Last Christmas</p>
+        <div class="mittens"><span class="right">Tomtarna ✓</span><span>Renarna</span><span class="right">Pepparkakorna ✓</span></div>
+      </div></div><figcaption>Facit</figcaption></figure>
+      <figure><div class="tv c"><div class="snow"></div><div class="moon"></div><div class="hills"></div><div class="center">
+        <p class="sub">Ställning efter runda 3 av 7</p>
+        <div class="stand">
+          <div class="row first"><span>1</span><span>Pepparkakorna</span><span class="up">▲</span><span class="p">14</span></div>
+          <div class="row"><span>2</span><span>Tomtarna</span><span class="down">▼</span><span class="p">12</span></div>
+          <div class="row"><span>3</span><span>Renarna</span><span>•</span><span class="p">9</span></div>
+        </div>
+      </div></div><figcaption>Paus</figcaption></figure>
+    </div>
+  </section>
+</body>
+</html>
