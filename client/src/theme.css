@@ -150,6 +150,7 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 }
 @keyframes flip { from { transform: rotateX(-90deg); opacity: 0; } to { transform: none; opacity: 1; } }
 .reveal-song { font-size: 1.75em; font-weight: 800; }
+.reveal-title { font-family: var(--display); font-size: clamp(2.5rem, 5.5vw, 6rem); line-height: 1.05; color: var(--saffron); margin: 0 0 .4em; text-wrap: balance; animation: pop .5s ease-out both; }
 /* Närmast året: tidslinjen vid facit */
 .yl { width: min(88vw, 110rem); text-align: center; }
 .yl-track { position: relative; height: 16em; margin: 1em 3em; }

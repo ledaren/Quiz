@@ -1,6 +1,7 @@
 import type { PublicView } from '@julquiz/shared';
 import { colorHex, TeamDot } from '../shared-ui';
 import { TimelineList } from './TeamRound';
+import { revealLeadsWithYear } from '../revealHead';
 
 const nameOf = (v: PublicView, id: string) => v.teams.find(t => t.id === id);
 
@@ -73,6 +74,11 @@ export function ScreenReveal({ view }: { view: PublicView }) {
     <>
       {view.image && <div className="monitor"><img className="film-still film-still-small" src={view.image} alt="Bild från filmen" /></div>}
       <h1 className="logo logo-huge">{r.title}</h1>
+    </>
+  ) : !revealLeadsWithYear(t) ? (
+    <>
+      <h1 className="reveal-title">{r.title}</h1>
+      <p className="reveal-song">{r.artist} <span className="muted">({r.year})</span></p>
     </>
   ) : (
     <>
