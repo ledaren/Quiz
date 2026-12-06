@@ -19,7 +19,7 @@ describe('SpotifyClient', () => {
   it('play sends uri and position to the chosen device', async () => {
     const f = fakeFetch([{ status: 204 }]);
     await new SpotifyClient(fresh(), f.fn).play('spotify:track:abc', 30_000, 'dev1');
-    expect(f.calls).toHaveLength(1);
+    expect(f.calls).toHaveLength(2);
     expect(f.calls[0].method).toBe('PUT');
     expect(f.calls[0].url).toBe('https://api.spotify.com/v1/me/player/play?device_id=dev1');
     expect(JSON.parse(f.calls[0].body!)).toEqual({ uris: ['spotify:track:abc'], position_ms: 30_000 });
@@ -122,5 +122,36 @@ describe('SpotifyClient import', () => {
     expect(await sp.playerState()).toEqual({ uri: 'spotify:track:x', progressMs: 61_500, isPlaying: true });
     expect(f.calls[0].url).toBe('https://api.spotify.com/v1/me/player');
     expect(await sp.playerState()).toBeNull();
+  });
+});
+
+describe('SpotifyClient playback quirks', () => {
+  const textFetch = (status: number, text: string) => {
+    const calls: string[] = [];
+    const fn = (async (url: string, init: RequestInit = {}) => {
+      calls.push(`${init.method} ${url} ${init.body ?? ''}`.trim());
+      return new Response(text || null, { status });
+    }) as unknown as typeof fetch;
+    return { fn, calls };
+  };
+
+  it('play seeks to the start position because some clients ignore position_ms', async () => {
+    const f = textFetch(204, '');
+    await new SpotifyClient(fresh(), f.fn).play('spotify:track:abc', 85_000, 'dev1');
+    expect(f.calls).toEqual([
+      'PUT https://api.spotify.com/v1/me/player/play?device_id=dev1 {"uris":["spotify:track:abc"],"position_ms":85000}',
+      'PUT https://api.spotify.com/v1/me/player/seek?position_ms=85000&device_id=dev1',
+    ]);
+  });
+
+  it('play from 0 does not seek', async () => {
+    const f = textFetch(204, '');
+    await new SpotifyClient(fresh(), f.fn).play('spotify:track:abc', 0);
+    expect(f.calls).toHaveLength(1);
+  });
+
+  it('pause accepts a 200 reply with a plain-text body', async () => {
+    const f = textFetch(200, '7YLugtXfKRU5bgeX__npuWpC6r0');
+    await expect(new SpotifyClient(fresh(), f.fn).pause()).resolves.toBeUndefined();
   });
 });

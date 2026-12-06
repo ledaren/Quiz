@@ -28,7 +28,13 @@ export class SpotifyClient {
 
   async play(uri: string, positionMs: number, deviceId?: string): Promise<void> {
     const q = deviceId ? `?device_id=${encodeURIComponent(deviceId)}` : '';
-    await this.call('PUT', `/me/player/play${q}`, { uris: [uri], position_ms: Math.max(0, Math.round(positionMs)) });
+    const pos = Math.max(0, Math.round(positionMs));
+    await this.call('PUT', `/me/player/play${q}`, { uris: [uri], position_ms: pos });
+    // Spotify-appen på datorn struntar ibland i position_ms och börjar från 0:00, så hoppa dit uttryckligen.
+    if (pos > 0) {
+      const d = deviceId ? `&device_id=${encodeURIComponent(deviceId)}` : '';
+      await this.call('PUT', `/me/player/seek?position_ms=${pos}${d}`);
+    }
   }
 
   /** Fortsätter där musiken pausades. */
@@ -112,7 +118,9 @@ export class SpotifyClient {
       r = await send();
     }
     const text = await r.text();
-    const data = text ? JSON.parse(text) : null;
+    // Vissa svar (paus, seek) har en textrad i stället för JSON.
+    let data: any = null;
+    try { data = text ? JSON.parse(text) : null; } catch { data = null; }
     if (r.status === 404 && path.startsWith('/me/player')) throw new Error('Ingen aktiv Spotify-enhet – öppna Spotify och välj enhet');
     if (r.status === 401) throw new Error('Spotify-inloggningen har gått ut – koppla Spotify igen');
     if (r.status === 403) throw new Error('Spotify nekade anropet (kräver Premium)');
