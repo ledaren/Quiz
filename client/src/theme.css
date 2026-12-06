@@ -509,3 +509,4 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .sticky-action .sticky-row .btn { margin: 0; display: inline-block; }
 .sticky-row p { margin: 0; }
 .sfx-vol { display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap; }
+.video-probe { position: fixed; left: -10000px; top: 0; width: 320px; height: 180px; overflow: hidden; pointer-events: none; }

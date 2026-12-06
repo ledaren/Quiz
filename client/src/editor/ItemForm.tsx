@@ -3,6 +3,7 @@ import { youtubeId } from '@julquiz/shared';
 import { api, uploadImage } from '../editorApi';
 import { formatTime, type DraftItem, type DraftQuestion } from './quizDraft';
 import { TimeField } from './TimeField';
+import { VideoCheck } from '../components/VideoCheck';
 
 const LYRICS_QUESTION = 'Hur fortsätter texten?';
 
@@ -81,6 +82,7 @@ export function ItemForm({ item, type, onChange }: { item: DraftItem; type: stri
       <span>Video (YouTube-länk, valfri) – visas på TV:n när du trycker "Visa video"</span>
       <input value={item.video ?? ''} onChange={e => set({ video: e.target.value.trim() ? e.target.value : undefined })} placeholder="https://youtu.be/…" aria-invalid={videoBad} />
       {videoBad && <small className="error">Det här är inte en YouTube-länk. Klistra in länken från YouTubes Dela-knapp.</small>}
+      {!videoBad && item.video?.trim() && <VideoCheck youtubeId={youtubeId(item.video)!} />}
     </label>
   );
   const questionFields = hasQuestions && (
