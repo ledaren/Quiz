@@ -208,3 +208,11 @@ describe('nearYear and slider range', () => {
     expect(() => validateQuiz(near({ final: true }))).toThrow(/finalen/);
   });
 });
+
+describe('revalidation', () => {
+  it('re-validating a quiz with songs outside 1900–2030 is a no-op', () => {
+    const once = validateQuiz(quiz({}, [item({ year: 1818 }), item({ id: 'i2', year: 2031 })]));
+    const twice = validateQuiz(JSON.parse(JSON.stringify(once)));
+    expect(twice.rounds[0].settings).toEqual(once.rounds[0].settings);
+  });
+});

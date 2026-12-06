@@ -62,8 +62,13 @@ describe('near year draft', () => {
     expect(s.nearScale).toEqual([{ within: 0, points: 4 }, { within: 2, points: 3 }, { within: 5, points: 1 }]);
     expect(DEFAULT_NEAR_SCALE[0].points).toBe(5);
   });
-  it('setNearStep removes a row that is cleared and appends a new one', () => {
-    expect(setNearStep({}, 1, 'within', '').nearScale).toEqual([{ within: 0, points: 5 }, { within: 5, points: 1 }]);
+  it('setNearStep keeps a row while one field is cleared, removes it when both are', () => {
+    const half = setNearStep({}, 1, 'within', '');
+    expect(half.nearScale).toEqual([{ within: 0, points: 5 }, { points: 3 }, { within: 5, points: 1 }]);
+    expect(setNearStep(half, 1, 'within', '3').nearScale).toEqual([{ within: 0, points: 5 }, { within: 3, points: 3 }, { within: 5, points: 1 }]);
+    expect(setNearStep(half, 1, 'points', '').nearScale).toEqual([{ within: 0, points: 5 }, { within: 5, points: 1 }]);
+  });
+  it('setNearStep appends a new row', () => {
     expect(setNearStep({ nearScale: [{ within: 0, points: 5 }] }, 1, 'within', '3').nearScale).toEqual([{ within: 0, points: 5 }, { within: 3, points: 0 }]);
   });
 });

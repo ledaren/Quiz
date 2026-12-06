@@ -58,7 +58,8 @@ function sliderRange(s: Record<string, unknown>, items: Item[], where: string, c
   if (sliderMin < YEAR_MIN || sliderMax > YEAR_MAX) throw new Error(`${where}: slidern måste ligga inom ${YEAR_MIN}–${YEAR_MAX}`);
   if (sliderMin >= sliderMax) throw new Error(`${where}: sliderns från-år måste vara före till-året`);
   if (check && (s.sliderMin !== undefined || s.sliderMax !== undefined)) {
-    const out = items.find(i => i.year < sliderMin || i.year > sliderMax);
+    // Låtar utanför 1900–2030 kan ändå bara gissas till kanten, så de jämförs klämda (då blir omvalidering av ett sparat quiz en no-op).
+    const out = items.find(i => clamp(i.year) < sliderMin || clamp(i.year) > sliderMax);
     if (out) throw new Error(`${where}: låt "${out.title}" (${out.year}) ligger utanför sliderns ${sliderMin}–${sliderMax}`);
   }
   return { sliderMin, sliderMax };

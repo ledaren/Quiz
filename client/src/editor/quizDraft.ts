@@ -64,11 +64,15 @@ export function moveItem<T>(list: T[], index: number, delta: -1 | 1): T[] {
   return out;
 }
 
-/** Ändrar en rad i Närmast årets poängskala. Tom ruta tar bort raden; en ny rad läggs sist. */
+/** Ändrar en rad i Närmast årets poängskala. En tom ruta lämnar raden halvfärdig (editorn visar problemet);
+ *  raden tas bort först när båda rutorna är tomma. En ny rad läggs sist. */
 export function setNearStep(settings: DraftSettings | undefined, index: number, field: keyof NearStep, raw: string): DraftSettings {
-  const scale = ((settings?.nearScale as NearStep[] | undefined) ?? DEFAULT_NEAR_SCALE).map(r => ({ ...r }));
-  if (raw.trim() === '') scale.splice(index, 1);
-  else if (index < scale.length) scale[index][field] = Number(raw);
-  else scale.push({ within: 0, points: 0, [field]: Number(raw) });
-  return { ...settings, nearScale: scale };
+  const scale: Partial<NearStep>[] = ((settings?.nearScale as Partial<NearStep>[] | undefined) ?? DEFAULT_NEAR_SCALE).map(r => ({ ...r }));
+  if (index >= scale.length) {
+    if (raw.trim() !== '') scale.push({ within: 0, points: 0, [field]: Number(raw) });
+  } else if (raw.trim() === '') {
+    delete scale[index][field];
+    if (scale[index].within === undefined && scale[index].points === undefined) scale.splice(index, 1);
+  } else scale[index][field] = Number(raw);
+  return { ...settings, nearScale: scale as NearStep[] };
 }
