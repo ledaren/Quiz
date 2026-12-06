@@ -31,6 +31,21 @@ export async function api<T = unknown>(method: string, path: string, body?: unkn
   return j as T;
 }
 
+/** Laddar upp en bild och returnerar dess adress (/media/…). */
+export async function uploadImage(file: Blob): Promise<string> {
+  const token = editorToken();
+  let r: Response;
+  try {
+    r = await fetch('/api/media', { method: 'POST', headers: { 'content-type': file.type, ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: file });
+  } catch {
+    throw new ApiError('Servern svarar inte – kontrollera att den är igång', 0);
+  }
+  const j = await r.json().catch(() => ({})) as any;
+  if (r.status === 401) clearEditorToken();
+  if (!r.ok) throw new ApiError(r.status === 413 ? 'Bilden är större än 5 MB' : j.error ?? `Fel ${r.status}`, r.status);
+  return j.url as string;
+}
+
 export interface EditorStatus { setup: boolean; authed: boolean; spotify: boolean }
 export interface QuizSummary { id: string; title: string; updated: number; roundCount: number; problems: number }
 export interface QuizDoc { id: string; quiz: Record<string, unknown>; updated: number; problems: string[] }

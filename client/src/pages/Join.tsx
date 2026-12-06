@@ -96,7 +96,7 @@ export default function Join() {
       {view.phase === 'roundIntro' && <Wait title={view.roundTitle ?? ''} text={`${view.final ? 'FINAL! ' : ''}Runda ${view.roundNo}: ${ruleText(view)}`} />}
       {view.phase === 'revealed' && view.reveal && <TeamReveal view={view} />}
       {active ?? (!view.blocked[me.id] && (view.phase === 'playing' || view.phase === 'buzzed' || view.phase === 'answering') && (
-        <Wait title="Lyssna…" text={view.roundType === 'timeline' || view.roundType === 'year' || view.roundType === 'questions' || view.roundType === 'lyrics' ? 'Ni kan svara när quizmastern öppnar.' : ''} />
+        <Wait title={view.roundType === 'film' ? 'Titta på TV:n…' : 'Lyssna…'} text={['timeline', 'year', 'questions', 'lyrics', 'film'].includes(view.roundType) ? 'Ni kan svara när quizmastern öppnar.' : ''} />
       ))}
       {view.roundType === 'timeline' && view.phase === 'playing' && (
         <section className="answer"><p className="muted">Er tidslinje</p><TimelineList years={view.timelines[me.id] ?? []} /></section>

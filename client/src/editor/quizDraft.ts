@@ -3,8 +3,12 @@ import type { ImportedTrack } from '../editorApi';
 /** Ett utkast får vara ofullständigt; servern listar vad som saknas. */
 export interface DraftQuestion { id: string; text?: string; answer?: string; points?: number; wrong?: string }
 export interface DraftItem {
-  id: string; spotifyUri: string; title: string; artist: string; year?: number; album?: string;
+  id: string; spotifyUri?: string; title: string; artist: string; year?: number; album?: string;
   startMs?: number; clipMs?: number; pauseMs?: number; questions?: DraftQuestion[];
+  /** Gissa filmen */
+  image?: string;
+  /** YouTube-länk som kan visas på TV:n */
+  video?: string;
 }
 export interface DraftRound {
   id: string; type: string; title: string; items: DraftItem[];
@@ -39,6 +43,14 @@ export function addTracks<R extends { items: DraftItem[] }>(round: R, tracks: Im
     items.push({ id, spotifyUri: t.spotifyUri, title: t.title, artist: t.artist, year: t.year, album: t.album, startMs: 0 });
   }
   return { ...round, items };
+}
+
+/** Lägger till en tom film sist i rundan (Gissa filmen), med standardfrågan. */
+export function addFilm<R extends { items: DraftItem[] }>(round: R): R {
+  const used = new Set(round.items.map(i => i.id));
+  let n = 1;
+  while (used.has(`f${n}`)) n++;
+  return { ...round, items: [...round.items, { id: `f${n}`, title: '', artist: '', questions: [{ id: 'q1', text: 'Vilken film?', answer: '' }] }] };
 }
 
 /** Flyttar ett element ett steg upp (-1) eller ner (+1). Vid kanten händer inget. */

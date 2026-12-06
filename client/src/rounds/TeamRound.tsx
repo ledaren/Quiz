@@ -12,6 +12,7 @@ export const RULE_TEXT: Record<string, string> = {
   lyrics: 'Musiken stannar mitt i en rad. Skriv hur texten fortsätter.',
   thread: 'Alla låtar har något gemensamt. Ju tidigare ni gissar rätt, desto fler poäng.',
   timeline: 'Placera varje låt rätt på er tidslinje för att vinna kortet.',
+  film: 'Titta på bilden på TV:n och skriv vilken film den är från.',
 };
 
 export const FINAL_TEXT = 'Satsa före varje låt. Rätt svar vinner insatsen, fel svar tar den.';
@@ -34,7 +35,7 @@ export function TeamRound({ view, act, secondsLeft }: { view: TeamView; act: Act
       </section>
     );
   }
-  if (t === 'questions' || t === 'lyrics') return <section className="answer">{head}<TextAnswers view={view} act={act} /></section>;
+  if (t === 'questions' || t === 'lyrics' || t === 'film') return <section className="answer">{head}<TextAnswers view={view} act={act} /></section>;
   if (t === 'timeline') return <section className="answer">{head}<TimelinePlacer view={view} act={act} /></section>;
   return null;
 }
@@ -163,8 +164,10 @@ export function TeamReveal({ view }: { view: TeamView }) {
   else line = (view.questions ?? []).map(q => `${q.text} ${r.questionAnswers?.[q.id] ?? ''}`).join(' · ');
   return (
     <section className="reveal-mini">
-      <p className="facit-year">{r.year}</p>
-      <p className="facit-song">{r.artist} – {r.title}</p>
+      {t === 'film' ? <p className="facit-song">{r.title}</p> : <>
+        <p className="facit-year">{r.year}</p>
+        <p className="facit-song">{r.artist} – {r.title}</p>
+      </>}
       {line && <p className="result">{line}</p>}
       {view.final && <p className="result">Insats: {view.myWager ?? 0} poäng</p>}
       {t !== 'thread' && <p className="result">{award ? `${fmtPts(award)} poäng${award > 0 ? '!' : ''}` : 'Inga poäng den här gången.'}</p>}

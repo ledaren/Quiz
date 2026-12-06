@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { api, type ImportedTrack } from '../editorApi';
-import { addTracks, type DraftRound } from './quizDraft';
+import { addFilm, addTracks, type DraftRound } from './quizDraft';
 import { TYPE_NAMES } from './RoundList';
 
 const FINAL_TYPES = ['questions', 'lyrics', 'year', 'timeline'];
@@ -17,6 +17,7 @@ const SETTINGS: Record<string, { key: string; label: string; dflt: number; final
   questions: [{ key: 'answerSeconds', label: 'Svarstid (sekunder)', dflt: 60 }],
   lyrics: [{ key: 'answerSeconds', label: 'Svarstid (sekunder)', dflt: 60 }],
   thread: [{ key: 'maxPoints', label: 'Poäng för rätt under första låten (minus 1 per låt)', dflt: 0 }],
+  film: [{ key: 'answerSeconds', label: 'Svarstid (sekunder)', dflt: 60 }],
   timeline: [
     { key: 'answerSeconds', label: 'Svarstid (sekunder)', dflt: 30 },
     { key: 'cardPoints', label: 'Poäng per rätt placerat kort', dflt: 1 },
@@ -83,7 +84,12 @@ export function RoundForm({ round, isLast, onChange }: { round: DraftRound; isLa
           </label>
         ))}
       </div>
-      <form className="import" onSubmit={e => { e.preventDefault(); void importLink(); }}>
+      {round.type === 'film' ? (
+        <div className="import">
+          <p className="muted">Lägg till en film i taget och klistra in en skärmdump från filmen.</p>
+          <button className="btn" onClick={() => onChange(addFilm(round))}>+ Lägg till film</button>
+        </div>
+      ) : <form className="import" onSubmit={e => { e.preventDefault(); void importLink(); }}>
         <label className="field">
           <span>Importera låtar från en Spotify-spellista eller låtlänk</span>
           <div className="row">
@@ -93,7 +99,7 @@ export function RoundForm({ round, isLast, onChange }: { round: DraftRound; isLa
         </label>
         {msg.error && <p className="error" role="alert">{msg.error}</p>}
         {msg.info && <p className="muted" role="status">{msg.info}</p>}
-      </form>
+      </form>}
     </section>
   );
 }

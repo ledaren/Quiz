@@ -360,3 +360,13 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .final-list li { display: flex; justify-content: space-between; padding: .4em .8em; border-radius: 10px; background: var(--spruce-2); }
 .final-list li.mine { box-shadow: inset 4px 0 0 var(--team); }
 @media (prefers-reduced-motion: reduce) { .st-row { opacity: 1; transform: none; } }
+
+/* Gissa filmen */
+.screen-film { position: relative; display: grid; place-items: center; gap: 1.5vw; width: 100%; }
+.film-still { max-width: 100%; max-height: 80vh; object-fit: contain; filter: drop-shadow(0 0 .35vw var(--snow)) drop-shadow(0 1.5vw 3vw rgba(0, 0, 0, .5)); }
+.screen-film .film-still { height: 74vh; width: auto; }
+.film-still-small { max-height: 32vh; margin-bottom: 1vw; }
+.countdown-corner { position: absolute; top: 0; right: 0; margin: 0; font: clamp(3rem, 7vw, 7rem)/1 var(--display); color: var(--saffron); text-shadow: 0 .05em .2em rgba(0, 0, 0, .6); }
+.film-image { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+.film-image img { max-width: min(28rem, 100%); max-height: 16rem; object-fit: contain; border-radius: 10px; }
+.host-still { max-width: 100%; max-height: 10rem; object-fit: contain; border-radius: 8px; }

@@ -8,7 +8,9 @@ const when = (ms: number) => new Date(ms).toLocaleString('sv-SE', { dateStyle: '
 
 /** Laddar ned ett quiz som JSON-fil. */
 export async function downloadQuiz(id: string) {
-  const doc = await api<QuizDoc>('GET', `/api/quizzes/${id}`);
+  // Exporten bäddar in quizets bilder, så att filen fungerar på en annan server.
+  const quiz = await api<Record<string, unknown>>('GET', `/api/quizzes/${id}/export`);
+  const doc = { quiz };
   const blob = new Blob([JSON.stringify(doc.quiz, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);

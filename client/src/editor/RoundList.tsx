@@ -3,7 +3,7 @@ import type { DraftQuiz } from './quizDraft';
 export type Selection = { kind: 'quiz' } | { kind: 'round'; round: number } | { kind: 'item'; round: number; item: number };
 
 export const TYPE_NAMES: Record<string, string> = {
-  year: 'Årtal', intro: 'Intro (buzzer)', questions: 'Låt + frågor', lyrics: 'Fortsätt texten', thread: 'Röda tråden', timeline: 'Tidslinje',
+  year: 'Årtal', intro: 'Intro (buzzer)', questions: 'Låt + frågor', lyrics: 'Fortsätt texten', thread: 'Röda tråden', timeline: 'Tidslinje', film: 'Gissa filmen',
 };
 
 const same = (a: Selection, b: Selection) => JSON.stringify(a) === JSON.stringify(b);

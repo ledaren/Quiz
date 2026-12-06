@@ -16,6 +16,15 @@ export function ScreenPlaying({ view, secondsLeft }: { view: PublicView; seconds
       </div>
     );
   }
+  if (t === 'film' && view.image && (view.phase === 'playing' || view.phase === 'answering')) {
+    return (
+      <div className="screen-film">
+        <img className="film-still" src={view.image} alt="Bild från filmen" />
+        {view.phase === 'answering' && <p className="countdown-corner">{secondsLeft}</p>}
+        {view.phase === 'answering' && <Answered view={view} />}
+      </div>
+    );
+  }
   if ((t === 'questions' || t === 'lyrics') && view.phase === 'answering') {
     return (
       <div className="screen-center">
@@ -59,13 +68,18 @@ export function ScreenPlaying({ view, secondsLeft }: { view: PublicView; seconds
 export function ScreenReveal({ view }: { view: PublicView }) {
   const r = view.reveal!;
   const t = view.roundType;
-  const head = (
+  const head = t === 'film' ? (
+    <>
+      {view.image && <img className="film-still film-still-small" src={view.image} alt="Bild från filmen" />}
+      <h1 className="logo logo-huge">{r.title}</h1>
+    </>
+  ) : (
     <>
       <p className="year-flip">{String(r.year).split('').map((d, i) => <span key={i} style={{ animationDelay: `${i * 120}ms` }}>{d}</span>)}</p>
       <p className="reveal-song">{r.artist} – {r.title}</p>
     </>
   );
-  if (t === 'questions' || t === 'lyrics') {
+  if (t === 'questions' || t === 'lyrics' || t === 'film') {
     return (
       <div className="screen-center reveal">
         {head}

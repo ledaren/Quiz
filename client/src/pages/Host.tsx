@@ -12,7 +12,7 @@ type Step = { label: string; action: HostActionIn } | undefined;
 function primaryStep(v: HostView): Step {
   switch (v.phase) {
     case 'lobby': return { label: `Starta runda 1`, action: { type: 'startRound' } };
-    case 'roundIntro': return { label: 'Spela första låten', action: { type: 'play' } };
+    case 'roundIntro': return { label: v.roundType === 'film' ? 'Visa första bilden' : 'Spela första låten', action: { type: 'play' } };
     case 'playing':
       return v.roundType === 'intro' || v.roundType === 'thread'
         ? { label: v.roundType === 'intro' ? 'Ingen kunde – visa facit' : 'Visa låten', action: { type: 'reveal' } }
@@ -143,12 +143,17 @@ export default function Host() {
       {item && view.phase !== 'lobby' && view.phase !== 'finished' && (
         <section className="panel facit">
           <p className="muted">{view.roundTitle}</p>
-          <p className="facit-year">{item.year}</p>
-          {view.roundType === 'lyrics' && item.pauseMs !== undefined && <p className="muted">Pausar vid {Math.round(item.pauseMs / 1000)} s</p>}
-          <p className="facit-song">{item.artist} – {item.title}</p>
+          {view.roundType === 'film' ? <>
+            {item.image && <img className="host-still" src={item.image} alt="Bilden från filmen" />}
+            <p className="facit-song">{item.title}</p>
+          </> : <>
+            <p className="facit-year">{item.year}</p>
+            {view.roundType === 'lyrics' && item.pauseMs !== undefined && <p className="muted">Pausar vid {Math.round(item.pauseMs / 1000)} s</p>}
+            <p className="facit-song">{item.artist} – {item.title}</p>
+          </>}
           <div className="row">
-            <button className="btn btn-quiet" onClick={() => act({ type: 'play' })}>Spela igen</button>
-            <button className="btn btn-quiet" onClick={() => call('host:pause', { code }).catch(e => setNotice(e.message))}>Pausa</button>
+            <button className="btn btn-quiet" onClick={() => act({ type: 'play' })}>{view.roundType === 'film' ? 'Visa bilden' : 'Spela igen'}</button>
+            {view.roundType !== 'film' && <button className="btn btn-quiet" onClick={() => call('host:pause', { code }).catch(e => setNotice(e.message))}>Pausa</button>}
             {view.phase === 'playing' && <button className="btn btn-quiet" onClick={() => act({ type: 'reveal' })}>Visa facit direkt</button>}
             {view.phase === 'answering' && <button className="btn btn-quiet" onClick={() => act({ type: 'closeAnswers' })}>Stäng svaren</button>}
           </div>

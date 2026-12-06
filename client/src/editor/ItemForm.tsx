@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { api } from '../editorApi';
+import { api, uploadImage } from '../editorApi';
 import { formatTime, type DraftItem, type DraftQuestion } from './quizDraft';
 import { TimeField } from './TimeField';
 
@@ -42,7 +42,15 @@ export function ItemForm({ item, type, onChange }: { item: DraftItem; type: stri
   };
   const start = item.startMs ?? 0;
   const lyrics = type === 'lyrics';
-  const hasQuestions = type === 'questions' || lyrics;
+  const film = type === 'film';
+  const hasQuestions = type === 'questions' || lyrics || film;
+  const [uploading, setUploading] = useState(false);
+  const takeImage = (file?: File | null) => {
+    if (!file) return;
+    if (!file.type.startsWith('image/')) { setError('Välj en bild (jpeg, png, webp eller gif)'); return; }
+    setUploading(true);
+    void run(async () => { set({ image: await uploadImage(file) }); setInfo('Bilden är sparad'); }).finally(() => setUploading(false));
+  };
   const questions = item.questions ?? [];
 
   const setQuestion = (i: number, patch: Partial<DraftQuestion>) => {
@@ -61,10 +69,57 @@ export function ItemForm({ item, type, onChange }: { item: DraftItem; type: stri
     set({ questions: [...questions, { id: `q${n}`, text: lyrics ? LYRICS_QUESTION : '', answer: '' }] });
   };
   const here = (apply: (ms: number) => void, what: string) => run(async () => {
-    const ms = await player.position(item.spotifyUri);
+    const ms = await player.position(item.spotifyUri ?? '');
     apply(ms);
     setInfo(`${what}: ${formatTime(ms)}`);
   });
+
+  const questionFields = hasQuestions && (
+        <div className="questions">
+          <h3>{lyrics ? 'Facit' : 'Frågor'}</h3>
+          {questions.map((q, i) => (
+            <fieldset key={q.id} className="question">
+              {!lyrics && (
+                <label className="field"><span>Fråga {i + 1}</span>
+                  <input value={q.text ?? ''} onChange={e => setQuestion(i, { text: e.target.value })} placeholder="Vem sjunger?" />
+                </label>
+              )}
+              <div className="settings">
+                <label className="field"><span>Rätt svar</span><input value={q.answer ?? ''} onChange={e => setQuestion(i, { answer: e.target.value })} /></label>
+                <label className="field"><span>Fel alternativ (för 50/50)</span><input value={q.wrong ?? ''} onChange={e => setQuestion(i, { wrong: e.target.value })} /></label>
+                <label className="field"><span>Poäng</span>
+                  <input type="number" min={0} step={0.5} value={q.points ?? ''} placeholder="1"
+                    onChange={e => setQuestion(i, { points: e.target.value === '' ? undefined : Number(e.target.value) })} />
+                </label>
+              </div>
+              {!lyrics && <button className="btn btn-quiet" onClick={() => set({ questions: questions.filter((_, j) => j !== i) })}>Ta bort frågan</button>}
+            </fieldset>
+          ))}
+          {(!lyrics || questions.length === 0) && <button className="btn btn-quiet" onClick={addQuestion}>+ {lyrics ? 'Facit' : 'Fråga'}</button>}
+        </div>
+  );
+
+  if (film) {
+    return (
+      <section className="panel form-grid" onPaste={e => {
+        const f = [...e.clipboardData.items].find(i => i.kind === 'file' && i.type.startsWith('image/'))?.getAsFile();
+        if (f) { e.preventDefault(); takeImage(f); }
+      }}>
+        <h2>Film</h2>
+        <div className="film-image">
+          {item.image ? <img src={item.image} alt="Bilden från filmen" /> : <p className="muted">Ingen bild ännu. Klistra in en skärmdump (Ctrl+V) eller välj en fil.</p>}
+          <label className="btn btn-quiet">
+            {uploading ? 'Laddar upp…' : item.image ? 'Byt bild' : 'Välj bild'}
+            <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden onChange={e => takeImage(e.target.files?.[0])} />
+          </label>
+        </div>
+        <label className="field"><span>Filmens namn (visas i facit)</span><input value={item.title} onChange={e => set({ title: e.target.value })} /></label>
+        {error && <p className="error" role="alert">{error}</p>}
+        {info && <p className="muted" role="status">{info}</p>}
+        {questionFields}
+      </section>
+    );
+  }
 
   return (
     <section className="panel form-grid">
@@ -81,10 +136,10 @@ export function ItemForm({ item, type, onChange }: { item: DraftItem; type: stri
 
       <div className="listen">
         <div className="row">
-          <button className="btn" onClick={() => void run(() => player.play(item.spotifyUri, start))}>Spela från start</button>
+          <button className="btn" onClick={() => void run(() => player.play(item.spotifyUri ?? "", start))}>Spela från start</button>
           <button className="btn btn-quiet" onClick={() => void run(() => player.pause())}>Pausa</button>
           {(lyrics ? item.pauseMs !== undefined : item.clipMs !== undefined) && (
-            <button className="btn btn-quiet" onClick={() => void run(() => player.play(item.spotifyUri, start, lyrics ? (item.pauseMs ?? 0) - start : item.clipMs))}>
+            <button className="btn btn-quiet" onClick={() => void run(() => player.play(item.spotifyUri ?? "", start, lyrics ? (item.pauseMs ?? 0) - start : item.clipMs))}>
               Provlyssna som i quizet
             </button>
           )}
@@ -110,30 +165,7 @@ export function ItemForm({ item, type, onChange }: { item: DraftItem; type: stri
         {info && <p className="muted" role="status">{info}</p>}
       </div>
 
-      {hasQuestions && (
-        <div className="questions">
-          <h3>{lyrics ? 'Facit' : 'Frågor'}</h3>
-          {questions.map((q, i) => (
-            <fieldset key={q.id} className="question">
-              {!lyrics && (
-                <label className="field"><span>Fråga {i + 1}</span>
-                  <input value={q.text ?? ''} onChange={e => setQuestion(i, { text: e.target.value })} placeholder="Vem sjunger?" />
-                </label>
-              )}
-              <div className="settings">
-                <label className="field"><span>Rätt svar</span><input value={q.answer ?? ''} onChange={e => setQuestion(i, { answer: e.target.value })} /></label>
-                <label className="field"><span>Fel alternativ (för 50/50)</span><input value={q.wrong ?? ''} onChange={e => setQuestion(i, { wrong: e.target.value })} /></label>
-                <label className="field"><span>Poäng</span>
-                  <input type="number" min={0} step={0.5} value={q.points ?? ''} placeholder="1"
-                    onChange={e => setQuestion(i, { points: e.target.value === '' ? undefined : Number(e.target.value) })} />
-                </label>
-              </div>
-              {!lyrics && <button className="btn btn-quiet" onClick={() => set({ questions: questions.filter((_, j) => j !== i) })}>Ta bort frågan</button>}
-            </fieldset>
-          ))}
-          {(!lyrics || questions.length === 0) && <button className="btn btn-quiet" onClick={addQuestion}>+ {lyrics ? 'Facit' : 'Fråga'}</button>}
-        </div>
-      )}
+      {questionFields}
     </section>
   );
 }

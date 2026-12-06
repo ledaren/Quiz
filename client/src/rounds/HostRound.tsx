@@ -17,7 +17,7 @@ export function HostJudge({ view, act }: { view: HostView; act: Act }) {
       </section>
     );
   }
-  if ((t === 'questions' || t === 'lyrics') && view.item?.questions && Object.keys(view.texts).length > 0) {
+  if ((t === 'questions' || t === 'lyrics' || t === 'film') && view.item?.questions && Object.keys(view.texts).length > 0) {
     return (
       <section className="panel">
         <h2>Svar</h2>
@@ -94,7 +94,7 @@ function VerdictButtons({ value, onPick }: { value?: Verdict; onPick: (v: Verdic
 export function teamAnswerText(view: HostView, teamId: string): string {
   switch (view.roundType) {
     case 'year': return view.answers[teamId] !== undefined ? String(view.answers[teamId]) : view.phase === 'answering' ? '…' : '';
-    case 'questions': case 'lyrics': return view.texts[teamId] ? '✓' : view.phase === 'answering' ? '…' : '';
+    case 'questions': case 'lyrics': case 'film': return view.texts[teamId] ? '✓' : view.phase === 'answering' ? '…' : '';
     case 'timeline': return view.placements[teamId] !== undefined ? '✓' : view.phase === 'answering' ? '…' : '';
     case 'intro': return view.lockedOut.includes(teamId) ? 'ute' : view.buzzTeamId === teamId ? 'BUZZ' : '';
     default: return '';

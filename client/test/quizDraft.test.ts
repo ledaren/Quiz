@@ -38,3 +38,14 @@ describe('quizDraft', () => {
     expect(moveItem(['a', 'b', 'c'], 2, 1)).toEqual(['a', 'b', 'c']);
   });
 });
+
+describe('addFilm', () => {
+  it('adds a film item with the default question and unique id', async () => {
+    const { addFilm } = await import('../src/editor/quizDraft');
+    const one = addFilm({ items: [] });
+    expect(one.items).toEqual([{ id: 'f1', title: '', artist: '', questions: [{ id: 'q1', text: 'Vilken film?', answer: '' }] }]);
+    const two = addFilm({ items: [{ ...one.items[0], id: 'f2' }] });
+    expect(two.items.map(i => i.id)).toEqual(['f2', 'f1']);
+    expect(addFilm(two).items.map(i => i.id)).toEqual(['f2', 'f1', 'f3']);
+  });
+});
