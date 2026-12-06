@@ -149,6 +149,8 @@ export interface GameState {
   sfx: SfxSetting;
   /** Ångra: spelläget före quizmasterns senaste spelsteg (utan egen undo) */
   undo?: GameState;
+  /** spelsteget som ögonblicksbilden togs före */
+  undoOf?: Action['type'];
   /** antal gånger Ångra har använts (TV:n är tyst när den ändras) */
   undoCount?: number;
 }

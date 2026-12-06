@@ -81,7 +81,24 @@ function beginRound(s: GameState) {
 /** Återställer läget före senaste spelsteget; lag, anslutningar, ljud och video behålls. */
 function undoLast(s: GameState, now: number): GameState {
   if (!s.undo) throw new GameError('Inget att ångra');
+  const count = (s.undoCount ?? 0) + 1;
+  if (s.undoOf === 'adjustScore') {
+    // En poängjustering ångras genom att bara poängen återställs; lagens svar efter den står kvar.
+    const r = structuredClone(s);
+    for (const t of r.teams) t.score = s.undo.teams.find(x => x.id === t.id)?.score ?? t.score;
+    delete r.undo; delete r.undoOf;
+    r.undoCount = count;
+    return r;
+  }
   const r = structuredClone(s.undo);
+  if (s.undoOf !== 'openAnswers' && r.roundIndex === s.roundIndex && r.itemIndex === s.itemIndex) {
+    // Samma låt: lagens egna svar och power-ups efter steget står kvar. Bara "Öppna för svar" tar dem med sig.
+    Object.assign(r, structuredClone({
+      answers: s.answers, texts: s.texts, placements: s.placements, wagers: s.wagers,
+      powerups: s.powerups, jokers: s.jokers, blocked: s.blocked, fifty: s.fifty, effect: s.effect,
+    }));
+    r.threadGuesses.push(...structuredClone(s.threadGuesses.slice(r.threadGuesses.length)));
+  }
   r.sfx = s.sfx;
   r.videoSeq = s.videoSeq;
   if (s.video) r.video = s.video; else delete r.video;
@@ -98,8 +115,8 @@ function undoLast(s: GameState, now: number): GameState {
     r.phase = 'playing';
     r.answersClosesAt = undefined;
   }
-  r.undoCount = (s.undoCount ?? 0) + 1;
-  delete r.undo;
+  r.undoCount = count;
+  delete r.undo; delete r.undoOf;
   return r;
 }
 
@@ -108,10 +125,12 @@ export function applyAction(prev: GameState, a: Action): GameState {
   const s = structuredClone(prev);
   const rules = rulesFor(s);
   if (s.intermission && !INTERMISSION_ACTIONS.has(a.type)) throw new GameError('Pausen pågår – tryck Fortsätt först');
-  if (UNDOABLE.has(a.type) && !(a.type === 'closeAnswers' && a.auto)) {
+  // "Spela igen" ändrar inget i spelet och får inte ersätta steget som ska kunna ångras.
+  if (UNDOABLE.has(a.type) && !(a.type === 'closeAnswers' && a.auto) && !(a.type === 'play' && prev.phase !== 'roundIntro')) {
     const snap = structuredClone(prev);
-    delete snap.undo;
+    delete snap.undo; delete snap.undoOf;
     s.undo = snap;
+    s.undoOf = a.type;
   }
   if (CLEARS_VIDEO.has(a.type)) delete s.video;
   switch (a.type) {

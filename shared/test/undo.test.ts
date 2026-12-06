@@ -88,4 +88,31 @@ describe('undo', () => {
     const s = run(yearGame(), { type: 'play' }, open, { type: 'submitYear', teamId: 'a', year: 1990, now: 1 });
     expect(applyAction(s, undo()).phase).toBe('playing');
   });
+
+  it('undo of a score adjustment keeps answers sent after it', () => {
+    const s = run(yearGame(), { type: 'play' }, open, { type: 'adjustScore', teamId: 'a', delta: 1 },
+      { type: 'submitYear', teamId: 'b', year: 1984, now: 2 });
+    const u = applyAction(s, undo(3));
+    expect(score(u, 'a')).toBe(0);
+    expect(u.answers).toEqual({ b: 1984 });
+    expect(u.phase).toBe('answering');
+  });
+
+  it('Spela igen does not replace the snapshot', () => {
+    const s = run(answered(), { type: 'reveal' }, { type: 'play' });
+    const u = applyAction(s, undo());
+    expect(u.phase).toBe('answering');
+    expect(score(u, 'a')).toBe(0);
+  });
+
+  it('undo of a judgment keeps thread guesses and power-ups used after it', () => {
+    const g = gameWith({ type: 'thread', thread: 'Kalle', items: [item('x'), item('y')] });
+    let s = run(g, { type: 'play' }, { type: 'guessThread', teamId: 'a', text: 'Kalle' });
+    s = run(s, { type: 'judgeThread', guessIndex: 0, correct: true },
+      { type: 'guessThread', teamId: 'b', text: 'Musse' }, { type: 'usePowerup', teamId: 'b', kind: 'blocker', targetId: 'a' });
+    const u = applyAction(s, undo());
+    expect(u.threadGuesses.map(x => [x.teamId, x.verdict])).toEqual([['a', undefined], ['b', undefined]]);
+    expect(u.blocked).toEqual({ a: 'b' });
+    expect(u.powerups.b.blocker).toBe(s.powerups.b.blocker);
+  });
 });

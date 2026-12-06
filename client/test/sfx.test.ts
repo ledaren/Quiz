@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { PublicView } from '@julquiz/shared';
 import { existsSync, statSync } from 'node:fs';
-import { CUES, createSfx, FILES, sfxCues, standingsStart, tickCue, type AudioLike } from '../src/sfx';
+import { CUES, createSfx, FILES, holdCancelled, sfxCues, standingsStart, tickCue, type AudioLike } from '../src/sfx';
 
 const team = (id: string) => ({ id, name: id.toUpperCase(), color: 'lingon', score: 0, connected: true });
 const view = (over: Partial<PublicView> = {}): PublicView => ({
@@ -154,5 +154,15 @@ describe('sound files', () => {
       expect(existsSync(p), c).toBe(true);
       expect(statSync(p).size, c).toBeLessThan(220 * 1024);
     }
+  });
+});
+
+describe('holdCancelled', () => {
+  it('stops the drum roll on undo or when the reveal is left', () => {
+    expect(holdCancelled(view({ phase: 'revealed' }), view({ phase: 'answering', undoCount: 1 }))).toBe(true);
+    expect(holdCancelled(view({ phase: 'revealed' }), view({ phase: 'playing', itemNo: 2 }))).toBe(true);
+    expect(holdCancelled(view({ phase: 'revealed' }), view({ phase: 'revealed', undoCount: 1 }))).toBe(true);
+    expect(holdCancelled(view({ phase: 'answering' }), view({ phase: 'revealed' }))).toBe(false);
+    expect(holdCancelled(view({ phase: 'revealed' }), view({ phase: 'revealed' }))).toBe(false);
   });
 });

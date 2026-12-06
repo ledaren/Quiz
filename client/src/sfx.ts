@@ -44,6 +44,11 @@ export function standingsStart(prev: PublicView | undefined, next: PublicView): 
   return (next.intermission && !prev.intermission) || (next.phase === 'finished' && prev.phase !== 'finished');
 }
 
+/** Facit-väntan (och trumvirveln) avbryts när facit lämnas eller Ångra används. */
+export function holdCancelled(prev: PublicView | undefined, next: PublicView): boolean {
+  return next.phase !== 'revealed' || next.undoCount !== prev?.undoCount;
+}
+
 /** Tick på var och en av de sista fem sekunderna. */
 export function tickCue(prevSec: number | undefined, sec: number | undefined): boolean {
   return sec !== undefined && sec >= 1 && sec <= 5 && sec !== prevSec;

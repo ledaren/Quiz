@@ -9,7 +9,7 @@ import { Standings } from '../components/Standings';
 import { YearLine } from '../components/YearLine';
 import { YouTubeOverlay } from '../components/YouTubeOverlay';
 import { useEffect, useRef, useState } from 'react';
-import { createSfx, sfxCues, standingsStart, tickCue } from '../sfx';
+import { createSfx, holdCancelled, sfxCues, standingsStart, tickCue } from '../sfx';
 
 /** Så länge trumvirveln får spela innan facit vänds fram. */
 const HOLD_MS = 1500;
@@ -37,13 +37,20 @@ export default function Screen() {
     const cues = sfxCues(prev, view);
     if (standingsStart(prev, view)) setStandingsSound(true);
     else if (!view.standings) setStandingsSound(false);
-    if (view.phase !== 'revealed' || view.undoCount !== prev?.undoCount) { clearTimeout(holdTimer.current); setHolding(false); }
+    if (holdCancelled(prev, view) && holdTimer.current) {
+      // Facit-väntan avbröts (Ångra eller nästa steg): trumvirveln tystnar och ta-da spelas inte.
+      clearTimeout(holdTimer.current);
+      holdTimer.current = undefined;
+      setHolding(false);
+      sfx.stop('drumroll');
+    }
     if (!started) return;
     for (const c of cues) if (c !== 'tada') sfx.play(c, view.sfx);
     if (cues.includes('tada')) {
       if (!reducedMotion()) setHolding(true);
       clearTimeout(holdTimer.current);
       holdTimer.current = setTimeout(() => {
+        holdTimer.current = undefined;
         setHolding(false);
         const cur = prevView.current;
         sfx.stop('drumroll');
