@@ -13,7 +13,7 @@ import { Store } from './store';
 import { RoomManager } from './rooms';
 import { SpotifyClient } from './spotify';
 import { registerEditor, tokensFrom } from './editor';
-import { currentItem } from '@julquiz/shared';
+import { currentItem, type Item } from '@julquiz/shared';
 import { join } from 'node:path';
 
 export interface ServerOptions {
@@ -21,6 +21,8 @@ export interface ServerOptions {
   /** Bakom Flys proxy: antal proxysteg att lita på i X-Forwarded-For (1 på Fly, så att klienten inte kan hitta på sin adress). */
   trustProxy?: number;
   editorPassword?: string;
+  /** Så länge servern väntar efter Spela innan den kollar att låten verkligen startade (standard 2500 ms). */
+  playCheckMs?: number;
 }
 export interface RunningServer { port: number; close(): Promise<void>; rooms: RoomManager; io: Server }
 
@@ -86,8 +88,24 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     return rec.deviceId ?? (rec.sharedSpotify ? editor.deviceId() : undefined);
   };
   const clipTimers = new Map<string, NodeJS.Timeout>();
+  // Spotify svarar OK även på låtar som inte finns och spelar då ingenting, så servern kollar efteråt.
+  const playChecks = new Map<string, NodeJS.Timeout>();
+  const checkPlaying = (code: string, sp: SpotifyClient, item: Item) => {
+    clearTimeout(playChecks.get(code));
+    playChecks.set(code, setTimeout(async () => {
+      playChecks.delete(code);
+      try {
+        const st = await sp.playerState();
+        if (st?.uri === item.spotifyUri || st?.linkedUri === item.spotifyUri) return;
+        notifyHost(code, 'error', `Låten startade inte på Spotify: ${item.artist} – ${item.title}. Kontrollera låten i editorn, eller tryck Spela igen.`);
+      } catch (e) {
+        notifyHost(code, 'error', errText(e));
+      }
+    }, opts.playCheckMs ?? 2500));
+  };
   const onPlay = async (code: string, state: GameState) => {
     clearTimeout(clipTimers.get(code));
+    clearTimeout(playChecks.get(code));
     const item = currentItem(state);
     const sp = spotifyFor(code);
     if (!item) return;
@@ -99,6 +117,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     if (!sp) return notifyHost(code, 'error', 'Koppla Spotify först för att spela låtar');
     try {
       await sp.play(item.spotifyUri, item.startMs, deviceFor(code));
+      checkPlaying(code, sp, item);
       // Fortsätt texten pausar vid pauseMs; annars ev. klipplängd.
       // Efter facit spelas låten vidare så att alla får höra fortsättningen.
       const stopAfter = state.phase === 'revealed' ? undefined : item.pauseMs !== undefined ? item.pauseMs - item.startMs : item.clipMs;
@@ -263,6 +282,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     async close() {
       rooms.close();
       clipTimers.forEach(t => clearTimeout(t));
+      playChecks.forEach(t => clearTimeout(t));
       await new Promise<void>(r => io.close(() => r()));
       await app.close().catch(() => {});
       await new Promise(r => setImmediate(r));

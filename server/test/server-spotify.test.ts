@@ -19,8 +19,8 @@ afterEach(async () => { sock?.close(); await srv?.close(); srv = undefined; });
 
 const call = (s: Socket, ev: string, p: unknown): Promise<any> => new Promise(r => s.emit(ev, p, r));
 
-async function setup(fetchFn: typeof fetch) {
-  srv = await startServer({ port: 0, dataDir: mkdtempSync(join(tmpdir(), 'julquiz-')), fetchFn });
+async function setup(fetchFn: typeof fetch, playCheckMs?: number) {
+  srv = await startServer({ port: 0, dataDir: mkdtempSync(join(tmpdir(), 'julquiz-')), fetchFn, ...(playCheckMs !== undefined ? { playCheckMs } : {}) });
   sock = ioc(`http://127.0.0.1:${srv.port}`, { transports: ['websocket'], forceNew: true });
   const { code } = await call(sock, 'host:create', { quiz, pin: '1234' });
   await call(sock, 'host:auth', { code, pin: '1234' });
@@ -58,6 +58,41 @@ describe('server spotify integration', () => {
     expect(n.level).toBe('error');
     expect(n.text).toMatch(/Ingen aktiv Spotify-enhet/);
     expect((await call(sock!, 'host:action', { code, action: { type: 'openAnswers' } })).ok).toBe(true);
+  });
+
+  describe('checks that the song really started', () => {
+    /** Spotify svarar OK på play, och /me/player svarar med player. */
+    const fake = (player: unknown) => (async (url: string, init: RequestInit = {}) =>
+      (init.method ?? 'GET') === 'GET' && url.endsWith('/me/player')
+        ? (player === null ? new Response(null, { status: 204 }) : new Response(JSON.stringify(player)))
+        : new Response(null, { status: 204 })) as unknown as typeof fetch;
+    const playAndCollect = async (fetchFn: typeof fetch) => {
+      const code = await setup(fetchFn, 50);
+      await call(sock!, 'host:spotify', { code, tokens });
+      const notices: any[] = [];
+      sock!.on('notice', n => notices.push(n));
+      await call(sock!, 'host:action', { code, action: { type: 'startRound' } });
+      await call(sock!, 'host:action', { code, action: { type: 'play' } });
+      await new Promise(r => setTimeout(r, 250));
+      return notices;
+    };
+
+    it('warns when spotify plays another song', async () => {
+      const n = await playAndCollect(fake({ item: { uri: 'spotify:track:other' }, is_playing: true, progress_ms: 0 }));
+      expect(n).toHaveLength(1);
+      expect(n[0].level).toBe('error');
+      expect(n[0].text).toMatch(/Wham! – Last Christmas/);
+      expect(n[0].text).toMatch(/startade inte/);
+    });
+    it('warns when nothing plays at all', async () => {
+      const n = await playAndCollect(fake(null));
+      expect(n.map(x => x.text).join()).toMatch(/startade inte/);
+    });
+    it('is quiet when the right song plays, also when spotify relinked it', async () => {
+      expect(await playAndCollect(fake({ item: { uri: 'spotify:track:a' }, is_playing: true, progress_ms: 0 }))).toEqual([]);
+      await srv!.close(); sock!.close(); srv = undefined;
+      expect(await playAndCollect(fake({ item: { uri: 'spotify:track:x', linked_from: { uri: 'spotify:track:a' } }, is_playing: true, progress_ms: 0 }))).toEqual([]);
+    });
   });
 
   it('play without spotify connected tells the host', async () => {

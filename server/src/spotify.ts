@@ -72,10 +72,11 @@ export class SpotifyClient {
   }
 
   /** Vad som spelas just nu, eller null om inget spelas. */
-  async playerState(): Promise<{ uri?: string; progressMs: number; isPlaying: boolean } | null> {
+  /** linkedUri: låten som begärdes, när Spotify har bytt till en annan utgåva av den (relinking). */
+  async playerState(): Promise<{ uri?: string; linkedUri?: string; progressMs: number; isPlaying: boolean } | null> {
     const d = (await this.call('GET', '/me/player')) as any;
     if (!d) return null;
-    return { uri: d.item?.uri, progressMs: d.progress_ms ?? 0, isPlaying: !!d.is_playing };
+    return { uri: d.item?.uri, linkedUri: d.item?.linked_from?.uri, progressMs: d.progress_ms ?? 0, isPlaying: !!d.is_playing };
   }
 
   private refreshing?: Promise<void>;
