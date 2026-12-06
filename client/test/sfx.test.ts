@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { PublicView } from '@julquiz/shared';
-import { createSfx, sfxCues, standingsStart, tickCue, type AudioLike } from '../src/sfx';
+import { existsSync, statSync } from 'node:fs';
+import { CUES, createSfx, FILES, sfxCues, standingsStart, tickCue, type AudioLike } from '../src/sfx';
 
 const team = (id: string) => ({ id, name: id.toUpperCase(), color: 'lingon', score: 0, connected: true });
 const view = (over: Partial<PublicView> = {}): PublicView => ({
@@ -108,7 +109,7 @@ describe('createSfx', () => {
     const { made, sfx } = fake();
     sfx.play('buzzer', { on: true, volume: 3 });
     expect(made).toHaveLength(1);
-    expect(made[0].url).toBe('/sfx/buzzer.mp3');
+    expect(made[0].url).toBe(`/sfx/${FILES.buzzer}`);
     expect(made[0].volume).toBe(1);
     expect(made[0].currentTime).toBe(0);
     expect(made[0].plays).toBe(1);
@@ -143,5 +144,15 @@ describe('createSfx', () => {
     const { made, sfx } = fake();
     sfx.unlock();
     expect(made.length).toBe(12);
+  });
+});
+
+describe('sound files', () => {
+  it('every cue has a small file in public/sfx', () => {
+    for (const c of CUES) {
+      const p = new URL(`../public/sfx/${FILES[c]}`, import.meta.url);
+      expect(existsSync(p), c).toBe(true);
+      expect(statSync(p).size, c).toBeLessThan(220 * 1024);
+    }
   });
 });

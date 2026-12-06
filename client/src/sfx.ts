@@ -4,6 +4,12 @@ import type { PublicView, SfxSetting } from '@julquiz/shared';
 export const CUES = ['join', 'jingle', 'buzzer', 'bonk', 'swoosh', 'tick', 'gong', 'drumroll', 'tada', 'zap', 'applause', 'fanfare'] as const;
 export type Cue = typeof CUES[number];
 
+/** Filnamn i public/sfx/ per ljud. Källor och licenser står i public/sfx/LICENSES.md. */
+export const FILES: Record<Cue, string> = {
+  join: 'join.ogg', jingle: 'jingle.ogg', buzzer: 'buzzer.ogg', bonk: 'bonk.ogg', swoosh: 'swoosh.ogg', tick: 'tick.ogg',
+  gong: 'gong.ogg', drumroll: 'drumroll.mp3', tada: 'tada.ogg', zap: 'zap.ogg', applause: 'applause.mp3', fanfare: 'fanfare.ogg',
+};
+
 /** Volymstegen gäller bara effekterna; musiken sänks aldrig. */
 export const VOLUME: Record<SfxSetting['volume'], number> = { 1: 0.35, 2: 0.65, 3: 1 };
 /** Nivåjustering per fil, så att alla låter ungefär lika starkt. */
@@ -50,7 +56,7 @@ export function createSfx(make: (url: string) => AudioLike = url => new Audio(ur
   const cache = new Map<Cue, AudioLike | null>();
   const get = (cue: Cue) => {
     if (!cache.has(cue)) {
-      try { cache.set(cue, make(`/sfx/${cue}.mp3`)); } catch { cache.set(cue, null); }
+      try { cache.set(cue, make(`/sfx/${FILES[cue]}`)); } catch { cache.set(cue, null); }
     }
     return cache.get(cue) ?? undefined;
   };
