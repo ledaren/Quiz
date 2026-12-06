@@ -83,6 +83,8 @@ export interface PublicView {
   standings?: Standings;
   /** TV:ns ljudeffekter */
   sfx: GameState['sfx'];
+  /** ändras vid Ångra, så att TV:n vet att det var ett bakåtsteg */
+  undoCount: number;
 }
 
 /** 50/50-ledtråd för ett lag. */
@@ -119,6 +121,8 @@ export interface HostView extends PublicView {
   wagers: Record<string, number>;
   /** poäng per lag på aktuell låt vid facit */
   awards: Record<string, number>;
+  /** det finns ett steg att ångra */
+  canUndo: boolean;
 }
 
 /** Poängen syns bara i pausen och när quizet är slut. */
@@ -171,6 +175,7 @@ export function publicView(s: GameState): PublicView {
     answersOpened: !!s.answersOpened,
     intermission: !!s.intermission,
     sfx: { ...s.sfx },
+    undoCount: s.undoCount ?? 0,
     ...(s.video ? { video: { ...s.video } } : {}),
   };
   if (scoresVisible(s)) v.standings = standings(s);
@@ -248,5 +253,6 @@ export function hostView(s: GameState): HostView {
     allThreadGuesses: structuredClone(s.threadGuesses),
     threadAnswer: s.quiz.rounds[s.roundIndex]?.thread,
     wagers: { ...s.wagers },
+    canUndo: !!s.undo,
   };
 }

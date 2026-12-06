@@ -76,6 +76,23 @@ describe('rooms over sockets', () => {
     expect(v.reveal.year).toBe(1984);
   });
 
+  it('undo after an automatic close takes back openAnswers, not the close', async () => {
+    const { srv } = await boot();
+    const host = connect(srv.port);
+    const fast = { ...quiz, rounds: [{ ...quiz.rounds[0], settings: { answerSeconds: 1 } }] };
+    const { code } = await call(host, 'host:create', { quiz: fast, pin: '1234' });
+    await call(host, 'host:auth', { code, pin: '1234' });
+    for (const type of ['startRound', 'play', 'openAnswers']) {
+      expect((await call(host, 'host:action', { code, action: { type } })).ok).toBe(true);
+    }
+    await nextView(host, v => v.phase === 'playing' && v.answersOpened);
+    expect((await call(host, 'host:action', { code, action: { type: 'undo' } })).ok).toBe(true);
+    const st = srv.rooms.get(code).state;
+    expect(st.phase).toBe('playing');
+    expect(st.answersOpened).toBeFalsy();
+    expect(st.undoCount).toBe(1);
+  });
+
   it('a team rejoining with its token keeps id and score', async () => {
     const { srv } = await boot();
     const { host, code } = await setup(srv.port);

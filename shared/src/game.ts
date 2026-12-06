@@ -10,7 +10,10 @@ export const MAX_TEAMS = 5;
 /** Lagens svar i grenarna; spärras för blockerade lag. */
 const TEAM_ROUND_ACTIONS = new Set<Action['type']>(['buzz', 'submitYear', 'submitTexts', 'place', 'guessThread']);
 /** Det enda som går medan pausen pågår. */
-const INTERMISSION_ACTIONS = new Set<Action['type']>(['endIntermission', 'adjustScore', 'join', 'setConnected', 'closeVideo', 'setSfx']);
+const INTERMISSION_ACTIONS = new Set<Action['type']>(['endIntermission', 'adjustScore', 'join', 'setConnected', 'closeVideo', 'setSfx', 'undo']);
+/** Quizmasterns spelsteg som Ångra kan ta tillbaka. */
+const UNDOABLE = new Set<Action['type']>(['startRound', 'play', 'openAnswers', 'closeAnswers', 'reveal', 'next', 'adjustScore',
+  'judgeBuzz', 'judgeText', 'judgeThread', 'startIntermission', 'endIntermission']);
 /** Spelsteg som stänger en video som visas. */
 const CLEARS_VIDEO = new Set<Action['type']>(['play', 'openAnswers', 'reveal', 'next', 'startIntermission', 'startRound']);
 
@@ -75,11 +78,41 @@ function beginRound(s: GameState) {
   rulesFor(s).onRoundStart?.(s);
 }
 
+/** Återställer läget före senaste spelsteget; lag, anslutningar, ljud och video behålls. */
+function undoLast(s: GameState, now: number): GameState {
+  if (!s.undo) throw new GameError('Inget att ångra');
+  const r = structuredClone(s.undo);
+  r.sfx = s.sfx;
+  r.videoSeq = s.videoSeq;
+  if (s.video) r.video = s.video; else delete r.video;
+  for (const t of r.teams) {
+    const cur = s.teams.find(x => x.id === t.id);
+    if (cur) Object.assign(t, { connected: cur.connected, name: cur.name, color: cur.color });
+  }
+  for (const t of s.teams) {
+    if (r.teams.some(x => x.id === t.id)) continue;
+    r.teams.push({ ...t, score: t.score });
+    r.powerups[t.id] = { ...s.powerups[t.id] };
+  }
+  if (r.phase === 'answering' && (r.answersClosesAt ?? 0) <= now) {
+    r.phase = 'playing';
+    r.answersClosesAt = undefined;
+  }
+  r.undoCount = (s.undoCount ?? 0) + 1;
+  delete r.undo;
+  return r;
+}
+
 /** Ren reducer: returnerar nytt state, kastar GameError vid otillåten action. */
 export function applyAction(prev: GameState, a: Action): GameState {
   const s = structuredClone(prev);
   const rules = rulesFor(s);
   if (s.intermission && !INTERMISSION_ACTIONS.has(a.type)) throw new GameError('Pausen pågår – tryck Fortsätt först');
+  if (UNDOABLE.has(a.type) && !(a.type === 'closeAnswers' && a.auto)) {
+    const snap = structuredClone(prev);
+    delete snap.undo;
+    s.undo = snap;
+  }
   if (CLEARS_VIDEO.has(a.type)) delete s.video;
   switch (a.type) {
     case 'showVideo': {
@@ -91,6 +124,8 @@ export function applyAction(prev: GameState, a: Action): GameState {
       s.video = { id: s.videoSeq, youtubeId: id };
       return s;
     }
+    case 'undo':
+      return undoLast(s, a.now);
     case 'setSfx':
       if (typeof a.on !== 'boolean' || ![1, 2, 3].includes(a.volume)) throw new GameError('Ogiltig ljudinställning');
       s.sfx = { on: a.on, volume: a.volume };

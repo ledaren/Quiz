@@ -147,6 +147,10 @@ export interface GameState {
   videoSeq?: number;
   /** TV:ns ljudeffekter */
   sfx: SfxSetting;
+  /** Ångra: spelläget före quizmasterns senaste spelsteg (utan egen undo) */
+  undo?: GameState;
+  /** antal gånger Ångra har använts (TV:n är tyst när den ändras) */
+  undoCount?: number;
 }
 
 export type Action =
@@ -156,7 +160,7 @@ export type Action =
   | { type: 'play' }
   | { type: 'openAnswers'; now: number }
   | { type: 'submitYear'; teamId: string; year: number; now: number }
-  | { type: 'closeAnswers' }
+  | { type: 'closeAnswers'; auto?: true }
   | { type: 'reveal' }
   | { type: 'next' }
   | { type: 'adjustScore'; teamId: string; delta: number }
@@ -173,6 +177,7 @@ export type Action =
   | { type: 'endIntermission' }
   | { type: 'showVideo' }
   | { type: 'closeVideo'; videoId?: number }
-  | { type: 'setSfx'; on: boolean; volume: SfxVolume };
+  | { type: 'setSfx'; on: boolean; volume: SfxVolume }
+  | { type: 'undo'; now: number };
 
 export const quizSchemaVersion = 3;

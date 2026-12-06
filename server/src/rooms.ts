@@ -104,7 +104,7 @@ export class RoomManager {
       this.timers.delete(code);
       const cur = this.rooms.get(code)?.state;
       if (cur?.phase === 'answering' && cur.answersClosesAt === closesAt) {
-        try { this.dispatch(code, { type: 'closeAnswers' }); } catch { /* rummet kan ha stängts */ }
+        try { this.dispatch(code, { type: 'closeAnswers', auto: true }); } catch { /* rummet kan ha stängts */ }
       }
     }, Math.max(0, closesAt - Date.now()) + 50);
     this.timers.set(code, t);
