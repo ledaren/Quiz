@@ -14,6 +14,8 @@ import { RoomManager } from './rooms';
 import { SpotifyClient } from './spotify';
 import { registerEditor, tokensFrom } from './editor';
 import { currentItem } from '@julquiz/shared';
+import { join } from 'node:path';
+import { externalizeImages } from './media';
 
 export interface ServerOptions {
   port: number; dataDir: string; clientDist?: string; host?: string; fetchFn?: typeof fetch;
@@ -57,6 +59,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
   // Lita bara på de närmaste proxystegen; adressen före dem är klientens.
   const app = Fastify({ trustProxy: hops > 0 ? (_addr: string, hop: number) => hop < hops : false });
   const store = new Store(opts.dataDir);
+  const mediaDir = join(opts.dataDir, 'media');
   let io!: IO;
 
   const broadcast = (code: string, state: GameState) => {
@@ -64,7 +67,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     io.to(`screen:${code}`).emit('view', stamp(publicView(state)));
     for (const t of state.teams) io.to(`team:${code}:${t.id}`).emit('view', stamp(teamView(state, t.id)));
   };
-  const editor = registerEditor(app, store, { createRoom: (quiz, pin) => rooms.create(quiz, pin, { sharedSpotify: true }), fetchFn: opts.fetchFn, initialPassword: opts.editorPassword });
+  const editor = registerEditor(app, store, { createRoom: (quiz, pin) => rooms.create(quiz, pin, { sharedSpotify: true }), fetchFn: opts.fetchFn, initialPassword: opts.editorPassword, mediaDir });
   const notifyHost = (code: string, level: 'info' | 'error', text: string) => io.to(`host:${code}`).emit('notice', { level, text });
   // En klient per rum, så att samtidiga anrop delar på samma token-förnyelse.
   const spotifyClients = new Map<string, SpotifyClient>();
@@ -134,7 +137,8 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
   });
 
   await app.listen({ port: opts.port, host: opts.host ?? '127.0.0.1' });
-  io = new Server(app.server, { cors: { origin: true } });
+  // Inklistrad quiz-JSON kan ha inbäddade bilder.
+  io = new Server(app.server, { cors: { origin: true }, maxHttpBufferSize: 32 * 1024 * 1024 });
 
   const requireHost = (s: Sock, code: string) => {
     const c = String(code ?? '').toUpperCase();
@@ -147,7 +151,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     s.data.hostCodes = new Set();
 
     s.on('host:create', safe(({ quiz, pin }) => {
-      const code = rooms.create(quiz, String(pin ?? ''));
+      const code = rooms.create(externalizeImages(quiz, mediaDir), String(pin ?? ''));
       return { code };
     }));
 

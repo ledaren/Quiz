@@ -4,6 +4,7 @@ import { quizProblems, type SpotifyTokens } from '@julquiz/shared';
 import { SpotifyClient } from './spotify';
 import { parseSpotifyLink } from './spotifyLinks';
 import type { Store } from './store';
+import { embedImages, externalizeImages, MAX_IMAGE_BYTES, MediaError, readImage, saveImage } from './media';
 
 export interface EditorDeps {
   now?: () => number;
@@ -11,7 +12,12 @@ export interface EditorDeps {
   fetchFn?: typeof fetch;
   /** Lösenord från miljön (EDITOR_PASSWORD), används bara om inget lösenord är sparat. */
   initialPassword?: string;
+  /** Mappen för uppladdade bilder (DATA_DIR/media). */
+  mediaDir?: string;
 }
+
+/** Exporterad JSON med inbäddade bilder kan vara stor. */
+export const QUIZ_BODY_LIMIT = 64 * 1024 * 1024;
 
 export interface EditorApi {
   /** Den gemensamma Spotify-kopplingen, om den finns. */
@@ -118,10 +124,13 @@ export function registerEditor(app: FastifyInstance, store: Store, deps: EditorD
       return { id, title, updated, roundCount: Array.isArray(rounds) ? rounds.length : 0, problems: quizProblems(data).length };
     }));
 
-  app.post('/api/quizzes', guard, async req => {
+  const mediaDir = deps.mediaDir;
+  const withFiles = (q: unknown) => asObj(mediaDir ? externalizeImages(q, mediaDir) : q);
+
+  app.post('/api/quizzes', { ...guard, bodyLimit: QUIZ_BODY_LIMIT }, async req => {
     const given = asObj(req.body).quiz;
     const id = randomUUID();
-    const quiz = given === undefined ? { title: 'Nytt quiz', rounds: [] } : asObj(given);
+    const quiz = given === undefined ? { title: 'Nytt quiz', rounds: [] } : withFiles(given);
     quiz.id = id;
     const updated = stamp();
     store.putQuiz(id, titleOf(quiz), quiz, updated);
@@ -134,17 +143,41 @@ export function registerEditor(app: FastifyInstance, store: Store, deps: EditorD
     return { id: row.id, quiz: row.data, updated: row.updated, problems: quizProblems(row.data) };
   });
 
-  app.put<Params>('/api/quizzes/:id', guard, async (req, reply) => {
+  app.put<Params>('/api/quizzes/:id', { ...guard, bodyLimit: QUIZ_BODY_LIMIT }, async (req, reply) => {
     const row = store.getQuiz(req.params.id);
     if (!row) return reply.code(404).send({ error: 'Quizet finns inte' });
     const body = asObj(req.body);
     if (body.baseUpdated !== row.updated) return reply.code(409).send({ error: 'Quizet har ändrats i en annan flik – ladda om' });
-    const quiz = asObj(body.quiz);
+    const quiz = withFiles(body.quiz);
     quiz.id = row.id;
     const updated = stamp();
     store.putQuiz(row.id, titleOf(quiz), quiz, updated);
     return { updated, problems: quizProblems(quiz) };
   });
+
+  app.get<Params>('/api/quizzes/:id/export', guard, async (req, reply) => {
+    const row = store.getQuiz(req.params.id);
+    if (!row) return reply.code(404).send({ error: 'Quizet finns inte' });
+    return mediaDir ? embedImages(row.data, mediaDir) : row.data;
+  });
+
+  if (mediaDir) {
+    app.addContentTypeParser(/^image\//, { parseAs: 'buffer', bodyLimit: MAX_IMAGE_BYTES }, (_req, body, done) => done(null, body));
+    app.post('/api/media', { ...guard, bodyLimit: MAX_IMAGE_BYTES }, async (req, reply) => {
+      if (!Buffer.isBuffer(req.body)) return reply.code(415).send({ error: 'Bara bilder (jpeg, png, webp eller gif)' });
+      try {
+        return { url: saveImage(mediaDir, req.body, String(req.headers['content-type'] ?? '')) };
+      } catch (e) {
+        if (e instanceof MediaError) return reply.code(e.status).send({ error: e.message });
+        throw e;
+      }
+    });
+    app.get<{ Params: { file: string } }>('/media/:file', async (req, reply) => {
+      const img = readImage(mediaDir, req.params.file);
+      if (!img) return reply.code(404).send({ error: 'Bilden finns inte' });
+      return reply.type(img.mime).header('cache-control', 'public, max-age=31536000, immutable').send(img.buf);
+    });
+  }
 
   app.delete<Params>('/api/quizzes/:id', guard, async req => {
     store.deleteQuiz(req.params.id);
