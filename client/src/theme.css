@@ -370,3 +370,8 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .film-image { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
 .film-image img { max-width: min(28rem, 100%); max-height: 16rem; object-fit: contain; border-radius: 10px; }
 .host-still { max-width: 100%; max-height: 10rem; object-fit: contain; border-radius: 8px; }
+
+/* Video och startknapp på TV:n */
+.video-overlay { position: fixed; inset: 0; z-index: 40; background: #000; display: grid; place-items: center; }
+.video-frame, .video-frame > * { width: 100vw; height: 100vh; border: 0; }
+.tv-gate { position: fixed; inset: 0; z-index: 50; display: grid; place-content: center; gap: 1rem; text-align: center; background: rgba(14, 58, 44, .82); backdrop-filter: blur(3px); }

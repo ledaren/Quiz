@@ -6,6 +6,8 @@ import { ScreenPlaying, ScreenReveal } from '../rounds/ScreenRound';
 import { ruleText } from '../rounds/TeamRound';
 import { ScreenEffect } from '../rounds/Powerups';
 import { Standings } from '../components/Standings';
+import { YouTubeOverlay } from '../components/YouTubeOverlay';
+import { useState } from 'react';
 
 export default function Screen() {
   const code = (useParams().code ?? '').toUpperCase();
@@ -13,6 +15,18 @@ export default function Screen() {
   useOnConnect(() => { void call('screen:watch', { code }).catch(() => {}); }, [code]);
   const secondsLeft = useSecondsLeft(view?.phase === 'answering' ? view.answersClosesAt : undefined);
   const joinBase = useJoinBase();
+  // Webbläsaren kräver ett klick innan video med ljud får spelas.
+  const [started, setStarted] = useState(false);
+  const gate = !started && (
+    <div className="tv-gate">
+      <button className="btn btn-big" onClick={() => setStarted(true)}>Starta TV-vyn</button>
+      <p className="muted">Ett klick behövs för att videor ska kunna spelas med ljud.</p>
+    </div>
+  );
+  const video = started && view?.video && (
+    <YouTubeOverlay key={view.video.id} youtubeId={view.video.youtubeId}
+      onEnded={() => { void call('screen:videoEnded', { code, videoId: view.video!.id }).catch(() => {}); }} />
+  );
 
   if (!view) return <main className="screen"><p className="muted">Ansluter till {code}…</p></main>;
   if (view.standings) {
@@ -20,6 +34,7 @@ export default function Screen() {
       <main className="screen screen-standings">
         <div className="screen-main"><Standings data={view.standings} view={view} /></div>
         <ScreenEffect view={view} />
+        {gate}
       </main>
     );
   }
@@ -90,6 +105,8 @@ export default function Screen() {
         )}
       </div>
       <ScreenEffect view={view} />
+      {video}
+      {gate}
     </main>
   );
 }

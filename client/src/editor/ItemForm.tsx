@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { youtubeId } from '@julquiz/shared';
 import { api, uploadImage } from '../editorApi';
 import { formatTime, type DraftItem, type DraftQuestion } from './quizDraft';
 import { TimeField } from './TimeField';
@@ -74,6 +75,14 @@ export function ItemForm({ item, type, onChange }: { item: DraftItem; type: stri
     setInfo(`${what}: ${formatTime(ms)}`);
   });
 
+  const videoBad = !!item.video?.trim() && !youtubeId(item.video);
+  const videoField = (
+    <label className="field">
+      <span>Video (YouTube-länk, valfri) – visas på TV:n när du trycker "Visa video"</span>
+      <input value={item.video ?? ''} onChange={e => set({ video: e.target.value.trim() ? e.target.value : undefined })} placeholder="https://youtu.be/…" aria-invalid={videoBad} />
+      {videoBad && <small className="error">Det här är inte en YouTube-länk. Klistra in länken från YouTubes Dela-knapp.</small>}
+    </label>
+  );
   const questionFields = hasQuestions && (
         <div className="questions">
           <h3>{lyrics ? 'Facit' : 'Frågor'}</h3>
@@ -114,6 +123,7 @@ export function ItemForm({ item, type, onChange }: { item: DraftItem; type: stri
           </label>
         </div>
         <label className="field"><span>Filmens namn (visas i facit)</span><input value={item.title} onChange={e => set({ title: e.target.value })} /></label>
+        {videoField}
         {error && <p className="error" role="alert">{error}</p>}
         {info && <p className="muted" role="status">{info}</p>}
         {questionFields}
@@ -165,6 +175,7 @@ export function ItemForm({ item, type, onChange }: { item: DraftItem; type: stri
         {info && <p className="muted" role="status">{info}</p>}
       </div>
 
+      {videoField}
       {questionFields}
     </section>
   );

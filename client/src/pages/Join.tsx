@@ -89,7 +89,7 @@ export default function Join() {
         {!connected && <span className="badge badge-warn">Återansluter…</span>}
       </header>
 
-      {view.intermission ? <Intermission view={view} /> : <>
+      {view.intermission ? <Intermission view={view} /> : view.video ? <Wait title="Titta på TV:n" text="En video spelas." /> : <>
       <PowerupBar view={view} act={act} />
       <WagerForm view={view} act={act} />
       {view.phase === 'lobby' && <Wait title="Ni är med!" text="Quizet börjar snart." />}

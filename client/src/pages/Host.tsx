@@ -153,8 +153,12 @@ export default function Host() {
           </>}
           <div className="row">
             <button className="btn btn-quiet" onClick={() => act({ type: 'play' })}>{view.roundType === 'film' ? 'Visa bilden' : 'Spela igen'}</button>
-            {view.roundType !== 'film' && <button className="btn btn-quiet" onClick={() => call('host:pause', { code }).catch(e => setNotice(e.message))}>Pausa</button>}
+            {view.roundType !== 'film' && <button className="btn btn-quiet" onClick={() => call('host:pause', { code }).catch(e => setNotice(e.message))}>Pausa musiken</button>}
             {view.phase === 'playing' && <button className="btn btn-quiet" onClick={() => act({ type: 'reveal' })}>Visa facit direkt</button>}
+            {item.video && !view.video && !view.intermission && ['roundIntro', 'playing', 'revealed'].includes(view.phase) && (
+              <button className="btn btn-quiet" onClick={() => act({ type: 'showVideo' })}>Visa video</button>
+            )}
+            {view.video && <button className="btn" onClick={() => act({ type: 'closeVideo' })}>Stäng video</button>}
             {view.phase === 'answering' && <button className="btn btn-quiet" onClick={() => act({ type: 'closeAnswers' })}>Stäng svaren</button>}
           </div>
           {view.phase === 'answering' && <p className="countdown-small">{secondsLeft} s kvar</p>}
