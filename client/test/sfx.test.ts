@@ -1,0 +1,139 @@
+import { describe, it, expect } from 'vitest';
+import type { PublicView } from '@julquiz/shared';
+import { createSfx, sfxCues, standingsStart, tickCue, type AudioLike } from '../src/sfx';
+
+const team = (id: string) => ({ id, name: id.toUpperCase(), color: 'lingon', score: 0, connected: true });
+const view = (over: Partial<PublicView> = {}): PublicView => ({
+  code: 'ABCD', phase: 'playing', quizTitle: 'Q', roundType: 'year', roundNo: 1, roundCount: 2, itemNo: 1, itemCount: 3,
+  teams: [team('a'), team('b')], answeredTeamIds: [], lockedOut: [], timelines: {}, threadGuessedTeamIds: [],
+  powerups: {}, jokers: [], blocked: {}, final: false, answersOpened: false, intermission: false,
+  sfx: { on: true, volume: 2 }, undoCount: 0, ...over,
+});
+
+describe('sfxCues', () => {
+  it('first view is silent', () => {
+    expect(sfxCues(undefined, view({ phase: 'finished' }))).toEqual([]);
+  });
+  it('join', () => {
+    expect(sfxCues(view({ phase: 'lobby', teams: [team('a')] }), view({ phase: 'lobby' }))).toEqual(['join']);
+  });
+  it('jingle from lobby and on a new round, not when going back to the intro', () => {
+    expect(sfxCues(view({ phase: 'lobby' }), view({ phase: 'roundIntro' }))).toEqual(['jingle']);
+    expect(sfxCues(view({ phase: 'revealed' }), view({ phase: 'roundIntro', roundNo: 2 }))).toEqual(['jingle']);
+    expect(sfxCues(view({ phase: 'playing' }), view({ phase: 'roundIntro' }))).toEqual([]);
+  });
+  it('buzzer', () => {
+    expect(sfxCues(view(), view({ phase: 'buzzed', buzzTeamId: 'a' }))).toEqual(['buzzer']);
+  });
+  it('bonk', () => {
+    expect(sfxCues(view({ phase: 'buzzed', buzzTeamId: 'a' }), view({ lockedOut: ['a'] }))).toEqual(['bonk']);
+  });
+  it('swoosh', () => {
+    expect(sfxCues(view(), view({ phase: 'answering', answersOpened: true }))).toEqual(['swoosh']);
+  });
+  it('gong when answers close without reveal', () => {
+    expect(sfxCues(view({ phase: 'answering', answersOpened: true }), view({ answersOpened: true }))).toEqual(['gong']);
+  });
+  it('gong not on reveal', () => {
+    expect(sfxCues(view({ phase: 'answering' }), view({ phase: 'revealed' }))).toEqual(['drumroll', 'tada']);
+  });
+  it('drumroll and tada on reveal from playing', () => {
+    expect(sfxCues(view(), view({ phase: 'revealed' }))).toEqual(['drumroll', 'tada']);
+  });
+  it('next song is silent', () => {
+    expect(sfxCues(view({ phase: 'revealed' }), view({ itemNo: 2 }))).toEqual([]);
+  });
+  it('zap on a new power-up effect', () => {
+    expect(sfxCues(view(), view({ effect: { id: 1, kind: 'joker', teamId: 'a' } }))).toEqual(['zap']);
+    const e = { id: 1, kind: 'joker' as const, teamId: 'a' };
+    expect(sfxCues(view({ effect: e }), view({ effect: e }))).toEqual([]);
+  });
+  it('fanfare at the end', () => {
+    expect(sfxCues(view({ phase: 'revealed' }), view({ phase: 'finished' }))).toEqual(['fanfare']);
+  });
+  it('intermission itself makes no cue', () => {
+    expect(sfxCues(view(), view({ intermission: true }))).toEqual([]);
+  });
+  it('video silences', () => {
+    expect(sfxCues(view(), view({ phase: 'revealed', video: { id: 1, youtubeId: 'x' } }))).toEqual([]);
+  });
+  it('undo is silent even when it looks forward', () => {
+    const before = view({ intermission: true });
+    const after = view({ undoCount: 1 });
+    expect(sfxCues(before, after)).toEqual([]);
+    expect(sfxCues(view(), view({ intermission: true, undoCount: 1 }))).toEqual([]);
+    expect(standingsStart(view(), view({ intermission: true, undoCount: 1 }))).toBe(false);
+    expect(sfxCues(view(), view({ phase: 'buzzed', buzzTeamId: 'a', undoCount: 1 }))).toEqual([]);
+  });
+  it('another room is silent', () => {
+    expect(sfxCues(view({ phase: 'lobby' }), view({ phase: 'roundIntro', code: 'EFGH' }))).toEqual([]);
+  });
+});
+
+describe('standingsStart', () => {
+  it('true at the start of the pause and at finished, false while it lasts', () => {
+    expect(standingsStart(view(), view({ intermission: true }))).toBe(true);
+    expect(standingsStart(view({ phase: 'revealed' }), view({ phase: 'finished' }))).toBe(true);
+    expect(standingsStart(view({ intermission: true }), view({ intermission: true }))).toBe(false);
+    expect(standingsStart(undefined, view({ intermission: true }))).toBe(false);
+    expect(standingsStart(view(), view({ intermission: true, video: { id: 1, youtubeId: 'x' } }))).toBe(false);
+  });
+});
+
+describe('tickCue', () => {
+  it('ticks on each of the last five seconds', () => {
+    expect(tickCue(6, 5)).toBe(true);
+    expect(tickCue(5, 5)).toBe(false);
+    expect(tickCue(1, 0)).toBe(false);
+    expect(tickCue(undefined, 3)).toBe(true);
+    expect(tickCue(7, 6)).toBe(false);
+  });
+});
+
+describe('createSfx', () => {
+  const fake = (behaviour: 'ok' | 'throw' | 'reject' = 'ok') => {
+    const made: (AudioLike & { url: string; plays: number })[] = [];
+    const make = (url: string) => {
+      const a = { url, volume: 1, currentTime: 3, plays: 0, play() {
+        a.plays++;
+        if (behaviour === 'throw') throw new Error('nope');
+        return behaviour === 'reject' ? Promise.reject(new Error('blocked')) : Promise.resolve();
+      } };
+      made.push(a);
+      return a;
+    };
+    return { made, sfx: createSfx(make) };
+  };
+  it('plays at the chosen volume from the start', () => {
+    const { made, sfx } = fake();
+    sfx.play('buzzer', { on: true, volume: 3 });
+    expect(made).toHaveLength(1);
+    expect(made[0].url).toBe('/sfx/buzzer.mp3');
+    expect(made[0].volume).toBe(1);
+    expect(made[0].currentTime).toBe(0);
+    expect(made[0].plays).toBe(1);
+    sfx.play('buzzer', { on: true, volume: 1 });
+    expect(made).toHaveLength(1);
+    expect(made[0].volume).toBeCloseTo(0.35);
+  });
+  it('off makes no sound', () => {
+    const { made, sfx } = fake();
+    sfx.play('buzzer', { on: false, volume: 3 });
+    expect(made.every(a => a.plays === 0)).toBe(true);
+  });
+  it('a broken file is silence, never an error', async () => {
+    for (const b of ['throw', 'reject'] as const) {
+      const { sfx } = fake(b);
+      expect(() => sfx.play('gong', { on: true, volume: 2 })).not.toThrow();
+    }
+    const throwing = createSfx(() => { throw new Error('no audio'); });
+    expect(() => throwing.play('gong', { on: true, volume: 2 })).not.toThrow();
+    expect(() => throwing.unlock()).not.toThrow();
+    await new Promise(r => setTimeout(r, 0));
+  });
+  it('unlock prepares every sound', () => {
+    const { made, sfx } = fake();
+    sfx.unlock();
+    expect(made.length).toBe(12);
+  });
+});

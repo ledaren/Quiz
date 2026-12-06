@@ -1,14 +1,18 @@
 import { useParams } from 'react-router-dom';
 import type { PublicView } from '@julquiz/shared';
 import { call, useOnConnect, useView } from '../socket';
-import { colorHex, Qr, TeamDot, useJoinBase, useSecondsLeft } from '../shared-ui';
+import { colorHex, Qr, reducedMotion, TeamDot, useJoinBase, useSecondsLeft } from '../shared-ui';
 import { ScreenPlaying, ScreenReveal } from '../rounds/ScreenRound';
 import { ruleText } from '../rounds/TeamRound';
 import { ScreenEffect } from '../rounds/Powerups';
 import { Standings } from '../components/Standings';
 import { YearLine } from '../components/YearLine';
 import { YouTubeOverlay } from '../components/YouTubeOverlay';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createSfx, sfxCues, standingsStart, tickCue } from '../sfx';
+
+/** Så länge trumvirveln får spela innan facit vänds fram. */
+const HOLD_MS = 1500;
 
 export default function Screen() {
   const code = (useParams().code ?? '').toUpperCase();
@@ -18,10 +22,49 @@ export default function Screen() {
   const joinBase = useJoinBase();
   // Webbläsaren kräver ett klick innan video med ljud får spelas.
   const [started, setStarted] = useState(false);
+  const sfx = useRef(createSfx()).current;
+  const prevView = useRef<PublicView>(undefined);
+  const prevSec = useRef<number>(undefined);
+  const [holding, setHolding] = useState(false);
+  const holdTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const [standingsSound, setStandingsSound] = useState(false);
+
+  // Ljud vid övergångar som TV:n själv ser. Föregående vy uppdateras alltid, så missade ljud spelas aldrig i efterhand.
+  useEffect(() => {
+    if (!view) return;
+    const prev = prevView.current;
+    prevView.current = view;
+    const cues = sfxCues(prev, view);
+    if (standingsStart(prev, view)) setStandingsSound(true);
+    else if (!view.standings) setStandingsSound(false);
+    if (view.phase !== 'revealed' || view.undoCount !== prev?.undoCount) { clearTimeout(holdTimer.current); setHolding(false); }
+    if (!started) return;
+    for (const c of cues) if (c !== 'tada') sfx.play(c, view.sfx);
+    if (cues.includes('tada')) {
+      if (!reducedMotion()) setHolding(true);
+      clearTimeout(holdTimer.current);
+      holdTimer.current = setTimeout(() => {
+        setHolding(false);
+        const cur = prevView.current;
+        if (cur?.phase === 'revealed' && !cur.video) sfx.play('tada', cur.sfx);
+      }, HOLD_MS);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view]);
+  useEffect(() => () => clearTimeout(holdTimer.current), []);
+
+  // Tick de sista fem sekunderna, med samma klocka som mobilernas nedräkning.
+  useEffect(() => {
+    const before = prevSec.current;
+    prevSec.current = secondsLeft;
+    if (started && view && view.phase === 'answering' && !view.video && tickCue(before, secondsLeft)) sfx.play('tick', view.sfx);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [secondsLeft]);
+
   const gate = !started && (
     <div className="tv-gate">
-      <button className="btn btn-big" onClick={() => setStarted(true)}>Starta TV-vyn</button>
-      <p className="muted">Ett klick behövs för att videor ska kunna spelas med ljud.</p>
+      <button className="btn btn-big" onClick={() => { sfx.unlock(); setStarted(true); }}>Starta TV-vyn</button>
+      <p className="muted">Ett klick behövs för att ljud och videor ska kunna spelas.</p>
     </div>
   );
   const video = started && view?.video && (
@@ -39,10 +82,16 @@ export default function Screen() {
       </main>
     );
   }
-  const special = view.roundType === 'nearYear' ? (view.phase === 'revealed' && view.reveal ? <div className="screen-center reveal"><YearLine view={view} /></div> : null)
+  const hold = holding && view.phase === 'revealed' && (
+    <div className="screen-center reveal-hold" role="status">
+      <p className="screen-kicker">Och svaret är…</p>
+      <div className="drum" aria-hidden />
+    </div>
+  );
+  const special = hold || (view.roundType === 'nearYear' ? (view.phase === 'revealed' && view.reveal ? <div className="screen-center reveal"><YearLine view={view} /></div> : null)
     : view.roundType === 'year' ? null
     : view.phase === 'revealed' && view.reveal ? ScreenReveal({ view })
-    : ScreenPlaying({ view, secondsLeft });
+    : ScreenPlaying({ view, secondsLeft }));
 
   return (
     <main className="screen">

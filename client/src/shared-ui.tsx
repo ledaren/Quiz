@@ -10,6 +10,9 @@ export const TEAM_COLORS = [
   { id: 'pepparkaka', name: 'Pepparkaka', hex: '#B86B3A' },
   { id: 'frost', name: 'Frost', hex: '#5AA9DD' },
 ];
+/** Användaren vill ha så lite rörelse som möjligt. */
+export const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 export const colorHex = (id: string) => TEAM_COLORS.find(c => c.id === id)?.hex ?? '#ccc';
 
 /** Sekunder kvar till serverns deadline, uppdateras varje kvartssekund. */
