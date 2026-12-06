@@ -155,3 +155,14 @@ describe('views – powerups', () => {
     expect(v.final).toBe(false);
   });
 });
+
+describe('host view at the end', () => {
+  it('hostView standings at finished include all tied winners with place 1', () => {
+    const s = runH(gameWith({ type: 'year', items: [item('x', 1990)] }),
+      { type: 'adjustScore', teamId: 'a', delta: 4 }, { type: 'adjustScore', teamId: 'b', delta: 4 },
+      { type: 'play' }, { type: 'reveal' }, { type: 'next' });
+    expect(s.phase).toBe('finished');
+    const v = hostView(s);
+    expect(v.standings?.teams.filter(t => t.place === 1).map(t => t.id).sort()).toEqual(['a', 'b']);
+  });
+});

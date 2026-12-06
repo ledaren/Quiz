@@ -498,3 +498,14 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .reveal-mini { position: relative; }
 .right-burst { margin: 0 0 .5rem; font: 3.5rem var(--display); color: var(--saffron); text-shadow: 0 0 .4em var(--gold-glow); animation: burst .9s cubic-bezier(.2,.8,.3,1.4) both; }
 @keyframes burst { 0% { transform: scale(.3) rotate(-8deg); opacity: 0; } 60% { transform: scale(1.15) rotate(2deg); opacity: 1; } 100% { transform: none; } }
+
+/* ---- Fas 6 del 5: quizmastern ---- */
+.spotify-mini { display: flex; align-items: center; gap: .75rem; justify-content: space-between; padding: .6rem 1rem; }
+.host-secondary { margin: -.5rem 0 1rem; padding: 0 .25rem; justify-content: flex-start; }
+.sfx-panel { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.sfx-panel .check { display: flex; align-items: center; gap: .4rem; margin-right: auto; font-weight: 600; }
+.btn-mini-on { background: var(--saffron); color: var(--spruce); font-weight: 800; }
+.sticky-row { display: flex; gap: .5rem; justify-content: center; align-items: center; max-width: 38rem; margin: 0 auto .5rem; }
+.sticky-action .sticky-row .btn { margin: 0; display: inline-block; }
+.sticky-row p { margin: 0; }
+.sfx-vol { display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap; }

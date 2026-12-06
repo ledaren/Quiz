@@ -6,6 +6,7 @@ import { getClientId, startSpotifyLogin, takePendingTokens } from '../spotifyAut
 import { Qr, TeamDot, useJoinBase, useSecondsLeft } from '../shared-ui';
 import { fmtPts } from '../rounds/Powerups';
 import { HostJudge, teamAnswerText } from '../rounds/HostRound';
+import { winnersText } from '../podium';
 
 type Step = { label: string; action: HostActionIn } | undefined;
 
@@ -40,6 +41,7 @@ export default function Host() {
   const [devices, setDevices] = useState<SpotifyDevice[]>([]);
   const [deviceId, setDeviceId] = useState<string>();
   const [clientId, setClientId] = useState(getClientId);
+  const [spotifyOpen, setSpotifyOpen] = useState(false);
 
   const refreshDevices = useCallback(async () => {
     try {
@@ -115,6 +117,12 @@ export default function Host() {
 
       {notice && <p className="error" role="alert">{notice}</p>}
 
+      {!view.intermission && (spotifyOk && deviceId && !spotifyOpen ? (
+        <section className="panel spotify spotify-mini">
+          <span>Spelar på: <strong>{devices.find(d => d.id === deviceId)?.name ?? 'vald enhet'}</strong></span>
+          <button className="btn btn-quiet" onClick={() => { setSpotifyOpen(true); void refreshDevices(); }}>Byt</button>
+        </section>
+      ) : (
       <section className="panel spotify">
         {spotifyOk ? (
           <div className="row">
@@ -123,6 +131,7 @@ export default function Host() {
               {devices.map(d => <option key={d.id} value={d.id}>{d.name} ({d.type})</option>)}
             </select>
             <button className="btn btn-quiet" onClick={refreshDevices}>Uppdatera</button>
+            {deviceId && <button className="btn btn-quiet" onClick={() => setSpotifyOpen(false)}>Klar</button>}
           </div>
         ) : (
           <div className="stack">
@@ -132,6 +141,7 @@ export default function Host() {
           </div>
         )}
       </section>
+      ))}
 
       {view.phase === 'lobby' && (
         <section className="panel lobby-qr">
@@ -151,21 +161,26 @@ export default function Host() {
             {view.roundType === 'lyrics' && item.pauseMs !== undefined && <p className="muted">Pausar vid {Math.round(item.pauseMs / 1000)} s</p>}
             <p className="facit-song">{item.artist} – {item.title}</p>
           </>}
-          <div className="row">
+          {!view.intermission && <div className="row">
             <button className="btn btn-quiet" onClick={() => act({ type: 'play' })}>{view.roundType === 'film' ? 'Visa bilden' : 'Spela igen'}</button>
             {view.roundType !== 'film' && <button className="btn btn-quiet" onClick={() => call('host:pause', { code }).catch(e => setNotice(e.message))}>Pausa musiken</button>}
-            {view.phase === 'playing' && <button className="btn btn-quiet" onClick={() => act({ type: 'reveal' })}>Visa facit direkt</button>}
             {item.video && !view.video && !view.intermission && ['roundIntro', 'playing', 'revealed'].includes(view.phase) && (
               <button className="btn btn-quiet" onClick={() => act({ type: 'showVideo' })}>Visa video</button>
             )}
             {view.video && <button className="btn" onClick={() => act({ type: 'closeVideo' })}>Stäng video</button>}
-            {view.phase === 'answering' && <button className="btn btn-quiet" onClick={() => act({ type: 'closeAnswers' })}>Stäng svaren</button>}
-          </div>
+          </div>}
           {view.phase === 'answering' && <p className="countdown-small">{secondsLeft} s kvar</p>}
         </section>
       )}
 
-      <HostJudge view={view} act={act} />
+      {!view.intermission && ((view.phase === 'playing' && view.roundType !== 'intro' && view.roundType !== 'thread') || view.phase === 'answering') && (
+        <div className="row host-secondary">
+          {view.phase === 'playing' && <button className="btn btn-quiet" onClick={() => act({ type: 'reveal' })}>Visa facit direkt</button>}
+          {view.phase === 'answering' && <button className="btn btn-quiet" onClick={() => act({ type: 'closeAnswers' })}>Stäng svaren</button>}
+        </div>
+      )}
+
+      {!view.intermission && <HostJudge view={view} act={act} />}
 
       <section className="panel">
         <h2>Lag</h2>
@@ -185,16 +200,38 @@ export default function Host() {
         </ul>
       </section>
 
-      {view.phase === 'finished' && <section className="panel"><h2>Quizet är slut</h2><p>Vinnare: {sorted[0]?.name ?? '–'}</p></section>}
+      {view.phase === 'finished' && <section className="panel"><h2>Quizet är slut</h2><p>Vinnare: {winnersText(view.standings?.teams ?? []) || '–'}</p></section>}
+
+      <section className="panel sfx-panel" aria-label="Ljudeffekter på TV:n">
+        <label className="check">
+          <input type="checkbox" checked={view.sfx.on} onChange={e => act({ type: 'setSfx', on: e.target.checked, volume: view.sfx.volume })} />
+          <span>Effekter på/av</span>
+        </label>
+        <span className="sfx-vol">
+        <span className="muted">Volym</span>
+        {([1, 2, 3] as const).map(v => (
+          <button key={v} className={`btn-mini${view.sfx.volume === v ? ' btn-mini-on' : ''}`} aria-pressed={view.sfx.volume === v} aria-label={`Volym ${v}`}
+            onClick={() => act({ type: 'setSfx', on: view.sfx.on, volume: v })}>{v}</button>
+        ))}
+        </span>
+      </section>
 
       {view.intermission ? (
         <div className="sticky-action">
-          <p className="muted">Paus – ställningen visas på TV:n.</p>
+          <div className="sticky-row">
+            <p className="muted">Paus – ställningen visas på TV:n.</p>
+            {view.canUndo && <button className="btn btn-quiet" onClick={() => act({ type: 'undo' })}>Ångra</button>}
+          </div>
           <button className="btn btn-big" onClick={() => act({ type: 'endIntermission' })}>Fortsätt</button>
         </div>
-      ) : (step || canPause) && (
+      ) : (step || canPause || view.canUndo) && (
         <div className="sticky-action">
-          {canPause && <button className="btn btn-quiet" onClick={() => act({ type: 'startIntermission' })}>Paus – visa ställningen</button>}
+          {(view.canUndo || canPause) && (
+            <div className="sticky-row">
+              {view.canUndo && <button className="btn btn-quiet" onClick={() => act({ type: 'undo' })}>Ångra</button>}
+              {canPause && <button className="btn btn-quiet" onClick={() => act({ type: 'startIntermission' })}>Paus – visa ställningen</button>}
+            </div>
+          )}
           {step && <button className="btn btn-big" onClick={() => act(step.action)}>{step.label}</button>}
         </div>
       )}
