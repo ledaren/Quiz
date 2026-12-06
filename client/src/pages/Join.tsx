@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import type { TeamView } from '@julquiz/shared';
 import { call, useConnected, useOnConnect, useView } from '../socket';
 import { colorHex, TEAM_COLORS, useSecondsLeft } from '../shared-ui';
+import { useCountdownCues } from '../countdown';
 import { ruleText, TeamReveal, TeamRound, TimelineList } from '../rounds/TeamRound';
 import { fmtPts, PowerupBar, WagerForm } from '../rounds/Powerups';
 
@@ -37,6 +38,8 @@ export default function Join() {
   useOnConnect(() => { const s = loadSaved(code); if (code && s) void join(s.name, s.color, s.token); }, [code]);
 
   const secondsLeft = useSecondsLeft(view?.phase === 'answering' ? view.answersClosesAt : undefined);
+  const cueActive = !!view?.me && view.phase === 'answering' && !view.answeredTeamIds.includes(view.me.id) && !view.blocked[view.me.id];
+  const pulse = useCountdownCues(secondsLeft, cueActive);
 
   if (!code) {
     return (
@@ -80,7 +83,7 @@ export default function Join() {
   const act = (action: Record<string, unknown>) => call('team:action', { code, token: saved.token, action });
   const active = view.blocked[me.id] ? null : TeamRound({ view, act, secondsLeft });
   return (
-    <main className="page team" style={{ ['--team' as string]: colorHex(me.color) }}>
+    <main className={`page team${pulse ? ' countdown-pulse' : ''}`} style={{ ['--team' as string]: colorHex(me.color) }}>
       <header className="team-bar">
         <span className="team-name">{me.name}</span>
         <span className="team-score">{fmtPts(me.score, false)} p</span>
