@@ -235,6 +235,37 @@ describe('server spotify integration', () => {
     expect(urls.some(u => u.includes('/me/player/play'))).toBe(false);
   });
 
+  it('Ledtrådar plays music only at the reveal, from startMs and without the clip', async () => {
+    const urls: string[] = [];
+    const fetchFn = (async (url: string, init: RequestInit = {}) => { urls.push(`${init.method} ${url} ${init.body ?? ''}`); return new Response(null, { status: 204 }); }) as unknown as typeof fetch;
+    srv = await startServer({ port: 0, dataDir: mkdtempSync(join(tmpdir(), 'julquiz-')), fetchFn });
+    sock = ioc(`http://127.0.0.1:${srv.port}`, { transports: ['websocket'], forceNew: true });
+    const clues = { id: 'c', title: 'C', rounds: [{ id: 'r', type: 'clues', title: 'Ledtrådar', items: [
+      { id: 'a', title: 'Tomten', clues: ['🎅', '🎄'], spotifyUri: 'spotify:track:t', startMs: 7000, clipMs: 100 },
+      { id: 'b', title: 'Ensam hemma', clues: ['🏠', '👦'] },
+    ] }] };
+    const { code } = await call(sock, 'host:create', { quiz: clues, pin: '1234' });
+    await call(sock, 'host:auth', { code, pin: '1234' });
+    await call(sock, 'host:spotify', { code, tokens });
+    const team = ioc(`http://127.0.0.1:${srv.port}`, { transports: ['websocket'], forceNew: true });
+    const { token } = await call(team, 'team:join', { code, name: 'Tomtarna', color: 'red' });
+    const host = async (type: string) => expect((await call(sock!, 'host:action', { code, action: { type } })).ok).toBe(true);
+    await host('startRound'); await host('play'); await host('nextClue');
+    expect((await call(team, 'team:action', { code, token, action: { type: 'guessClue', text: 'Tomten' } })).ok).toBe(true);
+    await new Promise(r => setTimeout(r, 100));
+    expect(urls.some(u => u.includes('/me/player/play'))).toBe(false);
+    const atReveal = urls.length;
+    await host('reveal');
+    await new Promise(r => setTimeout(r, 300));
+    expect(urls).toContain('PUT https://api.spotify.com/v1/me/player/play {"uris":["spotify:track:t"],"position_ms":7000}');
+    expect(urls.slice(atReveal).some(u => u.includes('/me/player/pause'))).toBe(false);
+    await host('next');
+    await host('reveal');
+    await new Promise(r => setTimeout(r, 100));
+    expect(urls.filter(u => u.includes('/me/player/play'))).toHaveLength(1);
+    team.close();
+  });
+
   it('startIntermission pauses spotify', async () => {
     const urls: string[] = [];
     const fetchFn = (async (url: string, init: RequestInit = {}) => { urls.push(`${init.method} ${url}`); return new Response(null, { status: 204 }); }) as unknown as typeof fetch;

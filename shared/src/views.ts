@@ -1,5 +1,5 @@
-import type { GameState, Item, NearStep, Phase, Powerups, RoundType, Team, ThreadGuess, Verdict } from './types';
-import { currentItem } from './game';
+import type { ClueGuess, GameState, Item, NearStep, Phase, Powerups, RoundType, Team, ThreadGuess, Verdict } from './types';
+import { cluePointsAt, currentItem } from './game';
 import { places } from './places';
 
 export { places };
@@ -17,6 +17,8 @@ export interface RevealInfo {
   placements?: Record<string, number>;
   /** nearYear: lagens poäng på låten (med joker). Skalan är offentlig, så de går ändå att räkna ut. */
   points?: Record<string, number>;
+  /** clues: alla lagens gissningar med steg, poäng och dom */
+  clueGuesses?: Record<string, ClueGuess>;
 }
 
 export interface StandingRow {
@@ -65,6 +67,13 @@ export interface PublicView {
   threadGuessedTeamIds: string[];
   thread?: string;
   threadGuesses?: ThreadGuess[];
+  /** clues: raderna t.o.m. aktuellt steg (alla vid facit), antal rader och aktuellt stegs poäng */
+  clues?: string[];
+  clueStep?: number;
+  clueCount?: number;
+  cluePointsNow?: number;
+  /** clues: lag som gissat på rebusen (inte vad, förrän vid facit) */
+  clueGuessedTeamIds: string[];
   reveal?: RevealInfo;
   /** power-ups kvar per lag, lag med joker i rundan, blockerade lag på låten (mål -> blockerare) */
   powerups: Record<string, Powerups>;
@@ -100,6 +109,8 @@ export interface TeamView extends PublicView {
   myTexts?: Record<string, string>;
   myPlacement?: number;
   myThreadGuesses: ThreadGuess[];
+  /** clues: lagets egen gissning på rebusen */
+  myClueGuess?: ClueGuess;
   myFifty?: FiftyHint;
   myWager?: number;
   /** lagets egna poäng på låten vid facit */
@@ -115,6 +126,8 @@ export interface HostView extends PublicView {
   placements: Record<string, number>;
   /** alla gissningar i rundan, med index som används vid judgeThread */
   allThreadGuesses: ThreadGuess[];
+  /** clues: alla lags gissningar på rebusen */
+  allClueGuesses: Record<string, ClueGuess>;
   /** röda tråden: svaret, för quizmasterns dömning */
   threadAnswer?: string;
   /** final: alla insatser för aktuell låt */
@@ -167,6 +180,7 @@ export function publicView(s: GameState): PublicView {
     lockedOut: [...s.buzz.lockedOut],
     timelines: structuredClone(s.timelines),
     threadGuessedTeamIds: s.threadGuesses.filter(g => g.itemIndex === s.itemIndex).map(g => g.teamId),
+    clueGuessedTeamIds: Object.keys(s.clueGuesses ?? {}),
     powerups: structuredClone(s.powerups),
     jokers: [...s.jokers],
     blocked: { ...s.blocked },
@@ -184,6 +198,13 @@ export function publicView(s: GameState): PublicView {
   if ((type === 'year' || type === 'nearYear') && round) v.yearRange = { min: round.settings.sliderMin, max: round.settings.sliderMax };
   if (type === 'nearYear' && round) v.nearScale = round.settings.nearScale.map(r => ({ ...r }));
   if (type === 'timeline' && round) v.startYear = round.items[0].year;
+  if (type === 'clues' && round && item?.clues && s.phase !== 'roundIntro') {
+    const shown = s.phase === 'revealed' ? item.clues.length : s.clueStep + 1;
+    v.clues = item.clues.slice(0, shown);
+    v.clueStep = s.clueStep;
+    v.clueCount = item.clues.length;
+    v.cluePointsNow = cluePointsAt(round.settings.cluePoints, s.clueStep);
+  }
   if (s.threadRevealed) {
     v.thread = round?.thread;
     v.threadGuesses = structuredClone(s.threadGuesses);
@@ -201,6 +222,10 @@ export function publicView(s: GameState): PublicView {
     }
     if (type === 'nearYear') v.reveal.points = Object.fromEntries(Object.entries(s.lastAwards ?? {}).filter(([, p]) => p > 0));
     if (type === 'timeline') v.reveal.placements = { ...s.placements };
+    if (type === 'clues') {
+      v.reveal.clueGuesses = structuredClone(s.clueGuesses);
+      v.reveal.winners = Object.entries(s.clueGuesses).filter(([, g]) => g.verdict === 'right').map(([t]) => t);
+    }
   }
   return v;
 }
@@ -224,7 +249,9 @@ function fiftyHint(s: GameState): FiftyHint | undefined {
 export function teamView(s: GameState, teamId: string): TeamView {
   const me = s.teams.find(t => t.id === teamId);
   if (!me) throw new Error('Okänt lag');
-  const award = s.phase === 'revealed' ? s.lastAwards?.[teamId] : undefined;
+  const isClues = s.quiz.rounds[s.roundIndex]?.type === 'clues';
+  const myClue = s.clueGuesses?.[teamId];
+  const award = s.phase !== 'revealed' ? undefined : isClues ? (myClue ? myClue.points ?? 0 : undefined) : s.lastAwards?.[teamId];
   return {
     ...publicView(s),
     me: { ...me, score: scoresVisible(s) ? me.score : 0 },
@@ -234,6 +261,7 @@ export function teamView(s: GameState, teamId: string): TeamView {
     myTexts: s.texts[teamId] && { ...s.texts[teamId] },
     myPlacement: s.placements[teamId],
     myThreadGuesses: s.threadGuesses.filter(g => g.teamId === teamId).map(g => ({ ...g })),
+    ...(myClue ? { myClueGuess: { ...myClue } } : {}),
     myFifty: s.fifty.includes(teamId) ? fiftyHint(s) : undefined,
     myWager: s.wagers[teamId],
   };
@@ -251,6 +279,7 @@ export function hostView(s: GameState): HostView {
     judgments: structuredClone(s.judgments),
     placements: { ...s.placements },
     allThreadGuesses: structuredClone(s.threadGuesses),
+    allClueGuesses: structuredClone(s.clueGuesses ?? {}),
     threadAnswer: s.quiz.rounds[s.roundIndex]?.thread,
     wagers: { ...s.wagers },
     canUndo: !!s.undo,

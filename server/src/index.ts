@@ -116,7 +116,9 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     const item = currentItem(state);
     const sp = spotifyFor(code);
     if (!item) return;
-    if (!item.spotifyUri) {
+    // Ledtrådar: låten är en del av facit. Spela och Nästa ger ingen musik, bara tystnad efter förra facit.
+    const silent = state.quiz.rounds[state.roundIndex]?.type === 'clues' && state.phase !== 'revealed';
+    if (!item.spotifyUri || silent) {
       // Gissa filmen: ingen musik, och låten från förra facit ska tystna.
       sp?.pause().catch(e => notifyHost(code, 'error', errText(e)));
       return;
@@ -140,6 +142,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
   const rooms = new RoomManager(store, (code, state, action) => {
     broadcast(code, state);
     if (action?.type === 'play') void onPlay(code, state);
+    if (action?.type === 'reveal' && state.quiz.rounds[state.roundIndex]?.type === 'clues') void onPlay(code, state);
     if (action?.type === 'buzz' || action?.type === 'startIntermission' || action?.type === 'showVideo') {
       clearTimeout(clipTimers.get(code));
       spotifyFor(code)?.pause().catch(e => notifyHost(code, 'error', errText(e)));
@@ -273,6 +276,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
         : a.type === 'place' ? { type: 'place', teamId, slot: Number(a.slot), now }
         : a.type === 'usePowerup' ? powerupAction(teamId, a)
         : a.type === 'placeWager' ? { type: 'placeWager', teamId, amount: Number(a.amount) }
+        : a.type === 'guessClue' ? { type: 'guessClue', teamId, text: String(a.text ?? '') }
         : { type: 'guessThread', teamId, text: String(a.text ?? '') };
       rooms.dispatch(c, full);
       return {};

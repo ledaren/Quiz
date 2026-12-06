@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { applyAction, normalizeState } from '../src/game';
-import { cluePointsAt } from '../src';
+import { cluePointsAt, hostView, publicView, teamView } from '../src';
 import type { GameState } from '../src/types';
 import { gameWith, run, score } from './helpers';
 
@@ -129,5 +129,39 @@ describe('Ledtrådar', () => {
     const s = normalizeState(old as GameState);
     expect(s.clueStep).toBe(0);
     expect(s.clueGuesses).toEqual({});
+  });
+});
+
+describe('Ledtrådar views', () => {
+  it('shows the clues so far and the step points, but not what teams guessed', () => {
+    const s = run(playing(), next, guess('a', 'Tomten'));
+    const v = publicView(s);
+    expect(v.clues).toEqual(['🎅', '🎄']);
+    expect(v.clueStep).toBe(1);
+    expect(v.clueCount).toBe(3);
+    expect(v.cluePointsNow).toBe(8);
+    expect(v.clueGuessedTeamIds).toEqual(['a']);
+    expect(JSON.stringify(v)).not.toContain('Tomten');
+    expect(JSON.stringify(teamView(s, 'b'))).not.toContain('Tomten');
+    expect(teamView(s, 'a').myClueGuess).toEqual({ text: 'Tomten', step: 1 });
+    expect(hostView(s).allClueGuesses.a).toEqual({ text: 'Tomten', step: 1 });
+    expect(hostView(s).item?.clues).toHaveLength(3);
+  });
+
+  it('shows every clue, the guesses and the winners at the reveal', () => {
+    const s = run(playing(), guess('a', 'Tomten'), guess('b', 'Rudolf'), judge('a', true), judge('b', false), { type: 'reveal' });
+    const v = publicView(s);
+    expect(v.clues).toEqual(['🎅', '🎄', '⭐']);
+    expect(v.reveal?.title).toBe('Svar c1');
+    expect(v.reveal?.clueGuesses?.b).toEqual({ text: 'Rudolf', step: 0, verdict: 'wrong' });
+    expect(v.reveal?.winners).toEqual(['a']);
+    expect(teamView(s, 'a').myAward).toBe(10);
+    expect(teamView(s, 'b').myAward).toBe(0);
+  });
+
+  it('has no clue fields in other round types', () => {
+    const v = publicView(gameWith({ type: 'year', items: [{ id: 'i', spotifyUri: 'spotify:track:i', title: 'T', artist: 'A', year: 1990 }] }));
+    expect(v.clues).toBeUndefined();
+    expect(v.clueGuessedTeamIds).toEqual([]);
   });
 });
