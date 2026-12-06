@@ -1,5 +1,5 @@
 # Fly.io-konfiguration för julquiz. Appens namn sätts vid första driftsättningen.
-app = "julquiz-CHANGE-ME"
+app = "tomtebuzz"
 primary_region = "arn"
 
 [build]
