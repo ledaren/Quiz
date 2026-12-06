@@ -7,7 +7,7 @@ Ett quiz är en JSON-fil som laddas in på startsidan. Exempel med en runda av v
   "id": "julquiz-2026",
   "title": "Julquiz 2026",
   "powerups": { "joker": 1, "blocker": 1, "fifty": 1 },
-  "rounds": [ { "id": "r1", "type": "year", "title": "Vilket år?", "items": [ … ] } ]
+  "rounds": [ { "id": "r1", "type": "nearYear", "title": "Närmast året", "items": [ … ] } ]
 }
 ```
 
@@ -24,8 +24,8 @@ Ett quiz är en JSON-fil som laddas in på startsidan. Exempel med en runda av v
 
 ## Rundtyper
 
-### `year` – Vilket år?
-Alla lag gissar årtal. Närmast får `closestPoints` (1), exakt rätt ger dessutom `exactBonus` (2). Svarstid `answerSeconds` (30).
+### `year` – Gissa året (final)
+Används som final: lagen gissar årtalet med slidern, och svar inom `yearTolerance` år räknas som rätt (se Final). Som vanlig runda är den ersatt av `nearYear`: editorn erbjuder den bara för sista rundan. Äldre quiz med en vanlig `year`-runda går fortfarande att spela; där får närmast `closestPoints` (1) och exakt rätt dessutom `exactBonus` (2).
 
 ### `nearYear` – Närmast året
 Alla lag gissar årtal med en slider och får poäng efter hur nära de själva kommer, enligt `nearScale`. Förval: exakt 5 p, inom 2 år 3 p, inom 5 år 1 p. Kan inte vara final. 50/50 låser slidern till rätt decennium. TV:n visar lagens gissningar på en tidslinje vid facit.
@@ -64,7 +64,7 @@ Antal av varje per lag, standard 1: `"powerups": { "joker": 1, "blocker": 1, "fi
 - **50/50** – används medan låten spelas eller svaren är öppna. Bara laget självt ser ledtråden: följdfrågor och fortsätt texten visar rätt svar och `wrong` (frågor utan `wrong` får ingen ledtråd, och utan någon `wrong` på låten går 50/50 inte att använda); årtal och tidslinje visar rätt decennium; intro visar första bokstaven i artist och titel. Går inte i röda tråden eller Ledtrådar.
 
 ## Final (`"final": true`)
-Sista rundan kan vara en final av typen `year`, `questions`, `lyrics` eller `timeline`. Före varje låt satsar lagen 0 till sin poäng (insatsen kan ändras tills du öppnar svaren). Insatsen ersätter rundans vanliga poäng: rätt ger insatsen, fel eller inget svar tar den. Följdfrågor ger en andel av insatsen efter hur många frågepoäng som dömts rätt (halv dom ger halva). För `year` räknas svar inom `yearTolerance` år som rätt. Insatserna visas på TV:n vid facit.
+Sista rundan kan vara en final av typen `year`, `questions`, `lyrics` eller `timeline`. Före varje låt satsar lagen 0 till sin poäng (insatsen kan ändras tills du öppnar svaren). Insatsen ersätter rundans vanliga poäng: rätt ger insatsen, fel eller inget svar tar den. Följdfrågor ger en andel av insatsen efter hur många frågepoäng som dömts rätt (halv dom ger halva). För `year` räknas svar inom `yearTolerance` år som rätt. TV:n visar vilka lag som har satsat men inte hur mycket (beloppen skulle avslöja poängen); insatserna visas i slutställningen.
 
 ## Inställningar (`settings`, alla frivilliga)
 

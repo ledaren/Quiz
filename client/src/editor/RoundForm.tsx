@@ -60,9 +60,10 @@ export function RoundForm({ round, isLast, onChange }: { round: DraftRound; isLa
         <span>Typ</span>
         <select value={round.type} onChange={e => {
           const type = e.target.value;
-          onChange({ ...round, type, ...(FINAL_TYPES.includes(type) ? {} : { final: undefined }) });
+          // Årtal finns bara som final; en vanlig årsrunda är Närmast året.
+          onChange({ ...round, type, ...(type === 'year' ? { final: true } : FINAL_TYPES.includes(type) ? {} : { final: undefined }) });
         }}>
-          {Object.entries(TYPE_NAMES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          {Object.entries(TYPE_NAMES).filter(([k]) => k !== 'year' || isLast || round.type === 'year').map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
       </label>
       <label className="field">
@@ -80,6 +81,9 @@ export function RoundForm({ round, isLast, onChange }: { round: DraftRound; isLa
           <input type="checkbox" checked={!!round.final} onChange={e => onChange({ ...round, final: e.target.checked || undefined })} />
           Finalrunda: lagen satsar poäng före varje låt
         </label>
+      )}
+      {round.type === 'year' && !round.final && (
+        <p className="error">Årtal används bara som final. Välj <strong>Närmast året</strong> för en vanlig årsrunda – där får alla lag poäng efter hur nära de kommer.</p>
       )}
       {!canFinal && round.final && <p className="error">Bara sista rundan av typen årtal, frågor, fortsätt texten eller tidslinje kan vara final.</p>}
       <div className="settings">

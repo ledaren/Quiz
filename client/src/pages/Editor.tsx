@@ -82,7 +82,7 @@ export default function Editor() {
     const used = new Set(quiz.rounds.map(r => r.id));
     let n = quiz.rounds.length + 1;
     while (used.has(`r${n}`)) n++;
-    change({ ...quiz, rounds: [...quiz.rounds, { id: `r${n}`, type: 'year', title: `Runda ${quiz.rounds.length + 1}`, items: [] }] });
+    change({ ...quiz, rounds: [...quiz.rounds, { id: `r${n}`, type: 'nearYear', title: `Runda ${quiz.rounds.length + 1}`, items: [] }] });
     setSelected({ kind: 'round', round: quiz.rounds.length });
   };
   const deleteRound = (ri: number) => {

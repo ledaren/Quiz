@@ -16,9 +16,9 @@
     },
     {
       "id": "artal",
-      "type": "year",
-      "title": "Vilket år?",
-      "settings": { "closestPoints": 1, "exactBonus": 2, "answerSeconds": 30 },
+      "type": "nearYear",
+      "title": "Närmast året",
+      "settings": { "answerSeconds": 30 },
       "items": [
         { "id": "rockin", "spotifyUri": "spotify:track:2EjXfH91m7f8HiJN1yQg97", "title": "Rockin' Around the Christmas Tree", "artist": "Brenda Lee", "year": 1958, "startMs": 0, "clipMs": 20000 },
         { "id": "driving-home", "spotifyUri": "spotify:track:2kuQJewfdft6zJ9ml0v6Mv", "title": "Driving Home for Christmas", "artist": "Chris Rea", "year": 1986, "startMs": 0, "clipMs": 20000 }
