@@ -15,7 +15,6 @@ import { SpotifyClient } from './spotify';
 import { registerEditor, tokensFrom } from './editor';
 import { currentItem } from '@julquiz/shared';
 import { join } from 'node:path';
-import { externalizeImages } from './media';
 
 export interface ServerOptions {
   port: number; dataDir: string; clientDist?: string; host?: string; fetchFn?: typeof fetch;
@@ -91,7 +90,12 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     clearTimeout(clipTimers.get(code));
     const item = currentItem(state);
     const sp = spotifyFor(code);
-    if (!item?.spotifyUri) return; // Gissa filmen: ingen musik
+    if (!item) return;
+    if (!item.spotifyUri) {
+      // Gissa filmen: ingen musik, och låten från förra facit ska tystna.
+      sp?.pause().catch(e => notifyHost(code, 'error', errText(e)));
+      return;
+    }
     if (!sp) return notifyHost(code, 'error', 'Koppla Spotify först för att spela låtar');
     try {
       await sp.play(item.spotifyUri, item.startMs, deviceFor(code));
@@ -137,8 +141,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
   });
 
   await app.listen({ port: opts.port, host: opts.host ?? '127.0.0.1' });
-  // Inklistrad quiz-JSON kan ha inbäddade bilder.
-  io = new Server(app.server, { cors: { origin: true }, maxHttpBufferSize: 32 * 1024 * 1024 });
+  io = new Server(app.server, { cors: { origin: true } });
 
   const requireHost = (s: Sock, code: string) => {
     const c = String(code ?? '').toUpperCase();
@@ -151,7 +154,9 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     s.data.hostCodes = new Set();
 
     s.on('host:create', safe(({ quiz, pin }) => {
-      const code = rooms.create(externalizeImages(quiz, mediaDir), String(pin ?? ''));
+      // Startsidan kräver ingen inloggning, så den får inte spara filer på servern.
+      if (/"data:image\//.test(JSON.stringify(quiz ?? null))) throw new Error('Quiz med bilder startas från editorn – importera quizet där först');
+      const code = rooms.create(quiz, String(pin ?? ''));
       return { code };
     }));
 

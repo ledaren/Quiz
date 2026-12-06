@@ -150,6 +150,22 @@ describe('server spotify integration', () => {
     expect(urls).not.toContain('PUT https://api.spotify.com/v1/me/player/pause');
   });
 
+  it('showing a film image pauses music still playing from before', async () => {
+    const urls: string[] = [];
+    const fetchFn = (async (url: string, init: RequestInit = {}) => { urls.push(`${init.method} ${url}`); return new Response(null, { status: 204 }); }) as unknown as typeof fetch;
+    srv = await startServer({ port: 0, dataDir: mkdtempSync(join(tmpdir(), 'julquiz-')), fetchFn });
+    sock = ioc(`http://127.0.0.1:${srv.port}`, { transports: ['websocket'], forceNew: true });
+    const film = { id: 'f', title: 'F', rounds: [{ id: 'r', type: 'film', title: 'Film', items: [{ id: 'a', title: 'Ensam hemma', image: `/media/${'a'.repeat(64)}.png`, questions: [{ answer: 'Ensam hemma' }] }] }] };
+    const { code } = await call(sock, 'host:create', { quiz: film, pin: '1234' });
+    await call(sock, 'host:auth', { code, pin: '1234' });
+    await call(sock, 'host:spotify', { code, tokens });
+    await call(sock, 'host:action', { code, action: { type: 'startRound' } });
+    await call(sock, 'host:action', { code, action: { type: 'play' } });
+    await new Promise(r => setTimeout(r, 100));
+    expect(urls.some(u => u.startsWith('PUT https://api.spotify.com/v1/me/player/pause'))).toBe(true);
+    expect(urls.some(u => u.includes('/me/player/play'))).toBe(false);
+  });
+
   it('startIntermission pauses spotify', async () => {
     const urls: string[] = [];
     const fetchFn = (async (url: string, init: RequestInit = {}) => { urls.push(`${init.method} ${url}`); return new Response(null, { status: 204 }); }) as unknown as typeof fetch;

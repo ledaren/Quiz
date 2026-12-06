@@ -96,14 +96,15 @@ describe('media', () => {
     expect(saved.quiz.rounds[0].items[0].image).toMatch(/^\/media\/[a-f0-9]{64}\.png$/);
   });
 
-  it('starting a room from pasted json with embedded image stores a file', async () => {
-    srv = await startServer({ port: 0, dataDir: mkdtempSync(join(tmpdir(), 'julquiz-')) });
+  it('starting a room from the start page refuses embedded images (no login there)', async () => {
+    const dataDir = mkdtempSync(join(tmpdir(), 'julquiz-'));
+    srv = await startServer({ port: 0, dataDir });
     sock = ioc(`http://127.0.0.1:${srv.port}`, { transports: ['websocket'], forceNew: true });
     const r: any = await new Promise(res => sock!.emit('host:create', { quiz: { id: 'q', ...filmQuiz(`data:image/png;base64,${PNG.toString('base64')}`) }, pin: '1234' }, res));
-    expect(r.ok).toBe(true);
-    const image = srv.rooms.get(r.code).state.quiz.rounds[0].items[0].image!;
-    expect(image).toMatch(/^\/media\/[a-f0-9]{64}\.png$/);
-    const res = await fetch(`http://127.0.0.1:${srv.port}${image}`);
-    expect(res.status).toBe(200);
+    expect(r.ok).toBe(false);
+    expect(r.error).toMatch(/editorn/);
+    const { readdirSync, existsSync } = await import('node:fs');
+    const dir = join(dataDir, 'media');
+    expect(existsSync(dir) ? readdirSync(dir) : []).toEqual([]);
   });
 });
