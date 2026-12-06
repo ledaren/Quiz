@@ -676,3 +676,6 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .facit-qs strong { color: var(--saffron); }
 .judge-sticky { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; max-width: 38rem; margin: 0 auto; }
 .judge-sticky .btn { margin: 0; }
+
+/* Insatsen är lagd: grön bekräftelse i stället för avstängd knapp. */
+.btn.btn-done:disabled { background: #2E8B57; box-shadow: 0 3px 0 #1D5E3A; color: var(--snow); opacity: 1; cursor: default; }

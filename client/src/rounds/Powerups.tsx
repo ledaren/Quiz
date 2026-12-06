@@ -149,7 +149,7 @@ export function WagerForm({ view, act }: { view: TeamView; act: Act }) {
           <button key={label} type="button" className={`verdict${amount === String(n) ? ' on' : ''}`} aria-pressed={amount === String(n)} onClick={() => setAmount(String(n))}>{label} ({n})</button>
         ))}
       </div>
-      <button className="btn btn-big" disabled={amount === '' || Number(amount) > max || Number(amount) === view.myWager}>
+      <button className={`btn btn-big${Number(amount) === view.myWager ? ' btn-done' : ''}`} disabled={amount === '' || Number(amount) > max || Number(amount) === view.myWager}>
         {view.myWager !== undefined && Number(amount) === view.myWager ? `${view.myWager} poäng satsat ✓` : `Satsa ${amount || 0} poäng`}
       </button>
       <p className="sent">{view.myWager !== undefined ? `Insats: ${view.myWager} poäng. Ni kan ändra tills svaren öppnas.` : 'Ingen insats ännu – utan insats står ni på 0.'}</p>
