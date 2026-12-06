@@ -5,6 +5,7 @@ import { call, useConnected, useOnConnect, useView } from '../socket';
 import { colorHex, TEAM_COLORS, useSecondsLeft } from '../shared-ui';
 import { useCountdownCues } from '../countdown';
 import { ruleText, TeamReveal, TeamRound, TimelineList } from '../rounds/TeamRound';
+import { waitText } from '../waitText';
 import { fmtPts, PowerupBar, WagerForm } from '../rounds/Powerups';
 
 interface Saved { token: string; name: string; color: string }
@@ -96,7 +97,7 @@ export default function Join() {
       {view.phase === 'roundIntro' && <Wait title={view.roundTitle ?? ''} text={`${view.final ? 'FINAL! ' : ''}Runda ${view.roundNo}: ${ruleText(view)}`} />}
       {view.phase === 'revealed' && view.reveal && <TeamReveal view={view} />}
       {active ?? (!view.blocked[me.id] && (view.phase === 'playing' || view.phase === 'buzzed' || view.phase === 'answering') && (
-        <Wait title={view.roundType === 'film' ? 'Titta på TV:n…' : 'Lyssna…'} text={['timeline', 'year', 'nearYear', 'questions', 'lyrics', 'film'].includes(view.roundType) ? 'Ni kan svara när quizmastern öppnar.' : ''} />
+        <Wait {...waitText(view)} />
       ))}
       {view.roundType === 'timeline' && view.phase === 'playing' && (
         <section className="answer"><p className="muted">Er tidslinje</p><TimelineList years={view.timelines[me.id] ?? []} /></section>

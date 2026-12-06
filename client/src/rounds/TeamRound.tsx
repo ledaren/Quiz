@@ -159,6 +159,12 @@ export function TeamReveal({ view }: { view: TeamView }) {
   const r = view.reveal!;
   const me = view.me.id;
   const award = view.myAward;
+  const right = !!award && award > 0;
+  // En kort vibration när laget fick poäng, en gång per facit.
+  useEffect(() => {
+    if (!right) return;
+    try { navigator.vibrate?.([60, 40, 120]); } catch { /* inte alla webbläsare */ }
+  }, [right, view.roundNo, view.itemNo]);
   const t = view.roundType;
   let line: string;
   if (t === 'year' || t === 'nearYear') line = view.myAnswer ? `Ni gissade ${view.myAnswer}.` : 'Ni hann inte svara.';
@@ -168,6 +174,7 @@ export function TeamReveal({ view }: { view: TeamView }) {
   else line = (view.questions ?? []).map(q => `${q.text} ${r.questionAnswers?.[q.id] ?? ''}`).join(' · ');
   return (
     <section className="reveal-mini">
+      {right && <p className="right-burst" aria-hidden>Rätt!</p>}
       {t === 'film' ? <p className="facit-song">{r.title}</p> : <>
         <p className="facit-year">{r.year}</p>
         <p className="facit-song">{r.artist} – {r.title}</p>
