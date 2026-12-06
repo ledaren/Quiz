@@ -1,17 +1,17 @@
-import { useEffect, useState } from 'react';
-import type { PublicView, Standings as StandingsData } from '@julquiz/shared';
-import { colorHex } from '../shared-ui';
+import { useEffect, useRef, useState } from 'react';
+import type { PublicView, StandingRow, Standings as StandingsData } from '@julquiz/shared';
+import { colorHex, reducedMotion } from '../shared-ui';
 import { fmtPts } from '../rounds/Powerups';
+import { podium, winnersText } from '../podium';
 
-const STEP_MS = 1200;
+const STEP_MS = 1400;
 const COUNT_MS = 800;
-const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Räknar upp från 0 till värdet. */
 function CountUp({ to }: { to: number }) {
-  const [v, setV] = useState(reduced() ? to : 0);
+  const [v, setV] = useState(reducedMotion() ? to : 0);
   useEffect(() => {
-    if (reduced()) { setV(to); return; }
+    if (reducedMotion()) { setV(to); return; }
     const t0 = performance.now();
     let raf = 0;
     const tick = (t: number) => {
@@ -26,48 +26,99 @@ function CountUp({ to }: { to: number }) {
 }
 
 function Arrow({ place, prev }: { place: number; prev?: number }) {
-  if (prev === undefined || prev === place) return <span className="st-arrow st-same" aria-label="Samma plats">•</span>;
+  if (prev === undefined || prev === place) return null;
   return prev > place
     ? <span className="st-arrow st-up" aria-label={`Upp från plats ${prev}`}>▲</span>
     : <span className="st-arrow st-down" aria-label={`Ner från plats ${prev}`}>▼</span>;
 }
 
-/** TV:ns ställning i pausen och i slutet: lagen avslöjas från sista plats till ledaren. */
-export function Standings({ data, view }: { data: StandingsData; view: PublicView }) {
-  const n = data.teams.length;
+/** Konfetti i ren CSS; samma utseende varje gång. */
+function Confetti() {
+  const colors = ['#F2B233', '#D4313F', '#FFFDF7', '#3FA46A', '#5AA9DD'];
+  return (
+    <div className="confetti" aria-hidden>
+      {Array.from({ length: 42 }, (_, i) => (
+        <i key={i} style={{ left: `${(i * 37) % 100}%`, background: colors[i % colors.length], animationDelay: `${(i * 173) % 1800}ms`, animationDuration: `${2600 + (i * 97) % 1600}ms` }} />
+      ))}
+    </div>
+  );
+}
+
+/**
+ * TV:ns ställning i pausen och i slutet: listan från sista plats, sedan prispallen med ledaren sist.
+ * onStep anropas när varje del visas (trumvirvel) och sista gången med last = true (applåd).
+ */
+export function Standings({ data, view, onStep }: { data: StandingsData; view: PublicView; onStep?: (i: number, last: boolean) => void }) {
+  const { steps, rest } = podium(data.teams);
+  // Avslöjandeordning: listan nerifrån, sedan pallstegen från lägsta till högsta.
+  const units = rest.length + steps.length;
   const key = data.teams.map(t => `${t.id}:${t.score}`).join('|');
-  const [shown, setShown] = useState(reduced() ? n : 0);
+  const [shown, setShown] = useState(reducedMotion() ? units : 0);
+  const stepRef = useRef(onStep);
+  stepRef.current = onStep;
   useEffect(() => {
-    if (reduced()) { setShown(n); return; }
+    if (reducedMotion()) {
+      setShown(units);
+      stepRef.current?.(units - 1, true);
+      return;
+    }
     setShown(0);
     let i = 0;
-    const t = setInterval(() => { i++; setShown(i); if (i >= n) clearInterval(t); }, STEP_MS);
+    const t = setInterval(() => {
+      i++;
+      setShown(i);
+      stepRef.current?.(i - 1, i >= units);
+      if (i >= units) clearInterval(t);
+    }, STEP_MS);
     return () => clearInterval(t);
-  }, [key, n]);
+  }, [key, units]);
 
+  const restShown = (i: number) => shown >= rest.length - i;
+  const stepShown = (s: number) => shown >= rest.length + (steps.length - s);
   const roundDone = view.phase === 'revealed' && view.itemNo >= view.itemCount;
   const done = view.phase === 'roundIntro' ? view.roundNo - 1 : roundDone ? view.roundNo : undefined;
   const heading = data.final ? 'Slutställning'
     : done === undefined ? `Ställning – mitt i runda ${view.roundNo} av ${view.roundCount}`
     : done > 0 ? `Ställning efter runda ${done} av ${view.roundCount}` : 'Ställning';
+  // Pallen visas som 2–1–3, som på riktigt.
+  const order = steps.length >= 2 ? [1, 0, ...steps.slice(2).map((_, i) => i + 2)] : steps.map((_, i) => i);
+  const tag = (t: StandingRow) => (
+    <span key={t.id} className="tag" style={{ ['--team' as string]: colorHex(t.color) }}>
+      {!data.final && <Arrow place={t.place} prev={t.prevPlace} />}{t.name}
+      {data.final && t.wager !== undefined && <small> satsade {t.wager}</small>}
+    </span>
+  );
+  const allIn = shown >= units;
   return (
     <div className={`standings${data.final ? ' standings-final' : ''}`}>
-      <h1 className="logo standings-title">{heading}</h1>
-      <ol className="st-list">
-        {data.teams.map((t, i) => {
-          const visible = i >= n - shown;
+      <p className="screen-kicker">{heading}</p>
+      <div className="podium">
+        {order.map(s => {
+          const step = steps[s];
+          const visible = stepShown(s);
           return (
-            <li key={t.id} className={`st-row${visible ? ' st-in' : ''}${i === 0 ? ' st-leader' : ''}`} style={{ ['--team' as string]: colorHex(t.color) }} aria-hidden={!visible}>
+            <div key={step.place} className={`pd pd-${Math.min(step.place, 3)}${visible ? ' pd-in' : ''}`} aria-hidden={!visible}>
+              <div className="pd-tags">{step.teams.map(tag)}</div>
+              <div className="pd-block">
+                <b aria-label={`Plats ${step.place}`}>{visible ? <CountUp to={step.teams[0].score} /> : null}</b>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      {rest.length > 0 && (
+        <ol className="st-list">
+          {rest.map((t, i) => (
+            <li key={t.id} className={`st-row${restShown(i) ? ' st-in' : ''}`} style={{ ['--team' as string]: colorHex(t.color) }} aria-hidden={!restShown(i)}>
               <span className="st-place">{t.place}</span>
               <span className="st-name">{t.name}</span>
               {!data.final && <Arrow place={t.place} prev={t.prevPlace} />}
-              {data.final && t.wager !== undefined && <span className="st-wager">satsade {t.wager}</span>}
-              <span className="st-score">{visible ? <CountUp to={t.score} /> : null}</span>
+              <span className="st-score">{restShown(i) ? <CountUp to={t.score} /> : null}</span>
             </li>
-          );
-        })}
-      </ol>
-      {data.final && shown >= n && data.teams[0] && <p className="st-winner">Grattis, {data.teams.filter(t => t.place === 1).map(t => t.name).join(' och ')}!</p>}
+          ))}
+        </ol>
+      )}
+      {data.final && allIn && data.teams[0] && <><p className="st-winner">Grattis, {winnersText(data.teams)}!</p><Confetti /></>}
       {!data.final && data.nextRoundTitle && <p className="screen-sub">Nästa: {data.nextRoundTitle}</p>}
     </div>
   );

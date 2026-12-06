@@ -1,6 +1,7 @@
 import type { PublicView } from '@julquiz/shared';
 import { colorHex } from '../shared-ui';
 import { linePos } from '../yearSlider';
+import { labelLanes } from '../podium';
 
 /** TV:ns facit i Närmast året: lagens gissningar som prickar, sedan faller rätt år ner och träffarna lyser. */
 export function YearLine({ view }: { view: PublicView }) {
@@ -12,6 +13,8 @@ export function YearLine({ view }: { view: PublicView }) {
   const guesses = view.teams
     .filter(t => r.answers[t.id] !== undefined)
     .sort((a, b) => r.answers[a.id] - r.answers[b.id]);
+  // Etiketterna får egna rader så att de inte krockar med varandra eller med den gula stapeln.
+  const lanes = labelLanes(guesses.map(t => linePos(r.answers[t.id], range)), linePos(r.year, range));
   return (
     <div className="yl">
       <p className="year-flip yl-year">{String(r.year).split('').map((d, i) => <span key={i} style={{ animationDelay: `${900 + i * 120}ms` }}>{d}</span>)}</p>
@@ -22,8 +25,8 @@ export function YearLine({ view }: { view: PublicView }) {
         {guesses.map((t, i) => {
           const p = points[t.id];
           return (
-            <span key={t.id} className={`yl-dot ${i % 2 ? 'yl-below' : 'yl-above'}${p ? ' yl-hit' : ''}`}
-              style={{ left: `${linePos(r.answers[t.id], range)}%`, ['--team' as string]: colorHex(t.color), animationDelay: `${i * 120}ms` }}>
+            <span key={t.id} className={`yl-dot ${lanes[i] % 2 ? 'yl-below' : 'yl-above'}${p ? ' yl-hit' : ''}`}
+              style={{ left: `${linePos(r.answers[t.id], range)}%`, ['--team' as string]: colorHex(t.color), ['--lv' as string]: Math.floor(lanes[i] / 2), animationDelay: `${i * 120}ms` }}>
               <span className="yl-label"><strong>{t.name}</strong> {r.answers[t.id]}{p ? <em> +{p}</em> : null}</span>
             </span>
           );

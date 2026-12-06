@@ -2,7 +2,7 @@ import { useParams } from 'react-router-dom';
 import type { PublicView } from '@julquiz/shared';
 import { call, useOnConnect, useView } from '../socket';
 import { colorHex, Qr, reducedMotion, TeamDot, useJoinBase, useSecondsLeft } from '../shared-ui';
-import { ScreenPlaying, ScreenReveal } from '../rounds/ScreenRound';
+import { Rights, ScreenPlaying, ScreenReveal } from '../rounds/ScreenRound';
 import { ruleText } from '../rounds/TeamRound';
 import { ScreenEffect } from '../rounds/Powerups';
 import { Standings } from '../components/Standings';
@@ -73,10 +73,16 @@ export default function Screen() {
   );
 
   if (!view) return <main className="screen"><p className="muted">Ansluter till {code}…</p></main>;
+  const beams = <div className="beams" aria-hidden />;
   if (view.standings) {
+    const onStep = started && standingsSound && !view.video ? (_i: number, last: boolean) => {
+      sfx.play(last ? 'applause' : 'drumroll', view.sfx);
+      if (last) setStandingsSound(false);
+    } : undefined;
     return (
       <main className="screen screen-standings">
-        <div className="screen-main"><Standings data={view.standings} view={view} /></div>
+        {beams}
+        <div className="screen-main"><Standings data={view.standings} view={view} onStep={onStep} /></div>
         <ScreenEffect view={view} />
         {gate}
       </main>
@@ -95,10 +101,11 @@ export default function Screen() {
 
   return (
     <main className="screen">
+      {beams}
       <div className="screen-main">
         {view.phase === 'lobby' && (
           <div className="screen-lobby">
-            <h1 className="logo logo-huge">{view.quizTitle}</h1>
+            <div className="marquee"><h1 className="logo logo-huge">{view.quizTitle}</h1></div>
             <div className="join-box">
               <Qr text={`${joinBase}/join/${code}`} size={300} />
               <div>
@@ -108,12 +115,17 @@ export default function Screen() {
                 <p className="room-code room-code-huge">{code}</p>
               </div>
             </div>
+            {view.teams.length > 0 && (
+              <ul className="lobby-teams">
+                {view.teams.map(t => <li key={t.id} className="tag" style={{ ['--team' as string]: colorHex(t.color) }}>{t.name}</li>)}
+              </ul>
+            )}
           </div>
         )}
         {view.phase === 'roundIntro' && (
           <div className="screen-center">
             <p className="screen-kicker">{view.final ? 'FINAL – satsa era poäng!' : `Runda ${view.roundNo} av ${view.roundCount}`}</p>
-            <h1 className="logo logo-huge">{view.roundTitle}</h1>
+            <div className="marquee"><h1 className="logo logo-huge">{view.roundTitle}</h1></div>
             <p className="screen-sub">{ruleText(view)}</p>
             {view.roundType === 'timeline' && view.startYear && <p className="screen-sub">Startkort: <strong>{view.startYear}</strong></p>}
           </div>
@@ -128,7 +140,7 @@ export default function Screen() {
         )}
         {!special && view.phase === 'answering' && (
           <div className="screen-center">
-            <p className="countdown-huge">{secondsLeft}</p>
+            <p className={`countdown-huge clock${secondsLeft !== undefined && secondsLeft <= 5 ? ' clock-hot' : ''}`}>{secondsLeft}</p>
             <div className="answered">
               {view.teams.map(t => (
                 <span key={t.id} className={`chip${view.answeredTeamIds.includes(t.id) ? ' chip-on' : ''}`} style={{ ['--team' as string]: colorHex(t.color) }}>{t.name}</span>
@@ -141,6 +153,7 @@ export default function Screen() {
           <div className="screen-center reveal">
             <p className="year-flip">{String(view.reveal.year).split('').map((d, i) => <span key={i} style={{ animationDelay: `${i * 120}ms` }}>{d}</span>)}</p>
             <p className="reveal-song">{view.reveal.artist} – {view.reveal.title}</p>
+            <Rights view={view} />
             <ul className="guesses">
               {view.teams
                 .filter(t => view.reveal!.answers[t.id] !== undefined)

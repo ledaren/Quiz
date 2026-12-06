@@ -10,17 +10,18 @@ export function ScreenPlaying({ view, secondsLeft }: { view: PublicView; seconds
   if (t === 'intro' && view.phase === 'buzzed' && view.buzzTeamId) {
     const team = nameOf(view, view.buzzTeamId)!;
     return (
-      <div className="screen-center">
+      <div className="screen-center" style={{ ['--team' as string]: colorHex(team.color) }}>
+        <div className="buzz-flash" aria-hidden />
         <p className="screen-kicker">BUZZ!</p>
-        <h1 className="logo logo-huge buzzed-team" style={{ color: colorHex(team.color) }}>{team.name}</h1>
+        <h1 className="logo logo-huge buzzed-team">{team.name}</h1>
       </div>
     );
   }
   if (t === 'film' && view.image && (view.phase === 'playing' || view.phase === 'answering')) {
     return (
       <div className="screen-film">
-        <img className="film-still" src={view.image} alt="Bild från filmen" />
-        {view.phase === 'answering' && <p className="countdown-corner">{secondsLeft}</p>}
+        <div className="monitor"><img className="film-still" src={view.image} alt="Bild från filmen" /></div>
+        {view.phase === 'answering' && <p className={`countdown-corner${secondsLeft !== undefined && secondsLeft <= 5 ? ' clock-hot' : ''}`}>{secondsLeft}</p>}
         {view.phase === 'answering' && <Answered view={view} />}
       </div>
     );
@@ -28,7 +29,7 @@ export function ScreenPlaying({ view, secondsLeft }: { view: PublicView; seconds
   if ((t === 'questions' || t === 'lyrics') && view.phase === 'answering') {
     return (
       <div className="screen-center">
-        <p className="countdown-mid">{secondsLeft}</p>
+        <p className={`countdown-mid${secondsLeft !== undefined && secondsLeft <= 5 ? ' clock-hot' : ''}`}>{secondsLeft}</p>
         <ul className="screen-questions">{view.questions?.map(q => <li key={q.id}>{q.text}</li>)}</ul>
         <Answered view={view} />
       </div>
@@ -37,7 +38,7 @@ export function ScreenPlaying({ view, secondsLeft }: { view: PublicView; seconds
   if (t === 'timeline' && (view.phase === 'playing' || view.phase === 'answering')) {
     return (
       <div className="screen-center">
-        {view.phase === 'answering' && <p className="countdown-mid">{secondsLeft}</p>}
+        {view.phase === 'answering' && <p className={`countdown-mid${secondsLeft !== undefined && secondsLeft <= 5 ? ' clock-hot' : ''}`}>{secondsLeft}</p>}
         <Timelines view={view} />
         {view.phase === 'answering' && <Answered view={view} />}
       </div>
@@ -70,7 +71,7 @@ export function ScreenReveal({ view }: { view: PublicView }) {
   const t = view.roundType;
   const head = t === 'film' ? (
     <>
-      {view.image && <img className="film-still film-still-small" src={view.image} alt="Bild från filmen" />}
+      {view.image && <div className="monitor"><img className="film-still film-still-small" src={view.image} alt="Bild från filmen" /></div>}
       <h1 className="logo logo-huge">{r.title}</h1>
     </>
   ) : (
@@ -83,6 +84,7 @@ export function ScreenReveal({ view }: { view: PublicView }) {
     return (
       <div className="screen-center reveal">
         {head}
+        <Rights view={view} />
         {view.questions?.map(q => (
           <div key={q.id} className="screen-qa">
             <p className="screen-q">{q.text} <strong>{r.questionAnswers?.[q.id]}</strong></p>
@@ -102,7 +104,7 @@ export function ScreenReveal({ view }: { view: PublicView }) {
       </div>
     );
   }
-  if (t === 'timeline') return <div className="screen-center reveal">{head}<Timelines view={view} highlight={r.year} /></div>;
+  if (t === 'timeline') return <div className="screen-center reveal">{head}<Rights view={view} /><Timelines view={view} highlight={r.year} /></div>;
   if (t === 'thread') {
     return (
       <div className="screen-center reveal">
@@ -121,9 +123,19 @@ export function ScreenReveal({ view }: { view: PublicView }) {
   }
   if (t === 'intro') {
     const winner = r.winners[0];
-    return <div className="screen-center reveal">{head}{winner && <p className="screen-sub">{nameOf(view, winner)?.name} tog den!</p>}</div>;
+    return <div className="screen-center reveal">{head}{winner && <p className="screen-sub">{nameOf(view, winner)?.name} tog den!</p>}<Rights view={view} /></div>;
   }
   return null;
+}
+
+/** Facit i studiostil: lag med poäng lyser i guld, övriga är släckta. */
+export function Rights({ view }: { view: PublicView }) {
+  const winners = view.reveal?.winners ?? [];
+  return (
+    <div className="rights">
+      {view.teams.map(t => <span key={t.id} className={winners.includes(t.id) ? 'yes' : 'no'}>{t.name}</span>)}
+    </div>
+  );
 }
 
 function Answered({ view }: { view: PublicView }) {
