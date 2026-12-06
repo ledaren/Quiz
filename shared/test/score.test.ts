@@ -16,3 +16,11 @@ describe('scoreYear', () => {
     expect(scoreYear({}, 1985, settings)).toEqual({});
   });
 });
+
+import { scoreNearYear } from '../src/score';
+import { DEFAULT_NEAR_SCALE } from '../src/quiz';
+describe('scoreNearYear', () => {
+  it('scoreNearYear uses the first matching step', () => {
+    expect(scoreNearYear({ a: 1990, b: 1992, c: 1995, d: 1996, e: 1984 }, 1990, DEFAULT_NEAR_SCALE)).toEqual({ a: 5, b: 3, c: 1 });
+  });
+});

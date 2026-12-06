@@ -1,6 +1,7 @@
 import type { RoundType } from '../types';
 import type { RoundRules } from './common';
 import { yearRules } from './year';
+import { nearYearRules } from './nearYear';
 import { introRules } from './intro';
 import { questionRules } from './questions';
 import { threadRules } from './thread';
@@ -18,4 +19,5 @@ export const RULES: Record<RoundType, RoundRules> = {
   thread: threadRules,
   timeline: timelineRules,
   film: questionRules,
+  nearYear: nearYearRules,
 };

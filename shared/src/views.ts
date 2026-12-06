@@ -1,4 +1,4 @@
-import type { GameState, Item, Phase, Powerups, RoundType, Team, ThreadGuess, Verdict } from './types';
+import type { GameState, Item, NearStep, Phase, Powerups, RoundType, Team, ThreadGuess, Verdict } from './types';
 import { currentItem } from './game';
 import { places } from './places';
 
@@ -15,6 +15,8 @@ export interface RevealInfo {
   texts?: Record<string, Record<string, string>>;
   judgments?: Record<string, Record<string, Verdict>>;
   placements?: Record<string, number>;
+  /** nearYear: lagens poäng på låten (med joker). Skalan är offentlig, så de går ändå att räkna ut. */
+  points?: Record<string, number>;
 }
 
 export interface StandingRow {
@@ -55,6 +57,10 @@ export interface PublicView {
   /** timeline: vunna kort per lag och rundans startår */
   timelines: Record<string, number[]>;
   startYear?: number;
+  /** year/nearYear: sliderns intervall */
+  yearRange?: { min: number; max: number };
+  /** nearYear: poängskalan */
+  nearScale?: NearStep[];
   /** thread: lag som gissat på aktuell låt; tråden och alla gissningar först när den avslöjats */
   threadGuessedTeamIds: string[];
   thread?: string;
@@ -167,6 +173,8 @@ export function publicView(s: GameState): PublicView {
   if (scoresVisible(s)) v.standings = standings(s);
   if (item?.questions) v.questions = item.questions.map(q => ({ id: q.id, text: q.text }));
   if (type === 'film' && item?.image && (s.phase === 'playing' || s.phase === 'answering' || s.phase === 'revealed')) v.image = item.image;
+  if ((type === 'year' || type === 'nearYear') && round) v.yearRange = { min: round.settings.sliderMin, max: round.settings.sliderMax };
+  if (type === 'nearYear' && round) v.nearScale = round.settings.nearScale.map(r => ({ ...r }));
   if (type === 'timeline' && round) v.startYear = round.items[0].year;
   if (s.threadRevealed) {
     v.thread = round?.thread;
@@ -183,6 +191,7 @@ export function publicView(s: GameState): PublicView {
       v.reveal.texts = structuredClone(s.texts);
       v.reveal.judgments = structuredClone(s.judgments);
     }
+    if (type === 'nearYear') v.reveal.points = Object.fromEntries(Object.entries(s.lastAwards ?? {}).filter(([, p]) => p > 0));
     if (type === 'timeline') v.reveal.placements = { ...s.placements };
   }
   return v;
@@ -199,7 +208,7 @@ function fiftyHint(s: GameState): FiftyHint | undefined {
     }
     return { options };
   }
-  if (type === 'year' || type === 'timeline') return { decade: Math.floor(item.year / 10) * 10 };
+  if (type === 'year' || type === 'nearYear' || type === 'timeline') return { decade: Math.floor(item.year / 10) * 10 };
   if (type === 'intro') return { initials: { artist: item.artist.trim().charAt(0).toUpperCase(), title: item.title.trim().charAt(0).toUpperCase() } };
   return undefined;
 }
