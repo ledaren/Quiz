@@ -34,8 +34,8 @@ export interface ClientToServer {
   'team:join': (p: { code: string; name: string; color: string; token?: string }, ack: Ack<{ token: string; teamId: string }>) => void;
   'team:action': (p: { code: string; token: string; action: TeamActionIn }, ack: Ack) => void;
   'screen:watch': (p: { code: string }, ack: Ack) => void;
-  /** TV:n säger att videon har spelats klart. */
-  'screen:videoEnded': (p: { code: string; videoId: number }, ack: Ack) => void;
+  /** TV:n säger att videon har spelats klart, eller att den inte gick att spela (error: YouTubes felkod, 0 = okänt). */
+  'screen:videoEnded': (p: { code: string; videoId: number; error?: number }, ack: Ack) => void;
 }
 
 export interface ServerToClient {

@@ -1,6 +1,13 @@
 const HOSTS = new Set(['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtu.be', 'www.youtu.be']);
 const ID = /^[A-Za-z0-9_-]{11}$/;
 
+/** Text till quizmastern när YouTube-spelaren ger ett felkod (onError). */
+export function youtubeErrorText(code: number | undefined): string {
+  if (code === 101 || code === 150) return 'Videons ägare tillåter inte att den spelas utanför YouTube. Välj en annan uppladdning av videon i editorn.';
+  if (code === 100) return 'Videon finns inte längre på YouTube (borttagen eller privat). Byt video i editorn.';
+  return 'Videon gick inte att spela. Kontrollera länken i editorn.';
+}
+
 /** Videons id ur en vanlig YouTube-länk (watch, youtu.be, shorts, embed). undefined om det inte är en. */
 export function youtubeId(link: string): string | undefined {
   let u: URL;

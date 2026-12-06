@@ -77,7 +77,7 @@ export default function Screen() {
   );
   const video = started && view?.video && (
     <YouTubeOverlay key={view.video.id} youtubeId={view.video.youtubeId}
-      onEnded={() => { void call('screen:videoEnded', { code, videoId: view.video!.id }).catch(() => {}); }} />
+      onEnded={error => { void call('screen:videoEnded', { code, videoId: view.video!.id, ...(error !== undefined ? { error } : {}) }).catch(() => {}); }} />
   );
 
   if (!view) return <main className="screen"><p className="muted">Ansluter till {code}…</p></main>;

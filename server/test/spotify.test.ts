@@ -120,7 +120,7 @@ describe('SpotifyClient import', () => {
     const f = fakeFetch([{ status: 200, json: { progress_ms: 61_500, is_playing: true, item: { uri: 'spotify:track:x' } } }, { status: 204 }]);
     const sp = new SpotifyClient(fresh(), f.fn);
     expect(await sp.playerState()).toEqual({ uri: 'spotify:track:x', progressMs: 61_500, isPlaying: true });
-    expect(f.calls[0].url).toBe('https://api.spotify.com/v1/me/player');
+    expect(f.calls[0].url).toBe('https://api.spotify.com/v1/me/player?market=from_token');
     expect(await sp.playerState()).toBeNull();
   });
 });
@@ -148,6 +148,23 @@ describe('SpotifyClient playback quirks', () => {
     const f = textFetch(204, '');
     await new SpotifyClient(fresh(), f.fn).play('spotify:track:abc', 0);
     expect(f.calls).toHaveLength(1);
+  });
+
+  it('playerState reports the requested song when spotify relinked it', async () => {
+    const f = fakeFetch([{ status: 200, json: { progress_ms: 0, is_playing: true, item: { uri: 'spotify:track:se', linked_from: { uri: 'spotify:track:asked' } } } }]);
+    expect((await new SpotifyClient(fresh(), f.fn).playerState())?.linkedUri).toBe('spotify:track:asked');
+  });
+
+  it('pausing music that is already paused is not an error', async () => {
+    const f = textFetch(403, JSON.stringify({ error: { status: 403, message: 'Player command failed: Restriction violated', reason: 'UNKNOWN' } }));
+    await expect(new SpotifyClient(fresh(), f.fn).pause()).resolves.toBeUndefined();
+  });
+
+  it('a 403 only says Premium when spotify says so', async () => {
+    const restricted = textFetch(403, JSON.stringify({ error: { status: 403, message: 'Player command failed: Restriction violated', reason: 'UNKNOWN' } }));
+    await expect(new SpotifyClient(fresh(), restricted.fn).play('spotify:track:a', 0)).rejects.toThrow(/Spotify nekade anropet: Player command failed: Restriction violated/);
+    const premium = textFetch(403, JSON.stringify({ error: { status: 403, message: 'Player command failed: Premium required', reason: 'PREMIUM_REQUIRED' } }));
+    await expect(new SpotifyClient(fresh(), premium.fn).play('spotify:track:a', 0)).rejects.toThrow(/kräver Premium/);
   });
 
   it('pause accepts a 200 reply with a plain-text body', async () => {

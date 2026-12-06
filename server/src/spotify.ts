@@ -44,7 +44,12 @@ export class SpotifyClient {
   }
 
   async pause(): Promise<void> {
-    await this.call('PUT', '/me/player/pause');
+    try {
+      await this.call('PUT', '/me/player/pause');
+    } catch (e) {
+      // Spotify vägrar pausa musik som redan är pausad; då är målet redan nått.
+      if (!/Restriction violated/i.test(String((e as Error).message))) throw e;
+    }
   }
 
   async devices(): Promise<SpotifyDevice[]> {
@@ -74,7 +79,8 @@ export class SpotifyClient {
   /** Vad som spelas just nu, eller null om inget spelas. */
   /** linkedUri: låten som begärdes, när Spotify har bytt till en annan utgåva av den (relinking). */
   async playerState(): Promise<{ uri?: string; linkedUri?: string; progressMs: number; isPlaying: boolean } | null> {
-    const d = (await this.call('GET', '/me/player')) as any;
+    // market=from_token gör att Spotify berättar vilken låt som begärdes när den bytt utgåva (linked_from).
+    const d = (await this.call('GET', '/me/player?market=from_token')) as any;
     if (!d) return null;
     return { uri: d.item?.uri, linkedUri: d.item?.linked_from?.uri, progressMs: d.progress_ms ?? 0, isPlaying: !!d.is_playing };
   }
@@ -124,7 +130,11 @@ export class SpotifyClient {
     try { data = text ? JSON.parse(text) : null; } catch { data = null; }
     if (r.status === 404 && path.startsWith('/me/player')) throw new Error('Ingen aktiv Spotify-enhet – öppna Spotify och välj enhet');
     if (r.status === 401) throw new Error('Spotify-inloggningen har gått ut – koppla Spotify igen');
-    if (r.status === 403) throw new Error('Spotify nekade anropet (kräver Premium)');
+    if (r.status === 403) {
+      const msg = String(data?.error?.message ?? '');
+      if (data?.error?.reason === 'PREMIUM_REQUIRED' || /premium/i.test(msg) || !msg) throw new Error('Spotify nekade anropet (kräver Premium)');
+      throw new Error(`Spotify nekade anropet: ${msg}`);
+    }
     if (!r.ok) throw new Error(`Spotify-fel ${r.status}: ${data?.error?.message ?? ''}`.trim());
     return data;
   }

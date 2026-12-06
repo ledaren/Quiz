@@ -13,7 +13,7 @@ import { Store } from './store';
 import { RoomManager } from './rooms';
 import { SpotifyClient } from './spotify';
 import { registerEditor, tokensFrom } from './editor';
-import { currentItem, type Item } from '@julquiz/shared';
+import { currentItem, youtubeErrorText, type Item } from '@julquiz/shared';
 import { join } from 'node:path';
 
 export interface ServerOptions {
@@ -90,13 +90,19 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
   const clipTimers = new Map<string, NodeJS.Timeout>();
   // Spotify svarar OK även på låtar som inte finns och spelar då ingenting, så servern kollar efteråt.
   const playChecks = new Map<string, NodeJS.Timeout>();
+  /** Rum vars senaste kontroll fortfarande gäller (ingen ny låt har startats sedan). */
+  const playChecksOk = new Set<string>();
   const checkPlaying = (code: string, sp: SpotifyClient, item: Item) => {
     clearTimeout(playChecks.get(code));
+    playChecksOk.add(code);
     playChecks.set(code, setTimeout(async () => {
       playChecks.delete(code);
       try {
-        const st = await sp.playerState();
-        if (st?.uri === item.spotifyUri || st?.linkedUri === item.spotifyUri) return;
+        const playing = async () => { const st = await sp.playerState(); return st?.uri === item.spotifyUri || st?.linkedUri === item.spotifyUri; };
+        if (await playing()) return;
+        // Vissa enheter tar några sekunder på sig att byta låt: fråga en gång till innan quizmastern varnas.
+        await new Promise(r => setTimeout(r, opts.playCheckMs ?? 2500));
+        if (!playChecksOk.has(code) || await playing()) return;
         notifyHost(code, 'error', `Låten startade inte på Spotify: ${item.artist} – ${item.title}. Kontrollera låten i editorn, eller tryck Spela igen.`);
       } catch (e) {
         notifyHost(code, 'error', errText(e));
@@ -106,6 +112,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
   const onPlay = async (code: string, state: GameState) => {
     clearTimeout(clipTimers.get(code));
     clearTimeout(playChecks.get(code));
+    playChecksOk.delete(code);
     const item = currentItem(state);
     const sp = spotifyFor(code);
     if (!item) return;
@@ -231,10 +238,15 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
       return {};
     }));
 
-    s.on('screen:videoEnded', safe(({ code, videoId }) => {
+    s.on('screen:videoEnded', safe(({ code, videoId, error }) => {
       const c = rooms.get(code).state.code;
       const id = Number(videoId);
-      if (Number.isInteger(id) && rooms.get(c).state.video?.id === id) rooms.dispatch(c, { type: 'closeVideo', videoId: id });
+      if (!Number.isInteger(id) || rooms.get(c).state.video?.id !== id) return {};
+      if (error !== undefined) {
+        const item = currentItem(rooms.get(c).state);
+        notifyHost(c, 'error', `${item ? `${item.artist} – ${item.title}: ` : ''}${youtubeErrorText(Number(error) || undefined)}`);
+      }
+      rooms.dispatch(c, { type: 'closeVideo', videoId: id });
       return {};
     }));
 

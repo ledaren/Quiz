@@ -63,7 +63,7 @@ describe('server spotify integration', () => {
   describe('checks that the song really started', () => {
     /** Spotify svarar OK på play, och /me/player svarar med player. */
     const fake = (player: unknown) => (async (url: string, init: RequestInit = {}) =>
-      (init.method ?? 'GET') === 'GET' && url.endsWith('/me/player')
+      (init.method ?? 'GET') === 'GET' && url.includes('/me/player?')
         ? (player === null ? new Response(null, { status: 204 }) : new Response(JSON.stringify(player)))
         : new Response(null, { status: 204 })) as unknown as typeof fetch;
     const playAndCollect = async (fetchFn: typeof fetch) => {
@@ -88,11 +88,45 @@ describe('server spotify integration', () => {
       const n = await playAndCollect(fake(null));
       expect(n.map(x => x.text).join()).toMatch(/startade inte/);
     });
+    it('is quiet when the song starts a little late', async () => {
+      let asks = 0;
+      const slow = (async (url: string, init: RequestInit = {}) => {
+        if ((init.method ?? 'GET') === 'GET' && url.includes('/me/player?')) {
+          asks++;
+          return new Response(JSON.stringify({ item: { uri: asks === 1 ? 'spotify:track:old' : 'spotify:track:a' }, is_playing: true, progress_ms: 0 }));
+        }
+        return new Response(null, { status: 204 });
+      }) as unknown as typeof fetch;
+      expect(await playAndCollect(slow)).toEqual([]);
+      expect(asks).toBe(2);
+    });
+
     it('is quiet when the right song plays, also when spotify relinked it', async () => {
       expect(await playAndCollect(fake({ item: { uri: 'spotify:track:a' }, is_playing: true, progress_ms: 0 }))).toEqual([]);
       await srv!.close(); sock!.close(); srv = undefined;
       expect(await playAndCollect(fake({ item: { uri: 'spotify:track:x', linked_from: { uri: 'spotify:track:a' } }, is_playing: true, progress_ms: 0 }))).toEqual([]);
     });
+  });
+
+  it('a video youtube refuses to embed tells the host why', async () => {
+    const vquiz = { id: 'v', title: 'V', rounds: [{ id: 'r', type: 'year', title: 'Å', items: [
+      { id: 'i', spotifyUri: 'spotify:track:a', title: 'So Cold', artist: 'Breaking Benjamin', year: 2004, video: 'https://www.youtube.com/watch?v=UkI4KejmSfY' }] }] };
+    srv = await startServer({ port: 0, dataDir: mkdtempSync(join(tmpdir(), 'julquiz-')), fetchFn: (async () => new Response(null, { status: 204 })) as unknown as typeof fetch });
+    sock = ioc(`http://127.0.0.1:${srv.port}`, { transports: ['websocket'], forceNew: true });
+    const { code } = await call(sock, 'host:create', { quiz: vquiz, pin: '1234' });
+    await call(sock, 'host:auth', { code, pin: '1234' });
+    for (const type of ['startRound', 'play', 'showVideo']) await call(sock, 'host:action', { code, action: { type } });
+    const videoId = srv.rooms.get(code).state.video!.id;
+    const notice = new Promise<any>(r => sock!.once('notice', r));
+    const screen = ioc(`http://127.0.0.1:${srv.port}`, { transports: ['websocket'], forceNew: true });
+    await call(screen, 'screen:watch', { code });
+    await call(screen, 'screen:videoEnded', { code, videoId, error: 150 });
+    const n = await notice;
+    expect(n.level).toBe('error');
+    expect(n.text).toMatch(/Breaking Benjamin – So Cold/);
+    expect(n.text).toMatch(/ägare/);
+    expect(srv.rooms.get(code).state.video).toBeUndefined();
+    screen.close();
   });
 
   it('play without spotify connected tells the host', async () => {

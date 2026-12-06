@@ -22,8 +22,8 @@ function loadApi(): Promise<any> {
 const LOAD_TIMEOUT_MS = 15_000;
 const GIVE_UP_MS = 5_000;
 
-/** Videon i helskärm på TV:n. onEnded anropas när den är slut, eller när den inte gick att spela. */
-export function YouTubeOverlay({ youtubeId, onEnded }: { youtubeId: string; onEnded: () => void }) {
+/** Videon i helskärm på TV:n. onEnded anropas när den är slut, eller med YouTubes felkod när den inte gick att spela. */
+export function YouTubeOverlay({ youtubeId, onEnded }: { youtubeId: string; onEnded: (error?: number) => void }) {
   const host = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
   const ended = useRef(onEnded);
@@ -33,13 +33,13 @@ export function YouTubeOverlay({ youtubeId, onEnded }: { youtubeId: string; onEn
     let player: any;
     let done = false;
     let giveUp: ReturnType<typeof setTimeout> | undefined;
-    const fail = () => {
+    const fail = (code = 0) => {
       if (done) return;
       done = true;
       setFailed(true);
-      giveUp = setTimeout(() => ended.current(), GIVE_UP_MS);
+      giveUp = setTimeout(() => ended.current(code), GIVE_UP_MS);
     };
-    const timeout = setTimeout(fail, LOAD_TIMEOUT_MS);
+    const timeout = setTimeout(() => fail(), LOAD_TIMEOUT_MS);
     loadApi().then(YT => {
       if (done || !host.current) return;
       player = new YT.Player(host.current, {
@@ -49,7 +49,7 @@ export function YouTubeOverlay({ youtubeId, onEnded }: { youtubeId: string; onEn
         events: {
           onReady: (e: any) => { clearTimeout(timeout); e.target.playVideo(); },
           onStateChange: (e: any) => { if (e.data === YT.PlayerState.ENDED && !done) { done = true; ended.current(); } },
-          onError: () => { clearTimeout(timeout); fail(); },
+          onError: (e: any) => { clearTimeout(timeout); fail(Number(e?.data) || 0); },
         },
       });
     }).catch(() => { clearTimeout(timeout); fail(); });
