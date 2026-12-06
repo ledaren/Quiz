@@ -88,7 +88,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     clearTimeout(clipTimers.get(code));
     const item = currentItem(state);
     const sp = spotifyFor(code);
-    if (!item) return;
+    if (!item?.spotifyUri) return; // Gissa filmen: ingen musik
     if (!sp) return notifyHost(code, 'error', 'Koppla Spotify först för att spela låtar');
     try {
       await sp.play(item.spotifyUri, item.startMs, deviceFor(code));

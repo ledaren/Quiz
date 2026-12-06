@@ -1,7 +1,12 @@
 import { POWERUP_KINDS, type Item, type Powerups, type Question, type Quiz, type Round, type RoundType } from './types';
 
-const ROUND_TYPES: RoundType[] = ['year', 'intro', 'questions', 'lyrics', 'thread', 'timeline'];
+const ROUND_TYPES: RoundType[] = ['year', 'intro', 'questions', 'lyrics', 'thread', 'timeline', 'film'];
 export const LYRICS_DEFAULT_QUESTION = 'Hur fortsätter texten?';
+export const FILM_DEFAULT_QUESTION = 'Vilken film?';
+/** Bild sparad på servern. */
+export const IMAGE_PATH = /^\/media\/[a-f0-9]{64}\.(jpg|png|webp|gif)$/;
+/** Bild inbäddad i exporterad JSON. */
+export const DATA_IMAGE = /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/;
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const str = (v: unknown, what: string): string => {
@@ -41,6 +46,7 @@ function validatePowerups(v: unknown): Powerups {
 
 function validateItem(v: unknown, where: string, type: RoundType): Item {
   if (!isObj(v)) throw new Error(`${where}: låten är inte ett objekt`);
+  if (type === 'film') return validateFilm(v, where);
   const spotifyUri = str(v.spotifyUri, `${where}: spotifyUri`);
   if (!spotifyUri.startsWith('spotify:track:')) throw new Error(`${where}: spotifyUri måste börja med spotify:track:`);
   const item: Item = {
@@ -64,6 +70,23 @@ function validateItem(v: unknown, where: string, type: RoundType): Item {
     item.pauseMs = num(v.pauseMs, `${where}: paustid (pauseMs)`);
     if (item.pauseMs <= item.startMs) throw new Error(`${where}: pauseMs måste vara efter startMs`);
   }
+  return item;
+}
+
+function validateFilm(v: Record<string, unknown>, where: string): Item {
+  const image = v.image;
+  if (typeof image !== 'string' || !(IMAGE_PATH.test(image) || DATA_IMAGE.test(image))) throw new Error(`${where}: bild (image) saknas eller är ogiltig`);
+  if (!Array.isArray(v.questions) || v.questions.length === 0) throw new Error(`${where}: frågor (questions) saknas`);
+  const item: Item = {
+    id: str(v.id, `${where}: id`),
+    image,
+    title: str(v.title, `${where}: filmens namn (title)`),
+    artist: '',
+    year: 0,
+    startMs: 0,
+    questions: v.questions.map((q, i) => validateQuestion(q, i, where, FILM_DEFAULT_QUESTION)),
+  };
+  if (new Set(item.questions!.map(q => q.id)).size !== item.questions!.length) throw new Error(`${where}: två frågor har samma id`);
   return item;
 }
 

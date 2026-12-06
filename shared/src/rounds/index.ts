@@ -17,4 +17,5 @@ export const RULES: Record<RoundType, RoundRules> = {
   lyrics: questionRules,
   thread: threadRules,
   timeline: timelineRules,
+  film: questionRules,
 };

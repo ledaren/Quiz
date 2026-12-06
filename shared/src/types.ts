@@ -1,4 +1,4 @@
-export type RoundType = 'year' | 'intro' | 'questions' | 'lyrics' | 'thread' | 'timeline';
+export type RoundType = 'year' | 'intro' | 'questions' | 'lyrics' | 'thread' | 'timeline' | 'film';
 
 export interface Question {
   id: string;
@@ -15,7 +15,10 @@ export const POWERUP_KINDS: PowerupKind[] = ['joker', 'blocker', 'fifty'];
 
 export interface Item {
   id: string;
-  spotifyUri: string;
+  /** Saknas i Gissa filmen. */
+  spotifyUri?: string;
+  /** Gissa filmen: bilden (/media/<sha256>.<ext>, eller inbäddad data-URL i exporterad JSON). */
+  image?: string;
   title: string;
   artist: string;
   year: number;

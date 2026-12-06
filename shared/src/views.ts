@@ -48,6 +48,8 @@ export interface PublicView {
   /** intro */
   buzzTeamId?: string;
   lockedOut: string[];
+  /** film: bilden, när den visas (efter Spela) */
+  image?: string;
   /** questions/lyrics: frågetexter (utan facit) */
   questions?: { id: string; text: string }[];
   /** timeline: vunna kort per lag och rundans startår */
@@ -161,6 +163,7 @@ export function publicView(s: GameState): PublicView {
   };
   if (scoresVisible(s)) v.standings = standings(s);
   if (item?.questions) v.questions = item.questions.map(q => ({ id: q.id, text: q.text }));
+  if (type === 'film' && item?.image && (s.phase === 'playing' || s.phase === 'answering' || s.phase === 'revealed')) v.image = item.image;
   if (type === 'timeline' && round) v.startYear = round.items[0].year;
   if (s.threadRevealed) {
     v.thread = round?.thread;
@@ -186,7 +189,7 @@ function fiftyHint(s: GameState): FiftyHint | undefined {
   const item = currentItem(s);
   const type = s.quiz.rounds[s.roundIndex]?.type;
   if (!item) return undefined;
-  if (type === 'questions' || type === 'lyrics') {
+  if (type === 'questions' || type === 'lyrics' || type === 'film') {
     const options: Record<string, [string, string]> = {};
     for (const q of item.questions ?? []) {
       if (q.wrong) options[q.id] = [q.answer, q.wrong].sort((x, y) => x.localeCompare(y, 'sv')) as [string, string];
