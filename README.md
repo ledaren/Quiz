@@ -53,9 +53,10 @@ importera någon annans spellista: spara låtarna i en egen spellista i Spotify 
 Appen körs på en maskin i Stockholm som alltid är igång. Databasen ligger på en volym, så quiz, rum och Spotify-kopplingen finns kvar mellan versioner.
 
 Första gången:
-1. Skapa ett konto på fly.io och installera verktyget:
-   `iwr https://fly.io/install.ps1 -useb | iex` (i PowerShell; öppna sedan en ny terminal)
-2. Logga in: `fly auth login`.
+1. Skapa ett konto på fly.io. Flys verktyg körs via Docker (Docker Desktop måste vara igång), eftersom Smart App Control i Windows blockerar `flyctl.exe`. Gör ett kortkommando i PowerShell, i mappen `julquiz`:
+   `function fly { docker run --rm -it -v flyhome:/root/.fly -v "${PWD}:/app" -w /app flyio/flyctl @args }`
+   (Inloggningen sparas i Docker-volymen `flyhome`.)
+2. Logga in: `fly auth login` och öppna länken som skrivs ut.
 3. Välj ett appnamn och skriv in det i `fly.toml`. Skapa sedan appen och volymen:
    - `fly apps create <namn>`
    - `fly volumes create julquiz_data --region arn --size 1`
