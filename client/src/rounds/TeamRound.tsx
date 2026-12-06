@@ -35,8 +35,9 @@ export function TeamRound({ view, act, secondsLeft }: { view: TeamView; act: Act
     return (
       <section className="answer">
         {head}
-        <YearSlider range={rangeFor(view.yearRange, view.myFifty?.decade)} initial={view.myAnswer} onSubmit={year => act({ type: 'submitYear', year }).then(() => {})} />
-        {view.myAnswer && <p className="sent">Låst: {view.myAnswer}. Ni kan ändra tills tiden är ute.</p>}
+        <YearSlider range={rangeFor(view.yearRange, view.myFifty?.decade)} initial={view.myAnswer} locked={view.myAnswer} onSubmit={year => act({ type: 'submitYear', year }).then(() => {})} />
+        <p className="sent">{view.myAnswer ? 'Ni kan ändra tills tiden är ute.' : 'Inget svar låst än – utan svar blir det inga poäng.'}</p>
+        {view.scoring && <p className="muted scoring-line">{view.scoring}</p>}
       </section>
     );
   }
@@ -74,11 +75,19 @@ function TextAnswers({ view, act }: { view: TeamView; act: Act }) {
     setSending(true); setError('');
     try { await act({ type: 'submitTexts', texts }); } catch (e) { setError((e as Error).message); } finally { setSending(false); }
   };
+  // Det som skrivits sparas av sig självt efter en kort paus, så att inget går förlorat när tiden tar slut.
+  useEffect(() => {
+    if (!changed) return;
+    const t = setTimeout(() => { void submit(); }, 900);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [texts]);
+  const any = Object.values(sent).some(Boolean);
   return (
     <form className="stack" onSubmit={e => { e.preventDefault(); void submit(); }}>
       {qs.map(q => (
         <label key={q.id} className="field">
-          <span>{q.text}</span>
+          <span>{q.text} <small className="q-pts-phone">{q.points} p</small></span>
           {view.myFifty?.options?.[q.id] && (
             <span className="fifty-options" role="group" aria-label="50/50-alternativ">
               {view.myFifty.options[q.id].map(o => (
@@ -90,11 +99,15 @@ function TextAnswers({ view, act }: { view: TeamView; act: Act }) {
         </label>
       ))}
       {error && <p className="error" role="alert">{error}</p>}
-      <button className="btn btn-big" disabled={sending || !changed}>{Object.keys(sent).length ? 'Uppdatera svar' : 'Skicka svar'}</button>
-      {Object.keys(sent).length > 0 && !changed && <p className="sent">Svar skickat. Ni kan ändra tills tiden är ute.</p>}
+      <button className="btn btn-big" disabled={sending || !changed}>{changed ? 'Spara svar' : any ? 'Svaren är sparade ✓' : 'Skriv era svar'}</button>
+      <p className="sent">{changed ? 'Sparas automatiskt …' : any ? 'Sparat. Ni kan ändra tills tiden är ute.' : 'Svaren sparas automatiskt medan ni skriver.'}</p>
     </form>
   );
 }
+
+/** Luckans text: "Före 1957", "Mellan 1957 och 1971" eller "Efter 1971". */
+export const slotLabel = (years: number[], i: number) =>
+  i === 0 ? `Före ${years[0]}` : i === years.length ? `Efter ${years[years.length - 1]}` : `Mellan ${years[i - 1]} och ${years[i]}`;
 
 export function TimelineList({ years, slots, picked, onPick }: { years: number[]; slots?: boolean; picked?: number; onPick?: (slot: number) => void }) {
   const items: ReactElement[] = [];
@@ -103,7 +116,7 @@ export function TimelineList({ years, slots, picked, onPick }: { years: number[]
       items.push(
         <li key={`s${i}`}>
           <button type="button" className={`slot-btn${picked === i ? ' picked' : ''}`} onClick={() => onPick?.(i)} aria-pressed={picked === i}>
-            {picked === i ? 'Här ✓' : i === 0 ? 'Före' : i === years.length ? 'Efter' : 'Här'}
+            {slotLabel(years, i)}{picked === i ? ' ✓' : ''}
           </button>
         </li>,
       );
@@ -147,6 +160,9 @@ function ThreadGuess({ view, act }: { view: TeamView; act: Act }) {
         </form>
       )}
       {error && <p className="error" role="alert">{error}</p>}
+      {(view.threadSongs?.length ?? 0) > 0 && !view.thread && (
+        <ol className="phone-songs">{view.threadSongs!.map((x, i) => <li key={i}>{x.title} <span className="muted">– {x.artist}</span></li>)}</ol>
+      )}
       {mine.length > 0 && (
         <ul className="guess-list">
           {mine.map((g, i) => <li key={i}><span>Låt {g.itemIndex + 1}: {g.text}</span> <em>{g.verdict === 'right' ? 'Rätt' : g.verdict === 'wrong' ? 'Fel' : 'Väntar'}</em></li>)}
@@ -200,9 +216,11 @@ export function TeamReveal({ view }: { view: TeamView }) {
     try { navigator.vibrate?.([60, 40, 120]); } catch { /* inte alla webbläsare */ }
   }, [right, view.roundNo, view.itemNo]);
   const t = view.roundType;
+  const winner = r.winners[0] ? view.teams.find(x => x.id === r.winners[0]) : undefined;
+  const off = view.myAnswer !== undefined ? Math.abs(view.myAnswer - r.year) : undefined;
   let line: string;
-  if (t === 'year' || t === 'nearYear') line = view.myAnswer ? `Ni gissade ${view.myAnswer}.` : 'Ni hann inte svara.';
-  else if (t === 'intro') line = award ? 'Ni tog den!' : '';
+  if (t === 'year' || t === 'nearYear') line = view.myAnswer ? `Ni gissade ${view.myAnswer}${off ? ` – ${off} år fel` : ' – exakt rätt!'}.` : 'Ni hann inte svara.';
+  else if (t === 'intro') line = award ? 'Ni tog den!' : winner ? `${winner.name} tog den.` : 'Ingen kunde den.';
   else if (t === 'timeline') line = r.placements?.[me] === undefined ? 'Ni placerade inte låten.' : award ? 'Rätt placerad – kortet är ert!' : 'Fel plats den här gången.';
   else if (t === 'thread') line = view.thread ? `Röda tråden var: ${view.thread}` : '';
   else if (t === 'clues') {
@@ -211,15 +229,18 @@ export function TeamReveal({ view }: { view: TeamView }) {
       : `Ni gissade ${g.text} på ledtråd ${g.step + 1} (${clueStepPoints(view, g.step)} p).${g.verdict ? '' : ' Quizmastern dömer snart.'}`;
   }
   else line = (view.questions ?? []).map(q => `${q.text} ${r.questionAnswers?.[q.id] ?? ''}`).join(' · ');
+  // Ordet i guldet: "Rätt!" bara när det verkligen var rätt.
+  const burst = (t === 'year' || t === 'nearYear') && !view.final ? (off === 0 ? 'Exakt!' : t === 'year' ? 'Närmast!' : 'Nära!') : 'Rätt!';
+  const leadsWithYear = t === 'year' || t === 'nearYear' || t === 'timeline';
   return (
     <section className="reveal-mini">
-      {right && <p className="right-burst" aria-hidden>Rätt!</p>}
-      {t === 'film' || t === 'clues' ? <>
-        <p className="facit-song">{r.title}</p>
-        {t === 'clues' && r.artist && <p className="result">{r.artist}{r.year ? ` (${r.year})` : ''}</p>}
-      </> : <>
+      {right && <p className="right-burst" aria-hidden>{burst}</p>}
+      {leadsWithYear ? <>
         <p className="facit-year">{r.year}</p>
         <p className="facit-song">{r.artist} – {r.title}</p>
+      </> : <>
+        <p className="facit-title">{r.title}</p>
+        {r.artist && <p className="result">{r.artist}{r.year ? ` (${r.year})` : ''}</p>}
       </>}
       {line && <p className="result">{line}</p>}
       {view.final && <p className="result">Insats: {view.myWager ?? 0} poäng</p>}

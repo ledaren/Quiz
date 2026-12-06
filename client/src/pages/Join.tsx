@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import type { TeamView } from '@julquiz/shared';
 import { call, useConnected, useOnConnect, useView } from '../socket';
@@ -6,7 +6,13 @@ import { colorHex, TEAM_COLORS, useSecondsLeft } from '../shared-ui';
 import { useCountdownCues } from '../countdown';
 import { ruleText, TeamReveal, TeamRound, TimelineList } from '../rounds/TeamRound';
 import { waitText } from '../waitText';
-import { fmtPts, PowerupBar, WagerForm } from '../rounds/Powerups';
+import { fmtPts, POWERUP_INTRO, PowerupBar, PowerupStatus, WagerForm } from '../rounds/Powerups';
+import { taskText } from '../taskText';
+import { sfxCues } from '../sfx';
+import { reducedMotion } from '../shared-ui';
+
+/** Lika länge som TV:ns trumvirvel, så att mobilen inte avslöjar svaret före TV:n. */
+const HOLD_MS = 1500;
 
 interface Saved { token: string; name: string; color: string }
 const key = (code: string) => `julquiz:${code}`;
@@ -25,6 +31,16 @@ export default function Join() {
   const [error, setError] = useState('');
   const [codeInput, setCodeInput] = useState('');
   const [joining, setJoining] = useState(false);
+  // Lagen som redan är med, så att tagna färger kan visas innan man går med.
+  const [peek, setPeek] = useState<{ title: string; teams: { name: string; color: string }[]; full: boolean }>();
+  useEffect(() => {
+    if (!code || saved) return;
+    call<{ title: string; teams: { name: string; color: string }[]; full: boolean }>('room:peek', { code }).then(p => {
+      setPeek(p);
+      const taken = new Set(p.teams.map(t => t.color));
+      setColor(c => (taken.has(c) ? TEAM_COLORS.find(x => !taken.has(x.id))?.id ?? c : c));
+    }).catch(e => setError((e as Error).message));
+  }, [code, saved]);
 
   const join = useCallback(async (n: string, c: string, token?: string) => {
     setJoining(true);
@@ -37,6 +53,23 @@ export default function Join() {
   }, [code]);
 
   useOnConnect(() => { const s = loadSaved(code); if (code && s) void join(s.name, s.color, s.token); }, [code]);
+
+  // Facit väntar medan TV:n trummar (samma regel som TV:ns ljud: bara framåt, inte efter en redan dömd buzz).
+  const prevView = useRef<TeamView>(undefined);
+  const [holding, setHolding] = useState(false);
+  const holdTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => {
+    if (!view) return;
+    const prev = prevView.current;
+    prevView.current = view;
+    if (view.phase !== 'revealed') { clearTimeout(holdTimer.current); setHolding(false); return; }
+    if (reducedMotion() || !prev || !sfxCues(prev, view).includes('drumroll')) return;
+    // Timern ligger utanför effektens städning: andra uppdateringar under väntan får inte stoppa den.
+    setHolding(true);
+    clearTimeout(holdTimer.current);
+    holdTimer.current = setTimeout(() => setHolding(false), HOLD_MS);
+  }, [view]);
+  useEffect(() => () => clearTimeout(holdTimer.current), []);
 
   const secondsLeft = useSecondsLeft(view?.phase === 'answering' ? view.answersClosesAt : undefined);
   const cueActive = !!view?.me && view.phase === 'answering' && !view.answeredTeamIds.includes(view.me.id) && !view.blocked[view.me.id];
@@ -58,20 +91,25 @@ export default function Join() {
 
   if (!saved || !view) {
     return (
-      <main className="page narrow">
-        <h1 className="logo">Julquiz <span className="room-code">{code}</span></h1>
+      <main className="page narrow team-join">
+        <h1 className="logo">{peek?.title ?? 'Julquiz'}</h1>
+        <p className="muted">Rum <span className="room-code">{code}</span>{peek?.teams.length ? ` · Med: ${peek.teams.map(t => t.name).join(', ')}` : ''}</p>
+        {peek?.full && !saved && <p className="error">Quizet har redan 5 lag. Är ni ett av dem? Skriv ert lagnamn exakt som förut.</p>}
         <form className="panel" onSubmit={e => { e.preventDefault(); if (name.trim()) void join(name.trim(), color, saved?.token); }}>
           <label className="field"><span>Lagnamn</span>
             <input value={name} onChange={e => setName(e.target.value.slice(0, 24))} maxLength={24} autoFocus />
           </label>
           <fieldset className="colors">
             <legend>Lagfärg</legend>
-            {TEAM_COLORS.map(c => (
-              <label key={c.id} className={`swatch${color === c.id ? ' picked' : ''}`} style={{ background: c.hex }}>
-                <input type="radio" name="color" value={c.id} checked={color === c.id} onChange={() => setColor(c.id)} />
-                <span>{c.name}</span>
-              </label>
-            ))}
+            {TEAM_COLORS.map(c => {
+              const takenBy = peek?.teams.find(t => t.color === c.id)?.name;
+              return (
+                <label key={c.id} className={`swatch${color === c.id ? ' picked' : ''}${takenBy ? ' taken' : ''}`} style={{ background: c.hex }}>
+                  <input type="radio" name="color" value={c.id} checked={color === c.id} disabled={!!takenBy} onChange={() => setColor(c.id)} />
+                  <span>{takenBy ? 'Tagen' : c.name}</span>
+                </label>
+              );
+            })}
           </fieldset>
           {error && <p className="error" role="alert">{error}</p>}
           <button className="btn btn-big" disabled={!name.trim() || joining}>{joining ? 'Går med…' : 'Gå med i quizet'}</button>
@@ -91,20 +129,72 @@ export default function Join() {
       </header>
 
       {view.intermission ? <Intermission view={view} /> : view.video ? <Wait title="Titta på TV:n" text="En video spelas." /> : <>
-      <PowerupBar view={view} act={act} />
+      <PowerupStatus view={view} />
+      {view.phase === 'lobby' && <Lobby view={view} />}
+      {view.phase === 'roundIntro' && <RoundIntro view={view} />}
       <WagerForm view={view} act={act} />
-      {view.phase === 'lobby' && <Wait title="Ni är med!" text="Quizet börjar snart." />}
-      {view.phase === 'roundIntro' && <Wait title={view.roundTitle ?? ''} text={`${view.final ? 'FINAL! ' : ''}Runda ${view.roundNo}: ${ruleText(view)}`} />}
-      {view.phase === 'revealed' && view.reveal && <TeamReveal view={view} />}
+      {view.phase === 'revealed' && view.reveal && (holding ? <Wait title="Och svaret är…" text="Titta på TV:n!" /> : <TeamReveal view={view} />)}
       {active ?? (!view.blocked[me.id] && (view.phase === 'playing' || view.phase === 'buzzed' || view.phase === 'answering') && (
-        <Wait {...waitText(view)} />
+        <Listening view={view} />
       ))}
       {view.roundType === 'timeline' && view.phase === 'playing' && (
         <section className="answer"><p className="muted">Er tidslinje</p><TimelineList years={view.timelines[me.id] ?? []} /></section>
       )}
+      <PowerupBar view={view} act={act} />
       {view.phase === 'finished' && <FinalStandings view={view} />}
       </>}
     </main>
+  );
+}
+
+/** Lobbyn: vem som är med och vad power-upsen gör. */
+function Lobby({ view }: { view: TeamView }) {
+  const left = view.powerups[view.me.id];
+  const counts = left ? [left.joker, left.blocker, left.fifty] : [];
+  return (
+    <section className="wait">
+      <h2>Ni är med!</h2>
+      <p>Quizet börjar snart. Titta på TV:n – där står vad ni ska göra i varje runda.</p>
+      {counts.some(n => n > 0) && (
+        <div className="panel lobby-powerups">
+          <p className="answer-head">Era power-ups</p>
+          <ul>
+            {POWERUP_INTRO.map(([label, text], i) => {
+              const n = counts[i];
+              return n > 0 ? <li key={label}><strong>{label} ×{n}</strong> {text}</li> : null;
+            })}
+          </ul>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** Rundans presentation i mobilen: namn, vad man gör och poängen. */
+function RoundIntro({ view }: { view: TeamView }) {
+  const [rule, scoring] = ruleText(view).split('\n');
+  return (
+    <section className="wait">
+      <p className="muted">{view.final ? 'Finalen' : `Runda ${view.roundNo} av ${view.roundCount}`}</p>
+      <h2>{view.roundTitle}</h2>
+      <p>{rule}</p>
+      {scoring && <ul className="rule-points rule-points-phone">{scoring.split(' · ').map(p => <li key={p}>{p}</li>)}</ul>}
+    </section>
+  );
+}
+
+/** Medan låten spelar: var vi är, vad man ska lyssna efter och (följdfrågor) frågorna. */
+function Listening({ view }: { view: TeamView }) {
+  const w = waitText(view);
+  const task = view.phase === 'answering' ? '' : taskText(view);
+  const qs = view.roundType === 'questions' && view.phase === 'playing' ? view.questions ?? [] : [];
+  return (
+    <section className="wait">
+      <h2>{w.title}</h2>
+      {task && <p className="task-phone">{task}</p>}
+      {qs.length > 0 && <ol className="phone-questions">{qs.map(q => <li key={q.id}>{q.text} <small>{q.points} p</small></li>)}</ol>}
+      <p>{w.text}</p>
+    </section>
   );
 }
 

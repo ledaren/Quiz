@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Server, type Socket } from 'socket.io';
 import {
-  HOST_ACTIONS, POWERUP_KINDS, TEAM_ACTIONS, hostView, publicView, teamView, type PowerupKind,
+  HOST_ACTIONS, MAX_TEAMS, POWERUP_KINDS, TEAM_ACTIONS, hostView, publicView, teamView, type PowerupKind,
   type Action, type Ack, type ClientToServer, type GameState, type ServerToClient,
 } from '@julquiz/shared';
 import { Store } from './store';
@@ -256,6 +256,12 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
       }
       rooms.dispatch(c, { type: 'closeVideo', videoId: id });
       return {};
+    }));
+
+    // Gå med-sidan: quizets namn och lagen som redan är med, så att tagna färger kan visas innan man går med.
+    s.on('room:peek', safe(({ code }) => {
+      const st = rooms.get(code).state;
+      return { title: st.quiz.title, teams: st.teams.map(t => ({ name: t.name, color: t.color })), full: st.teams.length >= MAX_TEAMS };
     }));
 
     s.on('team:join', safe(({ code, name, color, token }) => {

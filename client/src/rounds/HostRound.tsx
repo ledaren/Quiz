@@ -10,10 +10,7 @@ export function HostJudge({ view, act }: { view: HostView; act: Act }) {
     return (
       <section className="panel judge-buzz">
         <p className="buzzed-name">{name(view, view.buzzTeamId)} buzzade</p>
-        <div className="row">
-          <button className="btn btn-right" onClick={() => act({ type: 'judgeBuzz', correct: true })}>Rätt</button>
-          <button className="btn btn-wrong" onClick={() => act({ type: 'judgeBuzz', correct: false })}>Fel</button>
-        </div>
+        <p className="muted">Lyssna på svaret och döm längst ned. Musiken är pausad.</p>
       </section>
     );
   }

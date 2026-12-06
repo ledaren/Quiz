@@ -636,3 +636,43 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .year-flip span { font-size: clamp(4rem, 10vw, 11rem); }
 .yl-track { height: 13em; }
 .thread-songs:has(li:nth-child(5)) { grid-template-columns: 1fr 1fr; width: min(84rem, 94vw); font-size: 1em; }
+.scoring-line { text-align: center; font-size: .875rem; margin-top: .5rem; }
+.ys-send.btn-quiet:disabled { opacity: 1; color: var(--saffron); cursor: default; }
+
+/* ---- Genomslipning: mobilerna ---- */
+.page.team-join { min-height: 100vh; max-width: none; background: radial-gradient(circle at 50% 0%, var(--stage-2) 0%, var(--stage) 55%, var(--stage-3) 100%); }
+.team-join > * { max-width: 28rem; margin-left: auto; margin-right: auto; }
+.team-join .panel { background: rgba(11, 2, 4, .5); }
+.team-join .logo { color: var(--saffron); text-shadow: 0 0 .35em var(--gold-glow); }
+.swatch.taken { opacity: .3; cursor: not-allowed; box-shadow: none; }
+.answer-head { align-items: baseline; gap: .5rem; }
+.answer-head .countdown-small { white-space: nowrap; }
+.powerups { margin-top: 1.25rem; }
+.powerup-help { list-style: none; padding: 0; margin: .5rem 0 0; display: grid; gap: .2rem; font-size: .875rem; color: var(--muted); }
+.powerup-help strong { color: var(--snow); }
+.powerup-confirm { margin-top: .6rem; padding: .75rem; border-radius: 12px; border: 2px solid var(--saffron); background: rgba(11, 2, 4, .55); }
+.powerup-confirm p { margin: 0 0 .6rem; font-weight: 600; }
+.wager-quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; margin: 0 0 .6rem; }
+.wager-quick .verdict { border: 2px solid var(--spruce-3); border-radius: 10px; padding: .55rem .25rem; }
+.wager-quick .verdict.on { background: var(--saffron); color: var(--stage); border-color: var(--saffron); font-weight: 800; }
+.task-phone { font: 1.35rem/1.2 var(--display); color: var(--snow); margin: .25rem 0 .75rem; }
+.phone-questions { text-align: left; display: grid; gap: .35rem; padding: 0; list-style: none; margin: 0 0 1rem; }
+.phone-questions li, .phone-songs li { padding: .5rem .75rem; border-radius: 10px; background: rgba(11, 2, 4, .5); font-weight: 600; }
+.phone-questions small, .q-pts-phone { color: var(--saffron); font-weight: 800; white-space: nowrap; }
+.phone-songs { list-style: decimal inside; padding: 0; margin: .75rem 0 0; display: grid; gap: .3rem; }
+.facit-title { font: 2rem/1.15 var(--display); color: var(--saffron); margin: 0 0 .25rem; text-wrap: balance; }
+.rule-points-phone { margin-top: .75rem; }
+.rule-points-phone li { font-size: .9375rem; }
+.lobby-powerups { text-align: left; margin-top: 1.5rem; }
+.lobby-powerups ul { list-style: none; padding: 0; margin: .25rem 0 0; display: grid; gap: .4rem; }
+.lobby-powerups strong { color: var(--saffron); margin-right: .25rem; }
+.clue-lines-small li { background: rgba(11, 2, 4, .55); }
+.buzz:disabled { background: rgba(255, 253, 247, .08); }
+
+/* ---- Genomslipning: quizmastern ---- */
+.facit-title-host { font: 2rem/1.1 var(--display); color: var(--saffron); margin: .25rem 0; text-wrap: balance; }
+.facit-qs { list-style: none; padding: 0; margin: .5rem 0; display: grid; gap: .3rem; }
+.facit-qs li { padding: .35rem .6rem; border-radius: 8px; background: var(--spruce-3); }
+.facit-qs strong { color: var(--saffron); }
+.judge-sticky { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; max-width: 38rem; margin: 0 auto; }
+.judge-sticky .btn { margin: 0; }

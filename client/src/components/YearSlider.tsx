@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { clampYear, crossedDecade, startYear, type YearRange } from '../yearSlider';
 
 /** Årtal med slider och ±1-knappar, så att man når exakt år utan att dra pixelnoggrant. */
-export default function YearSlider({ range, initial, disabled, onSubmit }: { range: YearRange; initial?: number; disabled?: boolean; onSubmit: (year: number) => Promise<void> }) {
+export default function YearSlider({ range, initial, locked, disabled, onSubmit }: { range: YearRange; initial?: number; locked?: number; disabled?: boolean; onSubmit: (year: number) => Promise<void> }) {
   const [year, setYear] = useState(() => startYear(range, initial));
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
@@ -32,7 +32,10 @@ export default function YearSlider({ range, initial, disabled, onSubmit }: { ran
       </div>
       <div className="ys-ends" aria-hidden><span>{range.min}</span><span>{range.max}</span></div>
       {error && <p className="error" role="alert">{error}</p>}
-      <button className="btn ys-send" disabled={disabled || sending} onClick={submit}>Lås svaret</button>
+      {/* Knappen säger om det som syns är det som är låst, så att ingen tror att ett ändrat år redan gäller. */}
+      <button className={`btn ys-send${locked === year ? ' btn-quiet' : ''}`} disabled={disabled || sending || locked === year} onClick={submit}>
+        {locked === year ? `${year} är låst ✓` : locked !== undefined ? `Ändra till ${year}` : 'Lås svaret'}
+      </button>
     </div>
   );
 }

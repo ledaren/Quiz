@@ -6,10 +6,17 @@ type Act = (action: Record<string, unknown>) => Promise<unknown>;
 
 const LABEL: Record<PowerupKind, string> = { joker: 'Joker', blocker: 'Blockera', fifty: '50/50' };
 const HELP: Record<PowerupKind, string> = {
-  joker: 'Dubbla poäng hela rundan. Används innan första låten.',
-  blocker: 'Välj ett lag som inte får svara på den här låten.',
-  fifty: 'Få en ledtråd på den här låten.',
+  joker: 'dubbla poäng hela rundan. Används nu, innan första låten.',
+  blocker: 'välj ett lag som inte får svara på den här låten.',
+  fifty: 'en hemlig ledtråd till er på den här låten.',
 };
+
+/** Förklaringen av power-ups som lagen ser i lobbyn. */
+export const POWERUP_INTRO: [string, string][] = [
+  ['Joker', 'Dubbla poäng en hel runda. Tryck innan rundans första låt.'],
+  ['Blockera', 'Stoppa ett annat lag från att svara på en låt.'],
+  ['50/50', 'En hemlig ledtråd: rätt decennium, två svarsalternativ eller begynnelsebokstäver.'],
+];
 
 /** Poäng med svensk decimal och tecken, t.ex. "+2,5" eller "−3". */
 export function fmtPts(n: number, sign = true): string {
@@ -20,15 +27,34 @@ export function fmtPts(n: number, sign = true): string {
 
 const nameOf = (v: PublicView, id?: string) => v.teams.find(t => t.id === id)?.name ?? '?';
 
-/** Lagets power-up-knappar, blockeringsväljare och status. */
+/** Överst i mobilen: om laget är blockerat eller kör joker. */
+export function PowerupStatus({ view }: { view: TeamView }) {
+  const me = view.me.id;
+  const blockedBy = view.blocked[me];
+  if (view.phase === 'lobby' || view.phase === 'finished') return null;
+  return (
+    <>
+      {blockedBy && <p className="blocked-banner">⛔ Blockerade av {nameOf(view, blockedBy)} – ni får vänta till {view.roundType === 'clues' ? 'nästa ledtråd' : 'nästa låt'}.</p>}
+      {view.jokers.includes(me) && !view.final && <p className="joker-on">🃏 Joker aktiv – dubbla poäng den här rundan</p>}
+    </>
+  );
+}
+
+const CONFIRM: Record<'joker' | 'fifty', string> = {
+  joker: 'Använda jokern nu? Ni får dubbla poäng hela rundan, och den går inte att ångra.',
+  fifty: 'Använda 50/50 på den här låten? Bara ni ser ledtråden.',
+};
+
+/** Lagets power-up-knappar, med förklaring, bekräftelse och blockeringsväljare. Ligger under svaret, så att ingen trycker fel i stressen. */
 export function PowerupBar({ view, act }: { view: TeamView; act: Act }) {
   const [picking, setPicking] = useState(false);
+  const [confirm, setConfirm] = useState<'joker' | 'fifty'>();
   const [error, setError] = useState('');
   const me = view.me.id;
   const left = view.powerups[me] ?? { joker: 0, blocker: 0, fifty: 0 };
   const live = view.phase === 'playing' || view.phase === 'answering';
   const blockedBy = view.blocked[me];
-  useEffect(() => { setPicking(false); setError(''); }, [view.phase, view.itemNo, view.clueStep]);
+  useEffect(() => { setPicking(false); setConfirm(undefined); setError(''); }, [view.phase, view.itemNo, view.clueStep]);
   const clues = view.roundType === 'clues';
   const lastClue = clues && (view.clueStep ?? 0) >= (view.clueCount ?? 1) - 1;
 
@@ -39,32 +65,47 @@ export function PowerupBar({ view, act }: { view: TeamView; act: Act }) {
   };
   const use = (kind: PowerupKind, targetId?: string) => {
     setError('');
-    act({ type: 'usePowerup', kind, ...(targetId ? { targetId } : {}) }).then(() => setPicking(false)).catch(e => setError((e as Error).message));
+    act({ type: 'usePowerup', kind, ...(targetId ? { targetId } : {}) })
+      .then(() => { setPicking(false); setConfirm(undefined); })
+      .catch(e => setError((e as Error).message));
   };
   if (view.phase === 'lobby' || view.phase === 'finished') return null;
   // I Ledtrådar går det inte att blockera ett lag som redan gissat (de förlorar då inget).
   const targets = view.teams.filter(t => t.id !== me && !view.blocked[t.id] && !(clues && view.clueGuessedTeamIds.includes(t.id)));
+  const usable = (['joker', 'blocker', 'fifty'] as PowerupKind[]).filter(k => can[k] && left[k] > 0);
 
   return (
     <section className="powerups" aria-label="Power-ups">
-      {blockedBy && <p className="blocked-banner">⛔ Blockerade av {nameOf(view, blockedBy)} – ni får vänta till nästa låt.</p>}
-      {view.jokers.includes(me) && !view.final && <p className="joker-on">🃏 Joker aktiv – dubbla poäng den här rundan</p>}
       <div className="powerup-row">
         {(['joker', 'blocker', 'fifty'] as PowerupKind[]).map(k => (
           <button key={k} type="button" className={`powerup powerup-${k}`} disabled={!can[k] || left[k] <= 0}
-            title={HELP[k]} aria-label={`${LABEL[k]}, ${left[k]} kvar`} aria-pressed={k === 'blocker' ? picking : undefined}
-            onClick={() => (k === 'blocker' ? setPicking(p => !p) : use(k))}>
+            aria-label={`${LABEL[k]}, ${left[k]} kvar`} aria-pressed={k === 'blocker' ? picking : k === confirm}
+            onClick={() => (k === 'blocker' ? (setPicking(p => !p), setConfirm(undefined)) : (setConfirm(c => (c === k ? undefined : k)), setPicking(false)))}>
             <span className="powerup-name">{LABEL[k]}</span>
             <span className="powerup-left" aria-label={`${left[k]} kvar`}>{left[k]}</span>
           </button>
         ))}
       </div>
+      {!picking && !confirm && usable.length > 0 && (
+        <ul className="powerup-help">{usable.map(k => <li key={k}><strong>{LABEL[k]}:</strong> {HELP[k]}</li>)}</ul>
+      )}
+      {confirm && (
+        <div className="powerup-confirm" role="group" aria-label={`Bekräfta ${LABEL[confirm]}`}>
+          <p>{CONFIRM[confirm]}</p>
+          <div className="row">
+            <button type="button" className="btn" onClick={() => use(confirm)}>Ja, använd {LABEL[confirm].toLowerCase()}</button>
+            <button type="button" className="btn btn-quiet" onClick={() => setConfirm(undefined)}>Avbryt</button>
+          </div>
+        </div>
+      )}
       {picking && (
         <div className="block-picker" role="group" aria-label="Välj lag att blockera">
+          <p className="muted">{clues ? 'Laget får inte gissa på den här ledtråden.' : 'Lagets svar tas bort och de får inte svara på den här låten.'}</p>
           {targets.length === 0 && <p className="muted">Inget lag att blockera.</p>}
           {targets.map(t => (
             <button key={t.id} type="button" className="btn" style={{ background: colorHex(t.color) }} onClick={() => use('blocker', t.id)}>Blockera {t.name}</button>
           ))}
+          <button type="button" className="btn btn-quiet" onClick={() => setPicking(false)}>Avbryt</button>
         </div>
       )}
       {error && <p className="error" role="alert">{error}</p>}
@@ -103,12 +144,15 @@ export function WagerForm({ view, act }: { view: TeamView; act: Act }) {
         <span>Final! Ni kan satsa 0–{max} poäng</span>
         <input inputMode="numeric" value={amount} onChange={e => setAmount(e.target.value.replace(/\D/g, ''))} aria-label="Insats" />
       </label>
-      <div className="row">
-        <button type="button" className="btn btn-quiet" onClick={() => setAmount(String(max))}>Allt</button>
-        <button className="btn" disabled={amount === '' || Number(amount) > max}>Satsa</button>
+      <div className="wager-quick" role="group" aria-label="Snabbval">
+        {([['Inget', 0], ['Hälften', Math.floor(max / 2)], ['Allt', max]] as const).map(([label, n]) => (
+          <button key={label} type="button" className={`verdict${amount === String(n) ? ' on' : ''}`} aria-pressed={amount === String(n)} onClick={() => setAmount(String(n))}>{label} ({n})</button>
+        ))}
       </div>
+      <button className="btn btn-big" disabled={amount === '' || Number(amount) > max || Number(amount) === view.myWager}>
+        {view.myWager !== undefined && Number(amount) === view.myWager ? `${view.myWager} poäng satsat ✓` : `Satsa ${amount || 0} poäng`}
+      </button>
       <p className="sent">{view.myWager !== undefined ? `Insats: ${view.myWager} poäng. Ni kan ändra tills svaren öppnas.` : 'Ingen insats ännu – utan insats står ni på 0.'}</p>
-      <p className="muted">Rätt svar ger insatsen, fel svar tar den.</p>
       {error && <p className="error" role="alert">{error}</p>}
     </form>
   );

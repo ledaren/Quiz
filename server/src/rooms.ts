@@ -66,6 +66,9 @@ export class RoomManager {
     // Samma lagnamn utan token = samma lag (dubbeltryck, eller en mobil som tappat sin token).
     const sameName = known ? undefined : rec.state.teams.find(t => t.name.toLowerCase() === cleanName.toLowerCase())?.id;
     const teamId = known ?? sameName ?? randomUUID();
+    // Två lag med samma färg går inte att skilja åt på TV:n.
+    const clash = rec.state.teams.find(t => t.id !== teamId && t.color === String(color ?? ''));
+    if (clash) throw new Error(`${clash.name} har redan den färgen – välj en annan`);
     const newToken = known ? token! : randomBytes(18).toString('base64url');
     rec.state = applyAction(rec.state, { type: 'join', teamId, name: cleanName, color: String(color ?? '') });
     rec.tokens[newToken] = teamId;

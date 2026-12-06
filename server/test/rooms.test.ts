@@ -56,6 +56,17 @@ describe('rooms over sockets', () => {
     expect((await seen).teams.map((t: any) => t.name)).toEqual(['Tomtarna', 'Renarna']);
   });
 
+  it('a colour another team has is refused, and the join page can see the taken colours', async () => {
+    const { srv } = await boot();
+    const { code } = await setup(srv.port);
+    expect((await call(connect(srv.port), 'team:join', { code, name: 'Tomtarna', color: 'red' })).ok).toBe(true);
+    const clash = await call(connect(srv.port), 'team:join', { code, name: 'Renarna', color: 'red' });
+    expect(clash.ok).toBe(false);
+    expect(clash.error).toContain('Tomtarna');
+    const peek = await call(connect(srv.port), 'room:peek', { code });
+    expect(peek).toMatchObject({ ok: true, title: 'Testquiz', teams: [{ name: 'Tomtarna', color: 'red' }], full: false });
+  });
+
   it('plays a full item and the screen shows who scored, not the score', async () => {
     const { srv } = await boot();
     const { host, code } = await setup(srv.port);

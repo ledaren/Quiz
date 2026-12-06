@@ -32,6 +32,7 @@ export interface ClientToServer {
   'host:devices': (p: { code: string }, ack: Ack<{ devices: SpotifyDevice[]; deviceId?: string }>) => void;
   'host:setDevice': (p: { code: string; deviceId: string }, ack: Ack) => void;
   'host:pause': (p: { code: string }, ack: Ack) => void;
+  'room:peek': (p: { code: string }, ack: Ack<{ title: string; teams: { name: string; color: string }[]; full: boolean }>) => void;
   'team:join': (p: { code: string; name: string; color: string; token?: string }, ack: Ack<{ token: string; teamId: string }>) => void;
   'team:action': (p: { code: string; token: string; action: TeamActionIn }, ack: Ack) => void;
   'screen:watch': (p: { code: string }, ack: Ack) => void;

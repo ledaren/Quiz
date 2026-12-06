@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import type { HostActionIn, HostView, SpotifyDevice } from '@julquiz/shared';
+import { cluePointsAt, type HostActionIn, type HostView, type SpotifyDevice } from '@julquiz/shared';
 import { call, socket, useConnected, useOnConnect, useView } from '../socket';
 import { getClientId, startSpotifyLogin, takePendingTokens } from '../spotifyAuth';
 import { Qr, TeamDot, useJoinBase, useSecondsLeft } from '../shared-ui';
@@ -14,17 +14,30 @@ const itemWord = (v: HostView) => (v.roundType === 'film' ? 'Bild' : v.roundType
 
 type Step = { label: string; action: HostActionIn } | undefined;
 
+/** Svar som väntar på dom (frågor och rebusar). Går att döma även efter facit, men det är lätt att glömma. */
+export function unjudged(v: HostView): number {
+  if (v.roundType === 'clues') return Object.values(v.allClueGuesses).filter(g => !g.verdict).length;
+  if (v.roundType === 'questions' || v.roundType === 'lyrics' || v.roundType === 'film') {
+    return Object.entries(v.texts).reduce((n, [t, qs]) => n + Object.keys(qs).filter(q => !v.judgments[t]?.[q]).length, 0);
+  }
+  return 0;
+}
+const withUnjudged = (label: string, v: HostView) => (unjudged(v) ? `${label} (${unjudged(v)} odömda)` : label);
+
 function primaryStep(v: HostView): Step {
   switch (v.phase) {
     case 'lobby': return { label: `Starta runda 1`, action: { type: 'startRound' } };
     case 'roundIntro': return { label: v.roundType === 'film' ? 'Visa första bilden' : v.roundType === 'clues' ? 'Visa första ledtråden' : 'Spela första låten', action: { type: 'play' } };
     case 'playing':
-      if (v.roundType === 'clues') return onLastClue(v) ? { label: 'Visa facit', action: { type: 'reveal' } } : { label: 'Nästa ledtråd', action: { type: 'nextClue' } };
+      if (v.roundType === 'clues') {
+        if (onLastClue(v)) return { label: withUnjudged('Visa facit', v), action: { type: 'reveal' } };
+        return { label: `Nästa ledtråd (${cluePointsAt(v.cluePoints ?? [0], (v.clueStep ?? 0) + 1)} p)`, action: { type: 'nextClue' } };
+      }
       return v.roundType === 'intro' || v.roundType === 'thread'
-        ? { label: v.roundType === 'intro' ? 'Ingen kunde – visa facit' : 'Visa låten', action: { type: 'reveal' } }
+        ? { label: v.roundType === 'intro' ? 'Ingen kunde – visa facit' : 'Visa låttiteln på TV:n', action: { type: 'reveal' } }
         : { label: 'Öppna för svar', action: { type: 'openAnswers' } };
     case 'buzzed': return undefined;
-    case 'answering': return { label: 'Visa facit', action: { type: 'reveal' } };
+    case 'answering': return { label: withUnjudged('Visa facit', v), action: { type: 'reveal' } };
     case 'revealed': {
       const lastItem = v.itemNo >= v.itemCount;
       const lastRound = v.roundNo >= v.roundCount;
@@ -170,11 +183,17 @@ export default function Host() {
                 return <li key={i} className={i === step ? 'clue-now' : i < step || view.phase === 'revealed' ? 'clue-shown' : ''} aria-current={i === step ? 'step' : undefined}>{c}</li>;
               })}
             </ol>
-          </> : <>
+          </> : view.roundType === 'year' || view.roundType === 'nearYear' || view.roundType === 'timeline' ? <>
             <p className="facit-year">{item.year}</p>
-            {view.roundType === 'lyrics' && item.pauseMs !== undefined && <p className="muted">Pausar vid {Math.round(item.pauseMs / 1000)} s</p>}
             <p className="facit-song">{item.artist} – {item.title}</p>
+          </> : <>
+            <p className="facit-title-host">{item.title}</p>
+            <p className="facit-song">{item.artist} <span className="muted">({item.year})</span></p>
+            {view.roundType === 'lyrics' && item.pauseMs !== undefined && <p className="muted">Pausar vid {Math.round(item.pauseMs / 1000)} s</p>}
           </>}
+          {item.questions && view.roundType !== 'film' && (
+            <ul className="facit-qs">{item.questions.map(q => <li key={q.id}>{q.text} <strong>{q.answer}</strong> <span className="muted">{q.points} p</span></li>)}</ul>
+          )}
           {!view.intermission && <div className="row">
             {(view.roundType !== 'clues' || (view.phase === 'revealed' && item.spotifyUri)) && (
               <button className="btn btn-quiet" onClick={() => act({ type: 'play' })}>{view.roundType === 'film' ? 'Visa bilden' : 'Spela igen'}</button>
@@ -240,7 +259,7 @@ export default function Host() {
           </div>
           <button className="btn btn-big" onClick={() => act({ type: 'endIntermission' })}>Fortsätt</button>
         </div>
-      ) : (step || canPause || view.canUndo) && (
+      ) : (step || canPause || view.canUndo || view.phase === 'buzzed') && (
         <div className="sticky-action">
           {(view.canUndo || canPause) && (
             <div className="sticky-row">
@@ -249,6 +268,12 @@ export default function Host() {
             </div>
           )}
           {step && <button className="btn btn-big" onClick={() => act(step.action)}>{step.label}</button>}
+          {view.phase === 'buzzed' && view.buzzTeamId && (
+            <div className="judge-sticky">
+              <button className="btn btn-big btn-right" onClick={() => act({ type: 'judgeBuzz', correct: true })}>Rätt</button>
+              <button className="btn btn-big btn-wrong" onClick={() => act({ type: 'judgeBuzz', correct: false })}>Fel</button>
+            </div>
+          )}
         </div>
       )}
     </main>
