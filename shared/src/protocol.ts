@@ -2,10 +2,10 @@ import type { Action, PowerupKind } from './types';
 
 export type Ack<T = {}> = (res: ({ ok: true } & T) | { ok: false; error: string }) => void;
 
-export type HostAction = Extract<Action, { type: 'startRound' | 'play' | 'openAnswers' | 'closeAnswers' | 'reveal' | 'next' | 'adjustScore' | 'judgeBuzz' | 'judgeText' | 'judgeThread' | 'startIntermission' | 'endIntermission' }>;
+export type HostAction = Extract<Action, { type: 'startRound' | 'play' | 'openAnswers' | 'closeAnswers' | 'reveal' | 'next' | 'adjustScore' | 'judgeBuzz' | 'judgeText' | 'judgeThread' | 'startIntermission' | 'endIntermission' | 'showVideo' | 'closeVideo' }>;
 /** openAnswers.now sätts av servern, så klienten skickar den utan now. */
 export type HostActionIn = Exclude<HostAction, { type: 'openAnswers' }> | { type: 'openAnswers' };
-export const HOST_ACTIONS = ['startRound', 'play', 'openAnswers', 'closeAnswers', 'reveal', 'next', 'adjustScore', 'judgeBuzz', 'judgeText', 'judgeThread', 'startIntermission', 'endIntermission'] as const;
+export const HOST_ACTIONS = ['startRound', 'play', 'openAnswers', 'closeAnswers', 'reveal', 'next', 'adjustScore', 'judgeBuzz', 'judgeText', 'judgeThread', 'startIntermission', 'endIntermission', 'showVideo', 'closeVideo'] as const;
 
 /** Lag-actions som klienten skickar; servern lägger till teamId och now. */
 export type TeamActionIn =
@@ -34,6 +34,8 @@ export interface ClientToServer {
   'team:join': (p: { code: string; name: string; color: string; token?: string }, ack: Ack<{ token: string; teamId: string }>) => void;
   'team:action': (p: { code: string; token: string; action: TeamActionIn }, ack: Ack) => void;
   'screen:watch': (p: { code: string }, ack: Ack) => void;
+  /** TV:n säger att videon har spelats klart. */
+  'screen:videoEnded': (p: { code: string; videoId: number }, ack: Ack) => void;
 }
 
 export interface ServerToClient {

@@ -110,7 +110,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
   const rooms = new RoomManager(store, (code, state, action) => {
     broadcast(code, state);
     if (action?.type === 'play') void onPlay(code, state);
-    if (action?.type === 'buzz' || action?.type === 'startIntermission') {
+    if (action?.type === 'buzz' || action?.type === 'startIntermission' || action?.type === 'showVideo') {
       clearTimeout(clipTimers.get(code));
       spotifyFor(code)?.pause().catch(e => notifyHost(code, 'error', errText(e)));
     }
@@ -204,6 +204,13 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
       const c = rooms.get(code).state.code;
       s.join(`screen:${c}`);
       sendLater(s, () => publicView(rooms.get(c).state));
+      return {};
+    }));
+
+    s.on('screen:videoEnded', safe(({ code, videoId }) => {
+      const c = rooms.get(code).state.code;
+      const id = Number(videoId);
+      if (Number.isInteger(id) && rooms.get(c).state.video?.id === id) rooms.dispatch(c, { type: 'closeVideo', videoId: id });
       return {};
     }));
 

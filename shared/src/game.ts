@@ -3,13 +3,16 @@ import { validateQuiz } from './quiz';
 import { currentItem, currentRound, GameError, jokerFactor, requirePhase, requireTeam, resetItemState, RULES } from './rounds';
 import { handlePowerup } from './powerups';
 import { places } from './places';
+import { youtubeId } from './youtube';
 
 export { GameError, currentItem, MIN_YEAR, MAX_YEAR } from './rounds';
 export const MAX_TEAMS = 5;
 /** Lagens svar i grenarna; spärras för blockerade lag. */
 const TEAM_ROUND_ACTIONS = new Set<Action['type']>(['buzz', 'submitYear', 'submitTexts', 'place', 'guessThread']);
 /** Det enda som går medan pausen pågår. */
-const INTERMISSION_ACTIONS = new Set<Action['type']>(['endIntermission', 'adjustScore', 'join', 'setConnected']);
+const INTERMISSION_ACTIONS = new Set<Action['type']>(['endIntermission', 'adjustScore', 'join', 'setConnected', 'closeVideo']);
+/** Spelsteg som stänger en video som visas. */
+const CLEARS_VIDEO = new Set<Action['type']>(['play', 'openAnswers', 'reveal', 'next', 'startIntermission', 'startRound']);
 
 export function createGame(code: string, quiz: Quiz): GameState {
   return {
@@ -75,7 +78,20 @@ export function applyAction(prev: GameState, a: Action): GameState {
   const s = structuredClone(prev);
   const rules = rulesFor(s);
   if (s.intermission && !INTERMISSION_ACTIONS.has(a.type)) throw new GameError('Pausen pågår – tryck Fortsätt först');
+  if (CLEARS_VIDEO.has(a.type)) delete s.video;
   switch (a.type) {
+    case 'showVideo': {
+      requirePhase(s, 'roundIntro', 'playing', 'revealed');
+      const link = currentItem(s)?.video;
+      const id = link ? youtubeId(link) : undefined;
+      if (!id) throw new GameError('Den här låten har ingen video');
+      s.videoSeq = (s.videoSeq ?? 0) + 1;
+      s.video = { id: s.videoSeq, youtubeId: id };
+      return s;
+    }
+    case 'closeVideo':
+      if (a.videoId === undefined || a.videoId === s.video?.id) delete s.video;
+      return s;
     case 'startIntermission':
       requirePhase(s, 'roundIntro', 'playing', 'revealed');
       if (s.intermission) throw new GameError('Pausen pågår redan');

@@ -71,6 +71,8 @@ export interface PublicView {
   answersOpened: boolean;
   /** paus med ställning pågår */
   intermission: boolean;
+  /** video som TV:n ska visa just nu */
+  video?: { id: number; youtubeId: string };
   /** ställningen: bara i pausen och när quizet är slut */
   standings?: Standings;
 }
@@ -160,6 +162,7 @@ export function publicView(s: GameState): PublicView {
     final: !!round?.final,
     answersOpened: !!s.answersOpened,
     intermission: !!s.intermission,
+    ...(s.video ? { video: { ...s.video } } : {}),
   };
   if (scoresVisible(s)) v.standings = standings(s);
   if (item?.questions) v.questions = item.questions.map(q => ({ id: q.id, text: q.text }));

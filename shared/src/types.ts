@@ -19,6 +19,8 @@ export interface Item {
   spotifyUri?: string;
   /** Gissa filmen: bilden (/media/<sha256>.<ext>, eller inbäddad data-URL i exporterad JSON). */
   image?: string;
+  /** YouTube-länk (hälsning eller ledtråd) som kan visas på TV:n. */
+  video?: string;
   title: string;
   artist: string;
   year: number;
@@ -128,6 +130,10 @@ export interface GameState {
   lastPausePlaces?: Record<string, number>;
   /** finalens insatser, summerade över finalens låtar (visas först i slutställningen) */
   finalWagers?: Record<string, number>;
+  /** video som visas på TV:n just nu (ett lager ovanpå spelet) */
+  video?: { id: number; youtubeId: string };
+  /** räknare för videons id */
+  videoSeq?: number;
 }
 
 export type Action =
@@ -151,6 +157,8 @@ export type Action =
   | { type: 'usePowerup'; teamId: string; kind: PowerupKind; targetId?: string }
   | { type: 'placeWager'; teamId: string; amount: number }
   | { type: 'startIntermission' }
-  | { type: 'endIntermission' };
+  | { type: 'endIntermission' }
+  | { type: 'showVideo' }
+  | { type: 'closeVideo'; videoId?: number };
 
 export const quizSchemaVersion = 3;

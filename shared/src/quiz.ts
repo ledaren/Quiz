@@ -1,3 +1,4 @@
+import { youtubeId } from './youtube';
 import { POWERUP_KINDS, type Item, type Powerups, type Question, type Quiz, type Round, type RoundType } from './types';
 
 const ROUND_TYPES: RoundType[] = ['year', 'intro', 'questions', 'lyrics', 'thread', 'timeline', 'film'];
@@ -46,7 +47,15 @@ function validatePowerups(v: unknown): Powerups {
 
 function validateItem(v: unknown, where: string, type: RoundType): Item {
   if (!isObj(v)) throw new Error(`${where}: låten är inte ett objekt`);
-  if (type === 'film') return validateFilm(v, where);
+  const item = type === 'film' ? validateFilm(v, where) : validateSong(v, where, type);
+  if (v.video !== undefined && v.video !== '') {
+    if (typeof v.video !== 'string' || !youtubeId(v.video)) throw new Error(`${where}: video är inte en YouTube-länk`);
+    item.video = v.video.trim();
+  }
+  return item;
+}
+
+function validateSong(v: Record<string, unknown>, where: string, type: RoundType): Item {
   const spotifyUri = str(v.spotifyUri, `${where}: spotifyUri`);
   if (!spotifyUri.startsWith('spotify:track:')) throw new Error(`${where}: spotifyUri måste börja med spotify:track:`);
   const item: Item = {

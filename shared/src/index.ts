@@ -4,3 +4,4 @@ export * from './score';
 export * from './game';
 export * from './views';
 export * from './protocol';
+export * from './youtube';
