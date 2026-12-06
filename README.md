@@ -17,20 +17,39 @@ npm run dev
 
 Quizformatet finns beskrivet i [docs/quiz-format.md](docs/quiz-format.md).
 
+## Quizeditorn
+
+Bygg quizet på datorn i **/editor** (länk längst ned på startsidan).
+
+- Första gången väljer du ett lösenord för editorn (minst 6 tecken). Det skyddar dina quiz när appen ligger på nätet.
+  Efter 10 felaktiga försök på en minut får man vänta en minut.
+- Quizen sparas på servern automatiskt medan du skriver. Ett halvfärdigt quiz går att spara; editorn listar allt som
+  måste rättas ("Runda 2, låt 3: …") och du kan klicka på ett problem för att hoppa dit.
+- Koppla Spotify en gång i editorn. Kopplingen och den valda enheten gäller sedan alla quiz du startar, så du behöver
+  inte koppla igen på julafton. Quizmastern kan fortfarande koppla ett eget konto i quizmastervyn.
+- Importera låtar till en runda genom att klistra in en länk till en spellista eller en låt. Året är albumets år,
+  så kontrollera samlingsskivor (albumnamnet visas som ledtråd).
+- Sätt tider genom att lyssna: **Spela från start**, och tryck **Starta här**, **Pausa här** (fortsätt texten) eller
+  **Klipp här** när låten är där du vill. Tider kan också skrivas som m:ss.
+- **Exportera JSON** laddar ned quizet. **Importera JSON** på quizlistan skapar ett nytt sparat quiz från en fil.
+- **Starta quiz** (kräver att quizet är klart att spela) skapar ett rum med din PIN och öppnar quizmastervyn.
+- Är samma quiz öppet i två flikar sparas bara den ena; den andra ombeds ladda om.
+
 ## Spotify
 
 Kräver Spotify Premium. Skapa en app på developer.spotify.com/dashboard med **Web API** och lägg till redirect-URI:n
 `http://127.0.0.1:5173/callback` (i dev) och sedan den publika adressen + `/callback` när appen är driftsatt.
-Klistra in appens Client ID i quizmastervyn och tryck **Koppla Spotify**. Gör det på datorn
+Klistra in appens Client ID i editorn (eller i quizmastervyn) och tryck **Koppla Spotify**. Gör det på datorn
 (`http://127.0.0.1:5173`): Spotify tillåter inte inloggning via nätverksadressen. Efteråt kan du öppna
 quizmastervyn på mobilen via datorns nätverksadress (den som QR-koden visar) och logga in med din PIN.
 Spotify-kopplingen sparas på servern. Öppna Spotify på den högtalare eller
 telefon som ska spela, tryck **Uppdatera** och välj enheten.
 
-Sedan februari 2026 kan appar i utvecklingsläge bara läsa spellistor som du äger eller samarbetar på.
+Sedan februari 2026 kan appar i utvecklingsläge bara läsa spellistor som du äger eller samarbetar på. Vill du
+importera någon annans spellista: spara låtarna i en egen spellista i Spotify först.
 
 ## Utveckling
 
-- `npm test` – tester för spellogik (`shared/`) och server (`server/`).
+- `npm test` – tester för spellogik (`shared/`), server (`server/`) och editorns hjälpfunktioner (`client/`).
 - `npm run build` – bygger klienten till `client/dist`; `npm start` serverar allt från port 3000.
 - Data sparas i `data/julquiz.db` (ändra med `DATA_DIR`).

@@ -4,6 +4,20 @@ const API = 'https://api.spotify.com/v1';
 const TOKEN_URL = 'https://accounts.spotify.com/api/token';
 const REFRESH_MARGIN_MS = 60_000;
 
+export interface ImportedTrack {
+  spotifyId: string; spotifyUri: string; title: string; artist: string; year: number; album: string; durationMs: number;
+}
+
+const toImported = (t: any): ImportedTrack => ({
+  spotifyId: t.id,
+  spotifyUri: t.uri,
+  title: t.name,
+  artist: (t.artists ?? []).map((a: any) => a.name).join(' & '),
+  year: Number(String(t.album?.release_date ?? '').slice(0, 4)) || 0,
+  album: t.album?.name ?? '',
+  durationMs: t.duration_ms ?? 0,
+});
+
 /** Minimal Spotify Web API-klient för uppspelning. Förnyar token själv (PKCE: bara client_id behövs). */
 export class SpotifyClient {
   constructor(
@@ -30,6 +44,32 @@ export class SpotifyClient {
   async devices(): Promise<SpotifyDevice[]> {
     const d = (await this.call('GET', '/me/player/devices')) as { devices?: any[] } | null;
     return (d?.devices ?? []).map(x => ({ id: x.id, name: x.name, type: x.type, isActive: !!x.is_active }));
+  }
+
+  /** Alla låtar i en spellista, alla sidor. Lokala filer, borttagna låtar och poddavsnitt hoppas över. */
+  async playlistTracks(id: string): Promise<ImportedTrack[]> {
+    const out: ImportedTrack[] = [];
+    let next: string | null = `/playlists/${encodeURIComponent(id)}/items?limit=100`;
+    while (next) {
+      const page = (await this.call('GET', next)) as { items?: any[]; next?: string | null } | null;
+      for (const row of page?.items ?? []) {
+        const t = row?.item;
+        if (t && t.type === 'track' && !t.is_local && t.id) out.push(toImported(t));
+      }
+      next = page?.next ?? null;
+    }
+    return out;
+  }
+
+  async track(id: string): Promise<ImportedTrack> {
+    return toImported(await this.call('GET', `/tracks/${encodeURIComponent(id)}`));
+  }
+
+  /** Vad som spelas just nu, eller null om inget spelas. */
+  async playerState(): Promise<{ uri?: string; progressMs: number; isPlaying: boolean } | null> {
+    const d = (await this.call('GET', '/me/player')) as any;
+    if (!d) return null;
+    return { uri: d.item?.uri, progressMs: d.progress_ms ?? 0, isPlaying: !!d.is_playing };
   }
 
   private refreshing?: Promise<void>;
@@ -60,7 +100,8 @@ export class SpotifyClient {
 
   private async call(method: string, path: string, body?: unknown): Promise<unknown> {
     await this.refreshIfNeeded();
-    const send = () => this.fetchFn(API + path, {
+    const url = path.startsWith(API + '/') ? path : API + path; // next-länkar från Spotify är redan fullständiga
+    const send = () => this.fetchFn(url, {
       method,
       headers: { Authorization: `Bearer ${this.tokens.accessToken}`, 'content-type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),

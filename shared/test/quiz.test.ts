@@ -118,3 +118,53 @@ describe('validateQuiz – fas 3', () => {
   });
 });
 
+
+describe('quizProblems', () => {
+  const song = (id: string, extra: Record<string, unknown> = {}) => ({ id, spotifyUri: `spotify:track:${id}`, title: 'T', artist: 'A', year: 1990, ...extra });
+  it('is empty for a valid quiz', async () => {
+    const { quizProblems } = await import('../src/quiz');
+    expect(quizProblems({ id: 'q', title: 'Q', rounds: [{ id: 'r', type: 'year', title: 'R', items: [song('a')] }] })).toEqual([]);
+  });
+  it('lists problems in several rounds and songs', async () => {
+    const { quizProblems } = await import('../src/quiz');
+    const p = quizProblems({ id: 'q', title: 'Q', rounds: [
+      { id: 'r1', type: 'lyrics', title: 'L', items: [song('a', { questions: [{ answer: 'x' }] }), song('b', { questions: [{ answer: 'y' }] })] },
+      { id: 'r2', type: 'thread', title: 'T', items: [song('c'), song('d')] },
+    ] });
+    expect(p).toHaveLength(3);
+    expect(p[0]).toContain('Runda 1, låt 1');
+    expect(p[1]).toContain('Runda 1, låt 2');
+    expect(p[2]).toContain('Runda 2');
+  });
+  it('reports a quiz without rounds', async () => {
+    const { quizProblems } = await import('../src/quiz');
+    expect(quizProblems({ id: 'q', title: 'Q', rounds: [] })).toEqual(['Quizet har inga rundor']);
+  });
+  it('reports a final that is not last', async () => {
+    const { quizProblems } = await import('../src/quiz');
+    const p = quizProblems({ id: 'q', title: 'Q', rounds: [{ id: 'r1', type: 'year', title: 'A', final: true, items: [song('a')] }, { id: 'r2', type: 'year', title: 'B', items: [song('b')] }] });
+    expect(p).toEqual(['Bara sista rundan kan vara final']);
+  });
+  it('reports an empty round and a missing title together', async () => {
+    const { quizProblems } = await import('../src/quiz');
+    const p = quizProblems({ id: 'q', title: '', rounds: [{ id: 'r1', type: 'year', title: 'A', items: [] }] });
+    expect(p).toHaveLength(2);
+  });
+});
+
+describe('quizProblems wording for the editor', () => {
+  it('uses plain Swedish with the JSON field in parentheses', async () => {
+    const { quizProblems } = await import('../src/quiz');
+    const p = quizProblems({ id: 'q', title: ' ', rounds: [
+      { id: 'r1', type: 'year', title: 'A', items: [] },
+      { id: 'r2', type: 'lyrics', title: 'B', items: [{ id: 'a', spotifyUri: 'spotify:track:a', title: 'T', artist: 'A', year: 1990, questions: [{ id: 'q1' }] }] },
+      { id: 'r3', type: 'questions', title: 'C', items: [{ id: 'b', spotifyUri: 'spotify:track:b', title: '', artist: 'A', year: 1990 }] },
+    ] });
+    expect(p).toEqual([
+      'Quizets namn (title) saknas',
+      'Runda 1: lägg till låtar',
+      'Runda 2, låt 1, fråga 1: rätt svar (answer) saknas',
+      'Runda 3, låt 1: titel (title) saknas',
+    ]);
+  });
+});

@@ -12,6 +12,7 @@ import {
 import { Store } from './store';
 import { RoomManager } from './rooms';
 import { SpotifyClient } from './spotify';
+import { registerEditor, tokensFrom } from './editor';
 import { currentItem } from '@julquiz/shared';
 
 export interface ServerOptions { port: number; dataDir: string; clientDist?: string; host?: string; fetchFn?: typeof fetch }
@@ -56,18 +57,24 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     io.to(`screen:${code}`).emit('view', stamp(publicView(state)));
     for (const t of state.teams) io.to(`team:${code}:${t.id}`).emit('view', stamp(teamView(state, t.id)));
   };
+  const editor = registerEditor(app, store, { createRoom: (quiz, pin) => rooms.create(quiz, pin, { sharedSpotify: true }), fetchFn: opts.fetchFn });
   const notifyHost = (code: string, level: 'info' | 'error', text: string) => io.to(`host:${code}`).emit('notice', { level, text });
   // En klient per rum, så att samtidiga anrop delar på samma token-förnyelse.
   const spotifyClients = new Map<string, SpotifyClient>();
+  // Rummets egen koppling om den finns, annars den gemensamma från editorn.
   const spotifyFor = (code: string): SpotifyClient | undefined => {
     const rec = rooms.get(code);
-    if (!rec.spotify) return undefined;
+    if (!rec.spotify) return rec.sharedSpotify ? editor.spotify() : undefined;
     let c = spotifyClients.get(code);
     if (!c) {
       c = new SpotifyClient(rec.spotify, opts.fetchFn ?? fetch, t => rooms.update(code, r => { r.spotify = t; }));
       spotifyClients.set(code, c);
     }
     return c;
+  };
+  const deviceFor = (code: string) => {
+    const rec = rooms.get(code);
+    return rec.deviceId ?? (rec.sharedSpotify ? editor.deviceId() : undefined);
   };
   const clipTimers = new Map<string, NodeJS.Timeout>();
   const onPlay = async (code: string, state: GameState) => {
@@ -77,7 +84,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     if (!item) return;
     if (!sp) return notifyHost(code, 'error', 'Koppla Spotify först för att spela låtar');
     try {
-      await sp.play(item.spotifyUri, item.startMs, rooms.get(code).deviceId);
+      await sp.play(item.spotifyUri, item.startMs, deviceFor(code));
       // Fortsätt texten pausar vid pauseMs; annars ev. klipplängd.
       // Efter facit spelas låten vidare så att alla får höra fortsättningen.
       const stopAfter = state.phase === 'revealed' ? undefined : item.pauseMs !== undefined ? item.pauseMs - item.startMs : item.clipMs;
@@ -98,7 +105,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
       spotifyFor(code)?.pause().catch(e => notifyHost(code, 'error', errText(e)));
     }
     if (action?.type === 'judgeBuzz' && !action.correct) {
-      spotifyFor(code)?.resume(rooms.get(code).deviceId).catch(e => notifyHost(code, 'error', errText(e)));
+      spotifyFor(code)?.resume(deviceFor(code)).catch(e => notifyHost(code, 'error', errText(e)));
     }
     if (action?.type === 'next') {
       clearTimeout(clipTimers.get(code));
@@ -156,11 +163,8 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
 
     s.on('host:spotify', safe(({ code, tokens }) => {
       const c = requireHost(s, code);
-      const t = tokens ?? ({} as any);
-      if (!t.accessToken || !t.refreshToken || !t.clientId) throw new Error('Ofullständig Spotify-inloggning');
-      // Utgångstiden räknas på serverns klocka (hostmobilens klocka kan gå fel).
-      const expiresAt = Number(t.expiresIn) > 0 ? Date.now() + Number(t.expiresIn) * 1000 : Number(t.expiresAt) || 0;
-      rooms.update(c, r => { r.spotify = { accessToken: t.accessToken, refreshToken: t.refreshToken, clientId: t.clientId, expiresAt }; });
+      const t = tokensFrom(tokens);
+      rooms.update(c, r => { r.spotify = t; });
       spotifyClients.delete(c);
       return {};
     }));
@@ -169,7 +173,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
       const c = requireHost(s, code);
       const sp = spotifyFor(c);
       if (!sp) throw new Error('Koppla Spotify först');
-      return { devices: await sp.devices(), deviceId: rooms.get(c).deviceId };
+      return { devices: await sp.devices(), deviceId: deviceFor(c) };
     }));
 
     s.on('host:setDevice', safe(({ code, deviceId }) => {
