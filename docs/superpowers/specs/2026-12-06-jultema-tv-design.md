@@ -19,3 +19,5 @@
 **Regler:** inga ljud från animationerna. Vid reducerad rörelse visas inget av det. Endast TV-vyn, inte mobilerna. Animationerna ligger bakom innehållet och tar inga klick.
 
 **Upp till byggaren:** figurernas exakta form, antal snöflingor och tider inom ramarna ovan.
+
+**Ändring 2026-12-06 (genomslipningen):** användaren ville ha jultema på alla bilder. En ljusslinga hänger nu överst på varje TV-bild (inte över video), och under låt, svar, buzz och facit faller en gles, svag snö. Släden och tomten visas fortfarande bara mellan frågorna.

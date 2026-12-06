@@ -61,13 +61,39 @@ function Gnome() {
   );
 }
 
-/** Jultemat bakom innehållet på TV:n: snö, släden och tomten, bara mellan frågorna. */
+const BULB_COLORS = ['#D4313F', '#F2B233', '#3FA46A', '#5AA9DD', '#FFF6E8'];
+const BULBS = 24;
+
+/** Ljusslingan överst på TV:n: en hängande sladd med glödlampor som blinkar i tur och ordning. */
+export function Garland() {
+  // Sladden hänger i fem bågar; lamporna sitter längs bågarna.
+  const sag = (x: number) => 6 + 14 * Math.sin((x / 1000) * Math.PI * 5) ** 2;
+  const wire = Array.from({ length: 101 }, (_, i) => `${i === 0 ? 'M' : 'L'}${i * 10} ${sag(i * 10).toFixed(1)}`).join(' ');
+  return (
+    <svg className="garland" viewBox="0 0 1000 45" preserveAspectRatio="none" aria-hidden>
+      <path d={wire} className="garland-wire" />
+      {Array.from({ length: BULBS }, (_, i) => {
+        const x = 20 + i * (960 / (BULBS - 1));
+        const y = sag(x);
+        return (
+          <g key={i} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`}>
+            <rect x="-3" y="0" width="6" height="5" rx="1" className="garland-cap" />
+            <ellipse cx="0" cy="13" rx="5.5" ry="9" className="garland-bulb" style={{ fill: BULB_COLORS[i % BULB_COLORS.length], animationDelay: `${(i % 4) * -0.6}s` }} />
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+/** Jultemat bakom innehållet på TV:n: snö överallt (gles under frågorna), släden och tomten bara mellan frågorna. */
 export function Festive({ view }: { view: PublicView }) {
   const f = festive(view);
-  if (reducedMotion() || (!f.snow && f.sleigh === 'none' && !f.gnome)) return null;
+  if (reducedMotion() || (f.snow === 'none' && f.sleigh === 'none' && !f.gnome)) return null;
+  const flakes = f.snow === 'light' ? FLAKES.filter((_, i) => i % 3 === 0) : f.snow === 'full' ? FLAKES : [];
   return (
-    <div className="festive" aria-hidden>
-      {f.snow && FLAKES.map((s, i) => (
+    <div className={`festive${f.snow === 'light' ? ' festive-light' : ''}`} aria-hidden>
+      {flakes.map((s, i) => (
         <span key={i} className="flake" style={{ left: `${s.left}%`, width: s.size, height: s.size, opacity: s.op,
           animationDuration: `${s.dur}s`, animationDelay: `${s.delay}s`, ['--drift' as string]: `${s.drift}vw` }} />
       ))}

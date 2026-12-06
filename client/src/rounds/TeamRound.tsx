@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactElement } from 'react';
-import { cluePointsAt, type NearStep, type TeamView } from '@julquiz/shared';
+import { cluePointsAt, type TeamView } from '@julquiz/shared';
 import YearSlider from '../components/YearSlider';
-import { rangeFor, scaleText } from '../yearSlider';
+import { rangeFor } from '../yearSlider';
 import { fmtPts } from './Powerups';
 
 type Act = (action: Record<string, unknown>) => Promise<unknown>;
@@ -14,15 +14,14 @@ export const RULE_TEXT: Record<string, string> = {
   thread: 'Alla låtar har något gemensamt. Ju tidigare ni gissar rätt, desto fler poäng.',
   timeline: 'Placera varje låt rätt på er tidslinje för att vinna kortet.',
   film: 'Titta på bilden på TV:n och skriv vilken film den är från.',
-  nearYear: 'Gissa året – ju närmare, desto fler poäng.',
+  nearYear: 'Gissa vilket år låten kom ut – ju närmare, desto fler poäng.',
   clues: 'Ledtrådarna kommer en i taget. Gissa tidigt för fler poäng – men ni har bara en gissning per rebus.',
 };
 
-export const FINAL_TEXT = 'Satsa före varje låt. Rätt svar vinner insatsen, fel svar tar den.';
-/** Regeltext för rundan; finalen har egna regler. */
-export const ruleText = (v: { roundType: string; final: boolean; nearScale?: NearStep[] }) =>
-  v.final ? FINAL_TEXT : v.roundType === 'nearYear' && v.nearScale ? `${RULE_TEXT.nearYear}
-${scaleText(v.nearScale)}` : RULE_TEXT[v.roundType];
+export const FINAL_TEXT = 'Satsa före varje låt – högst det ni har.';
+/** Regeltext för rundan med rundans poäng på en egen rad; finalen har egna regler. */
+export const ruleText = (v: { roundType: string; final: boolean; scoring?: string }) =>
+  [v.final ? FINAL_TEXT : RULE_TEXT[v.roundType], v.scoring].filter(Boolean).join('\n');
 
 /** Den aktiva delen av lagets mobil, beroende på grentyp och fas. */
 export function TeamRound({ view, act, secondsLeft }: { view: TeamView; act: Act; secondsLeft?: number }) {
@@ -140,6 +139,7 @@ function ThreadGuess({ view, act }: { view: TeamView; act: Act }) {
   return (
     <section className="answer">
       <p className="answer-head">Röda tråden <span className="countdown-small">låt {view.itemNo} av {view.itemCount}</span></p>
+      {!solved && !view.thread && view.threadPointsNow !== undefined && <p className="muted">Rätt gissning nu ger {view.threadPointsNow} p.</p>}
       {solved ? <p className="result">Rätt! Ni har knäckt tråden.</p> : view.thread ? null : guessedNow ? <p className="sent">Gissning skickad. Ni kan gissa igen på nästa låt.</p> : (
         <form className="row" onSubmit={e => { e.preventDefault(); if (text.trim()) void submit(); }}>
           <input value={text} onChange={e => setText(e.target.value)} maxLength={120} placeholder="Vad har låtarna gemensamt?" aria-label="Er gissning" autoComplete="off" />

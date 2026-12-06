@@ -2,18 +2,58 @@ import { useParams } from 'react-router-dom';
 import type { PublicView } from '@julquiz/shared';
 import { call, useOnConnect, useView } from '../socket';
 import { colorHex, Qr, reducedMotion, TeamDot, useJoinBase, useSecondsLeft } from '../shared-ui';
-import { Rights, ScreenPlaying, ScreenReveal } from '../rounds/ScreenRound';
-import { ruleText } from '../rounds/TeamRound';
+import { Answered, Rights, ScreenPlaying, ScreenReveal } from '../rounds/ScreenRound';
+import { RULE_TEXT } from '../rounds/TeamRound';
 import { ScreenEffect } from '../rounds/Powerups';
 import { Standings } from '../components/Standings';
 import { YearLine } from '../components/YearLine';
 import { YouTubeOverlay } from '../components/YouTubeOverlay';
-import { Festive } from '../components/Festive';
+import { Festive, Garland } from '../components/Festive';
 import { useEffect, useRef, useState } from 'react';
 import { createSfx, holdCancelled, sfxCues, standingsStart, tickCue } from '../sfx';
+import { itemLabel, taskText, yearWinLabel } from '../taskText';
+import { festive } from '../festive';
 
 /** Så länge trumvirveln får spela innan facit vänds fram. */
 const HOLD_MS = 1500;
+const IN_PLAY = new Set(['playing', 'buzzed', 'answering', 'revealed']);
+
+/** Studioskyltens rad överst: rundan och var i rundan vi är. */
+function StageHead({ view }: { view: PublicView }) {
+  return (
+    <header className="stage-head">
+      <span className="stage-round">{view.final ? 'FINAL' : `Runda ${view.roundNo} av ${view.roundCount}`}<b>{view.roundTitle}</b></span>
+      <span className="stage-item">{itemLabel(view)}</span>
+    </header>
+  );
+}
+
+/** Rundans presentation: namnet, vad man gör och hur man får poäng. */
+function RoundIntro({ view }: { view: PublicView }) {
+  const jokers = !view.final && view.teams.some(t => (view.powerups[t.id]?.joker ?? 0) > 0);
+  return (
+    <div className="screen-center round-intro">
+      <p className="screen-kicker">{view.final ? 'Dags för finalen!' : `Runda ${view.roundNo} av ${view.roundCount}`}</p>
+      <div className="marquee"><h1 className="logo logo-huge">{view.roundTitle}</h1></div>
+      <div className="rule-card">
+        <p className="rule-main">{view.final ? 'Satsa poäng före låten – max det ni har.' : RULE_TEXT[view.roundType]}</p>
+        {view.scoring && <ul className="rule-points">{view.scoring.split(' · ').map(p => <li key={p}>{p}</li>)}</ul>}
+        {view.roundType === 'timeline' && view.startYear && <p className="rule-extra">Alla börjar med startkortet <strong>{view.startYear}</strong></p>}
+      </div>
+      {view.final ? <Wagered view={view} /> : jokers && <p className="joker-hint">🃏 Jokern dubblar rundans poäng – använd den nu, innan första låten!</p>}
+    </div>
+  );
+}
+
+/** Finalen: vilka lag som har satsat (aldrig hur mycket). */
+function Wagered({ view }: { view: PublicView }) {
+  return (
+    <>
+      <Answered view={view} ids={view.wageredTeamIds} />
+      <p className="screen-sub">{view.wageredTeamIds.length} av {view.teams.length} lag har satsat</p>
+    </>
+  );
+}
 
 export default function Screen() {
   const code = (useParams().code ?? '').toUpperCase();
@@ -46,8 +86,9 @@ export default function Screen() {
       sfx.stop('drumroll');
     }
     if (!started) return;
-    for (const c of cues) if (c !== 'tada') sfx.play(c, view.sfx);
-    if (cues.includes('tada')) {
+    for (const c of cues) if (c !== 'tada' || !cues.includes('drumroll')) sfx.play(c, view.sfx);
+    // Trumvirvel före facit; en buzz som redan dömts rätt firas direkt (tada utan virvel).
+    if (cues.includes('drumroll')) {
       if (!reducedMotion()) setHolding(true);
       clearTimeout(holdTimer.current);
       holdTimer.current = setTimeout(() => {
@@ -83,6 +124,7 @@ export default function Screen() {
 
   if (!view) return <main className="screen"><p className="muted">Ansluter till {code}…</p></main>;
   const beams = <div className="beams" aria-hidden />;
+  const garland = festive(view).garland && <Garland />;
   if (view.standings) {
     const onStep = started && standingsSound && !view.video ? (_i: number, last: boolean) => {
       if (last) sfx.stop('drumroll');
@@ -93,7 +135,8 @@ export default function Screen() {
       <main className="screen screen-standings">
         {beams}
         <Festive view={view} />
-        <div className="screen-main"><Standings data={view.standings} view={view} onStep={onStep} /></div>
+        {garland}
+        <div className="screen-main scene" key={`standings-${view.phase}`}><Standings data={view.standings} view={view} onStep={onStep} /></div>
         <ScreenEffect view={view} />
         {gate}
       </main>
@@ -109,12 +152,17 @@ export default function Screen() {
     : view.roundType === 'year' ? null
     : view.phase === 'revealed' && view.reveal ? ScreenReveal({ view })
     : ScreenPlaying({ view, secondsLeft }));
+  const task = taskText(view);
+  // Varje ny scen tonar in; en ny ledtråd i samma rebus är inte en ny scen.
+  const scene = `${view.phase}-${view.roundNo}-${view.itemNo}-${hold ? 'hold' : ''}`;
 
   return (
     <main className="screen">
       {beams}
       <Festive view={view} />
-      <div className="screen-main">
+      {garland}
+      {IN_PLAY.has(view.phase) && <StageHead view={view} />}
+      <div className="screen-main scene" key={scene}>
         {view.phase === 'lobby' && (
           <div className="screen-lobby">
             <div className="marquee"><h1 className="logo logo-huge">{view.quizTitle}</h1></div>
@@ -127,37 +175,29 @@ export default function Screen() {
                 <p className="room-code room-code-huge">{code}</p>
               </div>
             </div>
-            {view.teams.length > 0 && (
+            {view.teams.length > 0 ? (
               <ul className="lobby-teams">
                 {view.teams.map(t => <li key={t.id} className="tag" style={{ ['--team' as string]: colorHex(t.color) }}>{t.name}</li>)}
               </ul>
-            )}
+            ) : <p className="screen-sub">Väntar på lagen… (högst 5 lag)</p>}
           </div>
         )}
-        {view.phase === 'roundIntro' && (
-          <div className="screen-center">
-            <p className="screen-kicker">{view.final ? 'FINAL – satsa era poäng!' : `Runda ${view.roundNo} av ${view.roundCount}`}</p>
-            <div className="marquee"><h1 className="logo logo-huge">{view.roundTitle}</h1></div>
-            <p className="screen-sub">{ruleText(view)}</p>
-            {view.roundType === 'timeline' && view.startYear && <p className="screen-sub">Startkort: <strong>{view.startYear}</strong></p>}
-          </div>
-        )}
+        {view.phase === 'roundIntro' && <RoundIntro view={view} />}
         {special}
         {!special && view.phase === 'playing' && (
-          <div className="screen-center">
-            <p className="screen-kicker">Låt {view.itemNo} av {view.itemCount}</p>
+          <div className="screen-center task">
+            <h1 className="task-title">{task}</h1>
             <div className="equalizer" aria-hidden><span /><span /><span /><span /><span /></div>
-            <p className="screen-sub">Lyssna noga…</p>
+            {view.final ? <Wagered view={view} />
+              : view.roundType === 'lyrics' ? <p className="screen-sub">Lyssna noga – sen skriver ni fortsättningen i mobilen.</p>
+              : <p className="task-hint">{view.scoring}</p>}
           </div>
         )}
         {!special && view.phase === 'answering' && (
           <div className="screen-center">
+            <p className="task-small">{view.roundType === 'lyrics' ? 'Hur fortsätter texten?' : task}</p>
             <p className={`countdown-huge clock${secondsLeft !== undefined && secondsLeft <= 5 ? ' clock-hot' : ''}`}>{secondsLeft}</p>
-            <div className="answered">
-              {view.teams.map(t => (
-                <span key={t.id} className={`chip${view.answeredTeamIds.includes(t.id) ? ' chip-on' : ''}`} style={{ ['--team' as string]: colorHex(t.color) }}>{t.name}</span>
-              ))}
-            </div>
+            <Answered view={view} />
             <p className="screen-sub">{view.answeredTeamIds.length} av {view.teams.length} lag har svarat</p>
           </div>
         )}
@@ -170,12 +210,17 @@ export default function Screen() {
               {view.teams
                 .filter(t => view.reveal!.answers[t.id] !== undefined)
                 .sort((a, b) => Math.abs(view.reveal!.answers[a.id] - view.reveal!.year) - Math.abs(view.reveal!.answers[b.id] - view.reveal!.year))
-                .map(t => (
-                  <li key={t.id} className={view.reveal!.winners.includes(t.id) ? 'win' : ''}>
-                    <TeamDot team={t} /> <span className="guess-name">{t.name}</span> <strong>{view.reveal!.answers[t.id]}</strong>
-                    {view.reveal!.winners.includes(t.id) ? <em>Rätt!</em> : null}
-                  </li>
-                ))}
+                .map(t => {
+                  const guess = view.reveal!.answers[t.id];
+                  const won = view.reveal!.winners.includes(t.id);
+                  return (
+                    <li key={t.id} className={won ? 'win' : ''}>
+                      <TeamDot team={t} /> <span className="guess-name">{t.name}</span> <strong>{guess}</strong>
+                      <span className="muted guess-off">{guess === view.reveal!.year ? '' : `${Math.abs(guess - view.reveal!.year)} år fel`}</span>
+                      {won ? <em>{yearWinLabel(view, guess, view.reveal!.year)}</em> : null}
+                    </li>
+                  );
+                })}
             </ul>
           </div>
         )}

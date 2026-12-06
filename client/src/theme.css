@@ -563,3 +563,76 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .guesses .clue-step { white-space: nowrap; }
 .clue-lines-host li.clue-now { opacity: 1; box-shadow: inset 4px 0 0 var(--saffron); background: var(--spruce-2); }
 @media (prefers-reduced-motion: reduce) { .clue-lines li.clue-new, .clue-points { animation: none; } }
+
+/* ---- Genomslipning: tydliga uppgifter, julstämning och mjuka övergångar på TV:n ---- */
+.screen { display: flex; flex-direction: column; gap: 1.2vw; padding-top: 5.5vw; }
+.screen-main { flex: 1; }
+
+/* Ljusslingan överst (höjden följer viewBoxens proportioner, så lamporna blir runda) */
+.garland { position: fixed; top: 0; left: 0; width: 100vw; height: 4.5vw; z-index: 2; pointer-events: none; overflow: visible; }
+.garland-wire { fill: none; stroke: #1d3b2a; stroke-width: 2.2; }
+.garland-cap { fill: #3d4a3f; }
+.garland-bulb { filter: drop-shadow(0 0 4px currentColor); animation: bulb-glow 2.4s ease-in-out infinite; }
+@keyframes bulb-glow { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+.festive-light { opacity: .55; }
+@media (prefers-reduced-motion: reduce) { .garland-bulb { animation: none; } }
+
+/* Studioskylten: runda och låt, alltid överst under spelet */
+.stage-head { position: relative; z-index: 3; display: flex; justify-content: space-between; align-items: center; gap: 2vw; font-size: 1.15em; }
+.stage-round { display: inline-flex; align-items: baseline; gap: .6em; color: var(--saffron); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; font-size: .85em; }
+.stage-round b { color: var(--snow); text-transform: none; letter-spacing: 0; font: 1.35em var(--display); text-shadow: 0 0 .4em var(--gold-glow); }
+.stage-item { padding: .3em 1em; border-radius: 99px; border: 2px solid var(--saffron); color: var(--snow); font-weight: 800; background: rgba(11, 2, 4, .55); box-shadow: 0 0 1em rgba(242, 178, 51, .3); }
+
+/* Scenbyten tonar in */
+.scene > * { animation: scene-in .45s cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes scene-in { from { opacity: 0; transform: translateY(1.2vw) scale(.98); } to { opacity: 1; transform: none; } }
+
+/* Uppgiften medan låten spelar */
+.task-title { font: clamp(2.4rem, 5.2vw, 5.8rem)/1.08 var(--display); color: var(--snow); margin: 0 0 .2em; text-wrap: balance; text-shadow: 0 0 .35em var(--gold-glow); }
+.task-small { font: clamp(1.5rem, 2.8vw, 3rem)/1.15 var(--display); color: var(--snow); margin: 0 0 .5em; text-wrap: balance; }
+.task-hint { color: var(--saffron); font-size: 1.35em; font-weight: 700; }
+.task .equalizer { height: 9vw; margin: 1.5vw 0; }
+.equalizer-small { height: 5vw !important; margin: 1vw 0 !important; }
+.locked-out { display: inline-block; padding: .3em 1em; border-radius: 99px; background: rgba(212, 49, 63, .25); border: 2px solid var(--lingon); font-weight: 800; font-size: 1.3em; }
+
+/* Rundans presentation */
+.round-intro .rule-card { width: min(64rem, 92vw); margin: .5vw auto 0; padding: 1.2em 1.6em; border-radius: 1.2vw; background: rgba(11, 2, 4, .6); border: 2px solid rgba(242, 178, 51, .55); box-shadow: 0 0 2.5vw rgba(242, 178, 51, .15); }
+.rule-main { font-size: 1.6em; font-weight: 800; margin: 0 0 .5em; text-wrap: balance; }
+.rule-points { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: .5em; }
+.rule-points li { padding: .25em .9em; border-radius: 99px; background: rgba(242, 178, 51, .14); border: 1.5px solid rgba(242, 178, 51, .6); color: var(--saffron); font-weight: 800; font-size: 1.15em; }
+.rule-extra { margin: .6em 0 0; font-size: 1.25em; }
+.rule-extra strong { font-family: var(--display); color: var(--saffron); }
+.joker-hint { margin-top: 1.2vw; font-size: 1.3em; font-weight: 800; color: var(--saffron); text-shadow: 0 0 .4em var(--gold-glow); }
+
+/* Frågorna med poäng */
+.screen-questions { counter-reset: q; width: min(60rem, 92vw); margin: 0 auto; }
+.screen-questions li { display: flex; align-items: center; justify-content: center; gap: .6em; padding: .25em .8em; border-radius: 12px; background: rgba(11, 2, 4, .45); }
+.q-pts { font-size: .6em; padding: .2em .7em; border-radius: 99px; border: 1.5px solid var(--saffron); color: var(--saffron); white-space: nowrap; }
+.screen-qas-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); gap: 0 2vw; width: min(90rem, 94vw); }
+.screen-qas-cols .guesses { width: 100%; }
+.screen .guesses li.half { background: rgba(242, 178, 51, .08); box-shadow: inset 4px 0 0 rgba(242, 178, 51, .5); }
+.guess-off { font-size: .75em; white-space: nowrap; }
+
+/* Röda tråden */
+.thread-points { margin: 0; font: clamp(2rem, 4vw, 4rem) var(--display); color: var(--saffron); text-shadow: 0 0 .3em var(--gold-glow); animation: pop .4s ease-out both; }
+.thread-songs { list-style: none; padding: 0; margin: 1vw auto; display: grid; gap: .35em; width: min(48rem, 92vw); text-align: left; font-size: 1.2em; }
+.thread-songs li { padding: .3em .8em; border-radius: 10px; background: rgba(11, 2, 4, .5); }
+.thread-songs li:last-child { animation: pop .4s ease-out both; }
+.ts-no { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; margin-right: .4em; border-radius: 50%; background: var(--saffron); color: var(--stage); font-weight: 800; font-size: .85em; }
+.thread-songs-all li { box-shadow: inset 4px 0 0 var(--saffron); }
+.thread-answer { color: var(--saffron); text-shadow: 0 0 .3em var(--gold-glow); animation: pop .6s cubic-bezier(.2,.8,.3,1.4) both; }
+
+/* Intro: rätt buzz firas direkt */
+.right-kicker { font: clamp(2.5rem, 5vw, 5rem) var(--display) !important; color: var(--saffron); text-shadow: 0 0 .4em var(--gold-glow); animation: burst .8s cubic-bezier(.2,.8,.3,1.4) both; margin: 0; }
+.intro-winner { font: clamp(3rem, 7vw, 7rem)/1.1 var(--display); color: var(--snow); text-shadow: 0 0 .15em var(--team), 0 0 .5em var(--team); margin: 0 0 .3em; }
+
+/* Gissa filmen */
+.film-caption { margin: 0; font: clamp(1.6rem, 3vw, 3.2rem) var(--display); color: var(--snow); text-shadow: 0 0 .35em var(--gold-glow); }
+.screen-film .film-still { height: 54vh; }
+
+/* Tidslinjen vid facit */
+.screen-timeline .missed { color: #FFB3AA; font-weight: 800; }
+/* Facit får plats under studioskylten även på 720p */
+.year-flip span { font-size: clamp(4rem, 10vw, 11rem); }
+.yl-track { height: 13em; }
+.thread-songs:has(li:nth-child(5)) { grid-template-columns: 1fr 1fr; width: min(84rem, 94vw); font-size: 1em; }

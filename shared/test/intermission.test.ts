@@ -91,7 +91,8 @@ describe('hidden scores', () => {
     expect(teamView(s, 'b').myMaxWager).toBe(2);
     s = run(s, { type: 'placeWager', teamId: 'a', amount: 4 }, { type: 'play' }, { type: 'openAnswers', now: 0 },
       { type: 'submitYear', teamId: 'a', year: 1984, now: 1 }, { type: 'reveal' });
-    expect(JSON.stringify(publicView(s))).not.toContain('wager');
+    // Vilka lag som satsat syns (wageredTeamIds), men aldrig beloppen.
+    expect(JSON.stringify(publicView(s))).not.toMatch(/"(wager|wagers|myWager|myMaxWager)"/);
     expect(teamView(s, 'a').myAward).toBe(4);
     s = run(s, { type: 'next' });
     expect(s.phase).toBe('finished');

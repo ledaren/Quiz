@@ -100,7 +100,8 @@ describe('final round', () => {
     expect(JSON.stringify(teamView(s, 'b'))).not.toContain('"wagers"');
     expect(hostView(s).wagers).toEqual({ a: 7 });
     s = run(s, { type: 'play' }, { type: 'reveal' });
-    expect(JSON.stringify(publicView(s))).not.toContain('wager');
+    // Vilka lag som satsat syns (wageredTeamIds), men aldrig beloppen.
+    expect(JSON.stringify(publicView(s))).not.toMatch(/"(wager|wagers|myWager|myMaxWager)"/);
     expect(hostView(s).wagers).toEqual({ a: 7 });
   });
 

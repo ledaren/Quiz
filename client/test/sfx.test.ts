@@ -7,7 +7,7 @@ const team = (id: string) => ({ id, name: id.toUpperCase(), color: 'lingon', sco
 const view = (over: Partial<PublicView> = {}): PublicView => ({
   code: 'ABCD', phase: 'playing', quizTitle: 'Q', roundType: 'year', roundNo: 1, roundCount: 2, itemNo: 1, itemCount: 3,
   teams: [team('a'), team('b')], answeredTeamIds: [], lockedOut: [], timelines: {}, threadGuessedTeamIds: [], clueGuessedTeamIds: [],
-  powerups: {}, jokers: [], blocked: {}, final: false, answersOpened: false, intermission: false,
+  powerups: {}, jokers: [], blocked: {}, final: false, answersOpened: false, intermission: false, scoring: '', wageredTeamIds: [],
   sfx: { on: true, volume: 2 }, undoCount: 0, ...over,
 });
 
@@ -46,6 +46,10 @@ describe('sfxCues', () => {
   });
   it('drumroll and tada on reveal from playing', () => {
     expect(sfxCues(view(), view({ phase: 'revealed' }))).toEqual(['drumroll', 'tada']);
+    // En buzz som dömts rätt firas direkt, utan trumvirvel.
+    const intro = { roundType: 'intro' as const };
+    expect(sfxCues(view({ ...intro, phase: 'buzzed', buzzTeamId: 'a' }), view({ ...intro, phase: 'revealed', buzzTeamId: 'a' }))).toEqual(['tada']);
+    expect(sfxCues(view(intro), view({ ...intro, phase: 'revealed' }))).toEqual(['drumroll', 'tada']);
   });
   it('next song is silent', () => {
     expect(sfxCues(view({ phase: 'revealed' }), view({ itemNo: 2 }))).toEqual([]);

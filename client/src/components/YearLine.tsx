@@ -14,7 +14,9 @@ export function YearLine({ view }: { view: PublicView }) {
     .filter(t => r.answers[t.id] !== undefined)
     .sort((a, b) => r.answers[a.id] - r.answers[b.id]);
   // Etiketterna får egna rader så att de inte krockar med varandra eller med den gula stapeln.
-  const lanes = labelLanes(guesses.map(t => linePos(r.answers[t.id], range)), linePos(r.year, range));
+  // Etikettens bredd i procent av linjen, uppskattad från antalet tecken ("Pepparkakorna 1978 +3").
+  const widths = guesses.map(t => (t.name.length + 5 + (points[t.id] ? 3 : 0)) * 1.1 + 2);
+  const lanes = labelLanes(guesses.map(t => linePos(r.answers[t.id], range)), linePos(r.year, range), 9, widths);
   return (
     <div className="yl">
       <p className="year-flip yl-year">{String(r.year).split('').map((d, i) => <span key={i} style={{ animationDelay: `${900 + i * 120}ms` }}>{d}</span>)}</p>

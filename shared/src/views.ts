@@ -1,6 +1,7 @@
 import type { ClueGuess, GameState, Item, NearStep, Phase, Powerups, RoundType, Team, ThreadGuess, Verdict } from './types';
 import { cluePointsAt, currentItem } from './game';
 import { places } from './places';
+import { scoringText } from './rules';
 
 export { places };
 
@@ -54,8 +55,10 @@ export interface PublicView {
   lockedOut: string[];
   /** film: bilden, när den visas (efter Spela) */
   image?: string;
-  /** questions/lyrics: frågetexter (utan facit) */
-  questions?: { id: string; text: string }[];
+  /** Hur rundan ger poäng, med rundans siffror. */
+  scoring: string;
+  /** questions/lyrics: frågetexter och poäng (utan facit) */
+  questions?: { id: string; text: string; points: number }[];
   /** timeline: vunna kort per lag och rundans startår */
   timelines: Record<string, number[]>;
   startYear?: number;
@@ -67,6 +70,11 @@ export interface PublicView {
   threadGuessedTeamIds: string[];
   thread?: string;
   threadGuesses?: ThreadGuess[];
+  /** thread: poängen för rätt på aktuell låt, och låtarna som redan visats i rundan */
+  threadPointsNow?: number;
+  threadSongs?: { artist: string; title: string }[];
+  /** final: lag som har lagt en insats på aktuell låt. Beloppen visas först i slutställningen (de avslöjar poängen). */
+  wageredTeamIds: string[];
   /** clues: raderna t.o.m. aktuellt steg (alla vid facit), antal rader och aktuellt stegs poäng */
   clues?: string[];
   clueStep?: number;
@@ -189,13 +197,20 @@ export function publicView(s: GameState): PublicView {
     effect: s.effect && { ...s.effect },
     final: !!round?.final,
     answersOpened: !!s.answersOpened,
+    scoring: round ? scoringText(round) : '',
+    wageredTeamIds: round?.final ? Object.keys(s.wagers) : [],
     intermission: !!s.intermission,
     sfx: { ...s.sfx },
     undoCount: s.undoCount ?? 0,
     ...(s.video ? { video: { ...s.video } } : {}),
   };
   if (scoresVisible(s)) v.standings = standings(s);
-  if (item?.questions) v.questions = item.questions.map(q => ({ id: q.id, text: q.text }));
+  if (item?.questions) v.questions = item.questions.map(q => ({ id: q.id, text: q.text, points: q.points }));
+  if (type === 'thread' && round && s.phase !== 'roundIntro') {
+    v.threadPointsNow = Math.max(round.settings.maxPoints - s.itemIndex, 1);
+    const shown = s.phase === 'revealed' ? s.itemIndex + 1 : s.itemIndex;
+    v.threadSongs = round.items.slice(0, shown).map(i => ({ artist: i.artist, title: i.title }));
+  }
   if (type === 'film' && item?.image && (s.phase === 'playing' || s.phase === 'answering' || s.phase === 'revealed')) v.image = item.image;
   if ((type === 'year' || type === 'nearYear') && round) v.yearRange = { min: round.settings.sliderMin, max: round.settings.sliderMax };
   if (type === 'nearYear' && round) v.nearScale = round.settings.nearScale.map(r => ({ ...r }));
@@ -225,6 +240,7 @@ export function publicView(s: GameState): PublicView {
     }
     if (type === 'nearYear') v.reveal.points = Object.fromEntries(Object.entries(s.lastAwards ?? {}).filter(([, p]) => p > 0));
     if (type === 'timeline') v.reveal.placements = { ...s.placements };
+
     if (type === 'clues') {
       v.reveal.clueGuesses = structuredClone(s.clueGuesses);
       v.reveal.winners = Object.entries(s.clueGuesses).filter(([, g]) => g.verdict === 'right').map(([t]) => t);

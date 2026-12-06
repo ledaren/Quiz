@@ -33,7 +33,10 @@ export function sfxCues(prev: PublicView | undefined, next: PublicView): Cue[] {
   if (prev.phase !== 'answering' && next.phase === 'answering') out.push('swoosh');
   if (next.roundType === 'clues' && next.itemNo === prev.itemNo && (next.clueStep ?? 0) > (prev.clueStep ?? 0)) out.push('swoosh');
   if (prev.phase === 'answering' && next.phase === 'playing') out.push('gong');
-  if (next.phase === 'revealed' && prev.phase !== 'revealed' && next.roundNo === prev.roundNo && next.itemNo === prev.itemNo) out.push('drumroll', 'tada');
+  if (next.phase === 'revealed' && prev.phase !== 'revealed' && next.roundNo === prev.roundNo && next.itemNo === prev.itemNo) {
+    // En buzz som quizmastern dömt rätt är redan avgjord: firas direkt, utan trumvirvel.
+    out.push(...(next.roundType === 'intro' && prev.phase === 'buzzed' ? ['tada' as const] : ['drumroll' as const, 'tada' as const]));
+  }
   if ((next.effect?.id ?? 0) > (prev.effect?.id ?? 0)) out.push('zap');
   if (next.phase === 'finished' && prev.phase !== 'finished') out.push('fanfare');
   return out;

@@ -42,3 +42,18 @@ describe('labelLanes', () => {
     expect(new Set(labelLanes([40, 42, 44, 46, 48], 10)).size).toBe(5);
   });
 });
+
+describe('labelLanes with label widths', () => {
+  it('long labels further apart than gap still get their own lanes', () => {
+    // 1960, 1969, 1978 på 1950–2025: 12 % isär, men etiketterna är ~20 % breda.
+    const pos = [13, 25, 37], w = [20, 18, 23];
+    const l = labelLanes(pos, 49, 9, w);
+    for (let i = 0; i < pos.length; i++) {
+      for (let j = 0; j < i; j++) if (l[i] === l[j]) expect(Math.abs(pos[i] - pos[j])).toBeGreaterThanOrEqual((w[i] + w[j]) / 2);
+    }
+    expect(l[0]).not.toBe(l[1]);
+  });
+  it('short labels far apart share the line', () => {
+    expect(labelLanes([10, 50, 90], 0.1, 9, [10, 10, 10]).every(x => x <= 1)).toBe(true);
+  });
+});
