@@ -102,6 +102,15 @@ export interface ThreadGuess {
   points?: number;
 }
 
+/** Ledtrådar: lagets enda gissning på aktuell rebus, låst vid steget. */
+export interface ClueGuess {
+  text: string;
+  step: number;
+  verdict?: 'right' | 'wrong';
+  /** Poäng som faktiskt delades ut (med joker). */
+  points?: number;
+}
+
 export interface GameState {
   code: string;
   quiz: Quiz;
@@ -123,6 +132,10 @@ export interface GameState {
   /** thread: lever genom rundan */
   threadGuesses: ThreadGuess[];
   threadRevealed?: boolean;
+  /** clues: ledtrådssteget i aktuell rebus (0-baserat) */
+  clueStep: number;
+  /** clues: teamId -> gissning på aktuell rebus */
+  clueGuesses: Record<string, ClueGuess>;
   /** timeline: lever genom rundan, sorterade år */
   timelines: Record<string, number[]>;
   /** timeline: teamId -> vald lucka för aktuell låt */
@@ -177,6 +190,9 @@ export type Action =
   | { type: 'judgeBuzz'; correct: boolean }
   | { type: 'judgeText'; teamId: string; questionId: string; verdict: Verdict }
   | { type: 'judgeThread'; guessIndex: number; correct: boolean }
+  | { type: 'nextClue' }
+  | { type: 'guessClue'; teamId: string; text: string }
+  | { type: 'judgeClue'; teamId: string; correct: boolean }
   | { type: 'usePowerup'; teamId: string; kind: PowerupKind; targetId?: string }
   | { type: 'placeWager'; teamId: string; amount: number }
   | { type: 'startIntermission' }

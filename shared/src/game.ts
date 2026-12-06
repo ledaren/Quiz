@@ -5,22 +5,22 @@ import { handlePowerup } from './powerups';
 import { places } from './places';
 import { youtubeId } from './youtube';
 
-export { GameError, currentItem, MIN_YEAR, MAX_YEAR } from './rounds';
+export { GameError, currentItem, MIN_YEAR, MAX_YEAR, cluePointsAt } from './rounds';
 export const MAX_TEAMS = 5;
 /** Lagens svar i grenarna; spärras för blockerade lag. */
-const TEAM_ROUND_ACTIONS = new Set<Action['type']>(['buzz', 'submitYear', 'submitTexts', 'place', 'guessThread']);
+const TEAM_ROUND_ACTIONS = new Set<Action['type']>(['buzz', 'submitYear', 'submitTexts', 'place', 'guessThread', 'guessClue']);
 /** Det enda som går medan pausen pågår. */
 const INTERMISSION_ACTIONS = new Set<Action['type']>(['endIntermission', 'adjustScore', 'join', 'setConnected', 'closeVideo', 'setSfx', 'undo']);
 /** Quizmasterns spelsteg som Ångra kan ta tillbaka. */
 const UNDOABLE = new Set<Action['type']>(['startRound', 'play', 'openAnswers', 'closeAnswers', 'reveal', 'next', 'adjustScore',
-  'judgeBuzz', 'judgeText', 'judgeThread', 'startIntermission', 'endIntermission']);
+  'judgeBuzz', 'judgeText', 'judgeThread', 'nextClue', 'judgeClue', 'startIntermission', 'endIntermission']);
 /** Spelsteg som stänger en video som visas. */
 const CLEARS_VIDEO = new Set<Action['type']>(['play', 'openAnswers', 'reveal', 'next', 'startIntermission', 'startRound']);
 
 export function createGame(code: string, quiz: Quiz): GameState {
   return {
     code, quiz, teams: [], phase: 'lobby', roundIndex: 0, itemIndex: 0,
-    answers: {}, texts: {}, judgments: {}, buzz: { lockedOut: [] }, threadGuesses: [], timelines: {}, placements: {},
+    answers: {}, texts: {}, judgments: {}, buzz: { lockedOut: [] }, threadGuesses: [], clueStep: 0, clueGuesses: {}, timelines: {}, placements: {},
     powerups: {}, jokers: [], blocked: {}, fifty: [], wagers: {},
     sfx: { on: true, volume: 2 },
   };
@@ -95,9 +95,14 @@ function undoLast(s: GameState, now: number): GameState {
     // Samma låt: lagens egna svar och power-ups efter steget står kvar. Bara "Öppna för svar" tar dem med sig.
     Object.assign(r, structuredClone({
       answers: s.answers, texts: s.texts, placements: s.placements, wagers: s.wagers,
-      powerups: s.powerups, jokers: s.jokers, blocked: s.blocked, fifty: s.fifty, effect: s.effect,
+      powerups: s.powerups, jokers: s.jokers, fifty: s.fifty, effect: s.effect,
     }));
+    // Blockeringen hör till ledtrådssteget: ångras Nästa ledtråd kommer spärren som den släppte tillbaka,
+    // och en blockering som gjorts efter steget står kvar (blockeraren är redan förbrukad).
+    r.blocked = s.undoOf === 'nextClue' ? { ...r.blocked, ...structuredClone(s.blocked) } : structuredClone(s.blocked);
     r.threadGuesses.push(...structuredClone(s.threadGuesses.slice(r.threadGuesses.length)));
+    // Gissningar som lämnats efter steget står kvar med sitt steg; de som fanns innan tas från snapshotet (utan ångrad dom).
+    for (const [t, g] of Object.entries(s.clueGuesses ?? {})) if (!r.clueGuesses?.[t]) (r.clueGuesses ??= {})[t] = structuredClone(g);
   }
   r.sfx = s.sfx;
   r.videoSeq = s.videoSeq;
@@ -136,6 +141,7 @@ export function applyAction(prev: GameState, a: Action): GameState {
   switch (a.type) {
     case 'showVideo': {
       requirePhase(s, 'roundIntro', 'playing', 'revealed');
+      if (currentRound(s)?.type === 'clues' && s.phase !== 'revealed') throw new GameError('I Ledtrådar visas videon efter facit');
       const link = currentItem(s)?.video;
       const id = link ? youtubeId(link) : undefined;
       if (!id) throw new GameError('Den här låten har ingen video');
@@ -243,7 +249,9 @@ export function applyAction(prev: GameState, a: Action): GameState {
       handlePowerup(s, a);
       return s;
     default:
-      if ('teamId' in a && TEAM_ROUND_ACTIONS.has(a.type) && s.blocked[a.teamId]) throw new GameError('Ni är blockerade på den här låten');
+      if ('teamId' in a && TEAM_ROUND_ACTIONS.has(a.type) && s.blocked[a.teamId]) {
+        throw new GameError(currentRound(s)?.type === 'clues' ? 'Ni är blockerade på den här ledtråden' : 'Ni är blockerade på den här låten');
+      }
       if (!currentItem(s) || !rules.handle(s, a)) throw new GameError('Går inte i den här rundan');
       if (a.type === 'judgeText' && s.phase === 'revealed') rescore(s);
       return s;
