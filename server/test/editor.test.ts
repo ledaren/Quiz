@@ -200,3 +200,28 @@ describe('editor spotify', () => {
     expect((await get(a, '/api/editor/position')).statusCode).toBe(401);
   });
 });
+
+describe('editor password from the environment', () => {
+  it('initial password from the environment works for login', async () => {
+    const a = await make({ initialPassword: 'julafton24' });
+    expect((await get(a, '/api/editor/status')).json().setup).toBe(true);
+    expect((await post(a, '/api/editor/login', { password: 'julafton24' })).statusCode).toBe(200);
+  });
+
+  it('initial password never replaces a saved one', async () => {
+    const a = await make();
+    await post(a, '/api/editor/setup', { password: 'tomtenisse' });
+    const b = Fastify();
+    registerEditor(b, store!, { initialPassword: 'annat123' });
+    await b.ready();
+    try {
+      expect((await post(b, '/api/editor/login', { password: 'tomtenisse' })).statusCode).toBe(200);
+      expect((await post(b, '/api/editor/login', { password: 'annat123' })).statusCode).toBe(401);
+    } finally { await b.close(); }
+  });
+
+  it('initial password under 6 characters is ignored', async () => {
+    const a = await make({ initialPassword: '123' });
+    expect((await get(a, '/api/editor/status')).json().setup).toBe(false);
+  });
+});

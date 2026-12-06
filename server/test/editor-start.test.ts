@@ -92,4 +92,18 @@ describe('starting a saved quiz', () => {
       expect(notices).toEqual([{ level: 'error', text: 'Koppla Spotify först för att spela låtar' }]);
     } finally { other.close(); }
   });
+
+  it('behind a proxy each client has its own login limit', async () => {
+    srv = await startServer({ port: 0, dataDir: mkdtempSync(join(tmpdir(), 'julquiz-px-')), trustProxy: 1 });
+    const base = `http://127.0.0.1:${srv.port}`;
+    const login = (ip: string, password: string) => fetch(base + '/api/editor/login', {
+      method: 'POST', body: JSON.stringify({ password }), headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
+    }).then(r => r.status);
+    await fetch(base + '/api/editor/setup', { method: 'POST', body: JSON.stringify({ password: 'tomtenisse' }), headers: { 'content-type': 'application/json' } });
+    for (let i = 0; i < 10; i++) expect(await login('1.1.1.1', 'fel')).toBe(401);
+    expect(await login('2.2.2.2', 'tomtenisse')).toBe(200);
+    expect(await login('1.1.1.1', 'tomtenisse')).toBe(429);
+    // En påhittad adress längst fram i kedjan hjälper inte: bara det sista steget (proxyn) räknas.
+    expect(await login('9.9.9.9, 1.1.1.1', 'tomtenisse')).toBe(429);
+  });
 });

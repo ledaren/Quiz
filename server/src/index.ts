@@ -15,7 +15,12 @@ import { SpotifyClient } from './spotify';
 import { registerEditor, tokensFrom } from './editor';
 import { currentItem } from '@julquiz/shared';
 
-export interface ServerOptions { port: number; dataDir: string; clientDist?: string; host?: string; fetchFn?: typeof fetch }
+export interface ServerOptions {
+  port: number; dataDir: string; clientDist?: string; host?: string; fetchFn?: typeof fetch;
+  /** Bakom Flys proxy: antal proxysteg att lita på i X-Forwarded-For (1 på Fly, så att klienten inte kan hitta på sin adress). */
+  trustProxy?: number;
+  editorPassword?: string;
+}
 export interface RunningServer { port: number; close(): Promise<void>; rooms: RoomManager; io: Server }
 
 interface SocketData { hostCodes: Set<string>; team?: { code: string; teamId: string } }
@@ -48,7 +53,9 @@ function powerupAction(teamId: string, a: { kind?: unknown; targetId?: unknown }
 }
 
 export async function startServer(opts: ServerOptions & { onAction?: ActionHook }): Promise<RunningServer> {
-  const app = Fastify();
+  const hops = opts.trustProxy ?? 0;
+  // Lita bara på de närmaste proxystegen; adressen före dem är klientens.
+  const app = Fastify({ trustProxy: hops > 0 ? (_addr: string, hop: number) => hop < hops : false });
   const store = new Store(opts.dataDir);
   let io!: IO;
 
@@ -57,7 +64,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     io.to(`screen:${code}`).emit('view', stamp(publicView(state)));
     for (const t of state.teams) io.to(`team:${code}:${t.id}`).emit('view', stamp(teamView(state, t.id)));
   };
-  const editor = registerEditor(app, store, { createRoom: (quiz, pin) => rooms.create(quiz, pin, { sharedSpotify: true }), fetchFn: opts.fetchFn });
+  const editor = registerEditor(app, store, { createRoom: (quiz, pin) => rooms.create(quiz, pin, { sharedSpotify: true }), fetchFn: opts.fetchFn, initialPassword: opts.editorPassword });
   const notifyHost = (code: string, level: 'info' | 'error', text: string) => io.to(`host:${code}`).emit('notice', { level, text });
   // En klient per rum, så att samtidiga anrop delar på samma token-förnyelse.
   const spotifyClients = new Map<string, SpotifyClient>();
@@ -253,6 +260,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const port = Number(process.env.PORT ?? 3000);
   const dataDir = process.env.DATA_DIR ?? resolve('data');
   const clientDist = resolve(fileURLToPath(new URL('../../client/dist', import.meta.url)));
-  startServer({ port, dataDir, clientDist, host: process.env.HOST ?? '0.0.0.0' }).then(s =>
+  startServer({
+    port, dataDir, clientDist, host: process.env.HOST ?? '0.0.0.0',
+    trustProxy: process.env.FLY_APP_NAME ? 1 : undefined, editorPassword: process.env.EDITOR_PASSWORD || undefined,
+  }).then(s =>
     console.log(`Julquiz-servern kör på http://localhost:${s.port}`));
 }

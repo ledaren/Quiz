@@ -5,7 +5,13 @@ import { SpotifyClient } from './spotify';
 import { parseSpotifyLink } from './spotifyLinks';
 import type { Store } from './store';
 
-export interface EditorDeps { now?: () => number; createRoom?: (quiz: unknown, pin: string) => string; fetchFn?: typeof fetch }
+export interface EditorDeps {
+  now?: () => number;
+  createRoom?: (quiz: unknown, pin: string) => string;
+  fetchFn?: typeof fetch;
+  /** Lösenord från miljön (EDITOR_PASSWORD), används bara om inget lösenord är sparat. */
+  initialPassword?: string;
+}
 
 export interface EditorApi {
   /** Den gemensamma Spotify-kopplingen, om den finns. */
@@ -49,6 +55,10 @@ export type EditorGuard = (req: FastifyRequest, reply: FastifyReply) => Promise<
 export function registerEditor(app: FastifyInstance, store: Store, deps: EditorDeps): EditorApi {
   const now = deps.now ?? Date.now;
   const attempts = new Map<string, number[]>();
+  if (deps.initialPassword !== undefined && store.getSetting('editorPassword') === undefined) {
+    if (deps.initialPassword.length >= 6) store.setSetting('editorPassword', hashPassword(deps.initialPassword));
+    else console.warn('EDITOR_PASSWORD är kortare än 6 tecken och används inte');
+  }
 
   const authed = (req: FastifyRequest) => {
     const t = bearer(req);
