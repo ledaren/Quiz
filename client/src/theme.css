@@ -207,10 +207,6 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .slot-btn { width: 100%; padding: .45rem; border-radius: 10px; border: 2px dashed rgba(255,253,247,.4); background: transparent; color: var(--snow); font: 600 .9375rem var(--body); cursor: pointer; }
 .slot-btn.picked { border-style: solid; border-color: var(--saffron); background: rgba(242,178,51,.18); color: var(--saffron); font-weight: 800; }
 
-/* Röda tråden */
-.guess-list { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; gap: .3rem; }
-.guess-list li { display: flex; justify-content: space-between; gap: .5rem; color: var(--muted); }
-.guess-list em { font-style: normal; font-weight: 800; color: var(--snow); }
 
 /* Quizmasterns dömning */
 .judge-buzz { text-align: center; }
@@ -546,7 +542,7 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .festive { display: none; } }
 
-/* ---- Ledtrådar: raderna kommer en i taget ---- */
+/* ---- Vart är vi på väg: raderna kommer en i taget ---- */
 .clue-head { display: flex; align-items: baseline; justify-content: space-between; gap: 2vw; width: min(70rem, 92vw); margin: 0 auto 1vw; }
 .clue-points { margin: 0; font: clamp(2.5rem, 6vw, 5.5rem) var(--display); color: var(--saffron); animation: pop .4s ease-out both; }
 .clue-lines { list-style: none; padding: 0; margin: 0 auto; display: grid; gap: .35em; width: min(70rem, 92vw); text-align: center; }
@@ -611,8 +607,6 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .screen-qas-cols .guesses { width: 100%; }
 .screen .guesses li.half { background: rgba(242, 178, 51, .08); box-shadow: inset 4px 0 0 rgba(242, 178, 51, .5); }
 .guess-off { font-size: .75em; white-space: nowrap; }
-
-/* Röda tråden */
 
 /* Intro: rätt buzz firas direkt */
 .right-kicker { font: clamp(2.5rem, 5vw, 5rem) var(--display) !important; color: var(--saffron); text-shadow: 0 0 .4em var(--gold-glow); animation: burst .8s cubic-bezier(.2,.8,.3,1.4) both; margin: 0; }

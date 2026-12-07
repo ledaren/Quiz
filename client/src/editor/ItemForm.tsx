@@ -1,11 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { youtubeId } from '@julquiz/shared';
 import { api, uploadImage, type ImportedTrack } from '../editorApi';
-import { cluesFromText, formatTime, type DraftItem, type DraftQuestion } from './quizDraft';
+import { addStep, formatTime, MAX_STEPS, MIN_STEPS, newQuestion, removeStep, type DraftItem, type DraftQuestion, type DraftStep } from './quizDraft';
 import { TimeField } from './TimeField';
 import { VideoCheck } from '../components/VideoCheck';
-
-const LYRICS_QUESTION = 'Hur fortsätter texten?';
 
 /** Spelaren i editorn: spela, pausa och läs av var låten är. */
 function usePlayer() {
@@ -45,7 +43,8 @@ export function ItemForm({ item, type, onChange }: { item: DraftItem; type: stri
   const start = item.startMs ?? 0;
   const lyrics = type === 'lyrics';
   const film = type === 'film';
-  const hasQuestions = type === 'questions' || lyrics || film;
+  const choice = type === 'questions';
+  const hasQuestions = choice || lyrics || film;
   const [uploading, setUploading] = useState(false);
   const takeImage = (file?: File | null) => {
     if (!file) return;
@@ -64,11 +63,11 @@ export function ItemForm({ item, type, onChange }: { item: DraftItem; type: stri
     });
     set({ questions: qs });
   };
-  const addQuestion = () => {
-    const used = new Set(questions.map(q => q.id));
-    let n = questions.length + 1;
-    while (used.has(`q${n}`)) n++;
-    set({ questions: [...questions, { id: `q${n}`, text: lyrics ? LYRICS_QUESTION : '', answer: '' }] });
+  const addQuestion = () => set({ questions: [...questions, newQuestion(type, questions)] });
+  const setWrong = (i: number, k: number, text: string) => {
+    const wrongs = [...(questions[i].wrongs ?? ['', '', ''])];
+    wrongs[k] = text;
+    setQuestion(i, { wrongs });
   };
   const here = (apply: (ms: number) => void, what: string) => run(async () => {
     const ms = await player.position(item.spotifyUri ?? '');
@@ -97,7 +96,9 @@ export function ItemForm({ item, type, onChange }: { item: DraftItem; type: stri
               )}
               <div className="settings">
                 <label className="field"><span>Rätt svar</span><input value={q.answer ?? ''} onChange={e => setQuestion(i, { answer: e.target.value })} /></label>
-                <label className="field"><span>Fel alternativ (för 50/50)</span><input value={q.wrong ?? ''} onChange={e => setQuestion(i, { wrong: e.target.value })} /></label>
+                {choice ? [0, 1, 2].map(k => (
+                  <label key={k} className="field"><span>Fel alternativ {k + 1}</span><input value={q.wrongs?.[k] ?? ''} onChange={e => setWrong(i, k, e.target.value)} /></label>
+                )) : <label className="field"><span>Fel alternativ (för 50/50)</span><input value={q.wrong ?? ''} onChange={e => setQuestion(i, { wrong: e.target.value })} /></label>}
                 <label className="field"><span>Poäng</span>
                   <input type="number" min={0} step={0.5} value={q.points ?? ''} placeholder="1"
                     onChange={e => setQuestion(i, { points: e.target.value === '' ? undefined : Number(e.target.value) })} />
@@ -110,8 +111,34 @@ export function ItemForm({ item, type, onChange }: { item: DraftItem; type: stri
         </div>
   );
 
-  if (type === 'clues') return <ClueForm item={item} set={set} run={run} play={() => void run(() => player.play(item.spotifyUri ?? '', start))}
-    pause={() => void run(() => player.pause())} videoField={videoField} error={error} info={info} setInfo={setInfo} />;
+  const playAt = (uri: string, ms: number) => void run(() => player.play(uri, ms));
+  const pause = () => void run(() => player.pause());
+  const status = <>{error && <p className="error" role="alert">{error}</p>}{info && <p className="muted" role="status">{info}</p>}</>;
+
+  if (type === 'journey') {
+    return <JourneyForm item={item} set={set} run={run} playAt={playAt} pause={pause} setInfo={setInfo} videoField={videoField} status={status} />;
+  }
+
+  if (type === 'final') {
+    const q = questions[0] ?? newQuestion('final', []);
+    return (
+      <section className="panel form-grid">
+        <h2>Finalfrågan</h2>
+        <label className="field"><span>Fråga</span><input value={q.text ?? ''} onChange={e => set({ questions: [{ ...q, text: e.target.value }] })} placeholder="Vilken film…?" /></label>
+        <label className="field"><span>Rätt svar</span><input value={q.answer ?? ''} onChange={e => set({ questions: [{ ...q, answer: e.target.value }] })} /></label>
+        <fieldset className="question">
+          <legend>Låt medan lagen svarar (valfri)</legend>
+          <SongPicker uri={item.spotifyUri} label={item.spotifyUri ? `${item.artist} – ${item.title}` : ''} run={run} setInfo={setInfo}
+            onPick={t => set({ spotifyUri: t.spotifyUri, title: t.title, artist: t.artist, year: t.year, album: t.album, startMs: 0 })}
+            onClear={() => set({ spotifyUri: undefined, title: '', artist: '', year: undefined, album: undefined, startMs: undefined })}
+            play={() => playAt(item.spotifyUri ?? '', start)} pause={pause} />
+          {item.spotifyUri && <TimeField label="Start" value={start} onChange={ms => set({ startMs: ms ?? 0 })} />}
+        </fieldset>
+        {videoField}
+        {status}
+      </section>
+    );
+  }
 
   if (film) {
     return (
@@ -186,54 +213,80 @@ export function ItemForm({ item, type, onChange }: { item: DraftItem; type: stri
   );
 }
 
-/** Ledtrådar: svaret, en ledtråd per rad och en valfri låt som spelas vid facit. */
-function ClueForm({ item, set, run, play, pause, videoField, error, info, setInfo }: {
-  item: DraftItem; set: (p: Partial<DraftItem>) => void; run: (fn: () => Promise<void>) => Promise<void>;
-  play: () => void; pause: () => void; videoField: React.ReactNode; error: string; info: string; setInfo: (s: string) => void;
+/** Hämtar en låt från en Spotify-länk, eller visar den valda med spela, pausa och ta bort. */
+function SongPicker({ uri, label, run, setInfo, onPick, onClear, play, pause }: {
+  uri?: string; label: string; run: (fn: () => Promise<void>) => Promise<void>; setInfo: (s: string) => void;
+  onPick: (t: ImportedTrack) => void; onClear: () => void; play: () => void; pause: () => void;
 }) {
-  // Texten hålls lokalt, så att en ny tom rad finns kvar medan man skriver nästa ledtråd.
-  const [text, setText] = useState((item.clues ?? []).join('\n'));
   const [link, setLink] = useState('');
-  const count = cluesFromText(text).length;
-  const takeSong = () => run(async () => {
+  const take = () => run(async () => {
     const { tracks } = await api<{ tracks: ImportedTrack[] }>('POST', '/api/editor/import', { link });
     const t = tracks[0];
     if (!t) throw new Error('Hittade ingen låt i länken');
-    set({ spotifyUri: t.spotifyUri, artist: t.artist, year: t.year, album: t.album, startMs: item.startMs ?? 0 });
+    onPick(t);
     setLink('');
     setInfo(`Låten är vald: ${t.artist} – ${t.title}`);
   });
+  if (uri) {
+    return (
+      <>
+        <p>{label || 'Vald låt'} <span className="muted">{uri}</span></p>
+        <div className="row">
+          <button className="btn" onClick={play}>Spela från start</button>
+          <button className="btn btn-quiet" onClick={pause}>Pausa</button>
+          <button className="btn btn-quiet" onClick={onClear}>Ta bort låten</button>
+        </div>
+      </>
+    );
+  }
+  return (
+    <form className="row" onSubmit={e => { e.preventDefault(); if (link.trim()) void take(); }}>
+      <input value={link} onChange={e => setLink(e.target.value)} placeholder="https://open.spotify.com/track/…" aria-label="Spotify-låtlänk" />
+      <button className="btn" disabled={!link.trim()}>Välj låt</button>
+    </form>
+  );
+}
+
+/** Vart är vi på väg: resmålet och 2–5 steg, vart och ett med ledtråd, valfri låt och starttid. */
+function JourneyForm({ item, set, run, playAt, pause, setInfo, videoField, status }: {
+  item: DraftItem; set: (p: Partial<DraftItem>) => void; run: (fn: () => Promise<void>) => Promise<void>;
+  playAt: (uri: string, ms: number) => void; pause: () => void; setInfo: (s: string) => void;
+  videoField: React.ReactNode; status: React.ReactNode;
+}) {
+  const steps = item.steps ?? [];
+  const setStep = (i: number, patch: Partial<DraftStep>) => {
+    set({ steps: steps.map((st, j) => {
+      if (j !== i) return st;
+      const n = { ...st, ...patch };
+      for (const k of Object.keys(patch) as (keyof DraftStep)[]) if (patch[k] === undefined) delete n[k];
+      return n;
+    }) });
+  };
   return (
     <section className="panel form-grid">
-      <h2>Rebus</h2>
-      <label className="field"><span>Svaret (visas vid facit)</span><input value={item.title} onChange={e => set({ title: e.target.value })} placeholder="Tomten är far till alla barnen" /></label>
-      <label className="field">
-        <span>Ledtrådar – en rad per steg, den lättaste sist ({count} av 2–6)</span>
-        <textarea rows={6} value={text} onChange={e => { setText(e.target.value); set({ clues: cluesFromText(e.target.value) }); }}
-          placeholder={'🎅 ❤️ 👨‍👧‍👦\n🎬 1999\nTomten är …'} aria-invalid={count < 2 || count > 6} />
-        <small className="muted">Flaggor (🇸🇪) visas som bokstäver i Windows – välj andra emoji om TV:n drivs av en Windows-dator.</small>
-      </label>
-      <fieldset className="question">
-        <legend>Låt vid facit (valfri)</legend>
-        {item.spotifyUri ? <>
-          <p>{item.artist || 'Okänd artist'}{item.year ? ` (${item.year})` : ''} <span className="muted">{item.spotifyUri}</span></p>
-          <div className="row">
-            <button className="btn" onClick={play}>Spela från start</button>
-            <button className="btn btn-quiet" onClick={pause}>Pausa</button>
-            <button className="btn btn-quiet" onClick={() => set({ spotifyUri: undefined, artist: '', year: undefined, album: undefined, startMs: undefined, clipMs: undefined })}>Ta bort låten</button>
-          </div>
-          <TimeField label="Start" value={item.startMs ?? 0} onChange={ms => set({ startMs: ms ?? 0 })} />
-        </> : (
-          <form className="row" onSubmit={e => { e.preventDefault(); if (link.trim()) void takeSong(); }}>
-            <input value={link} onChange={e => setLink(e.target.value)} placeholder="https://open.spotify.com/track/…" aria-label="Spotify-låtlänk" />
-            <button className="btn" disabled={!link.trim()}>Välj låt</button>
-          </form>
-        )}
-      </fieldset>
+      <h2>Resmål</h2>
+      <label className="field"><span>Resmålet (svaret, visas vid facit)</span><input value={item.title} onChange={e => set({ title: e.target.value })} placeholder="Rom" /></label>
+      {steps.map((st, i) => (
+        <fieldset key={i} className="question journey-step">
+          <legend>Ledtråd {i + 1} av {steps.length}{i === 0 ? ' (svårast)' : i === steps.length - 1 ? ' (lättast)' : ''}</legend>
+          <label className="field"><span>Ledtråd (högst 160 tecken)</span>
+            <input value={st.clue} maxLength={160} onChange={e => setStep(i, { clue: e.target.value })} aria-invalid={!st.clue.trim()} />
+          </label>
+          <SongPicker uri={st.spotifyUri} label={st.song ?? ''} run={run} setInfo={setInfo}
+            onPick={t => setStep(i, { spotifyUri: t.spotifyUri, song: `${t.artist} – ${t.title}`, startMs: 0 })}
+            onClear={() => setStep(i, { spotifyUri: undefined, song: undefined, startMs: 0 })}
+            play={() => playAt(st.spotifyUri ?? '', st.startMs)} pause={pause} />
+          {st.spotifyUri && <div className="settings">
+            <TimeField label="Start" value={st.startMs} onChange={ms => setStep(i, { startMs: ms ?? 0 })} />
+            <label className="field"><span>Låtens namn (visas vid facit)</span><input value={st.song ?? ''} onChange={e => setStep(i, { song: e.target.value || undefined })} /></label>
+          </div>}
+          {steps.length > MIN_STEPS && <button className="btn btn-quiet" onClick={() => set(removeStep(item, i))}>Ta bort steget</button>}
+        </fieldset>
+      ))}
+      {steps.length < MAX_STEPS && <button className="btn btn-quiet" onClick={() => set(addStep(item))}>+ Lägg till steg</button>}
       {videoField}
-      <p className="muted">Videon kan bara visas efter facit i Ledtrådar.</p>
-      {error && <p className="error" role="alert">{error}</p>}
-      {info && <p className="muted" role="status">{info}</p>}
+      <p className="muted">Videon kan bara visas efter facit i Vart är vi på väg.</p>
+      {status}
     </section>
   );
 }

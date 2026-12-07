@@ -73,17 +73,39 @@ describe('near year draft', () => {
   });
 });
 
-describe('Ledtrådar draft', () => {
-  it('adds an empty rebus with a free id', async () => {
-    const { addClue } = await import('../src/editor/quizDraft');
-    const one = addClue({ items: [] });
-    expect(one.items).toEqual([{ id: 'c1', title: '', artist: '', clues: [] }]);
-    expect(addClue({ items: [{ ...one.items[0] }] }).items.map(i => i.id)).toEqual(['c1', 'c2']);
+describe('journey and final drafts', () => {
+  it('lists the eight round types in order, the final only for the last round', async () => {
+    const { typeOptions } = await import('../src/editor/quizDraft');
+    expect(typeOptions(true, 'nearYear')).toEqual(['intro', 'nearYear', 'questions', 'lyrics', 'film', 'timeline', 'journey', 'final']);
+    expect(typeOptions(false, 'nearYear')).not.toContain('final');
+    expect(typeOptions(false, 'final')).toContain('final');
   });
-  it('reads one clue per line, trimmed, empty lines dropped', async () => {
-    const { cluesFromText } = await import('../src/editor/quizDraft');
-    expect(cluesFromText(' 🎅 ❤️ \n\n🇸🇪 🎬\r\n  1999  \n')).toEqual(['🎅 ❤️', '🇸🇪 🎬', '1999']);
-    expect(cluesFromText('')).toEqual([]);
+  it('adds a destination with two empty steps and a free id', async () => {
+    const { addJourney } = await import('../src/editor/quizDraft');
+    const one = addJourney({ items: [] });
+    expect(one.items).toEqual([{ id: 'j1', title: '', artist: '', steps: [{ clue: '', startMs: 0 }, { clue: '', startMs: 0 }] }]);
+    expect(addJourney({ items: [{ ...one.items[0] }] }).items.map(i => i.id)).toEqual(['j1', 'j2']);
+  });
+  it('adds steps up to five and removes down to two', async () => {
+    const { addJourney, addStep, removeStep } = await import('../src/editor/quizDraft');
+    let item = addJourney({ items: [] }).items[0];
+    for (let i = 0; i < 5; i++) item = addStep(item);
+    expect(item.steps).toHaveLength(5);
+    for (let i = 0; i < 5; i++) item = removeStep(item, 0);
+    expect(item.steps).toHaveLength(2);
+  });
+  it('a new multiple choice question has three empty wrong options', async () => {
+    const { newQuestion } = await import('../src/editor/quizDraft');
+    expect(newQuestion('questions', [])).toEqual({ id: 'q1', text: '', answer: '', wrongs: ['', '', ''] });
+    expect(newQuestion('lyrics', [{ id: 'q1' }])).toEqual({ id: 'q2', text: 'Hur fortsätter texten?', answer: '' });
+  });
+  it('a new final has an empty category, one item and one question', async () => {
+    const { changeType } = await import('../src/editor/quizDraft');
+    const r = changeType({ id: 'r', type: 'nearYear', title: 'R', items: [] }, 'final');
+    expect(r.category).toBe('');
+    expect(r.items).toHaveLength(1);
+    expect(r.items[0].questions).toHaveLength(1);
+    expect(changeType(r, 'nearYear').category).toBeUndefined();
   });
   it('reads the points ladder', async () => {
     const { parseCluePoints } = await import('../src/editor/quizDraft');

@@ -2,7 +2,9 @@ import { DEFAULT_NEAR_SCALE, type NearStep } from '@julquiz/shared';
 import type { ImportedTrack } from '../editorApi';
 
 /** Ett utkast får vara ofullständigt; servern listar vad som saknas. */
-export interface DraftQuestion { id: string; text?: string; answer?: string; points?: number; wrong?: string }
+export interface DraftQuestion { id: string; text?: string; answer?: string; points?: number; wrong?: string; wrongs?: string[] }
+/** Vart är vi på väg: ett steg med ledtråd och valfri låt. */
+export interface DraftStep { clue: string; spotifyUri?: string; startMs: number; song?: string }
 export interface DraftItem {
   id: string; spotifyUri?: string; title: string; artist: string; year?: number; album?: string;
   startMs?: number; clipMs?: number; pauseMs?: number; questions?: DraftQuestion[];
@@ -10,13 +12,15 @@ export interface DraftItem {
   image?: string;
   /** YouTube-länk som kan visas på TV:n */
   video?: string;
-  /** Ledtrådar: en rad per steg */
-  clues?: string[];
+  /** Vart är vi på väg: 2–5 steg */
+  steps?: DraftStep[];
 }
 export type DraftSettings = Record<string, number | number[] | NearStep[]>;
 export interface DraftRound {
   id: string; type: string; title: string; items: DraftItem[];
-  settings?: DraftSettings; thread?: string; final?: boolean;
+  settings?: DraftSettings;
+  /** Finalen: kategorin lagen satsar på */
+  category?: string;
 }
 export interface DraftQuiz { id: string; title: string; rounds: DraftRound[]; powerups?: Record<string, number> }
 
@@ -57,17 +61,57 @@ export function addFilm<R extends { items: DraftItem[] }>(round: R): R {
   return { ...round, items: [...round.items, { id: `f${n}`, title: '', artist: '', questions: [{ id: 'q1', text: 'Vilken film?', answer: '' }] }] };
 }
 
-/** Lägger till en tom rebus sist i rundan (Ledtrådar). */
-export function addClue<R extends { items: DraftItem[] }>(round: R): R {
-  const used = new Set(round.items.map(i => i.id));
-  let n = 1;
-  while (used.has(`c${n}`)) n++;
-  return { ...round, items: [...round.items, { id: `c${n}`, title: '', artist: '', clues: [] }] };
+/** Rundtyperna i editorns ordning. */
+export const TYPE_ORDER = ['intro', 'nearYear', 'questions', 'lyrics', 'film', 'timeline', 'journey', 'final'] as const;
+
+/** Typerna en runda kan få: finalen bara för sista rundan (eller om den redan är final). */
+export function typeOptions(isLast: boolean, current: string): string[] {
+  return TYPE_ORDER.filter(t => t !== 'final' || isLast || current === 'final');
 }
 
-/** En ledtråd per rad; raderna trimmas och tomma rader tas bort. */
-export function cluesFromText(text: string): string[] {
-  return text.split(/\n/).map(l => l.trim()).filter(Boolean);
+export const MIN_STEPS = 2;
+export const MAX_STEPS = 5;
+const emptyStep = (): DraftStep => ({ clue: '', startMs: 0 });
+
+/** Lägger till ett tomt resmål med två steg sist i rundan (Vart är vi på väg). */
+export function addJourney<R extends { items: DraftItem[] }>(round: R): R {
+  const used = new Set(round.items.map(i => i.id));
+  let n = 1;
+  while (used.has(`j${n}`)) n++;
+  return { ...round, items: [...round.items, { id: `j${n}`, title: '', artist: '', steps: [emptyStep(), emptyStep()] }] };
+}
+
+/** Ett steg till, högst fem. */
+export function addStep(item: DraftItem): DraftItem {
+  const steps = item.steps ?? [];
+  return steps.length >= MAX_STEPS ? item : { ...item, steps: [...steps, emptyStep()] };
+}
+
+/** Tar bort ett steg, men aldrig under två. */
+export function removeStep(item: DraftItem, index: number): DraftItem {
+  const steps = item.steps ?? [];
+  return steps.length <= MIN_STEPS ? item : { ...item, steps: steps.filter((_, i) => i !== index) };
+}
+
+export const LYRICS_QUESTION = 'Hur fortsätter texten?';
+
+/** En ny tom fråga med ledigt id. Flervalsfrågor får tre tomma felaktiga alternativ. */
+export function newQuestion(type: string, existing: DraftQuestion[]): DraftQuestion {
+  const used = new Set(existing.map(q => q.id));
+  let n = existing.length + 1;
+  while (used.has(`q${n}`)) n++;
+  return { id: `q${n}`, text: type === 'lyrics' ? LYRICS_QUESTION : '', answer: '', ...(type === 'questions' ? { wrongs: ['', '', ''] } : {}) };
+}
+
+/** Byter rundtyp. Finalen får tom kategori och exakt ett item med en fråga; andra typer tappar kategorin. */
+export function changeType(round: DraftRound, type: string): DraftRound {
+  const { category: _drop, ...rest } = round;
+  if (type !== 'final') return { ...rest, type };
+  const first = round.items[0];
+  const item: DraftItem = first
+    ? { ...first, questions: first.questions?.length ? [first.questions[0]] : [newQuestion('final', [])] }
+    : { id: 'f1', title: '', artist: '', questions: [newQuestion('final', [])] };
+  return { ...rest, type, category: round.category ?? '', items: [item] };
 }
 
 /** "10, 8, 6" → [10, 8, 6]. Tomt eller något som inte är tal → undefined (standardstegen gäller). */
