@@ -74,9 +74,9 @@ describe('near year draft', () => {
 });
 
 describe('journey and final drafts', () => {
-  it('lists the eight round types in order, the final only for the last round', async () => {
+  it('lists the round types in order, the final only for the last round', async () => {
     const { typeOptions } = await import('../src/editor/quizDraft');
-    expect(typeOptions(true, 'nearYear')).toEqual(['intro', 'nearYear', 'questions', 'lyrics', 'film', 'timeline', 'journey', 'final']);
+    expect(typeOptions(true, 'nearYear')).toEqual(['intro', 'nearYear', 'questions', 'lyrics', 'film', 'timeline', 'journey', 'sack', 'final']);
     expect(typeOptions(false, 'nearYear')).not.toContain('final');
     expect(typeOptions(false, 'final')).toContain('final');
   });

@@ -6,12 +6,14 @@ import { questionRules } from './questions';
 import { timelineRules } from './timeline';
 import { journeyRules } from './journey';
 import { finalRules } from './final';
+import { sackRules } from './sack';
 
 export * from './common';
 export { MIN_YEAR, MAX_YEAR } from './nearYear';
 export { placementFits } from './timeline';
 export { cluePointsAt } from './journey';
 export { allJudged } from './final';
+export { sackValueAt, inSack } from './sack';
 
 export const RULES: Record<RoundType, RoundRules> = {
   intro: introRules,
@@ -22,4 +24,5 @@ export const RULES: Record<RoundType, RoundRules> = {
   nearYear: nearYearRules,
   journey: journeyRules,
   final: finalRules,
+  sack: sackRules,
 };

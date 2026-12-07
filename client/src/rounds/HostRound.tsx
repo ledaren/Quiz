@@ -1,6 +1,7 @@
 import { cluePointsAt, type HostActionIn, type HostView, type Verdict } from '@julquiz/shared';
 import { CHOICE_SYMBOLS } from './choices';
 import { judgingOpen } from '../judging';
+import { SackHost } from './Sack';
 
 type Act = (action: HostActionIn) => void;
 const name = (v: HostView, id: string) => v.teams.find(t => t.id === id)?.name ?? '?';
@@ -20,6 +21,7 @@ export function HostJudge({ view, act }: { view: HostView; act: Act }) {
       </section>
     );
   }
+  if (t === 'sack' && (view.phase === 'answering' || view.phase === 'revealed' || view.phase === 'playing')) return <SackHost view={view} />;
   if (t === 'questions' && view.item?.questions && (view.phase === 'answering' || view.phase === 'revealed' || Object.keys(view.texts).length > 0)) {
     // Flerval rättas automatiskt: quizmastern ser bara vad lagen valt.
     // En fråga i taget: bara aktuell fråga tills låtens facit.
@@ -140,7 +142,7 @@ export function teamAnswerText(view: HostView, teamId: string): string {
       const p = view.awards?.[teamId];
       return p ? `${a} (+${p})` : String(a);
     }
-    case 'questions': case 'lyrics': case 'film': case 'final': return view.texts[teamId] ? '✓' : view.phase === 'answering' ? '…' : '';
+    case 'questions': case 'lyrics': case 'film': case 'final': case 'sack': return view.texts[teamId] ? '✓' : view.phase === 'answering' ? '…' : '';
     case 'timeline': return view.placements[teamId] !== undefined ? '✓' : view.phase === 'answering' ? '…' : '';
     case 'journey': return view.allClueGuesses[teamId] ? '✓' : '';
     case 'intro': return view.lockedOut.includes(teamId) ? 'ute' : view.buzzTeamId === teamId ? 'BUZZ' : '';

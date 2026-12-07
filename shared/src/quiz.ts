@@ -1,9 +1,10 @@
 import { youtubeId } from './youtube';
 import { POWERUP_KINDS, type Item, type JourneyStep, type NearStep, type Powerups, type Question, type Quiz, type Round, type RoundType } from './types';
 
-const ROUND_TYPES: RoundType[] = ['intro', 'questions', 'lyrics', 'timeline', 'film', 'nearYear', 'journey', 'final'];
+const ROUND_TYPES: RoundType[] = ['intro', 'questions', 'lyrics', 'timeline', 'film', 'nearYear', 'journey', 'final', 'sack'];
 const CATEGORY_MAX_LEN = 80;
 export const DEFAULT_CLUE_POINTS = [10, 8, 6, 4, 2];
+export const DEFAULT_SACK_POINTS = [1, 2, 3, 4, 5];
 const CLUE_MAX_LEN = 160;
 export const DEFAULT_NEAR_SCALE: NearStep[] = [{ within: 0, points: 5 }, { within: 2, points: 3 }, { within: 5, points: 1 }];
 const YEAR_MIN = 1900, YEAR_MAX = 2030;
@@ -120,7 +121,7 @@ function validatePowerups(v: unknown): Powerups {
 
 function validateItem(v: unknown, where: string, type: RoundType): Item {
   if (!isObj(v)) throw new Error(`${where}: låten är inte ett objekt`);
-  const item = type === 'film' ? validateFilm(v, where) : type === 'journey' ? validateJourney(v, where) : type === 'final' ? validateFinal(v, where) : validateSong(v, where, type);
+  const item = type === 'film' ? validateFilm(v, where) : type === 'journey' ? validateJourney(v, where) : type === 'final' ? validateFinal(v, where) : type === 'sack' ? validateSack(v, where) : validateSong(v, where, type);
   if (v.video !== undefined && v.video !== '') {
     if (typeof v.video !== 'string' || !youtubeId(v.video)) throw new Error(`${where}: video är inte en YouTube-länk`);
     item.video = v.video.trim();
@@ -178,6 +179,22 @@ function validateFinal(v: Record<string, unknown>, where: string): Item {
   return item;
 }
 
+/** Tomtesäcken: en flervalsfråga och en valfri låt. */
+function validateSack(v: Record<string, unknown>, where: string): Item {
+  if (!Array.isArray(v.questions) || v.questions.length !== 1) throw new Error(`${where}: varje steg i Tomtesäcken har exakt en fråga (questions)`);
+  const item: Item = {
+    id: str(v.id, `${where}: id`),
+    title: typeof v.title === 'string' ? v.title : '',
+    artist: typeof v.artist === 'string' ? v.artist : '',
+    year: v.year === undefined ? 0 : Math.trunc(num(v.year, `${where}: år (year)`)),
+    startMs: optNum(v.startMs, `${where}: startMs`, 0),
+    questions: [validateQuestion(v.questions[0], 0, where, undefined, true)],
+  };
+  const uri = optUri(v.spotifyUri, where);
+  if (uri) item.spotifyUri = uri;
+  return item;
+}
+
 /** Vart är vi på väg: resmålet (title) och 2–5 steg med ledtråd och valfri låt. */
 function validateJourney(v: Record<string, unknown>, where: string): Item {
   if (!Array.isArray(v.steps) || v.steps.length < 2 || v.steps.length > 5) throw new Error(`${where}: ett resmål behöver 2–5 steg (steps)`);
@@ -213,6 +230,13 @@ function validateCluePoints(v: unknown, where: string): number[] {
   return [...(v as number[])];
 }
 
+function validateSackPoints(v: unknown, where: string): number[] {
+  if (v === undefined) return [...DEFAULT_SACK_POINTS];
+  const ok = Array.isArray(v) && v.length >= 1 && v.length <= 10 && v.every(p => typeof p === 'number' && Number.isInteger(p) && p > 0);
+  if (!ok) throw new Error(`${where}: säckens poäng (sackPoints) ska vara 1–10 positiva heltal, t.ex. 1, 2, 3, 4, 5`);
+  return [...(v as number[])];
+}
+
 function validateFilm(v: Record<string, unknown>, where: string): Item {
   const image = v.image;
   if (typeof image !== 'string' || !(IMAGE_PATH.test(image) || DATA_IMAGE.test(image))) throw new Error(`${where}: bild (image) saknas eller är ogiltig`);
@@ -240,8 +264,9 @@ function validateRound(v: unknown, idx: number, itemProblems?: string[]): Round 
   if (!Array.isArray(v.items) || v.items.length === 0) throw new Error(`${where}: lägg till låtar`);
   if (type === 'timeline' && v.items.length < 2) throw new Error(`${where}: tidslinjen behöver minst 2 låtar (första är startkortet)`);
   if (type === 'final' && v.items.length !== 1) throw new Error(`${where}: finalen har exakt en fråga – lägg den i ett enda item`);
+  if (type === 'sack' && v.items.length < 2) throw new Error(`${where}: Tomtesäcken behöver minst två frågor`);
   if (type === 'journey' && v.items.length > 8) throw new Error(`${where}: Vart är vi på väg behöver 1–8 resmål`);
-  const itemWord = type === 'journey' ? 'resmål' : type === 'film' ? 'film' : 'låt';
+  const itemWord = type === 'journey' ? 'resmål' : type === 'film' ? 'film' : type === 'sack' ? 'fråga' : 'låt';
   const s = isObj(v.settings) ? v.settings : {};
   const round: Round = {
     id: str(v.id, `${where}: id`),
@@ -263,6 +288,7 @@ function validateRound(v: unknown, idx: number, itemProblems?: string[]): Round 
       sliderMin: 0,
       sliderMax: 0,
       cluePoints: validateCluePoints(s.cluePoints, where),
+      sackPoints: validateSackPoints(s.sackPoints, where),
     },
   };
   Object.assign(round.settings, sliderRange(s, round.items, where, type === 'nearYear'));

@@ -1,0 +1,96 @@
+import type { GameState } from '../types';
+import { currentItem, currentRound, GameError, jokerFactor, award, requirePhase, requireTeam, type RoundRules } from './common';
+import { questionRules } from './questions';
+
+/** Vad fråga nummer `index` (0-baserad) lägger i säcken; frågor bortom listan får det sista värdet. */
+export function sackValueAt(points: number[], index: number): number {
+  return points[Math.min(index, points.length - 1)] ?? 0;
+}
+
+const isLast = (s: GameState) => s.itemIndex >= (currentRound(s)?.items.length ?? 1) - 1;
+
+/** Lag som fortfarande har säcken på spel. */
+export const inSack = (s: GameState, teamId: string) => s.sack?.[teamId]?.status === 'in';
+
+/** Laget tar hem potten: poängen läggs till direkt (med joker) och räknas som lagets poäng på frågan. */
+function bank(s: GameState, teamId: string) {
+  const st = s.sack![teamId];
+  const added = award(s, teamId, st.pot);
+  st.status = 'stayed';
+  st.banked = added;
+  s.lastAwards = { ...(s.lastAwards ?? {}), [teamId]: added };
+}
+
+/** Laget fortsätter: potten som togs hem ställs på spel igen. */
+function unbank(s: GameState, teamId: string) {
+  const st = s.sack![teamId];
+  requireTeam(s, teamId).score -= st.banked ?? 0;
+  st.status = 'in';
+  delete st.banked;
+  const { [teamId]: _gone, ...rest } = s.lastAwards ?? {};
+  s.lastAwards = rest;
+}
+
+/**
+ * Tomtesäcken: en stege av flervalsfrågor. Rätt svar lägger frågans värde i säcken, och laget tar hem potten
+ * – om det inte väljer att fortsätta. Fel (eller inget) svar på en fråga laget har på spel tömmer säcken.
+ */
+export const sackRules: RoundRules = {
+  usesAnswerWindow: true,
+  onRoundStart(s) {
+    s.sack = Object.fromEntries(s.teams.map(t => [t.id, { pot: 0, status: 'in' as const }]));
+  },
+  onJoin(s, teamId) {
+    s.sack ??= {};
+    s.sack[teamId] ??= { pot: 0, status: 'in' };
+  },
+  handle(s, a) {
+    if (a.type === 'submitTexts') {
+      if (!inSack(s, a.teamId)) throw new GameError('Ni är inte med i säcken längre');
+      return questionRules.handle(s, a);
+    }
+    if (a.type === 'sackChoice') {
+      requirePhase(s, 'revealed');
+      requireTeam(s, a.teamId);
+      const st = s.sack?.[a.teamId];
+      if (!st || st.rightAt !== s.itemIndex || st.status === 'bust') throw new GameError('Ni kan inte välja nu');
+      if (isLast(s)) throw new GameError('Det här var sista frågan – potten är er');
+      if (a.stay && st.status === 'in') bank(s, a.teamId);
+      if (!a.stay && st.status === 'stayed') unbank(s, a.teamId);
+      return true;
+    }
+    return false;
+  },
+  /**
+   * Vid facit: rätt svar fyller säcken och tar hem den (laget kan välja att fortsätta i stället),
+   * fel eller inget svar spräcker den. Blockerade lag står över frågan. På sista frågan tas allt hem.
+   */
+  score(s) {
+    const round = currentRound(s)!;
+    const q = currentItem(s)!.questions![0];
+    const value = sackValueAt(round.settings.sackPoints, s.itemIndex);
+    const last = isLast(s);
+    const awards: Record<string, number> = {};
+    for (const [teamId, st] of Object.entries(s.sack ?? {})) {
+      if (st.status !== 'in') continue;
+      if (s.blocked[teamId]) {
+        if (last && st.pot > 0) awards[teamId] = st.pot;
+      } else if (s.judgments[teamId]?.[q.id] === 'right') {
+        st.pot += value;
+        st.rightAt = s.itemIndex;
+        awards[teamId] = st.pot;
+      } else {
+        st.lost = st.pot;
+        st.pot = 0;
+        st.status = 'bust';
+        continue;
+      }
+      if (awards[teamId] !== undefined) {
+        st.status = 'stayed';
+        st.banked = st.pot * jokerFactor(s, teamId);
+      }
+    }
+    return awards;
+  },
+  roundOver: s => !Object.values(s.sack ?? {}).some(st => st.status === 'in'),
+};

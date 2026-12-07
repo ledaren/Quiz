@@ -163,7 +163,7 @@ function doReveal(s: GameState) {
 }
 
 /** Grentyper som rättas av sig själva: när svaren stängs går spelet direkt vidare till facit. */
-const SELF_SCORING = new Set(['nearYear', 'timeline']);
+const SELF_SCORING = new Set(['nearYear', 'timeline', 'sack']);
 
 /** Stänger svaren går spelet vidare vid stängning (av tiden, när alla svarat eller av quizmastern)? */
 export function closeLeadsOn(s: GameState): boolean {
@@ -200,10 +200,11 @@ function openAnswers(s: GameState, now: number) {
   s.answersClosesAt = now + currentRound(s)!.settings.answerSeconds * 1000;
 }
 
-/** Närmast året: svaren öppnas när låten börjar, så att lagen kan gissa medan de lyssnar. Kräver serverns klocka (now). */
+/** Närmast året och Tomtesäcken: svaren öppnas när låten (frågan) börjar, så att lagen kan gissa medan de lyssnar. Kräver serverns klocka (now). */
 function openOnPlay(s: GameState, now: number | undefined) {
   const round = currentRound(s);
-  if (now === undefined || round?.type !== 'nearYear' || !round.settings.openOnPlay) return;
+  if (now === undefined) return;
+  if (round?.type !== 'sack' && !(round?.type === 'nearYear' && round.settings.openOnPlay)) return;
   openAnswers(s, now);
 }
 
@@ -343,9 +344,10 @@ function reduce(prev: GameState, a: Action): GameState {
     case 'next': {
       requirePhase(s, 'revealed');
       if (currentRound(s)?.type === 'final' && (s.finalShown ?? 0) < (s.finalOrder?.length ?? 0)) throw new GameError('Avslöja alla lag först');
+      const over = rules.roundOver?.(s) ?? false;
       resetItemState(s);
       const round = currentRound(s)!;
-      if (s.itemIndex + 1 < round.items.length) {
+      if (s.itemIndex + 1 < round.items.length && !over) {
         s.itemIndex++;
         s.phase = 'playing';
         openOnPlay(s, a.now);
@@ -385,6 +387,8 @@ function reduce(prev: GameState, a: Action): GameState {
       if (a.type === 'judgeText' && s.phase === 'revealed') rescore(s);
       // Introt: rätt dom på en buzz är facit.
       if (a.type === 'judgeBuzz' && a.correct) doReveal(s);
+      // Tomtesäcken: när sista laget i säcken har svarat kommer svaret direkt.
+      if (a.type === 'submitTexts' && currentRound(s)?.type === 'sack') closeIfEveryoneAnswered(s);
       return s;
   }
 }

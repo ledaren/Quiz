@@ -63,8 +63,16 @@ export function addFilm<R extends { items: DraftItem[] }>(round: R): R {
   return { ...round, items: [...round.items, { id: `f${n}`, title: '', artist: '', questions: [{ id: 'q1', text: 'Vilken film?', answer: '' }] }] };
 }
 
+/** Lägger till en tom fråga sist i Tomtesäcken: en flervalsfråga och ingen låt. */
+export function addSackQuestion<R extends { items: DraftItem[] }>(round: R): R {
+  const used = new Set(round.items.map(i => i.id));
+  let n = 1;
+  while (used.has(`s${n}`)) n++;
+  return { ...round, items: [...round.items, { id: `s${n}`, title: '', artist: '', questions: [{ id: 'q1', text: '', answer: '', wrongs: ['', '', ''] }] }] };
+}
+
 /** Rundtyperna i editorns ordning. */
-export const TYPE_ORDER = ['intro', 'nearYear', 'questions', 'lyrics', 'film', 'timeline', 'journey', 'final'] as const;
+export const TYPE_ORDER = ['intro', 'nearYear', 'questions', 'lyrics', 'film', 'timeline', 'journey', 'sack', 'final'] as const;
 
 /** Typerna en runda kan få: finalen bara för sista rundan (eller om den redan är final). */
 export function typeOptions(isLast: boolean, current: string): string[] {
@@ -102,7 +110,7 @@ export function newQuestion(type: string, existing: DraftQuestion[]): DraftQuest
   const used = new Set(existing.map(q => q.id));
   let n = existing.length + 1;
   while (used.has(`q${n}`)) n++;
-  return { id: `q${n}`, text: type === 'lyrics' ? LYRICS_QUESTION : '', answer: '', ...(type === 'questions' ? { wrongs: ['', '', ''] } : {}) };
+  return { id: `q${n}`, text: type === 'lyrics' ? LYRICS_QUESTION : '', answer: '', ...(type === 'questions' || type === 'sack' ? { wrongs: ['', '', ''] } : {}) };
 }
 
 /** Byter rundtyp. Finalen får tom kategori och exakt ett item med en fråga; andra typer tappar kategorin. */

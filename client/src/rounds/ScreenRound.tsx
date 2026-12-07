@@ -6,6 +6,7 @@ import { pointsLabel, taskText } from '../taskText';
 import { ChoiceBoard, ChoiceSummary, questionOf } from './choices';
 import { fmtPts } from './Powerups';
 import { JourneyMap } from './JourneyMap';
+import { SackScreen } from './Sack';
 
 const nameOf = (v: PublicView, id: string) => v.teams.find(t => t.id === id);
 const Eq = ({ small }: { small?: boolean }) => <div className={`equalizer${small ? ' equalizer-small' : ''}`} aria-hidden><span /><span /><span /><span /><span /></div>;
@@ -43,6 +44,7 @@ export function ScreenPlaying({ view, secondsLeft }: { view: PublicView; seconds
       </div>
     );
   }
+  if (t === 'sack' && view.phase === 'answering') return <SackScreen view={view} clock={<Clock secondsLeft={secondsLeft} />} />;
   if (t === 'film' && view.image && (view.phase === 'playing' || view.phase === 'answering')) {
     return (
       <div className="screen-film">
@@ -133,6 +135,7 @@ export function ScreenReveal({ view }: { view: PublicView }) {
       <p className="reveal-song">{r.artist} – {r.title}</p>
     </>
   );
+  if (t === 'sack') return <SackScreen view={view} />;
   if (t === 'questions') {
     return (
       <div className="screen-center reveal">

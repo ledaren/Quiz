@@ -135,7 +135,7 @@ export default function Join() {
       {view.phase === 'roundIntro' && <RoundIntro view={view} />}
       <WagerForm view={view} act={act} />
       {view.phase === 'revealed' && view.roundType === 'final' ? <TeamFinalReveal view={view} />
-        : view.phase === 'revealed' && view.reveal && (holding ? <Wait title="Och svaret är…" text="Titta på TV:n!" /> : <TeamReveal view={view} />)}
+        : view.phase === 'revealed' && view.reveal && (holding ? <Wait title="Och svaret är…" text="Titta på TV:n!" /> : <TeamReveal view={view} act={act} />)}
       {active ?? (!view.blocked[me.id] && (view.phase === 'playing' || view.phase === 'buzzed' || view.phase === 'answering') && (
         <Listening view={view} />
       ))}

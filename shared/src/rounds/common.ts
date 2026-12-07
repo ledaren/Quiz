@@ -15,6 +15,8 @@ export interface RoundRules {
   fraction?(s: GameState, teamId: string): number;
   /** Får quizmastern öppna för svar i den här typen? */
   usesAnswerWindow: boolean;
+  /** Rundan är avgjord före sista frågan (Tomtesäcken: ingen har säcken kvar på spel). */
+  roundOver?(s: GameState): boolean;
 }
 
 export const currentRound = (s: GameState): Round | undefined => s.quiz.rounds[s.roundIndex];

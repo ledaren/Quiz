@@ -12,6 +12,7 @@ export function taskText(v: V): string {
     case 'timeline': return 'Var på tidslinjen hör låten hemma?';
     case 'film': return v.questions?.[0]?.text ?? 'Vilken film?';
     case 'journey': return 'Vart är vi på väg?';
+    case 'sack': return v.questions?.[0]?.text ?? 'Tomtesäcken';
     case 'final': return v.phase === 'roundIntro' || !v.questions?.[0] ? `Kategori: ${v.category ?? ''}` : v.questions[0].text;
     default: return '';
   }
@@ -19,7 +20,7 @@ export function taskText(v: V): string {
 
 /** Vad ett objekt i rundan kallas: låt, bild eller resmål. */
 export function itemWord(t: PublicView['roundType']): string {
-  return t === 'film' ? 'Bild' : t === 'journey' ? 'Resmål' : 'Låt';
+  return t === 'film' ? 'Bild' : t === 'journey' ? 'Resmål' : t === 'sack' ? 'Fråga' : 'Låt';
 }
 
 /** Poängen bredvid en fråga; tom i finalen, där insatsen avgör. */

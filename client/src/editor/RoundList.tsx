@@ -4,12 +4,13 @@ export type Selection = { kind: 'quiz' } | { kind: 'round'; round: number } | { 
 
 export const TYPE_NAMES: Record<string, string> = {
   intro: 'Introtävling', nearYear: 'Närmast året', questions: 'Låt + följdfrågor', lyrics: 'Fortsätt texten', film: 'Gissa julfilmen',
-  timeline: 'Tidslinjen', journey: 'Vart är vi på väg?', final: 'Finalen',
+  timeline: 'Tidslinjen', journey: 'Vart är vi på väg?', sack: 'Tomtesäcken', final: 'Finalen',
 };
 
 /** Vad rundans saker heter, i ental och plural. */
 export const itemNoun = (type: string, n: number) =>
-  type === 'film' ? (n === 1 ? 'film' : 'filmer') : type === 'journey' ? (n === 1 ? 'resmål' : 'resmål') : type === 'final' ? 'fråga' : n === 1 ? 'låt' : 'låtar';
+  type === 'film' ? (n === 1 ? 'film' : 'filmer') : type === 'journey' ? (n === 1 ? 'resmål' : 'resmål') : type === 'final' ? 'fråga'
+    : type === 'sack' ? (n === 1 ? 'fråga' : 'frågor') : n === 1 ? 'låt' : 'låtar';
 
 const same = (a: Selection, b: Selection) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -46,7 +47,7 @@ export function RoundList({ quiz, selected, onSelect, onAddRound, onMoveRound, o
                   <li key={`${it.id}-${ii}`} className="tree-line">
                     <button className={`tree-node tree-item${same(selected, { kind: 'item', round: ri, item: ii }) ? ' on' : ''}`}
                       onClick={() => onSelect({ kind: 'item', round: ri, item: ii })}>
-                      <span>{it.title || `Namnlös ${itemNoun(r.type, 1)}`}</span>
+                      <span>{(r.type === 'sack' ? it.questions?.[0]?.text : it.title) || `Namnlös ${itemNoun(r.type, 1)}`}</span>
                       <small className="muted">{it.artist}{it.year ? ` · ${it.year}` : ''}</small>
                     </button>
                     <span className="tree-tools">

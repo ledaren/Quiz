@@ -3,6 +3,7 @@ import { cluePointsAt, currentItem } from './game';
 import { places } from './places';
 import { scoringText } from './rules';
 import { closestTeams } from './rounds/nearYear';
+import { sackValueAt } from './rounds/sack';
 import { choicesFor } from './choices';
 import { canSteal, grinchSecret, lastBeforePause, unmaskedHere } from './grinch';
 
@@ -102,6 +103,11 @@ export interface PublicView {
   buzzTeamId?: string;
   /** intro: buzzen dömdes rätt med artisten */
   buzzArtist?: boolean;
+  /** Tomtesäcken: varje lags säck; canChoose när laget just svarat rätt och får välja stanna eller fortsätta */
+  sack?: Record<string, { pot: number; status: 'in' | 'stayed' | 'bust'; lost?: number; canChoose?: true }>;
+  /** Tomtesäcken: vad aktuell fråga lägger i säcken, och värdet för varje fråga i rundan */
+  sackValue?: number;
+  sackLadder?: number[];
   /** intro: artistbonus och vad en fel buzz kostar */
   introPoints?: { artistBonus: number; wrongPenalty: number };
   lockedOut: string[];
@@ -274,7 +280,8 @@ function standings(s: GameState): Standings {
 
 /** Lag som har lämnat något svar på aktuell låt, oavsett grentyp. */
 function answered(s: GameState): string[] {
-  if (s.quiz.rounds[s.roundIndex]?.type === 'questions') {
+  const rtype = s.quiz.rounds[s.roundIndex]?.type;
+  if (rtype === 'questions' || rtype === 'sack') {
     const qid = currentItem(s)?.questions?.[s.questionNo ?? 0]?.id;
     return Object.keys(s.texts).filter(t => qid !== undefined && s.texts[t][qid] !== undefined);
   }
@@ -360,7 +367,7 @@ export function publicView(s: GameState): PublicView {
   if (g?.pending && s.intermission) v.grinchWaiting = true;
   if (type === 'final' && round?.category) v.category = round.category;
   if (item?.questions) {
-    v.questions = item.questions.map(q => ({ id: q.id, text: q.text, points: q.points, ...(type === 'questions' ? { choices: choicesFor(item.id, q) } : {}) }));
+    v.questions = item.questions.map(q => ({ id: q.id, text: q.text, points: q.points, ...(type === 'questions' || type === 'sack' ? { choices: choicesFor(item.id, q) } : {}) }));
     if (type === 'questions') {
       // En fråga i taget; alla frågor först vid låtens facit.
       const no = s.questionNo ?? 0;
@@ -375,6 +382,16 @@ export function publicView(s: GameState): PublicView {
     }
   }
   if (type === 'film' && item?.image && (s.phase === 'playing' || s.phase === 'answering' || s.phase === 'revealed')) v.image = item.image;
+  if (type === 'sack' && round) {
+    const last = s.itemIndex >= round.items.length - 1;
+    v.sackLadder = round.items.map((_, i) => sackValueAt(round.settings.sackPoints, i));
+    v.sackValue = v.sackLadder[s.itemIndex];
+    v.sack = Object.fromEntries(Object.entries(s.sack ?? {}).map(([t, st]) => [t, {
+      pot: st.pot, status: st.status,
+      ...(st.lost !== undefined ? { lost: st.lost } : {}),
+      ...(s.phase === 'revealed' && !last && st.status !== 'bust' && st.rightAt === s.itemIndex ? { canChoose: true as const } : {}),
+    }]));
+  }
   if (type === 'intro' && round) v.introPoints = { artistBonus: round.settings.artistBonus, wrongPenalty: round.settings.wrongPenalty };
   if (type === 'nearYear' && round) v.yearRange = { min: round.settings.sliderMin, max: round.settings.sliderMax };
   if (type === 'nearYear' && round) v.nearScale = round.settings.nearScale.map(r => ({ ...r }));
@@ -431,7 +448,7 @@ function fiftyHint(s: GameState): FiftyHint | undefined {
   const item = currentItem(s);
   const type = s.quiz.rounds[s.roundIndex]?.type;
   if (!item) return undefined;
-  if (type === 'questions') {
+  if (type === 'questions' || type === 'sack') {
     // Flerval: de två första felaktiga alternativen i visningsordningen döljs.
     const hidden: Record<string, string[]> = {};
     const q = item.questions?.[s.questionNo ?? 0];

@@ -1,4 +1,4 @@
-export type RoundType = 'intro' | 'questions' | 'lyrics' | 'timeline' | 'film' | 'nearYear' | 'journey' | 'final';
+export type RoundType = 'intro' | 'questions' | 'lyrics' | 'timeline' | 'film' | 'nearYear' | 'journey' | 'final' | 'sack';
 
 export interface Question {
   id: string;
@@ -68,6 +68,8 @@ export interface RoundSettings {
   sliderMax: number;
   /** journey: poäng per ledtrådssteg; steg n ger cluePoints[min(n, längd-1)]. */
   cluePoints: number[];
+  /** sack: vad varje fråga lägger i säcken; fråga n ger sackPoints[min(n, längd-1)]. */
+  sackPoints: number[];
 }
 
 /** Inom `within` år från rätt år ger `points` poäng. */
@@ -141,6 +143,20 @@ export interface ClueGuess {
   points?: number;
 }
 
+/** Tomtesäcken: ett lags säck genom rundan. */
+export interface SackTeam {
+  /** poängen i säcken */
+  pot: number;
+  /** in: kvar i säcken · stayed: har tagit hem potten · bust: säcken sprack */
+  status: 'in' | 'stayed' | 'bust';
+  /** frågan (itemIndex) laget senast svarade rätt på; bara då får laget välja stanna eller fortsätta */
+  rightAt?: number;
+  /** poängen som lades till lagets poäng när potten togs hem (med joker) */
+  banked?: number;
+  /** säcken sprack: hur mycket som låg i den */
+  lost?: number;
+}
+
 export interface GameState {
   code: string;
   quiz: Quiz;
@@ -176,6 +192,8 @@ export interface GameState {
   questionNo: number;
   /** questions: svaret på aktuell fråga visas */
   questionShown?: boolean;
+  /** sack: lever genom rundan, teamId -> säcken */
+  sack?: Record<string, SackTeam>;
   /** timeline: lever genom rundan, sorterade år */
   timelines: Record<string, number[]>;
   /** timeline: teamId -> vald lucka för aktuell låt */
@@ -239,6 +257,7 @@ export type Action =
   | { type: 'judgeBuzz'; correct: boolean; artist?: boolean }
   | { type: 'judgeText'; teamId: string; questionId: string; verdict: Verdict }
   | { type: 'nextClue' }
+  | { type: 'sackChoice'; teamId: string; stay: boolean }
   | { type: 'showAnswer' }
   | { type: 'nextQuestion'; now: number }
   | { type: 'revealFinalTeam' }

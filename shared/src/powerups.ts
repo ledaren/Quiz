@@ -1,5 +1,5 @@
 import type { Action, GameState, PowerupKind } from './types';
-import { currentItem, currentRound, GameError, requirePhase, requireTeam } from './rounds';
+import { currentItem, currentRound, GameError, inSack, requirePhase, requireTeam } from './rounds';
 
 const NONE_LEFT: Record<PowerupKind, string> = {
   joker: 'Ni har inga jokrar kvar',
@@ -24,6 +24,7 @@ function blocker(s: GameState, a: Use) {
   if (!target || !s.teams.some(t => t.id === target)) throw new GameError('Välj ett lag att blockera');
   if (target === a.teamId) throw new GameError('Ni kan inte blockera er själva');
   if (s.blocked[target]) throw new GameError(`Laget är redan blockerat på den här ${currentRound(s)?.type === 'journey' ? 'ledtråden' : 'låten'}`);
+  if (currentRound(s)?.type === 'sack' && !inSack(s, target)) throw new GameError('Laget är inte med i säcken längre');
   if (currentRound(s)?.type === 'journey') {
     // Ingen ska förlora sin enda gissning, och ingen blockerare ska slösas bort.
     if (s.clueStep >= (currentItem(s)?.steps?.length ?? 1) - 1) throw new GameError('Går inte på sista ledtråden');
@@ -45,7 +46,8 @@ function fifty(s: GameState, a: Use) {
   if ((type === 'lyrics' || type === 'film') && !currentItem(s)?.questions?.some(q => q.wrong)) {
     throw new GameError('Den här låten har ingen 50/50');
   }
-  if (s.fifty.includes(a.teamId)) throw new GameError(`Ni har redan 50/50 på den här ${type === 'questions' ? 'frågan' : 'låten'}`);
+  if (type === 'sack' && !inSack(s, a.teamId)) throw new GameError('Ni är inte med i säcken längre');
+  if (s.fifty.includes(a.teamId)) throw new GameError(`Ni har redan 50/50 på den här ${type === 'questions' || type === 'sack' ? 'frågan' : 'låten'}`);
   s.fifty.push(a.teamId);
 }
 

@@ -5,6 +5,7 @@ import { rangeFor } from '../yearSlider';
 import { fmtPts } from './Powerups';
 import { ChoiceAnswers, ChoiceResult } from './choices';
 import { pointsLabel } from '../taskText';
+import { SackAnswer, SackReveal } from './Sack';
 
 type Act = (action: Record<string, unknown>) => Promise<unknown>;
 
@@ -17,6 +18,7 @@ export const RULE_TEXT: Record<string, string> = {
   nearYear: 'Gissa vilket år den här inspelningen kom ut. Ni kan svara medan låten spelar. Ju närmare, desto fler poäng – och laget som kommer närmast får bonus.',
   journey: 'Ledtrådarna kommer en i taget, med musik. Gissa resmålet tidigt för fler poäng – men ni har bara en gissning.',
   final: 'Ni ser kategorin nu – frågan visas först när alla har satsat.',
+  sack: 'Frågorna blir svårare och potten i säcken växer. Efter varje rätt svar väljer ni: stanna och ta hem potten, eller fortsätta. Ett fel svar tömmer säcken.',
 };
 
 /** Regeltext för rundan med rundans poäng på en egen rad. */
@@ -30,7 +32,8 @@ export function TeamRound({ view, act, secondsLeft }: { view: TeamView; act: Act
   if (t === 'journey' && view.phase === 'playing') return <ClueGuessForm view={view} act={act} />;
   if (t === 'questions' && view.phase === 'playing' && (view.questionReveal || view.myTexts?.[view.questions?.[0]?.id ?? ''] !== undefined)) return <ChoiceResult view={view} />;
   if (view.phase !== 'answering') return null;
-  const head = <p className="answer-head">{t === 'timeline' ? 'Var hör låten hemma?' : t === 'nearYear' ? 'Gissa året' : t === 'questions' ? 'Välj svar' : 'Ert svar'} <span className="countdown-small">{secondsLeft} s</span></p>;
+  const head = <p className="answer-head">{t === 'timeline' ? 'Var hör låten hemma?' : t === 'nearYear' ? 'Gissa året' : t === 'questions' || t === 'sack' ? 'Välj svar' : 'Ert svar'} <span className="countdown-small">{secondsLeft} s</span></p>;
+  if (t === 'sack') return <SackAnswer view={view} act={act} head={head} />;
   if (t === 'nearYear') {
     return (
       <section className="answer">
@@ -180,7 +183,7 @@ function ClueGuessForm({ view, act }: { view: TeamView; act: Act }) {
 }
 
 /** Lagets resultat vid facit, per grentyp. */
-export function TeamReveal({ view }: { view: TeamView }) {
+export function TeamReveal({ view, act }: { view: TeamView; act?: Act }) {
   const r = view.reveal!;
   const me = view.me.id;
   const award = view.myAward;
@@ -191,6 +194,7 @@ export function TeamReveal({ view }: { view: TeamView }) {
     try { navigator.vibrate?.([60, 40, 120]); } catch { /* inte alla webbläsare */ }
   }, [right, view.roundNo, view.itemNo]);
   const t = view.roundType;
+  if (t === 'sack' && act) return <SackReveal view={view} act={act} />;
   const winner = r.winners[0] ? view.teams.find(x => x.id === r.winners[0]) : undefined;
   const off = view.myAnswer !== undefined ? Math.abs(view.myAnswer - r.year) : undefined;
   let line: string;

@@ -75,6 +75,17 @@ Minst 2 låtar. Den första är startkortet och dess år visas för alla. Varje 
 
 Stegen kommer ett i taget när du trycker Nästa ledtråd. Varje lag har **en** gissning per resmål, och den låses vid stegets poäng: `cluePoints` (standard `[10, 8, 6, 4, 2]`), där steg bortom listan får det sista värdet. Du dömer Rätt eller Fel, före eller efter facit. TV:n visar vilka lag som gissat men inte vad, förrän vid facit. En video kan bara visas efter facit. 50/50 går inte att använda.
 
+### `sack` – Tomtesäcken
+Minst två frågor, gärna allt svårare. Varje fråga är en flervalsfråga: `questions` med exakt en fråga som har `text`, `answer` och tre `wrongs`. En låt (`spotifyUri`, `startMs`, `title`, `artist`) är frivillig och spelas när frågan visas.
+
+```json
+{ "id": "s1", "questions": [ { "id": "q", "text": "Vem sjunger Last Christmas?", "answer": "Wham!", "wrongs": ["Roxette", "Queen", "ABBA"] } ] }
+```
+
+Alla lag börjar i säcken. Svaren öppnas när frågan visas och stängs när alla lag som är kvar har svarat. Rätt svar lägger frågans värde i lagets säck (`sackPoints`, standard `[1, 2, 3, 4, 5]`; frågor bortom listan får det sista värdet). Fel svar eller inget svar spräcker säcken och laget går tomhänt ur rundan. Efter facit väljer varje lag i mobilen **Stanna** (ta hem potten) eller **Fortsätt** (spela om potten på nästa fråga). Ett lag som inte väljer stannar, och laget kan ändra sig tills nästa fråga visas. På sista frågan tas allt som är kvar i säcken hem. När inget lag är kvar i säcken hoppar rundan över resten av frågorna.
+
+En joker dubblar det som tas hem. Ett blockerat lag står över frågan och behåller sin säck. Lag som lämnat säcken kan fortfarande blockera lag som är kvar, men kan inte ta 50/50.
+
 ### `final` – Finalen
 Sista rundan, och högst en. Den har `category` (krävs, högst 80 tecken) och exakt ett item med en fråga. Låten är valfri:
 
@@ -101,12 +112,13 @@ Tips: flaggemoji (🇸🇪) visas som bokstäver i Windows, så undvik dem om TV
 En Spotify-spellista som spelas blandat på sänkt volym (cirka 45 %) i pausen och en stund efter att quizet är slut, efter fanfaren. I lobbyn startar och tystar quizmastern den med **Spela** och **Tysta**. Volymen återställs innan nästa quizlåt startar, och en paus mitt i en runda tystnar när quizmastern trycker Fortsätt. I editorn klistrar du in länken (`https://open.spotify.com/playlist/…`); i JSON sparas den som `"backgroundMusic": "spotify:playlist:…"`.
 
 ## När alla har svarat
-- Flerval: frågan stängs direkt (svaren är låsta).
+- Flerval och Tomtesäcken: frågan stängs direkt (svaren är låsta). I Tomtesäcken räknas bara lagen som är kvar i säcken.
 - Närmast året och Tidslinjen: när alla anslutna lag som får svara har svarat blir det 5 sekunder kvar att ändra sig. I Närmast året räknas svarstiden från att låten börjar.
 - Fortsätt texten, Gissa julfilmen och finalen: svaren sparas medan lagen skriver, så där räknas bara knappen **Vi är klara!** i mobilen. När alla är klara blir det 5 sekunder kvar. Ett lag som ändrar sitt svar efteråt är inte klart längre.
 
 När svaren stängs (tiden ute, alla har svarat eller quizmastern stänger) går spelet vidare av sig självt:
 - Flerval: svaret och vilka lag som valde vad visas direkt. Quizmastern trycker sedan Nästa fråga eller Visa facit.
+- Tomtesäcken: facit direkt; lagen väljer sedan Stanna eller Fortsätt.
 - Närmast året och Tidslinjen: trumvirvel och facit direkt, med poängen utdelade. Ångra tar tillbaka facit.
 - Fritext och finalen: TV:n visar "Svaren är inne – quizmastern rättar" och quizmasterns knapp blir Visa facit (eller Avslöja i finalen). Svaren öppnas aldrig igen av misstag.
 
@@ -137,18 +149,19 @@ Antal av varje per lag, standard 1: `"powerups": { "joker": 1, "blocker": 1, "fi
 
 - **Joker** – används när rundans intro visas, före första låten. Dubbla poäng för laget hela rundan, även poäng du delar ut direkt och dömning efter facit. Inte i finalen.
 - **Blockera** – används medan låten spelas eller svaren är öppna, men inte när någon har buzzat. Laget väljer ett annat lag: det lagets svar på låten tas bort, och laget kan inte svara, buzza eller gissa förrän nästa låt. I Vart är vi på väg gäller spärren bara den aktuella ledtråden: blockeraren går inte att använda på sista ledtråden eller mot ett lag som redan gissat, och en lämnad gissning påverkas aldrig.
-- **50/50** – används medan låten spelas eller svaren är öppna. Bara laget självt ser ledtråden: flerval döljer två av de felaktiga alternativen på frågan som visas (50/50 kan tas igen på nästa fråga); fortsätt texten och Gissa julfilmen visar rätt svar och `wrong` (utan `wrong` går 50/50 inte att använda); årtal och tidslinje visar rätt decennium; intro visar titelns första bokstav och hur många ord den har. Går inte i Vart är vi på väg.
+- **50/50** – används medan låten spelas eller svaren är öppna. Bara laget självt ser ledtråden: flerval och Tomtesäcken döljer två av de felaktiga alternativen på frågan som visas (50/50 kan tas igen på nästa fråga); fortsätt texten och Gissa julfilmen visar rätt svar och `wrong` (utan `wrong` går 50/50 inte att använda); årtal och tidslinje visar rätt decennium; intro visar titelns första bokstav och hur många ord den har. Går inte i Vart är vi på väg.
 
 ## Inställningar (`settings`, alla frivilliga)
 
 | Fält | Standard | Gäller |
 |------|----------|--------|
-| `answerSeconds` | 30 (60 för lyrics, 45 för final) | nearYear, questions, lyrics, film, timeline, final |
+| `answerSeconds` | 30 (60 för lyrics, 45 för final) | nearYear, questions, sack, lyrics, film, timeline, final |
 | `correctPoints` | 3 | intro: rätt titel |
 | `artistBonus` | 1 | intro: extra när laget också säger artisten (0 = av) |
 | `wrongPenalty` | 1 | intro: avdrag för fel buzz, dras vid facit och aldrig under 0 (0 = av) |
 | `cardPoints` | 1 | timeline |
 | `cluePoints` | `[10, 8, 6, 4, 2]` | journey: 1–6 positiva heltal, poäng per ledtrådssteg |
+| `sackPoints` | `[1, 2, 3, 4, 5]` | sack: 1–10 positiva heltal, vad varje fråga lägger i säcken |
 | `closestBonus` | 1 | nearYear: extra till laget som kom närmast (0 = av) |
 | `openOnPlay` | true | nearYear: svaren öppnas när låten börjar spela |
 | `nearScale` | `[{"within":0,"points":5},{"within":2,"points":3},{"within":5,"points":1}]` | nearYear: 1–5 rader, första raden vars `within` ≥ avståndet ger `points` |

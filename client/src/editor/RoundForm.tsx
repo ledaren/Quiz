@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { api, type ImportedTrack } from '../editorApi';
 import { DEFAULT_CLUE_POINTS, DEFAULT_NEAR_SCALE, type NearStep } from '@julquiz/shared';
-import { addFilm, addJourney, addTracks, changeType, parseCluePoints, setNearStep, typeOptions, type DraftRound } from './quizDraft';
+import { addFilm, addJourney, addSackQuestion, addTracks, changeType, parseCluePoints, setNearStep, typeOptions, type DraftRound } from './quizDraft';
 import { TYPE_NAMES } from './RoundList';
 
 /** Inställningar som rundtypen använder, med spelets standardvärden. */
@@ -96,10 +96,17 @@ export function RoundForm({ round, isFirst, isLast, onChange }: { round: DraftRo
       </div>
       {round.type === 'nearYear' && <ScaleFields round={round} onChange={onChange} />}
       {round.type === 'journey' && <CluePointsField round={round} onChange={onChange} />}
+      {round.type === 'sack' && <CluePointsField round={round} onChange={onChange} settingKey="sackPoints"
+        label="Poäng i säcken per fråga (första, andra, …; sista värdet gäller resten)" placeholder="1, 2, 3, 4, 5" />}
       {round.type === 'journey' ? (
         <div className="import">
           <p className="muted">Lägg till ett resmål i taget: svaret och 2–5 ledtrådar, var och en med en valfri låt.</p>
           <button className="btn" onClick={() => onChange(addJourney(round))}>+ Lägg till resmål</button>
+        </div>
+      ) : round.type === 'sack' ? (
+        <div className="import">
+          <p className="muted">Lägg till frågorna i stegens ordning, lättast först. Varje fråga är ett flerval och kan ha en låt som spelas medan lagen svarar.</p>
+          <button className="btn" onClick={() => onChange(addSackQuestion(round))}>+ Lägg till fråga</button>
         </div>
       ) : round.type === 'final' ? (
         <p className="muted">Finalen har en fråga. Välj den i listan till vänster för att skriva frågan, svaret och en valfri låt.</p>
@@ -123,23 +130,28 @@ export function RoundForm({ round, isFirst, isLast, onChange }: { round: DraftRo
   );
 }
 
-/** Vart är vi på väg: poängen per ledtrådssteg som en kommaseparerad rad. Texten hålls lokalt så att man kan skriva klart. */
-function CluePointsField({ round, onChange }: { round: DraftRound; onChange: (r: DraftRound) => void }) {
-  const saved = round.settings?.cluePoints as number[] | undefined;
+/**
+ * Poäng per steg som en kommaseparerad rad: ledtrådarna i Vart är vi på väg, frågorna i Tomtesäcken.
+ * Texten hålls lokalt så att man kan skriva klart.
+ */
+function CluePointsField({ round, onChange, settingKey = 'cluePoints', label = 'Poäng per ledtråd (första, andra, …; sista värdet gäller resten)', placeholder = DEFAULT_CLUE_POINTS.join(', ') }: {
+  round: DraftRound; onChange: (r: DraftRound) => void; settingKey?: string; label?: string; placeholder?: string;
+}) {
+  const saved = round.settings?.[settingKey] as number[] | undefined;
   const [text, setText] = useState(saved ? saved.join(', ') : '');
   const bad = text.trim() !== '' && !parseCluePoints(text);
   const set = (raw: string) => {
     setText(raw);
     const pts = parseCluePoints(raw);
-    const { cluePoints: _drop, ...rest } = round.settings ?? {};
+    const { [settingKey]: _drop, ...rest } = round.settings ?? {};
     if (raw.trim() === '') onChange({ ...round, settings: rest });
-    else if (pts) onChange({ ...round, settings: { ...rest, cluePoints: pts } });
+    else if (pts) onChange({ ...round, settings: { ...rest, [settingKey]: pts } });
   };
   return (
     <label className="field">
-      <span>Poäng per ledtråd (första, andra, …; sista värdet gäller resten)</span>
-      <input value={text} onChange={e => set(e.target.value)} placeholder={DEFAULT_CLUE_POINTS.join(', ')} aria-invalid={bad} />
-      {bad && <small className="error">Skriv heltal med komma emellan, t.ex. 10, 8, 6, 4, 2.</small>}
+      <span>{label}</span>
+      <input value={text} onChange={e => set(e.target.value)} placeholder={placeholder} aria-invalid={bad} />
+      {bad && <small className="error">Skriv heltal med komma emellan, t.ex. {placeholder}.</small>}
     </label>
   );
 }

@@ -185,6 +185,36 @@ export function ItemForm({ item, type, onChange }: { item: DraftItem; type: stri
     );
   }
 
+  if (type === 'sack') {
+    const q = questions[0] ?? newQuestion('sack', []);
+    const setQ = (patch: Partial<DraftQuestion>) => set({ questions: [{ ...q, ...patch }] });
+    const wrongs = q.wrongs ?? ['', '', ''];
+    return (
+      <section className="panel form-grid">
+        <h2>Fråga i Tomtesäcken</h2>
+        <label className="field"><span>Fråga</span><input value={q.text ?? ''} onChange={e => setQ({ text: e.target.value })} placeholder="Vem sjunger Last Christmas?" /></label>
+        <div className="settings">
+          <label className="field"><span>Rätt svar</span><input value={q.answer ?? ''} onChange={e => setQ({ answer: e.target.value })} /></label>
+          {[0, 1, 2].map(k => (
+            <label key={k} className="field"><span>Fel alternativ {k + 1}</span>
+              <input value={wrongs[k] ?? ''} onChange={e => setQ({ wrongs: wrongs.map((w, j) => (j === k ? e.target.value : w)) })} />
+            </label>
+          ))}
+        </div>
+        <fieldset className="question">
+          <legend>Låt medan lagen svarar (valfri)</legend>
+          <SongPicker uri={item.spotifyUri} label={item.spotifyUri ? `${item.artist} – ${item.title}` : ''} run={run} setInfo={setInfo}
+            onPick={t => set({ spotifyUri: t.spotifyUri, title: t.title, artist: t.artist, year: t.year, album: t.album, startMs: 0 })}
+            onClear={() => set({ spotifyUri: undefined, title: '', artist: '', year: undefined, album: undefined, startMs: undefined })}
+            play={() => playAt(item.spotifyUri ?? '', start)} pause={pause} />
+          {item.spotifyUri && <TimeField label="Start" value={start} onChange={ms => set({ startMs: ms ?? 0 })} />}
+        </fieldset>
+        {videoField}
+        {status}
+      </section>
+    );
+  }
+
   if (film) {
     return (
       <section className="panel form-grid" onPaste={filmUpload.onPaste}>

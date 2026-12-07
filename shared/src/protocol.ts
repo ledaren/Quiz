@@ -17,7 +17,7 @@ export type TeamActionIn =
   | { type: 'usePowerup'; kind: PowerupKind; targetId?: string }
   | { type: 'placeWager'; amount: number }
   | { type: 'grinchSteal'; targetId: string };
-export const TEAM_ACTIONS = ['buzz', 'submitYear', 'submitTexts', 'place', 'guessClue', 'usePowerup', 'placeWager', 'grinchSteal'] as const;
+export const TEAM_ACTIONS = ['buzz', 'submitYear', 'submitTexts', 'place', 'guessClue', 'usePowerup', 'placeWager', 'grinchSteal', 'sackChoice'] as const;
 
 export interface SpotifyTokens { accessToken: string; refreshToken: string; expiresAt: number; clientId: string }
 /** Det hostens webbläsare skickar: expiresIn (sekunder) räknas om på servern. */

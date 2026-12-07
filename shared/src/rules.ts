@@ -1,5 +1,5 @@
 import type { Round } from './types';
-import { cluePointsAt } from './rounds';
+import { cluePointsAt, sackValueAt } from './rounds';
 
 const WAGER = 'Rätt: ni vinner insatsen · Fel: ni förlorar den';
 
@@ -28,6 +28,10 @@ export function scoringText(r: Round): string {
       const n = Math.max(...r.items.map(i => i.steps?.length ?? 0), 1);
       const steps = Array.from({ length: n }, (_, i) => `${i === 0 ? 'Ledtråd 1' : i + 1}: ${cluePointsAt(s.cluePoints, i)} p`);
       return [...steps, 'En gissning per resmål'].join(' · ');
+    }
+    case 'sack': {
+      const ladder = r.items.map((_, i) => sackValueAt(s.sackPoints, i));
+      return `Varje rätt svar lägger ${ladder.join(' + ')} p i säcken · Fel svar tömmer den · Stanna när ni vill`;
     }
     case 'final': return `Satsa på kategorin innan frågan visas · ${WAGER}`;
     default: return '';

@@ -1109,3 +1109,24 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .grinch-panel-head p { margin: 0; }
 .grinch-panel-title { font: 1.3rem/1.1 var(--display); color: #C9E39A; }
 .tree-pause { margin: .3rem 0 .2rem; padding: .15rem .5rem; border-radius: 6px; font-size: .8rem; font-weight: 600; color: #C9E39A; background: color-mix(in srgb, var(--grinch) 20%, transparent); }
+
+/* Tomtesäcken */
+.sack-screen .sack-q { font-size: clamp(1.8rem, 3.6vw, 3.4rem); max-width: 22ch; }
+.sack-value { color: var(--saffron); }
+.sack-ask { font: clamp(1.3rem, 2.4vw, 2.2rem) var(--display); color: var(--saffron); margin: .6em 0 0; }
+.sack-row { display: flex; flex-wrap: wrap; justify-content: center; gap: .9rem; margin-top: 1.2rem; }
+.sack { display: grid; justify-items: center; gap: .1em; min-width: 9.5rem; padding: .6em 1em .7em; border-radius: 1rem;
+  border: 3px solid var(--team); background: rgba(11, 2, 4, .55); transition: opacity .3s, transform .3s; }
+.sack-icon { font-size: 2em; line-height: 1; }
+.sack-name { font-weight: 800; }
+.sack-pot { font: 1.6em var(--display); color: var(--saffron); }
+.sack-state { font-size: .9em; color: var(--muted); }
+.sack-stay { box-shadow: 0 0 0 3px var(--saffron); }
+.sack-home { opacity: .75; }
+.sack-bust { opacity: .4; transform: scale(.94); }
+.sack-bust .sack-pot { color: var(--muted); text-decoration: line-through; }
+.sack-choice { text-align: center; }
+.sack-buttons { display: grid; gap: .6rem; margin: 1rem 0; }
+.sack-buttons .btn { margin: 0; }
+.sack-buttons .btn.on { outline: 3px solid var(--saffron); outline-offset: 2px; }
+.sack-mine { text-align: center; }

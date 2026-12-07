@@ -34,7 +34,7 @@ export function PowerupStatus({ view }: { view: TeamView }) {
   if (view.phase === 'lobby' || view.phase === 'finished') return null;
   return (
     <>
-      {blockedBy && <p className="blocked-banner">⛔ Blockerade av {nameOf(view, blockedBy)} – ni får vänta till {view.roundType === 'journey' ? 'nästa ledtråd' : 'nästa låt'}.</p>}
+      {blockedBy && <p className="blocked-banner">⛔ Blockerade av {nameOf(view, blockedBy)} – ni får vänta till {view.roundType === 'journey' ? 'nästa ledtråd' : view.roundType === 'sack' || view.roundType === 'questions' ? 'nästa fråga' : 'nästa låt'}.</p>}
       {view.jokers.includes(me) && !view.final && <p className="joker-on">🃏 Joker aktiv – dubbla poäng den här rundan</p>}
     </>
   );
@@ -42,7 +42,7 @@ export function PowerupStatus({ view }: { view: TeamView }) {
 
 /** I flervalet gäller 50/50 bara frågan som visas. */
 const perQuestion = (view: { roundType: string }, text: string, kind: PowerupKind) =>
-  (kind === 'fifty' && view.roundType === 'questions' ? text.replace('den här låten', 'den här frågan') : text);
+  ((kind === 'fifty' && view.roundType === 'questions') || view.roundType === 'sack' ? text.replace('den här låten', 'den här frågan') : text);
 
 const CONFIRM: Record<'joker' | 'fifty', string> = {
   joker: 'Använda jokern nu? Ni får dubbla poäng hela rundan, och den går inte att ångra.',
@@ -61,11 +61,13 @@ export function PowerupBar({ view, act }: { view: TeamView; act: Act }) {
   useEffect(() => { setPicking(false); setConfirm(undefined); setError(''); }, [view.phase, view.itemNo, view.clueStep]);
   const clues = view.roundType === 'journey';
   const lastClue = clues && (view.clueStep ?? 0) >= (view.clueCount ?? 1) - 1;
+  // I Tomtesäcken kan lag som lämnat säcken fortfarande blockera dem som är kvar, men inte ta 50/50.
+  const inSack = (id: string) => !view.sack || view.sack[id]?.status === 'in';
 
   const can: Record<PowerupKind, boolean> = {
     joker: view.phase === 'roundIntro' && !view.final && !view.jokers.includes(me),
     blocker: live && !blockedBy && !lastClue,
-    fifty: live && !blockedBy && !clues && !view.myFifty,
+    fifty: live && !blockedBy && !clues && !view.myFifty && inSack(me),
   };
   const use = (kind: PowerupKind, targetId?: string) => {
     setError('');
@@ -75,7 +77,7 @@ export function PowerupBar({ view, act }: { view: TeamView; act: Act }) {
   };
   if (view.phase === 'lobby' || view.phase === 'finished' || view.roundType === 'final') return null;
   // I Vart är vi på väg går det inte att blockera ett lag som redan gissat (de förlorar då inget).
-  const targets = view.teams.filter(t => t.id !== me && !view.blocked[t.id] && !(clues && view.clueGuessedTeamIds.includes(t.id)));
+  const targets = view.teams.filter(t => t.id !== me && !view.blocked[t.id] && !(clues && view.clueGuessedTeamIds.includes(t.id)) && inSack(t.id));
   const usable = (['joker', 'blocker', 'fifty'] as PowerupKind[]).filter(k => can[k] && left[k] > 0);
 
   return (
@@ -104,7 +106,7 @@ export function PowerupBar({ view, act }: { view: TeamView; act: Act }) {
       )}
       {picking && (
         <div className="block-picker" role="group" aria-label="Välj lag att blockera">
-          <p className="muted">{clues ? 'Laget får inte gissa på den här ledtråden.' : 'Lagets svar tas bort och de får inte svara på den här låten.'}</p>
+          <p className="muted">{clues ? 'Laget får inte gissa på den här ledtråden.' : perQuestion(view, 'Lagets svar tas bort och de får inte svara på den här låten.', 'blocker')}</p>
           {targets.length === 0 && <p className="muted">Inget lag att blockera.</p>}
           {targets.map(t => (
             <button key={t.id} type="button" className="btn" style={{ background: colorHex(t.color) }} onClick={() => use('blocker', t.id)}>Blockera {t.name}</button>

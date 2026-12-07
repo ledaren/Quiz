@@ -24,8 +24,10 @@ function scoreAll(s: GameState): Record<string, number> {
 /** Flerval: alla anslutna lag som får svara har svarat på aktuell fråga (och minst ett lag finns kvar att vänta på). */
 export function everyoneAnswered(s: GameState): boolean {
   const qid = currentItem(s)?.questions?.[s.questionNo ?? 0]?.id;
-  if (!qid || currentRound(s)?.type !== 'questions') return false;
-  const waiting = s.teams.filter(t => t.connected && !s.blocked[t.id]);
+  const type = currentRound(s)?.type;
+  if (!qid || (type !== 'questions' && type !== 'sack')) return false;
+  // Tomtesäcken: bara lag som har säcken på spel svarar.
+  const waiting = s.teams.filter(t => t.connected && !s.blocked[t.id] && (type !== 'sack' || s.sack?.[t.id]?.status === 'in'));
   return waiting.length > 0 && waiting.every(t => s.texts[t.id]?.[qid] !== undefined);
 }
 
@@ -43,7 +45,7 @@ export const questionRules: RoundRules = {
       requireTeam(s, a.teamId);
       const item = currentItem(s)!;
       const byId = new Map((item.questions ?? []).map(q => [q.id, q]));
-      const mc = currentRound(s)?.type === 'questions';
+      const mc = currentRound(s)?.type === 'questions' || currentRound(s)?.type === 'sack';
       const mine = { ...(s.texts[a.teamId] ?? {}) };
       let changed = false;
       for (const [qid, text] of Object.entries(a.texts ?? {})) {
@@ -82,7 +84,7 @@ export const questionRules: RoundRules = {
       return true;
     }
     if (a.type === 'judgeText') {
-      if (currentRound(s)?.type === 'questions') throw new GameError('Flervalsfrågor rättas automatiskt');
+      if (currentRound(s)?.type === 'questions' || currentRound(s)?.type === 'sack') throw new GameError('Flervalsfrågor rättas automatiskt');
       requirePhase(s, 'playing', 'answering', 'revealed');
       if (!['right', 'half', 'wrong'].includes(a.verdict)) throw new GameError('Okänd dom');
       if (s.texts[a.teamId]?.[a.questionId] === undefined) throw new GameError('Laget har inte svarat på frågan');

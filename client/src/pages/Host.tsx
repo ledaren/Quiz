@@ -29,7 +29,7 @@ const withUnjudged = (label: string, v: HostView) => (unjudged(v) ? `${label} ($
 function primaryStep(v: HostView): Step {
   switch (v.phase) {
     case 'lobby': return { label: `Starta runda 1`, action: { type: 'startRound' } };
-    case 'roundIntro': return { label: v.roundType === 'film' ? 'Visa första bilden' : v.roundType === 'journey' ? 'Visa första ledtråden' : v.roundType === 'final' ? 'Visa frågan (låser insatserna)' : 'Spela första låten', action: { type: 'play' } };
+    case 'roundIntro': return { label: v.roundType === 'film' ? 'Visa första bilden' : v.roundType === 'journey' ? 'Visa första ledtråden' : v.roundType === 'final' ? 'Visa frågan (låser insatserna)' : v.roundType === 'sack' ? 'Visa första frågan' : 'Spela första låten', action: { type: 'play' } };
     case 'playing':
       if (v.roundType === 'questions') return questionStep(v);
       if (v.roundType === 'journey') {
@@ -46,14 +46,16 @@ function primaryStep(v: HostView): Step {
     case 'buzzed': return undefined;
     case 'answering':
       if (v.roundType === 'questions') return questionStep(v);
+      if (v.roundType === 'sack') return { label: 'Visa svaret', action: { type: 'reveal' } };
       if (v.roundType === 'final') return unjudged(v) ? { label: 'Döm alla svar först', action: { type: 'reveal' }, disabled: true } : { label: 'Avslöja', action: { type: 'reveal' } };
       return { label: withUnjudged('Visa facit', v), action: { type: 'reveal' } };
     case 'revealed': {
       const left = (v.finalOrder?.length ?? 0) - (v.finalShown ?? 0);
       if (v.roundType === 'final' && left > 0) return { label: `Avslöja nästa lag (${left} kvar)`, action: { type: 'revealFinalTeam' } };
-      const lastItem = v.itemNo >= v.itemCount;
+      // Tomtesäcken: när ingen har säcken kvar på spel är rundan slut.
+      const lastItem = v.itemNo >= v.itemCount || (v.roundType === 'sack' && !Object.values(v.sack ?? {}).some(r => r.status === 'in'));
       const lastRound = v.roundNo >= v.roundCount;
-      return { label: !lastItem ? `Nästa ${v.roundType === 'journey' ? 'resmål' : v.roundType === 'film' ? 'bild' : 'låt'}` : !lastRound ? 'Nästa runda' : 'Avsluta quizet', action: { type: 'next' } };
+      return { label: !lastItem ? `Nästa ${v.roundType === 'journey' ? 'resmål' : v.roundType === 'film' ? 'bild' : v.roundType === 'sack' ? 'fråga' : 'låt'}` : !lastRound ? 'Nästa runda' : 'Avsluta quizet', action: { type: 'next' } };
     }
     default: return undefined;
   }
