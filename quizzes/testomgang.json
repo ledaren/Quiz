@@ -1,0 +1,76 @@
+{
+  "id": "testomgang",
+  "title": "Testomgången",
+  "powerups": { "joker": 1, "blocker": 1, "fifty": 1 },
+  "rounds": [
+    {
+      "id": "intro", "type": "intro", "title": "Introtävlingen",
+      "items": [
+        { "id": "all-i-want", "spotifyUri": "spotify:track:0bYg9bo50gSsH3LtXe2SQn", "title": "All I Want for Christmas Is You", "artist": "Mariah Carey", "year": 1994, "startMs": 0, "clipMs": 15000 },
+        { "id": "happy-xmas", "spotifyUri": "spotify:track:3zJw3rugfpVrmBeDDnUYzy", "title": "Happy Xmas (War Is Over)", "artist": "John Lennon & Yoko Ono", "year": 1971, "startMs": 0, "clipMs": 15000 },
+        { "id": "last-christmas", "spotifyUri": "spotify:track:2FRnf9qhLbvw8fu4IBXx78", "title": "Last Christmas", "artist": "Wham!", "year": 1984, "startMs": 0, "clipMs": 15000 }
+      ]
+    },
+    {
+      "id": "nara", "type": "nearYear", "title": "Närmast året", "settings": { "answerSeconds": 30 },
+      "items": [
+        { "id": "rockin", "spotifyUri": "spotify:track:2EjXfH91m7f8HiJN1yQg97", "title": "Rockin' Around the Christmas Tree", "artist": "Brenda Lee", "year": 1958, "startMs": 0, "clipMs": 15000 },
+        { "id": "santa-baby", "spotifyUri": "spotify:track:1foCxQtxBweJtZmdxhEHVO", "title": "Santa Baby", "artist": "Eartha Kitt", "year": 1953, "startMs": 0, "clipMs": 15000 },
+        { "id": "driving-home", "spotifyUri": "spotify:track:2kuQJewfdft6zJ9ml0v6Mv", "title": "Driving Home for Christmas", "artist": "Chris Rea", "year": 1986, "startMs": 0, "clipMs": 15000 }
+      ]
+    },
+    {
+      "id": "fragor", "type": "questions", "title": "Låt + följdfrågor",
+      "items": [
+        { "id": "feliz", "spotifyUri": "spotify:track:0oPdaY4dXtc3ZsaG17V972", "title": "Feliz Navidad", "artist": "José Feliciano", "year": 1970, "startMs": 0,
+          "questions": [
+            { "id": "land", "text": "Var är José Feliciano född?", "answer": "Puerto Rico", "wrongs": ["Mexiko", "Kuba", "Spanien"] },
+            { "id": "sprak", "text": "Vilket språk sjungs resten av låten på?", "answer": "Engelska", "wrongs": ["Portugisiska", "Italienska", "Franska"] }
+          ] },
+        { "id": "christmas-lights", "spotifyUri": "spotify:track:4fzyvSu73BhGvi96p2zwjL", "title": "Christmas Lights", "artist": "Coldplay", "year": 2010, "startMs": 0,
+          "questions": [
+            { "id": "sangare", "text": "Vem sjunger i bandet?", "answer": "Chris Martin", "wrongs": ["Thom Yorke", "Brandon Flowers", "Bono"] },
+            { "id": "debut", "text": "Vad heter bandets debutalbum?", "answer": "Parachutes", "points": 2, "wrongs": ["A Rush of Blood to the Head", "X&Y", "Viva la Vida"] }
+          ] }
+      ]
+    },
+    {
+      "id": "texten", "type": "lyrics", "title": "Fortsätt texten",
+      "items": [
+        { "id": "nu-tandas", "spotifyUri": "spotify:track:47Qq3GEGAI509XXslxAbJ2", "title": "Nu tändas tusen juleljus", "artist": "Agnetha Fältskog & Linda Ulvaeus", "year": 1981, "startMs": 0, "pauseMs": 14000,
+          "questions": [{ "answer": "på jordens mörka rund", "wrong": "i stugan varm och god" }] }
+      ]
+    },
+    {
+      "id": "tidslinje", "type": "timeline", "title": "Tidslinjen",
+      "items": [
+        { "id": "start-jingle", "spotifyUri": "spotify:track:7vQbuQcyTflfCIOu3Uzzya", "title": "Jingle Bell Rock", "artist": "Bobby Helms", "year": 1957, "startMs": 0, "clipMs": 15000 },
+        { "id": "mistletoe", "spotifyUri": "spotify:track:7xapw9Oy21WpfEcib2ErSA", "title": "Mistletoe", "artist": "Justin Bieber", "year": 2011, "startMs": 0, "clipMs": 15000 },
+        { "id": "wonderful", "spotifyUri": "spotify:track:4gavOCQdZ2g86gkvi17FM7", "title": "Wonderful Christmastime", "artist": "Paul McCartney", "year": 1979, "startMs": 0, "clipMs": 15000 },
+        { "id": "fairytale", "spotifyUri": "spotify:track:3VTNVsTTu05dmTsVFrmGpK", "title": "Fairytale of New York", "artist": "The Pogues feat. Kirsty MacColl", "year": 1987, "startMs": 0, "clipMs": 15000 }
+      ]
+    },
+    {
+      "id": "resan", "type": "journey", "title": "Vart är vi på väg?", "settings": { "cluePoints": [6, 4, 2] },
+      "items": [
+        { "id": "nurnberg", "title": "Nürnberg", "steps": [
+          { "clue": "Här har julmarknaden Christkindlesmarkt hållits sedan 1600-talet.", "spotifyUri": "spotify:track:2uFaJJtFpPDc5Pa95XzTvg", "startMs": 30000, "song": "Dean Martin – Let It Snow! Let It Snow! Let It Snow!" },
+          { "clue": "Staden är känd för sina pepparkakor, Lebkuchen, och små korvar som serveras tre i ett bröd.", "spotifyUri": "spotify:track:30EQtLJ83pTvFVlYUtiZVb", "startMs": 30000, "song": "Aled Jones – Walking in the Air" },
+          { "clue": "Bayerns näst största stad, där rättegångarna mot nazistledarna hölls efter andra världskriget.", "spotifyUri": "spotify:track:4so0Wek9Ig1p6CRCHuINwW", "startMs": 30000, "song": "Bing Crosby – White Christmas" }
+        ] },
+        { "id": "sydney", "title": "Sydney", "steps": [
+          { "clue": "Här firar många jul med grillning på stranden, mitt i sommarvärmen.", "spotifyUri": "spotify:track:2FRnf9qhLbvw8fu4IBXx78", "startMs": 30000, "song": "Wham! – Last Christmas" },
+          { "clue": "På annandagen startar en berömd kappsegling härifrån, ner till Hobart på Tasmanien.", "spotifyUri": "spotify:track:7xapw9Oy21WpfEcib2ErSA", "startMs": 30000, "song": "Justin Bieber – Mistletoe" },
+          { "clue": "Nyårsfyrverkerierna skjuts över hamnbron och operahuset med sina vita segel.", "spotifyUri": "spotify:track:0bYg9bo50gSsH3LtXe2SQn", "startMs": 30000, "song": "Mariah Carey – All I Want for Christmas Is You" }
+        ] }
+      ]
+    },
+    {
+      "id": "final", "type": "final", "title": "Finalen", "category": "Svenska jultraditioner",
+      "items": [
+        { "id": "kalle", "spotifyUri": "spotify:track:4so0Wek9Ig1p6CRCHuINwW", "title": "White Christmas", "artist": "Bing Crosby", "startMs": 0,
+          "questions": [{ "id": "q1", "text": "Vilket år visades \"Kalle Anka och hans vänner önskar god jul\" för första gången i svensk tv?", "answer": "1960" }] }
+      ]
+    }
+  ]
+}

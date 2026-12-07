@@ -46,9 +46,9 @@ describe('example quiz file', () => {
 });
 
 describe('bundled quiz files', () => {
-  it('exempel.json and testkvall.json validate and use only the new round types', async () => {
+  it('exempel.json, testkvall.json and testomgang.json validate and use only the new round types', async () => {
     const { readFileSync } = await import('node:fs');
-    for (const name of ['exempel', 'testkvall']) {
+    for (const name of ['exempel', 'testkvall', 'testomgang']) {
       const q = validateQuiz(JSON.parse(readFileSync(new URL(`../../quizzes/${name}.json`, import.meta.url), 'utf8')));
       const types = q.rounds.map(r => r.type);
       expect(types, name).toContain('journey');
