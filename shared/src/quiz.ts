@@ -1,9 +1,9 @@
 import { youtubeId } from './youtube';
-import { POWERUP_KINDS, type Item, type NearStep, type Powerups, type Question, type Quiz, type Round, type RoundType } from './types';
+import { POWERUP_KINDS, type Item, type JourneyStep, type NearStep, type Powerups, type Question, type Quiz, type Round, type RoundType } from './types';
 
-const ROUND_TYPES: RoundType[] = ['year', 'intro', 'questions', 'lyrics', 'thread', 'timeline', 'film', 'nearYear', 'clues'];
+const ROUND_TYPES: RoundType[] = ['year', 'intro', 'questions', 'lyrics', 'thread', 'timeline', 'film', 'nearYear', 'journey'];
 export const DEFAULT_CLUE_POINTS = [10, 8, 6, 4, 2];
-const CLUE_MAX_LEN = 120;
+const CLUE_MAX_LEN = 160;
 export const DEFAULT_NEAR_SCALE: NearStep[] = [{ within: 0, points: 5 }, { within: 2, points: 3 }, { within: 5, points: 1 }];
 const YEAR_MIN = 1900, YEAR_MAX = 2030;
 export const LYRICS_DEFAULT_QUESTION = 'Hur fortsätter texten?';
@@ -82,7 +82,7 @@ function validatePowerups(v: unknown): Powerups {
 
 function validateItem(v: unknown, where: string, type: RoundType): Item {
   if (!isObj(v)) throw new Error(`${where}: låten är inte ett objekt`);
-  const item = type === 'film' ? validateFilm(v, where) : type === 'clues' ? validateClue(v, where) : validateSong(v, where, type);
+  const item = type === 'film' ? validateFilm(v, where) : type === 'journey' ? validateJourney(v, where) : validateSong(v, where, type);
   if (v.video !== undefined && v.video !== '') {
     if (typeof v.video !== 'string' || !youtubeId(v.video)) throw new Error(`${where}: video är inte en YouTube-länk`);
     item.video = v.video.trim();
@@ -117,29 +117,35 @@ function validateSong(v: Record<string, unknown>, where: string, type: RoundType
   return item;
 }
 
-/** Ledtrådar: svaret (title), 2–6 rader, och en valfri låt som spelas vid facit. */
-function validateClue(v: Record<string, unknown>, where: string): Item {
-  if (!Array.isArray(v.clues) || v.clues.length < 2 || v.clues.length > 6) throw new Error(`${where}: en rebus behöver 2–6 ledtrådar (clues)`);
-  const clues = v.clues.map((c, i) => {
-    const line = typeof c === 'string' ? c.trim() : '';
-    if (!line) throw new Error(`${where}: ledtråd ${i + 1} är tom`);
-    if (line.length > CLUE_MAX_LEN) throw new Error(`${where}: ledtråd ${i + 1} får vara högst ${CLUE_MAX_LEN} tecken`);
-    return line;
+function optUri(v: unknown, where: string): string | undefined {
+  if (v === undefined || v === '') return undefined;
+  const uri = str(v, `${where}: spotifyUri`);
+  if (!uri.startsWith('spotify:track:')) throw new Error(`${where}: spotifyUri måste börja med spotify:track:`);
+  return uri;
+}
+
+/** Vart är vi på väg: resmålet (title) och 2–5 steg med ledtråd och valfri låt. */
+function validateJourney(v: Record<string, unknown>, where: string): Item {
+  if (!Array.isArray(v.steps) || v.steps.length < 2 || v.steps.length > 5) throw new Error(`${where}: ett resmål behöver 2–5 steg (steps)`);
+  const steps = v.steps.map((raw, i) => {
+    const st = isObj(raw) ? raw : {};
+    const clue = typeof st.clue === 'string' ? st.clue.trim() : '';
+    if (!clue) throw new Error(`${where}: ledtråd ${i + 1} är tom`);
+    if (clue.length > CLUE_MAX_LEN) throw new Error(`${where}: ledtråd ${i + 1} får vara högst ${CLUE_MAX_LEN} tecken`);
+    const step: JourneyStep = { clue, startMs: optNum(st.startMs, `${where}, steg ${i + 1}: startMs`, 0) };
+    const uri = optUri(st.spotifyUri, `${where}, steg ${i + 1}`);
+    if (uri) step.spotifyUri = uri;
+    if (typeof st.song === 'string' && st.song.trim()) step.song = st.song.trim();
+    return step;
   });
-  const item: Item = {
+  return {
     id: str(v.id, `${where}: id`),
-    title: str(v.title, `${where}: svaret (title)`),
+    title: str(v.title, `${where}: resmålet (title)`),
     artist: typeof v.artist === 'string' ? v.artist : '',
     year: v.year === undefined ? 0 : Math.trunc(num(v.year, `${where}: år (year)`)),
-    startMs: optNum(v.startMs, `${where}: startMs`, 0),
-    clues,
+    startMs: 0,
+    steps,
   };
-  if (v.spotifyUri !== undefined && v.spotifyUri !== '') {
-    const uri = str(v.spotifyUri, `${where}: spotifyUri`);
-    if (!uri.startsWith('spotify:track:')) throw new Error(`${where}: spotifyUri måste börja med spotify:track:`);
-    item.spotifyUri = uri;
-  }
-  return item;
 }
 
 function validateCluePoints(v: unknown, where: string): number[] {
@@ -174,8 +180,8 @@ function validateRound(v: unknown, idx: number, itemProblems?: string[]): Round 
   if (!Array.isArray(v.items) || v.items.length === 0) throw new Error(`${where}: lägg till låtar`);
   if (type === 'timeline' && v.items.length < 2) throw new Error(`${where}: tidslinjen behöver minst 2 låtar (första är startkortet)`);
   if (type === 'thread' && (v.items.length < 2 || v.items.length > 8)) throw new Error(`${where}: röda tråden behöver 2–8 låtar`);
-  if (type === 'clues' && v.items.length > 8) throw new Error(`${where}: ledtrådar behöver 1–8 rebusar`);
-  const itemWord = type === 'clues' ? 'rebus' : type === 'film' ? 'film' : 'låt';
+  if (type === 'journey' && v.items.length > 8) throw new Error(`${where}: Vart är vi på väg behöver 1–8 resmål`);
+  const itemWord = type === 'journey' ? 'resmål' : type === 'film' ? 'film' : 'låt';
   const s = isObj(v.settings) ? v.settings : {};
   const round: Round = {
     id: str(v.id, `${where}: id`),

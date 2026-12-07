@@ -1,27 +1,75 @@
 {
   "id": "exempel-2026",
   "title": "Julquiz 2026",
-  "powerups": { "joker": 1, "blocker": 1, "fifty": 1 },
+  "powerups": {
+    "joker": 1,
+    "blocker": 1,
+    "fifty": 1
+  },
   "rounds": [
     {
       "id": "intro",
       "type": "intro",
       "title": "Introtävlingen",
-      "settings": { "correctPoints": 2 },
+      "settings": {
+        "correctPoints": 2
+      },
       "items": [
-        { "id": "last-christmas", "spotifyUri": "spotify:track:2FRnf9qhLbvw8fu4IBXx78", "title": "Last Christmas", "artist": "Wham!", "year": 1984, "startMs": 0, "clipMs": 15000 },
-        { "id": "all-i-want", "spotifyUri": "spotify:track:0bYg9bo50gSsH3LtXe2SQn", "title": "All I Want for Christmas Is You", "artist": "Mariah Carey", "year": 1994, "startMs": 0, "clipMs": 15000 },
-        { "id": "fairytale", "spotifyUri": "spotify:track:3VTNVsTTu05dmTsVFrmGpK", "title": "Fairytale of New York", "artist": "The Pogues feat. Kirsty MacColl", "year": 1987, "startMs": 0, "clipMs": 15000 }
+        {
+          "id": "last-christmas",
+          "spotifyUri": "spotify:track:2FRnf9qhLbvw8fu4IBXx78",
+          "title": "Last Christmas",
+          "artist": "Wham!",
+          "year": 1984,
+          "startMs": 0,
+          "clipMs": 15000
+        },
+        {
+          "id": "all-i-want",
+          "spotifyUri": "spotify:track:0bYg9bo50gSsH3LtXe2SQn",
+          "title": "All I Want for Christmas Is You",
+          "artist": "Mariah Carey",
+          "year": 1994,
+          "startMs": 0,
+          "clipMs": 15000
+        },
+        {
+          "id": "fairytale",
+          "spotifyUri": "spotify:track:3VTNVsTTu05dmTsVFrmGpK",
+          "title": "Fairytale of New York",
+          "artist": "The Pogues feat. Kirsty MacColl",
+          "year": 1987,
+          "startMs": 0,
+          "clipMs": 15000
+        }
       ]
     },
     {
       "id": "artal",
       "type": "nearYear",
       "title": "Närmast året",
-      "settings": { "answerSeconds": 30 },
+      "settings": {
+        "answerSeconds": 30
+      },
       "items": [
-        { "id": "rockin", "spotifyUri": "spotify:track:2EjXfH91m7f8HiJN1yQg97", "title": "Rockin' Around the Christmas Tree", "artist": "Brenda Lee", "year": 1958, "startMs": 0, "clipMs": 20000 },
-        { "id": "driving-home", "spotifyUri": "spotify:track:2kuQJewfdft6zJ9ml0v6Mv", "title": "Driving Home for Christmas", "artist": "Chris Rea", "year": 1986, "startMs": 0, "clipMs": 20000 }
+        {
+          "id": "rockin",
+          "spotifyUri": "spotify:track:2EjXfH91m7f8HiJN1yQg97",
+          "title": "Rockin' Around the Christmas Tree",
+          "artist": "Brenda Lee",
+          "year": 1958,
+          "startMs": 0,
+          "clipMs": 20000
+        },
+        {
+          "id": "driving-home",
+          "spotifyUri": "spotify:track:2kuQJewfdft6zJ9ml0v6Mv",
+          "title": "Driving Home for Christmas",
+          "artist": "Chris Rea",
+          "year": 1986,
+          "startMs": 0,
+          "clipMs": 20000
+        }
       ]
     },
     {
@@ -30,10 +78,26 @@
       "title": "Låt + följdfrågor",
       "items": [
         {
-          "id": "christmas-lights", "spotifyUri": "spotify:track:4fzyvSu73BhGvi96p2zwjL", "title": "Christmas Lights", "artist": "Coldplay", "year": 2010, "startMs": 0,
+          "id": "christmas-lights",
+          "spotifyUri": "spotify:track:4fzyvSu73BhGvi96p2zwjL",
+          "title": "Christmas Lights",
+          "artist": "Coldplay",
+          "year": 2010,
+          "startMs": 0,
           "questions": [
-            { "id": "artist", "text": "Vilket band?", "answer": "Coldplay", "wrong": "Keane" },
-            { "id": "stad", "text": "I vilken stad spelades musikvideon in?", "answer": "London", "wrong": "Manchester", "points": 2 }
+            {
+              "id": "artist",
+              "text": "Vilket band?",
+              "answer": "Coldplay",
+              "wrong": "Keane"
+            },
+            {
+              "id": "stad",
+              "text": "I vilken stad spelades musikvideon in?",
+              "answer": "London",
+              "wrong": "Manchester",
+              "points": 2
+            }
           ]
         }
       ]
@@ -44,9 +108,19 @@
       "title": "Fortsätt texten",
       "items": [
         {
-          "id": "nu-tandas", "spotifyUri": "spotify:track:47Qq3GEGAI509XXslxAbJ2", "title": "Nu tändas tusen juleljus", "artist": "Agnetha Fältskog & Linda Ulvaeus", "year": 1981,
-          "startMs": 0, "pauseMs": 14000,
-          "questions": [{ "answer": "på jordens mörka rund", "wrong": "i stugan varm och god" }]
+          "id": "nu-tandas",
+          "spotifyUri": "spotify:track:47Qq3GEGAI509XXslxAbJ2",
+          "title": "Nu tändas tusen juleljus",
+          "artist": "Agnetha Fältskog & Linda Ulvaeus",
+          "year": 1981,
+          "startMs": 0,
+          "pauseMs": 14000,
+          "questions": [
+            {
+              "answer": "på jordens mörka rund",
+              "wrong": "i stugan varm och god"
+            }
+          ]
         }
       ]
     },
@@ -56,9 +130,33 @@
       "title": "Röda tråden",
       "thread": "Snö",
       "items": [
-        { "id": "let-it-snow", "spotifyUri": "spotify:track:2uFaJJtFpPDc5Pa95XzTvg", "title": "Let It Snow! Let It Snow! Let It Snow!", "artist": "Dean Martin", "year": 1959, "startMs": 30000, "clipMs": 25000 },
-        { "id": "white-christmas", "spotifyUri": "spotify:track:4so0Wek9Ig1p6CRCHuINwW", "title": "White Christmas", "artist": "Bing Crosby", "year": 1942, "startMs": 30000, "clipMs": 25000 },
-        { "id": "snowman", "spotifyUri": "spotify:track:30EQtLJ83pTvFVlYUtiZVb", "title": "Walking in the Air", "artist": "Aled Jones", "year": 1985, "startMs": 30000, "clipMs": 25000 }
+        {
+          "id": "let-it-snow",
+          "spotifyUri": "spotify:track:2uFaJJtFpPDc5Pa95XzTvg",
+          "title": "Let It Snow! Let It Snow! Let It Snow!",
+          "artist": "Dean Martin",
+          "year": 1959,
+          "startMs": 30000,
+          "clipMs": 25000
+        },
+        {
+          "id": "white-christmas",
+          "spotifyUri": "spotify:track:4so0Wek9Ig1p6CRCHuINwW",
+          "title": "White Christmas",
+          "artist": "Bing Crosby",
+          "year": 1942,
+          "startMs": 30000,
+          "clipMs": 25000
+        },
+        {
+          "id": "snowman",
+          "spotifyUri": "spotify:track:30EQtLJ83pTvFVlYUtiZVb",
+          "title": "Walking in the Air",
+          "artist": "Aled Jones",
+          "year": 1985,
+          "startMs": 30000,
+          "clipMs": 25000
+        }
       ]
     },
     {
@@ -66,22 +164,94 @@
       "type": "timeline",
       "title": "Tidslinjen",
       "items": [
-        { "id": "start-jingle", "spotifyUri": "spotify:track:7vQbuQcyTflfCIOu3Uzzya", "title": "Jingle Bell Rock", "artist": "Bobby Helms", "year": 1957, "startMs": 0, "clipMs": 15000 },
-        { "id": "wonderful", "spotifyUri": "spotify:track:4gavOCQdZ2g86gkvi17FM7", "title": "Wonderful Christmastime", "artist": "Paul McCartney", "year": 1979, "startMs": 0, "clipMs": 20000 },
-        { "id": "mistletoe", "spotifyUri": "spotify:track:7xapw9Oy21WpfEcib2ErSA", "title": "Mistletoe", "artist": "Justin Bieber", "year": 2011, "startMs": 0, "clipMs": 20000 },
-        { "id": "happy-xmas", "spotifyUri": "spotify:track:3zJw3rugfpVrmBeDDnUYzy", "title": "Happy Xmas (War Is Over)", "artist": "John Lennon & Yoko Ono", "year": 1971, "startMs": 0, "clipMs": 20000 }
+        {
+          "id": "start-jingle",
+          "spotifyUri": "spotify:track:7vQbuQcyTflfCIOu3Uzzya",
+          "title": "Jingle Bell Rock",
+          "artist": "Bobby Helms",
+          "year": 1957,
+          "startMs": 0,
+          "clipMs": 15000
+        },
+        {
+          "id": "wonderful",
+          "spotifyUri": "spotify:track:4gavOCQdZ2g86gkvi17FM7",
+          "title": "Wonderful Christmastime",
+          "artist": "Paul McCartney",
+          "year": 1979,
+          "startMs": 0,
+          "clipMs": 20000
+        },
+        {
+          "id": "mistletoe",
+          "spotifyUri": "spotify:track:7xapw9Oy21WpfEcib2ErSA",
+          "title": "Mistletoe",
+          "artist": "Justin Bieber",
+          "year": 2011,
+          "startMs": 0,
+          "clipMs": 20000
+        },
+        {
+          "id": "happy-xmas",
+          "spotifyUri": "spotify:track:3zJw3rugfpVrmBeDDnUYzy",
+          "title": "Happy Xmas (War Is Over)",
+          "artist": "John Lennon & Yoko Ono",
+          "year": 1971,
+          "startMs": 0,
+          "clipMs": 20000
+        }
       ]
     },
     {
       "id": "ledtradar",
-      "type": "clues",
+      "type": "journey",
       "title": "Ledtrådar",
-      "settings": { "cluePoints": [10, 8, 6, 4, 2] },
+      "settings": {
+        "cluePoints": [
+          10,
+          8,
+          6,
+          4,
+          2
+        ]
+      },
       "items": [
-        { "id": "tomten-far", "title": "Tomten är far till alla barnen",
-          "clues": ["🎅 ❤️ 👨‍👧‍👦", "🎬 1999", "🏠 🎄 💔 🍷", "Tomten är …"] },
-        { "id": "ensam-hemma", "title": "Ensam hemma",
-          "clues": ["🏠 👦", "✈️ 👨‍👩‍👧‍👦 ❌", "🪤 🦹 🦹", "Macaulay Culkin"] }
+        {
+          "id": "tomten-far",
+          "title": "Tomten är far till alla barnen",
+          "steps": [
+            {
+              "clue": "🎅 ❤️ 👨‍👧‍👦"
+            },
+            {
+              "clue": "🎬 1999"
+            },
+            {
+              "clue": "🏠 🎄 💔 🍷"
+            },
+            {
+              "clue": "Tomten är …"
+            }
+          ]
+        },
+        {
+          "id": "ensam-hemma",
+          "title": "Ensam hemma",
+          "steps": [
+            {
+              "clue": "🏠 👦"
+            },
+            {
+              "clue": "✈️ 👨‍👩‍👧‍👦 ❌"
+            },
+            {
+              "clue": "🪤 🦹 🦹"
+            },
+            {
+              "clue": "Macaulay Culkin"
+            }
+          ]
+        }
       ]
     },
     {
@@ -89,10 +259,29 @@
       "type": "year",
       "title": "Finalen",
       "final": true,
-      "settings": { "yearTolerance": 2, "answerSeconds": 30 },
+      "settings": {
+        "yearTolerance": 2,
+        "answerSeconds": 30
+      },
       "items": [
-        { "id": "feliz", "spotifyUri": "spotify:track:0oPdaY4dXtc3ZsaG17V972", "title": "Feliz Navidad", "artist": "José Feliciano", "year": 1970, "startMs": 0, "clipMs": 20000 },
-        { "id": "santa-baby", "spotifyUri": "spotify:track:1foCxQtxBweJtZmdxhEHVO", "title": "Santa Baby", "artist": "Eartha Kitt", "year": 1953, "startMs": 0, "clipMs": 20000 }
+        {
+          "id": "feliz",
+          "spotifyUri": "spotify:track:0oPdaY4dXtc3ZsaG17V972",
+          "title": "Feliz Navidad",
+          "artist": "José Feliciano",
+          "year": 1970,
+          "startMs": 0,
+          "clipMs": 20000
+        },
+        {
+          "id": "santa-baby",
+          "spotifyUri": "spotify:track:1foCxQtxBweJtZmdxhEHVO",
+          "title": "Santa Baby",
+          "artist": "Eartha Kitt",
+          "year": 1953,
+          "startMs": 0,
+          "clipMs": 20000
+        }
       ]
     }
   ]

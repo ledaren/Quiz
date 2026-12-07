@@ -1,12 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { applyAction, normalizeState } from '../src/game';
+import { applyAction, normalizeState, playbackFor } from '../src/game';
+import { quizProblems, validateQuiz } from '../src/quiz';
 import { cluePointsAt, hostView, publicView, teamView } from '../src';
 import type { GameState } from '../src/types';
 import { gameWith, run, score } from './helpers';
 
-const rebus = (id: string, clues = ['🎅', '🎄', '⭐']) => ({ id, title: `Svar ${id}`, clues });
+const rebus = (id: string, clues = ['🎅', '🎄', '⭐']) => ({ id, title: `Svar ${id}`, steps: clues.map(clue => ({ clue })) });
 const game = (items = [rebus('c1'), rebus('c2')], settings?: Record<string, unknown>) =>
-  gameWith({ type: 'clues', items, ...(settings ? { settings } : {}) });
+  gameWith({ type: 'journey', items, ...(settings ? { settings } : {}) });
 const playing = (s = game()) => run(s, { type: 'play' });
 const guess = (teamId: string, text = 'Tomten') => ({ type: 'guessClue' as const, teamId, text });
 const judge = (teamId: string, correct: boolean) => ({ type: 'judgeClue' as const, teamId, correct });
@@ -14,7 +15,7 @@ const next = { type: 'nextClue' as const };
 const block = (teamId: string, targetId: string) => ({ type: 'usePowerup' as const, teamId, kind: 'blocker' as const, targetId });
 const undo = { type: 'undo' as const, now: 0 };
 
-describe('Ledtrådar', () => {
+describe('Vart är vi på väg', () => {
   it('starts on the first clue and steps to the last', () => {
     const s = playing();
     expect(s.phase).toBe('playing');
@@ -57,8 +58,8 @@ describe('Ledtrådar', () => {
   it('keeps the last points value for steps past the ladder', () => {
     expect(cluePointsAt([10, 5], 0)).toBe(10);
     expect(cluePointsAt([10, 5], 4)).toBe(5);
-    const s = run(playing(game([rebus('c', ['1', '2', '3', '4', '5', '6'])], { cluePoints: [10, 5] })),
-      next, next, next, next, guess('a'), judge('a', true));
+    const s = run(playing(game([rebus('c', ['1', '2', '3', '4', '5'])], { cluePoints: [10, 5] })),
+      next, next, next, guess('a'), judge('a', true));
     expect(score(s, 'a')).toBe(5);
   });
 
@@ -77,7 +78,7 @@ describe('Ledtrådar', () => {
   });
 
   it('says ledtråden when a team is blocked twice', () => {
-    const three = run(gameWith({ type: 'clues', items: [rebus('c1')] }, ['a', 'b', 'c']), { type: 'play' }, block('a', 'b'));
+    const three = run(gameWith({ type: 'journey', items: [rebus('c1')] }, ['a', 'b', 'c']), { type: 'play' }, block('a', 'b'));
     expect(() => applyAction(three, block('c', 'b'))).toThrow(/blockerat på den här ledtråden/);
   });
 
@@ -137,7 +138,7 @@ describe('Ledtrådar', () => {
   });
 });
 
-describe('Ledtrådar views', () => {
+describe('Vart är vi på väg – vyer', () => {
   it('shows the clues so far and the step points, but not what teams guessed', () => {
     const s = run(playing(), next, guess('a', 'Tomten'));
     const v = publicView(s);
@@ -151,7 +152,7 @@ describe('Ledtrådar views', () => {
     expect(JSON.stringify(teamView(s, 'b'))).not.toContain('Tomten');
     expect(teamView(s, 'a').myClueGuess).toEqual({ text: 'Tomten', step: 1 });
     expect(hostView(s).allClueGuesses.a).toEqual({ text: 'Tomten', step: 1 });
-    expect(hostView(s).item?.clues).toHaveLength(3);
+    expect(hostView(s).item?.steps).toHaveLength(3);
   });
 
   it('shows every clue, the guesses and the winners at the reveal', () => {
@@ -172,8 +173,74 @@ describe('Ledtrådar views', () => {
   });
 
   it('has no clue fields in other round types', () => {
-    const v = publicView(gameWith({ type: 'year', items: [{ id: 'i', spotifyUri: 'spotify:track:i', title: 'T', artist: 'A', year: 1990 }] }));
+    const v = publicView(gameWith({ type: 'intro', items: [{ id: 'i', spotifyUri: 'spotify:track:i', title: 'T', artist: 'A', year: 1990 }] }));
     expect(v.clues).toBeUndefined();
     expect(v.clueGuessedTeamIds).toEqual([]);
+  });
+});
+
+const song = (clue: string, n: string, extra: Record<string, unknown> = {}) => ({ clue, spotifyUri: `spotify:track:${n}`, song: `Låt ${n}`, ...extra });
+const trip = (steps: unknown[]) => ({ id: 'rv', title: 'Rovaniemi', steps });
+
+describe('Vart är vi på väg – låtar per steg', () => {
+  const s0 = () => playing(game([trip([song('Norrut', 'a', { startMs: 30000 }), { clue: 'Utan låt' }, song('Skägg', 'c')])]));
+
+  it('plays the song of the current step', () => {
+    expect(playbackFor(s0())).toEqual({ uri: 'spotify:track:a', startMs: 30000 });
+    expect(playbackFor(run(s0(), next))).toEqual({ uri: undefined, startMs: 0 });
+    expect(playbackFor(run(s0(), next, next))).toEqual({ uri: 'spotify:track:c', startMs: 0 });
+  });
+
+  it('plays the item song in other round types', () => {
+    const s = run(gameWith({ type: 'intro', items: [{ id: 'i', spotifyUri: 'spotify:track:i', title: 'T', artist: 'A', year: 1990, startMs: 5000 }] }), { type: 'play' });
+    expect(playbackFor(s)).toEqual({ uri: 'spotify:track:i', startMs: 5000 });
+  });
+
+  it('shows the songs only at the reveal', () => {
+    expect(publicView(run(s0(), next)).journeySongs).toBeUndefined();
+    expect(publicView(run(s0(), next)).clues).toEqual(['Norrut', 'Utan låt']);
+    expect(publicView(run(s0(), { type: 'reveal' })).journeySongs).toEqual(['Låt a', '', 'Låt c']);
+  });
+});
+
+const quiz = (items: unknown[]) => ({ id: 'q', title: 'Q', rounds: [{ id: 'r', type: 'journey', title: 'Vart är vi på väg?', items }] });
+
+describe('Vart är vi på väg – format', () => {
+  it('fills the defaults', () => {
+    const r = validateQuiz(quiz([trip([{ clue: ' Norrut ' }, song('Skägg', 'c')])])).rounds[0];
+    expect(r.items[0].steps).toEqual([{ clue: 'Norrut', startMs: 0 }, { clue: 'Skägg', spotifyUri: 'spotify:track:c', startMs: 0, song: 'Låt c' }]);
+    expect(r.items[0]).toMatchObject({ title: 'Rovaniemi', artist: '', year: 0 });
+    expect(r.settings.cluePoints).toEqual([10, 8, 6, 4, 2]);
+  });
+
+  it('needs 2–5 steps', () => {
+    expect(() => validateQuiz(quiz([trip([{ clue: 'a' }])]))).toThrow(/2–5 steg/);
+    expect(() => validateQuiz(quiz([trip(Array.from({ length: 6 }, () => ({ clue: 'a' })))]))).toThrow(/2–5 steg/);
+  });
+
+  it('needs a clue of at most 160 characters on every step', () => {
+    expect(() => validateQuiz(quiz([trip([{ clue: 'a' }, { clue: '  ' }])]))).toThrow(/ledtråd 2 är tom/);
+    expect(() => validateQuiz(quiz([trip([{ clue: 'a' }, { clue: 'x'.repeat(161) }])]))).toThrow(/högst 160 tecken/);
+    expect(validateQuiz(quiz([trip([{ clue: 'a' }, { clue: 'x'.repeat(160) }])])).rounds[0].items[0].steps![1].clue).toHaveLength(160);
+  });
+
+  it('checks the step songs', () => {
+    expect(() => validateQuiz(quiz([trip([{ clue: 'a', spotifyUri: 'https://open.spotify.com/track/x' }, { clue: 'b' }])]))).toThrow(/spotify:track:/);
+  });
+
+  it('needs 1–8 destinations', () => {
+    expect(() => validateQuiz(quiz(Array.from({ length: 9 }, (_, i) => ({ ...trip([{ clue: 'a' }, { clue: 'b' }]), id: `t${i}` }))))).toThrow(/1–8 resmål/);
+  });
+
+  it('validates the points scale', () => {
+    const q = (cluePoints: unknown) => ({ ...quiz([trip([{ clue: 'a' }, { clue: 'b' }])]), rounds: [{ ...quiz([]).rounds[0], items: [trip([{ clue: 'a' }, { clue: 'b' }])], settings: { cluePoints } }] });
+    expect(validateQuiz(q([5, 3])).rounds[0].settings.cluePoints).toEqual([5, 3]);
+    expect(() => validateQuiz(q([0]))).toThrow(/poängstegen/);
+  });
+
+  it('lists a broken destination as a problem without hiding the round', () => {
+    const problems = quizProblems(quiz([trip([{ clue: 'a' }, { clue: 'b' }]), { ...trip([{ clue: 'bara en' }]), id: 't2' }]));
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toMatch(/Runda 1, resmål 2: .*2–5 steg/);
   });
 });

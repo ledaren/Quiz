@@ -1,4 +1,4 @@
-export type RoundType = 'year' | 'intro' | 'questions' | 'lyrics' | 'thread' | 'timeline' | 'film' | 'nearYear' | 'clues';
+export type RoundType = 'year' | 'intro' | 'questions' | 'lyrics' | 'thread' | 'timeline' | 'film' | 'nearYear' | 'journey';
 
 export interface Question {
   id: string;
@@ -30,8 +30,17 @@ export interface Item {
   pauseMs?: number;
   /** Låt + följdfrågor / fortsätt texten. */
   questions?: Question[];
-  /** Ledtrådar: raderna som visas en i taget (title är svaret). */
-  clues?: string[];
+  /** Vart är vi på väg: stegen som visas en i taget (title är resmålet). */
+  steps?: JourneyStep[];
+}
+
+/** Vart är vi på väg: en ledtråd och en valfri låt som spelas medan steget visas. */
+export interface JourneyStep {
+  clue: string;
+  spotifyUri?: string;
+  startMs: number;
+  /** Låtens namn, visas vid facit. */
+  song?: string;
 }
 
 export interface RoundSettings {
@@ -52,7 +61,7 @@ export interface RoundSettings {
   /** year/nearYear: sliderns intervall i mobilen. */
   sliderMin: number;
   sliderMax: number;
-  /** clues: poäng per ledtrådssteg; steg n ger cluePoints[min(n, längd-1)]. */
+  /** journey: poäng per ledtrådssteg; steg n ger cluePoints[min(n, längd-1)]. */
   cluePoints: number[];
 }
 
@@ -102,7 +111,7 @@ export interface ThreadGuess {
   points?: number;
 }
 
-/** Ledtrådar: lagets enda gissning på aktuell rebus, låst vid steget. */
+/** Vart är vi på väg: lagets enda gissning på aktuellt resmål, låst vid steget. */
 export interface ClueGuess {
   text: string;
   step: number;
@@ -132,9 +141,9 @@ export interface GameState {
   /** thread: lever genom rundan */
   threadGuesses: ThreadGuess[];
   threadRevealed?: boolean;
-  /** clues: ledtrådssteget i aktuell rebus (0-baserat) */
+  /** journey: ledtrådssteget i aktuellt resmål (0-baserat) */
   clueStep: number;
-  /** clues: teamId -> gissning på aktuell rebus */
+  /** journey: teamId -> gissning på aktuellt resmål */
   clueGuesses: Record<string, ClueGuess>;
   /** timeline: lever genom rundan, sorterade år */
   timelines: Record<string, number[]>;

@@ -31,9 +31,9 @@ describe('scoringText', () => {
     const r = round({ id: 'r', type: 'timeline', title: 'T', items: [song('a'), song('b')] });
     expect(scoringText(r)).toBe('Rätt placerad: 1 p och kortet');
   });
-  it('clues: points per clue', () => {
-    const r = round({ id: 'r', type: 'clues', title: 'L', items: [{ id: 'a', title: 'Svar', clues: ['1', '2', '3'] }] });
-    expect(scoringText(r)).toBe('Ledtråd 1: 10 p · 2: 8 p · 3: 6 p · En gissning per rebus');
+  it('journey: points per clue', () => {
+    const r = round({ id: 'r', type: 'journey', title: 'L', items: [{ id: 'a', title: 'Svar', steps: [{ clue: '1' }, { clue: '2' }, { clue: '3' }] }] });
+    expect(scoringText(r)).toBe('Ledtråd 1: 10 p · 2: 8 p · 3: 6 p · En gissning per resmål');
   });
   it('final year: tolerance and the wager', () => {
     const r = round({ id: 'r', type: 'year', title: 'F', final: true, settings: { yearTolerance: 2 }, items: [song('a')] });

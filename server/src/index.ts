@@ -13,7 +13,7 @@ import { Store } from './store';
 import { RoomManager } from './rooms';
 import { SpotifyClient } from './spotify';
 import { registerEditor, tokensFrom } from './editor';
-import { currentItem, youtubeErrorText, type Item } from '@julquiz/shared';
+import { currentItem, playbackFor, youtubeErrorText, type Item } from '@julquiz/shared';
 import { join } from 'node:path';
 
 export interface ServerOptions {
@@ -116,17 +116,17 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     const item = currentItem(state);
     const sp = spotifyFor(code);
     if (!item) return;
-    // Ledtrådar: låten är en del av facit. Spela och Nästa ger ingen musik, bara tystnad efter förra facit.
-    const silent = state.quiz.rounds[state.roundIndex]?.type === 'clues' && state.phase !== 'revealed';
-    if (!item.spotifyUri || silent) {
+    // Vart är vi på väg: varje steg har sin egen låt (eller ingen).
+    const { uri, startMs } = playbackFor(state);
+    if (!uri) {
       // Gissa filmen: ingen musik, och låten från förra facit ska tystna.
       sp?.pause().catch(e => notifyHost(code, 'error', errText(e)));
       return;
     }
     if (!sp) return notifyHost(code, 'error', 'Koppla Spotify först för att spela låtar');
     try {
-      await sp.play(item.spotifyUri, item.startMs, deviceFor(code));
-      checkPlaying(code, sp, item);
+      await sp.play(uri, startMs, deviceFor(code));
+      checkPlaying(code, sp, { ...item, spotifyUri: uri });
       // Fortsätt texten pausar vid pauseMs; annars ev. klipplängd.
       // Efter facit spelas låten vidare så att alla får höra fortsättningen.
       const stopAfter = state.phase === 'revealed' ? undefined : item.pauseMs !== undefined ? item.pauseMs - item.startMs : item.clipMs;
@@ -142,12 +142,8 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
   const rooms = new RoomManager(store, (code, state, action) => {
     broadcast(code, state);
     if (action?.type === 'play') void onPlay(code, state);
-    if (action?.type === 'reveal' && state.quiz.rounds[state.roundIndex]?.type === 'clues') void onPlay(code, state);
-    // Ledtrådar: låten hör till facit, så Ångra bort från facit tystar den.
-    if (action?.type === 'undo' && state.quiz.rounds[state.roundIndex]?.type === 'clues' && state.phase !== 'revealed') {
-      clearTimeout(clipTimers.get(code));
-      spotifyFor(code)?.pause().catch(e => notifyHost(code, 'error', errText(e)));
-    }
+    // Vart är vi på väg: nästa ledtråd byter till stegets låt.
+    if (action?.type === 'nextClue') void onPlay(code, state);
     if (action?.type === 'buzz' || action?.type === 'startIntermission' || action?.type === 'showVideo') {
       clearTimeout(clipTimers.get(code));
       spotifyFor(code)?.pause().catch(e => notifyHost(code, 'error', errText(e)));

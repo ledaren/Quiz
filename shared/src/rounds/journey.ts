@@ -7,13 +7,13 @@ export function cluePointsAt(points: number[], step: number): number {
   return points[Math.min(step, points.length - 1)] ?? 0;
 }
 
-/** Ledtrådar: ledtrådarna kommer en i taget, en gissning per lag och rebus, låst vid stegets poäng. */
-export const cluesRules: RoundRules = {
+/** Vart är vi på väg: stegen kommer ett i taget, en gissning per lag och resmål, låst vid stegets poäng. */
+export const journeyRules: RoundRules = {
   usesAnswerWindow: false,
   handle(s, a) {
     if (a.type === 'nextClue') {
       requirePhase(s, 'playing');
-      if (s.clueStep >= (currentItem(s)?.clues?.length ?? 1) - 1) throw new GameError('Det här är sista ledtråden');
+      if (s.clueStep >= (currentItem(s)?.steps?.length ?? 1) - 1) throw new GameError('Det här är sista ledtråden');
       s.clueStep++;
       s.blocked = {};
       return true;

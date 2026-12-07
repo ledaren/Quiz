@@ -6,12 +6,12 @@ import { introRules } from './intro';
 import { questionRules } from './questions';
 import { threadRules } from './thread';
 import { timelineRules } from './timeline';
-import { cluesRules } from './clues';
+import { journeyRules } from './journey';
 
 export * from './common';
 export { MIN_YEAR, MAX_YEAR } from './year';
 export { placementFits } from './timeline';
-export { cluePointsAt } from './clues';
+export { cluePointsAt } from './journey';
 
 export const RULES: Record<RoundType, RoundRules> = {
   year: yearRules,
@@ -22,5 +22,5 @@ export const RULES: Record<RoundType, RoundRules> = {
   timeline: timelineRules,
   film: questionRules,
   nearYear: nearYearRules,
-  clues: cluesRules,
+  journey: journeyRules,
 };

@@ -64,6 +64,16 @@ export function rescore(s: GameState) {
   s.lastAwards = after;
 }
 
+/** Låten som ska spelas just nu: aktuellt steg i Vart är vi på väg, annars låtens egen. */
+export function playbackFor(s: GameState): { uri?: string; startMs: number } {
+  const item = currentItem(s);
+  if (currentRound(s)?.type === 'journey') {
+    const step = item?.steps?.[s.clueStep];
+    return { uri: step?.spotifyUri, startMs: step?.startMs ?? 0 };
+  }
+  return { uri: item?.spotifyUri, startMs: item?.startMs ?? 0 };
+}
+
 const rulesFor = (s: GameState) => RULES[currentRound(s)?.type ?? 'year'];
 
 /** Nollställer rundans state och kör grentypens startlogik (t.ex. tidslinjens startkort). */
@@ -141,7 +151,7 @@ export function applyAction(prev: GameState, a: Action): GameState {
   switch (a.type) {
     case 'showVideo': {
       requirePhase(s, 'roundIntro', 'playing', 'revealed');
-      if (currentRound(s)?.type === 'clues' && s.phase !== 'revealed') throw new GameError('I Ledtrådar visas videon efter facit');
+      if (currentRound(s)?.type === 'journey' && s.phase !== 'revealed') throw new GameError('I Vart är vi på väg visas videon efter facit');
       const link = currentItem(s)?.video;
       const id = link ? youtubeId(link) : undefined;
       if (!id) throw new GameError('Den här låten har ingen video');
@@ -250,7 +260,7 @@ export function applyAction(prev: GameState, a: Action): GameState {
       return s;
     default:
       if ('teamId' in a && TEAM_ROUND_ACTIONS.has(a.type) && s.blocked[a.teamId]) {
-        throw new GameError(currentRound(s)?.type === 'clues' ? 'Ni är blockerade på den här ledtråden' : 'Ni är blockerade på den här låten');
+        throw new GameError(currentRound(s)?.type === 'journey' ? 'Ni är blockerade på den här ledtråden' : 'Ni är blockerade på den här låten');
       }
       if (!currentItem(s) || !rules.handle(s, a)) throw new GameError('Går inte i den här rundan');
       if (a.type === 'judgeText' && s.phase === 'revealed') rescore(s);

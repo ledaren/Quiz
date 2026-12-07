@@ -77,6 +77,8 @@ export interface PublicView {
   wageredTeamIds: string[];
   /** clues: raderna t.o.m. aktuellt steg (alla vid facit), antal rader och aktuellt stegs poäng */
   clues?: string[];
+  /** journey: stegens låtar, först vid facit (de är själva ledtrådar) */
+  journeySongs?: string[];
   clueStep?: number;
   clueCount?: number;
   cluePointsNow?: number;
@@ -215,11 +217,12 @@ export function publicView(s: GameState): PublicView {
   if ((type === 'year' || type === 'nearYear') && round) v.yearRange = { min: round.settings.sliderMin, max: round.settings.sliderMax };
   if (type === 'nearYear' && round) v.nearScale = round.settings.nearScale.map(r => ({ ...r }));
   if (type === 'timeline' && round) v.startYear = round.items[0].year;
-  if (type === 'clues' && round && item?.clues && s.phase !== 'roundIntro') {
-    const shown = s.phase === 'revealed' ? item.clues.length : s.clueStep + 1;
-    v.clues = item.clues.slice(0, shown);
+  if (type === 'journey' && round && item?.steps && s.phase !== 'roundIntro') {
+    const shown = s.phase === 'revealed' ? item.steps.length : s.clueStep + 1;
+    v.clues = item.steps.slice(0, shown).map(st => st.clue);
+    if (s.phase === 'revealed') v.journeySongs = item.steps.map(st => st.song ?? '');
     v.clueStep = s.clueStep;
-    v.clueCount = item.clues.length;
+    v.clueCount = item.steps.length;
     v.cluePointsNow = cluePointsAt(round.settings.cluePoints, s.clueStep);
     v.cluePoints = [...round.settings.cluePoints];
   }
@@ -241,7 +244,7 @@ export function publicView(s: GameState): PublicView {
     if (type === 'nearYear') v.reveal.points = Object.fromEntries(Object.entries(s.lastAwards ?? {}).filter(([, p]) => p > 0));
     if (type === 'timeline') v.reveal.placements = { ...s.placements };
 
-    if (type === 'clues') {
+    if (type === 'journey') {
       v.reveal.clueGuesses = structuredClone(s.clueGuesses);
       v.reveal.winners = Object.entries(s.clueGuesses).filter(([, g]) => g.verdict === 'right').map(([t]) => t);
     }
@@ -268,7 +271,7 @@ function fiftyHint(s: GameState): FiftyHint | undefined {
 export function teamView(s: GameState, teamId: string): TeamView {
   const me = s.teams.find(t => t.id === teamId);
   if (!me) throw new Error('Okänt lag');
-  const isClues = s.quiz.rounds[s.roundIndex]?.type === 'clues';
+  const isClues = s.quiz.rounds[s.roundIndex]?.type === 'journey';
   const myClue = s.clueGuesses?.[teamId];
   const award = s.phase !== 'revealed' ? undefined : isClues ? (myClue ? myClue.points ?? 0 : undefined) : s.lastAwards?.[teamId];
   return {

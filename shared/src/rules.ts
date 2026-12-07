@@ -32,10 +32,10 @@ export function scoringText(r: Round): string {
       return [...steps, 'En gissning per låt'].join(' · ');
     }
     case 'timeline': return `Rätt placerad: ${s.cardPoints} p och kortet`;
-    case 'clues': {
-      const n = Math.max(...r.items.map(i => i.clues?.length ?? 0), 1);
+    case 'journey': {
+      const n = Math.max(...r.items.map(i => i.steps?.length ?? 0), 1);
       const steps = Array.from({ length: n }, (_, i) => `${i === 0 ? 'Ledtråd 1' : i + 1}: ${cluePointsAt(s.cluePoints, i)} p`);
-      return [...steps, 'En gissning per rebus'].join(' · ');
+      return [...steps, 'En gissning per resmål'].join(' · ');
     }
     default: return '';
   }

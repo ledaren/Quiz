@@ -23,10 +23,10 @@ function blocker(s: GameState, a: Use) {
   const target = a.targetId;
   if (!target || !s.teams.some(t => t.id === target)) throw new GameError('Välj ett lag att blockera');
   if (target === a.teamId) throw new GameError('Ni kan inte blockera er själva');
-  if (s.blocked[target]) throw new GameError(`Laget är redan blockerat på den här ${currentRound(s)?.type === 'clues' ? 'ledtråden' : 'låten'}`);
-  if (currentRound(s)?.type === 'clues') {
+  if (s.blocked[target]) throw new GameError(`Laget är redan blockerat på den här ${currentRound(s)?.type === 'journey' ? 'ledtråden' : 'låten'}`);
+  if (currentRound(s)?.type === 'journey') {
     // Ingen ska förlora sin enda gissning, och ingen blockerare ska slösas bort.
-    if (s.clueStep >= (currentItem(s)?.clues?.length ?? 1) - 1) throw new GameError('Går inte på sista ledtråden');
+    if (s.clueStep >= (currentItem(s)?.steps?.length ?? 1) - 1) throw new GameError('Går inte på sista ledtråden');
     if (s.clueGuesses[target]) throw new GameError('Laget har redan gissat');
   }
   s.blocked[target] = a.teamId;
@@ -48,7 +48,7 @@ function fifty(s: GameState, a: Use) {
   requirePhase(s, 'playing', 'answering');
   const type = currentRound(s)?.type;
   if (type === 'thread') throw new GameError('50/50 går inte i röda tråden');
-  if (type === 'clues') throw new GameError('50/50 går inte i Ledtrådar');
+  if (type === 'journey') throw new GameError('50/50 går inte i Vart är vi på väg');
   if ((type === 'questions' || type === 'lyrics') && !currentItem(s)?.questions?.some(q => q.wrong)) {
     throw new GameError('Den här låten har ingen 50/50');
   }
