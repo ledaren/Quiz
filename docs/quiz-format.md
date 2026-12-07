@@ -28,7 +28,12 @@ Ett quiz är en JSON-fil som laddas in på startsidan. Exempel med en runda av v
 Alla lag gissar årtal med en slider och får poäng efter hur nära de själva kommer, enligt `nearScale`. Förval: exakt 5 p, inom 2 år 3 p, inom 5 år 1 p. 50/50 låser slidern till rätt decennium. TV:n visar lagens gissningar på en tidslinje vid facit.
 
 ### `intro` – Introtävling
-Lagen buzzar. Första buzz pausar musiken. Du dömer det muntliga svaret: **Rätt** ger `correctPoints` (2), **Fel** låser ute laget för låten och musiken fortsätter.
+Lagen buzzar. Första buzz pausar musiken, och laget säger låtens **titel** (titeln räcker). Du dömer det muntliga svaret:
+- **Rätt titel** ger `correctPoints` (3) och visar facit.
+- **Titel + artist** ger dessutom `artistBonus` (+1). Knappen syns inte om bonusen är 0.
+- **Fel** låser ute laget för låten och musiken fortsätter. Vid facit kostar varje fel buzz `wrongPenalty` (1), men aldrig så att laget hamnar under 0. Jokern dubblar inte avdraget, och ett lag som blockerats betalar inget.
+
+TV:n visar vid facit om laget tog artisten och vad fel buzzar kostade.
 
 ### `questions` – Låt + följdfrågor (flerval)
 Varje låt har `questions` med rätt svar och exakt tre felaktiga alternativ:
@@ -130,14 +135,16 @@ Antal av varje per lag, standard 1: `"powerups": { "joker": 1, "blocker": 1, "fi
 
 - **Joker** – används när rundans intro visas, före första låten. Dubbla poäng för laget hela rundan, även poäng du delar ut direkt och dömning efter facit. Inte i finalen.
 - **Blockera** – används medan låten spelas eller svaren är öppna, men inte när någon har buzzat. Laget väljer ett annat lag: det lagets svar på låten tas bort, och laget kan inte svara, buzza eller gissa förrän nästa låt. I Vart är vi på väg gäller spärren bara den aktuella ledtråden: blockeraren går inte att använda på sista ledtråden eller mot ett lag som redan gissat, och en lämnad gissning påverkas aldrig.
-- **50/50** – används medan låten spelas eller svaren är öppna. Bara laget självt ser ledtråden: flerval döljer två av de felaktiga alternativen på frågan som visas (50/50 kan tas igen på nästa fråga); fortsätt texten och Gissa julfilmen visar rätt svar och `wrong` (utan `wrong` går 50/50 inte att använda); årtal och tidslinje visar rätt decennium; intro visar första bokstaven i artist och titel. Går inte i Vart är vi på väg.
+- **50/50** – används medan låten spelas eller svaren är öppna. Bara laget självt ser ledtråden: flerval döljer två av de felaktiga alternativen på frågan som visas (50/50 kan tas igen på nästa fråga); fortsätt texten och Gissa julfilmen visar rätt svar och `wrong` (utan `wrong` går 50/50 inte att använda); årtal och tidslinje visar rätt decennium; intro visar titelns första bokstav och hur många ord den har. Går inte i Vart är vi på väg.
 
 ## Inställningar (`settings`, alla frivilliga)
 
 | Fält | Standard | Gäller |
 |------|----------|--------|
 | `answerSeconds` | 30 (60 för lyrics, 45 för final) | nearYear, questions, lyrics, film, timeline, final |
-| `correctPoints` | 2 | intro |
+| `correctPoints` | 3 | intro: rätt titel |
+| `artistBonus` | 1 | intro: extra när laget också säger artisten (0 = av) |
+| `wrongPenalty` | 1 | intro: avdrag för fel buzz, dras vid facit och aldrig under 0 (0 = av) |
 | `cardPoints` | 1 | timeline |
 | `cluePoints` | `[10, 8, 6, 4, 2]` | journey: 1–6 positiva heltal, poäng per ledtrådssteg |
 | `nearScale` | `[{"within":0,"points":5},{"within":2,"points":3},{"within":5,"points":1}]` | nearYear: 1–5 rader, första raden vars `within` ≥ avståndet ger `points` |

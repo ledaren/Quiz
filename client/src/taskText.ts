@@ -6,7 +6,7 @@ type V = Pick<PublicView, 'roundType' | 'questions'> & Partial<Pick<PublicView, 
 export function taskText(v: V): string {
   switch (v.roundType) {
     case 'nearYear': return 'Vilket år kom låten?';
-    case 'intro': return 'Buzza när ni känner igen låten!';
+    case 'intro': return 'Buzza och säg titeln!';
     case 'questions': return 'Lyssna och välj rätt alternativ';
     case 'lyrics': return 'Musiken stannar mitt i en rad';
     case 'timeline': return 'Var på tidslinjen hör låten hemma?';

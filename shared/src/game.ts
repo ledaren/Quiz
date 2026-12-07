@@ -54,7 +54,8 @@ export function computeAwards(s: GameState): Record<string, number> {
     return out;
   }
   const raw = rules.score(s);
-  return Object.fromEntries(Object.entries(raw).map(([t, p]) => [t, p * jokerFactor(s, t)]));
+  // Jokern dubblar vinster, inte avdrag (en fel buzz i introt kostar lika mycket med joker).
+  return Object.fromEntries(Object.entries(raw).map(([t, p]) => [t, p > 0 ? p * jokerFactor(s, t) : p]));
 }
 
 /** Räknar om facit-utdelningen och justerar poängen med skillnaden (dömning efter facit). */
@@ -317,6 +318,7 @@ function reduce(prev: GameState, a: Action): GameState {
       s.answersClosesAt = a.now + currentRound(s)!.settings.answerSeconds * 1000;
       return s;
     case 'reveal':
+      // Introt: en buzz som väntar på dom avgörs med Rätt eller Fel, inte med facit.
       requirePhase(s, 'playing', 'answering');
       doReveal(s);
       return s;
@@ -368,6 +370,8 @@ function reduce(prev: GameState, a: Action): GameState {
       }
       if (!currentItem(s) || !rules.handle(s, a)) throw new GameError('Går inte i den här rundan');
       if (a.type === 'judgeText' && s.phase === 'revealed') rescore(s);
+      // Introt: rätt dom på en buzz är facit.
+      if (a.type === 'judgeBuzz' && a.correct) doReveal(s);
       return s;
   }
 }

@@ -10,7 +10,9 @@ describe('scoringText', () => {
     expect(scoringText(round({ id: 'r', type: 'nearYear', title: 'Å', items: [song('a')] }))).toBe('Exakt: 5 p · ±2 år: 3 p · ±5 år: 1 p');
   });
   it('intro: points and lock-out', () => {
-    expect(scoringText(round({ id: 'r', type: 'intro', title: 'I', items: [song('a')] }))).toBe('Rätt svar: 2 p · Fel svar: utelåsta resten av låten');
+    expect(scoringText(round({ id: 'r', type: 'intro', title: 'I', items: [song('a')] }))).toBe('Rätt titel: 3 p · Artisten också: +1 p · Fel buzz: −1 p och utelåsta resten av låten');
+    expect(scoringText(round({ id: 'r', type: 'intro', title: 'I', items: [song('a')], settings: { artistBonus: 0, wrongPenalty: 0 } })))
+      .toBe('Rätt titel: 3 p · Fel buzz: utelåsta resten av låten');
   });
   const wrongs = ['a', 'b', 'c'];
   it('questions: one points value is named, four choices', () => {

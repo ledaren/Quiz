@@ -39,7 +39,7 @@ export function ScreenPlaying({ view, secondsLeft }: { view: PublicView; seconds
         <div className="buzz-flash" aria-hidden />
         <p className="screen-kicker">BUZZ!</p>
         <h1 className="logo logo-huge buzzed-team" style={{ fontSize: fitName(team.name, 11) }}>{team.name}</h1>
-        <p className="screen-sub">Ropa ert svar!</p>
+        <p className="screen-sub">Säg titeln!</p>
       </div>
     );
   }
@@ -202,10 +202,13 @@ export function ScreenReveal({ view }: { view: PublicView }) {
       <div className="screen-center reveal" style={winner ? { ['--team' as string]: colorHex(winner.color) } : undefined}>
         {winner ? <>
           <div className="buzz-flash" aria-hidden />
-          <p className="screen-kicker right-kicker">RÄTT!</p>
+          <p className="screen-kicker right-kicker">{view.buzzArtist ? 'RÄTT – MED ARTIST!' : 'RÄTT!'}</p>
           <p className="intro-winner" style={{ fontSize: fitName(winner.name, 7) }}>{winner.name}</p>
           <p className="intro-points"><PointsBurst view={view} teamId={winner.id} delay={300} /></p>
         </> : <p className="screen-kicker">Ingen kunde den!</p>}
+        {r.penalties && (
+          <p className="intro-penalties">Fel buzz: {Object.entries(r.penalties).map(([id, p]) => `${nameOf(view, id)?.name ?? '?'} ${fmtPts(p)}`).join(' · ')}</p>
+        )}
         {head}
       </div>
     );

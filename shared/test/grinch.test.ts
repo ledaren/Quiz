@@ -206,7 +206,7 @@ describe('hjärtat växer', () => {
   it('en buzz som döms rätt räknas också', () => {
     const intro = gameWith({ type: 'intro', items: [item('x')] });
     const s = run(intro, adj('a', 10), start, grinchIn, end, { type: 'play' }, { type: 'buzz', teamId: 'b', now: 1 }, { type: 'judgeBuzz', correct: true });
-    expect(score(s, 'b')).toBe(4);
+    expect(score(s, 'b')).toBe(6);
   });
 });
 

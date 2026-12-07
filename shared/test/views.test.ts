@@ -5,7 +5,7 @@ import type { Action, GameState, Quiz } from '../src/types';
 
 const quiz: Quiz = {
   id: 'q', title: 'Julquiz', powerups: { joker: 1, blocker: 1, fifty: 1 },
-  rounds: [{ id: 'r1', type: 'nearYear', title: 'Årtal', settings: { answerSeconds: 30, correctPoints: 2, cardPoints: 1, nearScale: [{ within: 140, points: 1 }], sliderMin: 1950, sliderMax: 2025, cluePoints: [10, 8, 6, 4, 2] },
+  rounds: [{ id: 'r1', type: 'nearYear', title: 'Årtal', settings: { answerSeconds: 30, correctPoints: 2, artistBonus: 1, wrongPenalty: 1, cardPoints: 1, nearScale: [{ within: 140, points: 1 }], sliderMin: 1950, sliderMax: 2025, cluePoints: [10, 8, 6, 4, 2] },
     items: [{ id: 'i1', spotifyUri: 'spotify:track:x', title: 'Hemligtitel', artist: 'Hemligartist', year: 1777, startMs: 0 }] }],
 };
 const run = (s: GameState, ...as: Action[]) => as.reduce(applyAction, s);
@@ -126,9 +126,9 @@ describe('views – powerups', () => {
     const t = runH(gameWith({ type: 'timeline', items: [item('t0', 1950), item('t1', 1979)] }), { type: 'play' }, fifty());
     expect(teamView(t, 'a').myFifty).toEqual({ decade: 1970 });
   });
-  it('intro fifty gives initials', () => {
+  it('intro fifty gives the first letter of the title and the number of words', () => {
     const s = runH(gameWith({ type: 'intro', items: [item('i', 1984, { artist: 'Wham!', title: 'Last Christmas' })] }), { type: 'play' }, fifty());
-    expect(teamView(s, 'a').myFifty).toEqual({ initials: { artist: 'W', title: 'L' } });
+    expect(teamView(s, 'a').myFifty).toEqual({ initials: { title: 'L', words: 2 } });
   });
   it('public view has inventories, jokers, blocked and effect', () => {
     const s = runH(gameWith({ type: 'nearYear', items: [item('y', 1984)] }), { type: 'usePowerup', teamId: 'a', kind: 'joker' }, { type: 'play' },

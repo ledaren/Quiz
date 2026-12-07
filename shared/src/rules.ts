@@ -8,7 +8,11 @@ export function scoringText(r: Round): string {
   const s = r.settings;
   switch (r.type) {
     case 'nearYear': return s.nearScale.map(x => (x.within === 0 ? `Exakt: ${x.points} p` : `±${x.within} år: ${x.points} p`)).join(' · ');
-    case 'intro': return `Rätt svar: ${s.correctPoints} p · Fel svar: utelåsta resten av låten`;
+    case 'intro': return [
+      `Rätt titel: ${s.correctPoints} p`,
+      s.artistBonus > 0 ? `Artisten också: +${s.artistBonus} p` : '',
+      `Fel buzz: ${s.wrongPenalty > 0 ? `−${s.wrongPenalty} p och ` : ''}utelåsta resten av låten`,
+    ].filter(Boolean).join(' · ');
     case 'questions': case 'lyrics': case 'film': {
       const pts = new Set(r.items.flatMap(i => (i.questions ?? []).map(q => q.points)));
       const each = r.type === 'questions' ? ' per fråga' : '';

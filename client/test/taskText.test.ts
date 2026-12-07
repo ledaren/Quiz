@@ -4,7 +4,7 @@ import { itemLabel, pointsLabel, taskText, yearWinLabel } from '../src/taskText'
 describe('taskText', () => {
   it('says what to listen for in each round type', () => {
     expect(taskText({ roundType: 'nearYear' })).toBe('Vilket år kom låten?');
-    expect(taskText({ roundType: 'intro' })).toBe('Buzza när ni känner igen låten!');
+    expect(taskText({ roundType: 'intro' })).toBe('Buzza och säg titeln!');
     expect(taskText({ roundType: 'journey' })).toBe('Vart är vi på väg?');
     expect(taskText({ roundType: 'questions' })).toBe('Lyssna och välj rätt alternativ');
     expect(taskText({ roundType: 'timeline' })).toBe('Var på tidslinjen hör låten hemma?');

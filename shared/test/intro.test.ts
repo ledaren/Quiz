@@ -15,17 +15,67 @@ describe('intro buzzer', () => {
   it('a wrong answer locks the team out and reopens for others', () => {
     const s = run(playing(), { type: 'buzz', teamId: 'a', now: 1 }, { type: 'judgeBuzz', correct: false });
     expect(s.phase).toBe('playing');
-    expect(s.buzz).toEqual({ teamId: undefined, lockedOut: ['a'] });
+    expect(s.buzz).toEqual({ teamId: undefined, lockedOut: ['a'], wrong: ['a'] });
     expect(() => applyAction(s, { type: 'buzz', teamId: 'a', now: 2 })).toThrow(GameError);
     expect(applyAction(s, { type: 'buzz', teamId: 'b', now: 3 }).buzz.teamId).toBe('b');
   });
 
-  it('a correct answer gives correctPoints and reveals', () => {
+  it('a correct title gives 3 p by default and reveals', () => {
     const s = run(playing(), { type: 'buzz', teamId: 'a', now: 1 }, { type: 'judgeBuzz', correct: true });
     expect(s.phase).toBe('revealed');
-    expect(s.lastAwards).toEqual({ a: 2 });
-    expect(score(s, 'a')).toBe(2);
+    expect(s.lastAwards).toEqual({ a: 3 });
+    expect(score(s, 'a')).toBe(3);
   });
+
+  it('title and artist gives the artist bonus on top', () => {
+    const s = run(playing(), { type: 'buzz', teamId: 'a', now: 1 }, { type: 'judgeBuzz', correct: true, artist: true });
+    expect(s.lastAwards).toEqual({ a: 4 });
+    expect(s.buzz.artist).toBe(true);
+  });
+
+  it('settings change the points, and an artist bonus of 0 gives nothing extra', () => {
+    const s = run(gameWith({ type: 'intro', items: [item('a')], settings: { correctPoints: 2, artistBonus: 0 } }), { type: 'play' },
+      { type: 'buzz', teamId: 'a', now: 1 }, { type: 'judgeBuzz', correct: true, artist: true });
+    expect(s.lastAwards).toEqual({ a: 2 });
+  });
+
+  it('a wrong buzz costs 1 p at the reveal, and the winner still scores', () => {
+    let s = run(playing(), { type: 'adjustScore', teamId: 'a', delta: 5 }, { type: 'buzz', teamId: 'a', now: 1 }, { type: 'judgeBuzz', correct: false });
+    expect(score(s, 'a')).toBe(5); // dolt till facit
+    s = run(s, { type: 'buzz', teamId: 'b', now: 2 }, { type: 'judgeBuzz', correct: true });
+    expect(s.lastAwards).toEqual({ a: -1, b: 3 });
+    expect(score(s, 'a')).toBe(4);
+  });
+
+  it('a wrong buzz costs 1 p also when nobody gets it', () => {
+    const s = run(playing(), { type: 'adjustScore', teamId: 'a', delta: 5 }, { type: 'buzz', teamId: 'a', now: 1 }, { type: 'judgeBuzz', correct: false }, { type: 'reveal' });
+    expect(s.lastAwards).toEqual({ a: -1 });
+    expect(score(s, 'a')).toBe(4);
+  });
+
+  it('a wrong buzz never takes a team below 0', () => {
+    const s = run(playing(), { type: 'buzz', teamId: 'a', now: 1 }, { type: 'judgeBuzz', correct: false }, { type: 'reveal' });
+    expect(s.lastAwards).toEqual({});
+    expect(score(s, 'a')).toBe(0);
+  });
+
+  it('wrongPenalty 0 turns the cost off', () => {
+    const s = run(gameWith({ type: 'intro', items: [item('a')], settings: { wrongPenalty: 0 } }), { type: 'adjustScore', teamId: 'a', delta: 5 }, { type: 'play' },
+      { type: 'buzz', teamId: 'a', now: 1 }, { type: 'judgeBuzz', correct: false }, { type: 'reveal' });
+    expect(score(s, 'a')).toBe(5);
+  });
+
+  it('a blocked team is locked out but pays nothing', () => {
+    const s = run(playing(), { type: 'adjustScore', teamId: 'b', delta: 5 }, { type: 'usePowerup', teamId: 'a', kind: 'blocker', targetId: 'b' }, { type: 'reveal' });
+    expect(score(s, 'b')).toBe(5);
+  });
+
+  it('undo after a wrong judgment takes the cost back', () => {
+    const s = run(playing(), { type: 'adjustScore', teamId: 'a', delta: 5 }, { type: 'buzz', teamId: 'a', now: 1 }, { type: 'judgeBuzz', correct: false }, { type: 'undo', now: 3 });
+    expect(s.phase).toBe('buzzed');
+    expect(s.buzz.wrong ?? []).toEqual([]);
+  });
+
 
   it('reveal without a buzz gives no points', () => {
     const s = applyAction(playing(), { type: 'reveal' });

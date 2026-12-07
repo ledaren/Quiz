@@ -11,7 +11,11 @@ const SLIDER = [
 ];
 const SETTINGS: Record<string, { key: string; label: string; dflt: number }[]> = {
   nearYear: [{ key: 'answerSeconds', label: 'Svarstid (sekunder)', dflt: 30 }, ...SLIDER],
-  intro: [{ key: 'correctPoints', label: 'Poäng för rätt', dflt: 2 }],
+  intro: [
+    { key: 'correctPoints', label: 'Poäng för rätt titel', dflt: 3 },
+    { key: 'artistBonus', label: 'Bonus när de också säger artisten (0 = av)', dflt: 1 },
+    { key: 'wrongPenalty', label: 'Avdrag för fel buzz (0 = av)', dflt: 1 },
+  ],
   questions: [{ key: 'answerSeconds', label: 'Svarstid (sekunder)', dflt: 30 }],
   lyrics: [{ key: 'answerSeconds', label: 'Svarstid (sekunder)', dflt: 60 }],
   film: [{ key: 'answerSeconds', label: 'Svarstid (sekunder)', dflt: 30 }],

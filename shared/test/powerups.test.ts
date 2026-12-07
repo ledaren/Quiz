@@ -57,8 +57,8 @@ describe('powerup inventory and joker', () => {
 
   it('joker doubles intro points at judgeBuzz', () => {
     const s = run(gameWith({ type: 'intro', items: [item('i')] }), joker(), { type: 'play' }, { type: 'buzz', teamId: 'a', now: 1 }, { type: 'judgeBuzz', correct: true });
-    expect(score(s, 'a')).toBe(4);
-    expect(s.lastAwards).toEqual({ a: 4 });
+    expect(score(s, 'a')).toBe(6);
+    expect(s.lastAwards).toEqual({ a: 6 });
   });
 
   it('joker: judgeText after reveal adjusts by the doubled difference', () => {

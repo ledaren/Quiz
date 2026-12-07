@@ -211,6 +211,7 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 /* Quizmasterns dömning */
 .judge-buzz { text-align: center; }
 .buzzed-name { font: 2rem var(--display); color: var(--saffron); }
+.judge-title { font: 1.6rem var(--display); margin: .2em 0 0; }
 .judge-buzz .row { justify-content: center; }
 .btn-right { background: #2E8B57; box-shadow: 0 3px 0 #1D5E3A; }
 .btn-wrong { background: var(--lingon); }
@@ -445,6 +446,7 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .pts-burst, .guesses em.pts-burst, .rights .pts-burst { display: inline-block; margin-left: .45em; padding: 0 .45em; border-radius: .5em; font: 400 1.1em/1.2 var(--display); font-style: normal; color: var(--spruce); background: var(--saffron); box-shadow: 0 0 .8em var(--gold-glow, rgba(242,178,51,.6)); animation: pts-up .7s cubic-bezier(.2,.8,.3,1.4) both; }
 .intro-points { margin: 0 0 .6em; font-size: clamp(1.6rem, 3.2vw, 3rem); }
 .intro-points .pts-burst { margin: 0; }
+.intro-penalties { margin: 0 0 .6em; font-size: clamp(1.1rem, 2vw, 1.8rem); color: var(--muted); }
 @keyframes pts-up { 0% { transform: translateY(.8em) scale(.3); opacity: 0; } 60% { transform: translateY(-.25em) scale(1.25); opacity: 1; } 100% { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .pts-burst { animation: none; } }
 .screen .guesses li { background: rgba(11, 2, 4, .55); }
@@ -683,6 +685,8 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .facit-qs strong { color: var(--saffron); }
 .judge-sticky { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; max-width: 38rem; margin: 0 auto; }
 .judge-sticky .btn { margin: 0; }
+/* Intro med artistbonus: två rätt-knappar överst, Fel under. */
+.judge-sticky > :nth-child(3) { grid-column: 1 / -1; }
 
 /* Insatsen är lagd: grön bekräftelse i stället för avstängd knapp. */
 .btn.btn-done:disabled { background: #2E8B57; box-shadow: 0 3px 0 #1D5E3A; color: var(--snow); opacity: 1; cursor: default; }

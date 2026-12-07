@@ -12,7 +12,11 @@ export function HostJudge({ view, act }: { view: HostView; act: Act }) {
     return (
       <section className="panel judge-buzz">
         <p className="buzzed-name">{name(view, view.buzzTeamId)} buzzade</p>
-        <p className="muted">Lyssna på svaret och döm längst ned. Musiken är pausad.</p>
+        {view.item && <>
+          <p className="judge-title">{view.item.title}</p>
+          <p className="muted">Artist: {view.item.artist}</p>
+        </>}
+        <p className="muted">Titeln räcker för rätt{(view.introPoints?.artistBonus ?? 0) > 0 ? '; säger de artisten också blir det bonus' : ''}. Musiken är pausad.</p>
       </section>
     );
   }

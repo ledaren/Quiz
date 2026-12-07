@@ -123,7 +123,7 @@ function FiftyHint({ view }: { view: TeamView }) {
   const h = view.myFifty;
   if (!h || (view.phase !== 'playing' && view.phase !== 'answering' && view.phase !== 'buzzed')) return null;
   if (h.decade !== undefined) return <p className="fifty-hint">50/50: låten är från {h.decade}-talet</p>;
-  if (h.initials) return <p className="fifty-hint">50/50: artisten börjar på <strong>{h.initials.artist}</strong>, titeln på <strong>{h.initials.title}</strong></p>;
+  if (h.initials) return <p className="fifty-hint">50/50: titeln börjar på <strong>{h.initials.title}</strong> och har {h.initials.words} ord</p>;
   if (h.options) return <p className="fifty-hint">50/50: välj ett av alternativen nedan</p>;
   if (h.hidden) return <p className="fifty-hint">50/50: två fel alternativ är borttagna</p>;
   return null;

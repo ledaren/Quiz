@@ -337,7 +337,10 @@ export default function Host() {
           {step && <button className="btn btn-big" disabled={step.disabled} onClick={() => act(step.action)}>{step.label}</button>}
           {view.phase === 'buzzed' && view.buzzTeamId && (
             <div className="judge-sticky">
-              <button className="btn btn-big btn-right" onClick={() => act({ type: 'judgeBuzz', correct: true })}>Rätt</button>
+              <button className="btn btn-big btn-right" onClick={() => act({ type: 'judgeBuzz', correct: true })}>Rätt titel</button>
+              {(view.introPoints?.artistBonus ?? 0) > 0 && (
+                <button className="btn btn-big btn-right" onClick={() => act({ type: 'judgeBuzz', correct: true, artist: true })}>Titel + artist</button>
+              )}
               <button className="btn btn-big btn-wrong" onClick={() => act({ type: 'judgeBuzz', correct: false })}>Fel</button>
             </div>
           )}

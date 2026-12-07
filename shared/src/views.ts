@@ -8,6 +8,8 @@ import { canSteal, grinchSecret, lastBeforePause, unmaskedHere } from './grinch'
 export { places };
 
 export interface RevealInfo {
+  /** intro: vad fel buzzar kostade (negativa poäng) */
+  penalties?: Record<string, number>;
   title: string;
   artist: string;
   year: number;
@@ -95,6 +97,10 @@ export interface PublicView {
   answersClosesAt?: number;
   /** intro */
   buzzTeamId?: string;
+  /** intro: buzzen dömdes rätt med artisten */
+  buzzArtist?: boolean;
+  /** intro: artistbonus och vad en fel buzz kostar */
+  introPoints?: { artistBonus: number; wrongPenalty: number };
   lockedOut: string[];
   /** film: bilden, när den visas (efter Spela) */
   image?: string;
@@ -169,7 +175,8 @@ export interface FiftyHint {
   /** flerval: per fråga de två felaktiga alternativ som döljs */
   hidden?: Record<string, string[]>;
   decade?: number;
-  initials?: { artist: string; title: string };
+  /** intro: titelns första bokstav och antal ord */
+  initials?: { title: string; words: number };
 }
 
 export interface TeamView extends PublicView {
@@ -180,6 +187,8 @@ export interface TeamView extends PublicView {
   /** clues: lagets egen gissning på rebusen */
   myClueGuess?: ClueGuess;
   myFifty?: FiftyHint;
+  /** intro: laget har buzzat fel på låten */
+  myWrongBuzz?: boolean;
   myWager?: number;
   /** lagets egna poäng på låten vid facit */
   myAward?: number;
@@ -318,6 +327,7 @@ export function publicView(s: GameState): PublicView {
     readyTeamIds: [...(s.ready ?? [])],
     answersClosesAt: s.answersClosesAt,
     buzzTeamId: s.buzz.teamId,
+    buzzArtist: s.buzz.artist || undefined,
     lockedOut: [...s.buzz.lockedOut],
     timelines: structuredClone(s.timelines),
     clueGuessedTeamIds: Object.keys(s.clueGuesses ?? {}),
@@ -362,6 +372,7 @@ export function publicView(s: GameState): PublicView {
     }
   }
   if (type === 'film' && item?.image && (s.phase === 'playing' || s.phase === 'answering' || s.phase === 'revealed')) v.image = item.image;
+  if (type === 'intro' && round) v.introPoints = { artistBonus: round.settings.artistBonus, wrongPenalty: round.settings.wrongPenalty };
   if (type === 'nearYear' && round) v.yearRange = { min: round.settings.sliderMin, max: round.settings.sliderMax };
   if (type === 'nearYear' && round) v.nearScale = round.settings.nearScale.map(r => ({ ...r }));
   if (type === 'timeline' && round) v.startYear = round.items[0].year;
@@ -397,6 +408,10 @@ export function publicView(s: GameState): PublicView {
     }
     v.reveal.points = Object.fromEntries(Object.entries(s.lastAwards ?? {}).filter(([, p]) => p > 0));
     if (type === 'timeline') v.reveal.placements = { ...s.placements };
+    if (type === 'intro') {
+      const pen = Object.entries(s.lastAwards ?? {}).filter(([, p]) => p < 0);
+      if (pen.length) v.reveal.penalties = Object.fromEntries(pen);
+    }
     if (s.grinchResult && (s.grinchResult.heart !== undefined || s.grinchResult.targetId)) v.reveal.grinch = { ...s.grinchResult };
 
     if (type === 'journey') {
@@ -427,7 +442,10 @@ function fiftyHint(s: GameState): FiftyHint | undefined {
     return { options };
   }
   if (type === 'nearYear' || type === 'timeline') return { decade: Math.floor(item.year / 10) * 10 };
-  if (type === 'intro') return { initials: { artist: item.artist.trim().charAt(0).toUpperCase(), title: item.title.trim().charAt(0).toUpperCase() } };
+  if (type === 'intro') {
+    const title = item.title.trim();
+    return { initials: { title: title.charAt(0).toUpperCase(), words: title.split(/\s+/).filter(Boolean).length } };
+  }
   return undefined;
 }
 
@@ -450,6 +468,7 @@ export function teamView(s: GameState, teamId: string): TeamView {
     // Domen syns i mobilen först vid facit, som för alla andra.
     ...(myClue ? { myClueGuess: s.phase === 'revealed' ? { ...myClue } : { text: myClue.text, step: myClue.step } } : {}),
     myFifty: s.fifty.includes(teamId) ? fiftyHint(s) : undefined,
+    myWrongBuzz: s.buzz.wrong?.includes(teamId) || undefined,
     myWager: s.wagers[teamId],
   };
 }

@@ -9,7 +9,7 @@ import { pointsLabel } from '../taskText';
 type Act = (action: Record<string, unknown>) => Promise<unknown>;
 
 export const RULE_TEXT: Record<string, string> = {
-  intro: 'Buzza så fort ni känner igen låten och ropa svaret.',
+  intro: 'Buzza så fort ni känner igen låten och säg titeln. Säger ni artisten också blir det bonus.',
   questions: 'Lyssna på låten och välj rätt av fyra alternativ.',
   lyrics: 'Musiken stannar mitt i en rad. Skriv hur texten fortsätter.',
   timeline: 'Placera varje låt rätt på er tidslinje för att vinna kortet.',
@@ -50,7 +50,9 @@ export function TeamRound({ view, act, secondsLeft }: { view: TeamView; act: Act
 function Buzz({ view, act }: { view: TeamView; act: Act }) {
   const [error, setError] = useState('');
   const me = view.me.id;
-  if (view.buzzTeamId === me) return <section className="wait"><h2>Ni buzzade!</h2><p>Ropa ert svar.</p></section>;
+  const bonus = view.introPoints?.artistBonus ?? 0;
+  const cost = view.introPoints?.wrongPenalty ?? 0;
+  if (view.buzzTeamId === me) return <section className="wait"><h2>Ni buzzade!</h2><p>Säg titeln{bonus > 0 ? ` – och artisten för +${bonus} p` : ''}.</p></section>;
   const locked = view.lockedOut.includes(me);
   const taken = !!view.buzzTeamId;
   const other = view.teams.find(x => x.id === view.buzzTeamId)?.name;
@@ -59,7 +61,7 @@ function Buzz({ view, act }: { view: TeamView; act: Act }) {
       <button className="buzz" disabled={locked || taken} onClick={() => act({ type: 'buzz' }).catch(e => setError((e as Error).message))}>
         {locked ? 'Utelåsta' : taken ? `${other} svarar` : 'BUZZ'}
       </button>
-      {locked && <p className="sent">Fel svar – ni får vänta till nästa låt.</p>}
+      {locked && <p className="sent">{(view.myWrongBuzz && cost > 0) ? `Fel svar (−${cost} p) – ni får vänta till nästa låt.` : 'Ni får vänta till nästa låt.'}</p>}
       {error && <p className="error" role="alert">{error}</p>}
     </section>
   );
@@ -193,7 +195,10 @@ export function TeamReveal({ view }: { view: TeamView }) {
   const off = view.myAnswer !== undefined ? Math.abs(view.myAnswer - r.year) : undefined;
   let line: string;
   if (t === 'nearYear') line = view.myAnswer ? `Ni gissade ${view.myAnswer}${off ? ` – ${off} år fel` : ' – exakt rätt!'}.` : 'Ni hann inte svara.';
-  else if (t === 'intro') line = award ? 'Ni tog den!' : winner ? `${winner.name} tog den.` : 'Ingen kunde den.';
+  else if (t === 'intro') {
+    const who = right ? (view.buzzArtist ? 'Ni tog den – med artisten!' : 'Ni tog den!') : winner ? `${winner.name} tog den.` : 'Ingen kunde den.';
+    line = award && award < 0 ? `${who} Er fel buzz kostade ${-award} p.` : who;
+  }
   else if (t === 'timeline') line = r.placements?.[me] === undefined ? 'Ni placerade inte låten.' : award ? 'Rätt placerad – kortet är ert!' : 'Fel plats den här gången.';
   else if (t === 'journey') {
     const g = view.myClueGuess;

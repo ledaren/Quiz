@@ -24,6 +24,11 @@ const num = (v: unknown, what: string): number => {
   return v;
 };
 const optNum = (v: unknown, what: string, dflt: number) => (v === undefined ? dflt : num(v, what));
+const nonNeg = (v: unknown, what: string, dflt: number) => {
+  const n = optNum(v, what, dflt);
+  if (n < 0) throw new Error(`${what} får inte vara negativ`);
+  return n;
+};
 
 const WRONGS_MISSING = 'Följdfrågor behöver tre felaktiga alternativ (wrongs).';
 
@@ -243,7 +248,9 @@ function validateRound(v: unknown, idx: number, itemProblems?: string[]): Round 
     }),
     settings: {
       answerSeconds: optNum(s.answerSeconds, `${where}: answerSeconds`, type === 'lyrics' ? 60 : type === 'final' ? 45 : 30),
-      correctPoints: optNum(s.correctPoints, `${where}: correctPoints`, 2),
+      correctPoints: optNum(s.correctPoints, `${where}: correctPoints`, 3),
+      artistBonus: nonNeg(s.artistBonus, `${where}: artistBonus`, 1),
+      wrongPenalty: nonNeg(s.wrongPenalty, `${where}: wrongPenalty`, 1),
       cardPoints: optNum(s.cardPoints, `${where}: cardPoints`, 1),
       nearScale: validateNearScale(s.nearScale, where),
       sliderMin: 0,

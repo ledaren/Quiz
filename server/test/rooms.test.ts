@@ -228,7 +228,7 @@ describe('rooms over sockets', () => {
     await call(h2, 'host:auth', { code, pin: '1234' });
     expect(srv2.rooms.get(code).state.phase).toBe('buzzed');
     expect((await call(h2, 'host:action', { code, action: { type: 'judgeBuzz', correct: true } })).ok).toBe(true);
-    expect(srv2.rooms.get(code).state.teams[0].score).toBe(2);
+    expect(srv2.rooms.get(code).state.teams[0].score).toBe(3);
   });
 });
 

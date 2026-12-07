@@ -49,8 +49,12 @@ export interface JourneyStep {
 
 export interface RoundSettings {
   answerSeconds: number;
-  /** intro */
+  /** intro: poäng för rätt titel */
   correctPoints: number;
+  /** intro: extra poäng när laget också säger artisten (0 = ingen bonus) */
+  artistBonus: number;
+  /** intro: vad en fel buzz kostar, dras vid facit och aldrig under 0 (0 = gratis) */
+  wrongPenalty: number;
   /** timeline */
   cardPoints: number;
   /** nearYear: poängskala, sorterad på within. */
@@ -152,7 +156,14 @@ export interface GameState {
   ready?: string[];
   judgments: Record<string, Record<string, Verdict>>;
   /** intro */
-  buzz: { teamId?: string; lockedOut: string[] };
+  buzz: {
+    teamId?: string;
+    lockedOut: string[];
+    /** lag som buzzat fel på låten (kostar wrongPenalty vid facit); blockerade lag är utelåsta men står inte här */
+    wrong?: string[];
+    /** buzzen döms rätt: laget sa också artisten */
+    artist?: boolean;
+  };
   /** journey: ledtrådssteget i aktuellt resmål (0-baserat) */
   clueStep: number;
   /** journey: teamId -> gissning på aktuellt resmål */
@@ -221,7 +232,7 @@ export type Action =
   | { type: 'buzz'; teamId: string; now: number }
   | { type: 'submitTexts'; teamId: string; texts: Record<string, string>; now: number; done?: boolean }
   | { type: 'place'; teamId: string; slot: number; now: number }
-  | { type: 'judgeBuzz'; correct: boolean }
+  | { type: 'judgeBuzz'; correct: boolean; artist?: boolean }
   | { type: 'judgeText'; teamId: string; questionId: string; verdict: Verdict }
   | { type: 'nextClue' }
   | { type: 'showAnswer' }
