@@ -1,5 +1,6 @@
 import type { GameState, Verdict } from '../types';
-import { currentItem, GameError, requireOpenAnswers, requirePhase, requireTeam, type RoundRules } from './common';
+import { choicesFor } from '../choices';
+import { currentItem, currentRound, GameError, requireOpenAnswers, requirePhase, requireTeam, type RoundRules } from './common';
 
 const FACTOR: Record<Verdict, number> = { right: 1, half: 0.5, wrong: 0 };
 const MAX_LEN = 200;
@@ -27,11 +28,21 @@ export const questionRules: RoundRules = {
     if (a.type === 'submitTexts') {
       requireOpenAnswers(s, a.now);
       requireTeam(s, a.teamId);
-      const ids = new Set((currentItem(s)?.questions ?? []).map(q => q.id));
+      const item = currentItem(s)!;
+      const byId = new Map((item.questions ?? []).map(q => [q.id, q]));
+      const mc = currentRound(s)?.type === 'questions';
       const mine = { ...(s.texts[a.teamId] ?? {}) };
       for (const [qid, text] of Object.entries(a.texts ?? {})) {
-        if (!ids.has(qid)) throw new GameError('Okänd fråga');
+        const q = byId.get(qid);
+        if (!q) throw new GameError('Okänd fråga');
         const t = String(text ?? '').trim().slice(0, MAX_LEN);
+        if (mc) {
+          // Flerval rättas direkt: svaret måste vara ett av alternativen.
+          if (!choicesFor(item.id, q).includes(t)) throw new GameError('Okänt alternativ');
+          mine[qid] = t;
+          s.judgments[a.teamId] = { ...(s.judgments[a.teamId] ?? {}), [qid]: t === q.answer ? 'right' : 'wrong' };
+          continue;
+        }
         // Ändrat svar ska dömas på nytt.
         if (t !== mine[qid] && s.judgments[a.teamId]?.[qid]) {
           const { [qid]: _old, ...rest } = s.judgments[a.teamId];
@@ -43,6 +54,7 @@ export const questionRules: RoundRules = {
       return true;
     }
     if (a.type === 'judgeText') {
+      if (currentRound(s)?.type === 'questions') throw new GameError('Flervalsfrågor rättas automatiskt');
       requirePhase(s, 'playing', 'answering', 'revealed');
       if (!['right', 'half', 'wrong'].includes(a.verdict)) throw new GameError('Okänd dom');
       if (s.texts[a.teamId]?.[a.questionId] === undefined) throw new GameError('Laget har inte svarat på frågan');

@@ -5,8 +5,10 @@ export interface Question {
   text: string;
   answer: string;
   points: number;
-  /** 50/50: ett felaktigt alternativ. */
+  /** 50/50 i fritt svar: ett felaktigt alternativ. */
   wrong?: string;
+  /** Låt + följdfrågor: de tre felaktiga alternativen. */
+  wrongs?: string[];
 }
 
 export type PowerupKind = 'joker' | 'blocker' | 'fifty';

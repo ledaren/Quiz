@@ -49,7 +49,7 @@ function fifty(s: GameState, a: Use) {
   const type = currentRound(s)?.type;
   if (type === 'thread') throw new GameError('50/50 går inte i röda tråden');
   if (type === 'journey') throw new GameError('50/50 går inte i Vart är vi på väg');
-  if ((type === 'questions' || type === 'lyrics') && !currentItem(s)?.questions?.some(q => q.wrong)) {
+  if ((type === 'lyrics' || type === 'film') && !currentItem(s)?.questions?.some(q => q.wrong)) {
     throw new GameError('Den här låten har ingen 50/50');
   }
   if (s.fifty.includes(a.teamId)) throw new GameError('Ni har redan 50/50 på den här låten');

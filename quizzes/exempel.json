@@ -89,13 +89,13 @@
               "id": "artist",
               "text": "Vilket band?",
               "answer": "Coldplay",
-              "wrong": "Keane"
+              "wrongs": ["Keane", "Travis", "Snow Patrol"]
             },
             {
               "id": "stad",
               "text": "I vilken stad spelades musikvideon in?",
               "answer": "London",
-              "wrong": "Manchester",
+              "wrongs": ["Manchester", "Dublin", "Glasgow"],
               "points": 2
             }
           ]

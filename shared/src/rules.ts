@@ -25,7 +25,9 @@ export function scoringText(r: Round): string {
     case 'questions': case 'lyrics': case 'film': {
       const pts = new Set(r.items.flatMap(i => (i.questions ?? []).map(q => q.points)));
       const each = r.type === 'questions' ? ' per fråga' : '';
-      return `${pts.size === 1 ? `Rätt svar: ${[...pts][0]} p${each}` : 'Rätt svar: poängen står vid frågan'} · Halvrätt: halva poängen`;
+      const right = pts.size === 1 ? `Rätt svar: ${[...pts][0]} p${each}` : 'Rätt svar: poängen står vid frågan';
+      // Flervalet rättas själv och har ingen halv dom.
+      return r.type === 'questions' ? `Välj rätt av fyra alternativ · ${right}` : `${right} · Halvrätt: halva poängen`;
     }
     case 'thread': {
       const steps = r.items.map((_, i) => `${i === 0 ? 'Rätt på låt 1' : `låt ${i + 1}`}: ${Math.max(s.maxPoints - i, 1)} p`);

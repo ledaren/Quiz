@@ -52,16 +52,16 @@ describe('phase 2 round types', () => {
 
   it('accepts a minimal round of every type', () => {
     expect(() => validateQuiz(q({ type: 'intro', items: [it2('a')] }))).not.toThrow();
-    expect(() => validateQuiz(q({ type: 'questions', items: [it2('a', { questions: [{ text: 'Vilken film?', answer: 'Love Actually' }] })] }))).not.toThrow();
+    expect(() => validateQuiz(q({ type: 'questions', items: [it2('a', { questions: [{ text: 'Vilken film?', answer: 'Love Actually', wrongs: ['A', 'B', 'C'] }] })] }))).not.toThrow();
     expect(() => validateQuiz(q({ type: 'lyrics', items: [it2('a', { startMs: 1000, pauseMs: 5000, questions: [{ answer: 'och sen' }] })] }))).not.toThrow();
     expect(() => validateQuiz(q({ type: 'thread', thread: 'Kalle Anka', items: [it2('a'), it2('b')] }))).not.toThrow();
     expect(() => validateQuiz(q({ type: 'timeline', items: [it2('a'), it2('b')] }))).not.toThrow();
   });
 
   it('fills question defaults', () => {
-    const r = validateQuiz(q({ type: 'questions', items: [it2('a', { questions: [{ text: 'Vilken film?', answer: 'X' }] })] })).rounds[0];
-    expect(r.items[0].questions).toEqual([{ id: 'q1', text: 'Vilken film?', answer: 'X', points: 1 }]);
-    expect(r.settings.answerSeconds).toBe(60);
+    const r = validateQuiz(q({ type: 'questions', items: [it2('a', { questions: [{ text: 'Vilken film?', answer: 'X', wrongs: ['A', 'B', 'C'] }] })] })).rounds[0];
+    expect(r.items[0].questions).toEqual([{ id: 'q1', text: 'Vilken film?', answer: 'X', points: 1, wrongs: ['A', 'B', 'C'] }]);
+    expect(r.settings.answerSeconds).toBe(30);
   });
 
   it('gives lyrics a default question text', () => {
@@ -113,7 +113,7 @@ describe('validateQuiz – fas 3', () => {
     expect(validateQuiz(quiz({ settings: { yearTolerance: 2 } })).rounds[0].settings.yearTolerance).toBe(2);
   });
   it('keeps question.wrong', () => {
-    const r = validateQuiz(quiz({ type: 'questions', items: [item({ questions: [{ text: 'Film?', answer: 'Love Actually', wrong: 'Titanic' }] })] })).rounds[0];
+    const r = validateQuiz(quiz({ type: 'lyrics', items: [item({ pauseMs: 5000, questions: [{ text: 'Film?', answer: 'Love Actually', wrong: 'Titanic' }] })] })).rounds[0];
     expect(r.items[0].questions![0].wrong).toBe('Titanic');
   });
 });

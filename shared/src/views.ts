@@ -2,6 +2,7 @@ import type { ClueGuess, GameState, Item, NearStep, Phase, Powerups, RoundType, 
 import { cluePointsAt, currentItem } from './game';
 import { places } from './places';
 import { scoringText } from './rules';
+import { choicesFor } from './choices';
 
 export { places };
 
@@ -58,7 +59,7 @@ export interface PublicView {
   /** Hur rundan ger poäng, med rundans siffror. */
   scoring: string;
   /** questions/lyrics: frågetexter och poäng (utan facit) */
-  questions?: { id: string; text: string; points: number }[];
+  questions?: { id: string; text: string; points: number; choices?: string[] }[];
   /** timeline: vunna kort per lag och rundans startår */
   timelines: Record<string, number[]>;
   startYear?: number;
@@ -111,6 +112,8 @@ export interface PublicView {
 /** 50/50-ledtråd för ett lag. */
 export interface FiftyHint {
   options?: Record<string, [string, string]>;
+  /** flerval: per fråga de två felaktiga alternativ som döljs */
+  hidden?: Record<string, string[]>;
   decade?: number;
   initials?: { artist: string; title: string };
 }
@@ -207,7 +210,9 @@ export function publicView(s: GameState): PublicView {
     ...(s.video ? { video: { ...s.video } } : {}),
   };
   if (scoresVisible(s)) v.standings = standings(s);
-  if (item?.questions) v.questions = item.questions.map(q => ({ id: q.id, text: q.text, points: q.points }));
+  if (item?.questions) {
+    v.questions = item.questions.map(q => ({ id: q.id, text: q.text, points: q.points, ...(type === 'questions' ? { choices: choicesFor(item.id, q) } : {}) }));
+  }
   if (type === 'thread' && round && s.phase !== 'roundIntro') {
     v.threadPointsNow = Math.max(round.settings.maxPoints - s.itemIndex, 1);
     const shown = s.phase === 'revealed' ? s.itemIndex + 1 : s.itemIndex;
@@ -256,7 +261,13 @@ function fiftyHint(s: GameState): FiftyHint | undefined {
   const item = currentItem(s);
   const type = s.quiz.rounds[s.roundIndex]?.type;
   if (!item) return undefined;
-  if (type === 'questions' || type === 'lyrics' || type === 'film') {
+  if (type === 'questions') {
+    // Flerval: de två första felaktiga alternativen i visningsordningen döljs.
+    const hidden: Record<string, string[]> = {};
+    for (const q of item.questions ?? []) hidden[q.id] = choicesFor(item.id, q).filter(c => c !== q.answer).slice(0, 2);
+    return { hidden };
+  }
+  if (type === 'lyrics' || type === 'film') {
     const options: Record<string, [string, string]> = {};
     for (const q of item.questions ?? []) {
       if (q.wrong) options[q.id] = [q.answer, q.wrong].sort((x, y) => x.localeCompare(y, 'sv')) as [string, string];

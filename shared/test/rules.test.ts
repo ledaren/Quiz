@@ -15,13 +15,18 @@ describe('scoringText', () => {
   it('intro: points and lock-out', () => {
     expect(scoringText(round({ id: 'r', type: 'intro', title: 'I', items: [song('a')] }))).toBe('Rätt svar: 2 p · Fel svar: utelåsta resten av låten');
   });
-  it('questions: one points value is named, half counts half', () => {
-    const r = round({ id: 'r', type: 'questions', title: 'F', items: [song('a', 1980, { questions: [{ text: 'X?', answer: 'x' }, { text: 'Y?', answer: 'y' }] })] });
-    expect(scoringText(r)).toBe('Rätt svar: 1 p per fråga · Halvrätt: halva poängen');
+  const wrongs = ['a', 'b', 'c'];
+  it('questions: one points value is named, four choices', () => {
+    const r = round({ id: 'r', type: 'questions', title: 'F', items: [song('a', 1980, { questions: [{ text: 'X?', answer: 'x', wrongs }, { text: 'Y?', answer: 'y', wrongs }] })] });
+    expect(scoringText(r)).toBe('Välj rätt av fyra alternativ · Rätt svar: 1 p per fråga');
   });
   it('questions: mixed points refer to the question', () => {
-    const r = round({ id: 'r', type: 'questions', title: 'F', items: [song('a', 1980, { questions: [{ text: 'X?', answer: 'x' }, { text: 'Y?', answer: 'y', points: 2 }] })] });
-    expect(scoringText(r)).toBe('Rätt svar: poängen står vid frågan · Halvrätt: halva poängen');
+    const r = round({ id: 'r', type: 'questions', title: 'F', items: [song('a', 1980, { questions: [{ text: 'X?', answer: 'x', wrongs }, { text: 'Y?', answer: 'y', points: 2, wrongs }] })] });
+    expect(scoringText(r)).toBe('Välj rätt av fyra alternativ · Rätt svar: poängen står vid frågan');
+  });
+  it('film: free text, half counts half', () => {
+    const r = round({ id: 'r', type: 'film', title: 'F', items: [{ id: 'a', title: 'Film', image: `/media/${'a'.repeat(64)}.png`, questions: [{ answer: 'Film' }] }] });
+    expect(scoringText(r)).toBe('Rätt svar: 1 p · Halvrätt: halva poängen');
   });
   it('thread: falling points', () => {
     const r = round({ id: 'r', type: 'thread', title: 'R', thread: 'Snö', items: [song('a'), song('b'), song('c')] });

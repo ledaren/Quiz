@@ -5,6 +5,9 @@ import type { Action, GameState } from '../src/types';
 import { gameWith, item, run, score } from './helpers';
 
 const joker = (teamId = 'a'): Action => ({ type: 'usePowerup', teamId, kind: 'joker' });
+// Fritt svar med dömning: Gissa julfilmen (Låt + följdfrågor är flerval och rättas själv).
+const IMG = `/media/${'a'.repeat(64)}.png`;
+const film = (id: string, questions: Record<string, unknown>[]) => ({ id, title: `Film ${id}`, image: IMG, questions });
 
 /** Spel med flera rundor, efter startRound. */
 function multi(rounds: Record<string, unknown>[], powerups?: Record<string, number>): GameState {
@@ -66,7 +69,7 @@ describe('powerup inventory and joker', () => {
   });
 
   it('joker: judgeText after reveal adjusts by the doubled difference', () => {
-    let s = run(gameWith({ type: 'questions', items: [item('q', 1990, { questions: [{ text: 'F?', answer: 'X' }] })] }),
+    let s = run(gameWith({ type: 'film', items: [film('q', [{ text: 'F?', answer: 'X' }])] }),
       joker(), { type: 'play' }, { type: 'openAnswers', now: 0 }, { type: 'submitTexts', teamId: 'a', texts: { q1: 'x' }, now: 1 },
       { type: 'judgeText', teamId: 'a', questionId: 'q1', verdict: 'half' }, { type: 'reveal' });
     expect(score(s, 'a')).toBe(1);
@@ -108,7 +111,7 @@ describe('powerup inventory and joker', () => {
 
 describe('blocker', () => {
   const block = (teamId = 'a', targetId = 'b'): Action => ({ type: 'usePowerup', teamId, kind: 'blocker', targetId });
-  const qRound = { type: 'questions', items: [item('q', 1990, { questions: [{ text: 'F?', answer: 'X' }] }), item('q2', 1991, { questions: [{ text: 'G?', answer: 'Y' }] })] };
+  const qRound = { type: 'film', items: [film('q', [{ text: 'F?', answer: 'X' }]), film('q2', [{ text: 'G?', answer: 'Y' }])] };
   const open = (s: GameState) => run(s, { type: 'play' }, { type: 'openAnswers', now: 0 });
 
   it('removes the target year answer', () => {
@@ -169,7 +172,7 @@ describe('blocker', () => {
 
 describe('fifty-fifty', () => {
   const fifty = (teamId = 'a'): Action => ({ type: 'usePowerup', teamId, kind: 'fifty' });
-  const qs = (wrong?: string) => ({ type: 'questions', items: [item('q', 1990, { questions: [{ text: 'F?', answer: 'Love Actually', ...(wrong ? { wrong } : {}) }, { text: 'G?', answer: 'X' }] })] });
+  const qs = (wrong?: string) => ({ type: 'film', items: [film('q', [{ text: 'F?', answer: 'Love Actually', ...(wrong ? { wrong } : {}) }, { text: 'G?', answer: 'X' }])] });
 
   it('marks the team for the current song and uses up inventory', () => {
     const s = run(gameWith(qs('Titanic')), { type: 'play' }, fifty());

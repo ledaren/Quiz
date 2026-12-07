@@ -4,10 +4,10 @@ import { gameWith, item, run } from './helpers';
 
 describe('public view for the show', () => {
   it('carries the round scoring text and question points', () => {
-    const s = gameWith({ type: 'questions', items: [item('a', 1990, { questions: [{ text: 'Vem?', answer: 'x', points: 2 }] })] });
+    const s = gameWith({ type: 'questions', items: [item('a', 1990, { questions: [{ text: 'Vem?', answer: 'x', points: 2, wrongs: ['y', 'z', 'w'] }] })] });
     const v = publicView(s);
-    expect(v.scoring).toBe('Rätt svar: 2 p per fråga · Halvrätt: halva poängen');
-    expect(publicView(run(s, { type: 'play' })).questions).toEqual([{ id: 'q1', text: 'Vem?', points: 2 }]);
+    expect(v.scoring).toBe('Välj rätt av fyra alternativ · Rätt svar: 2 p per fråga');
+    expect(publicView(run(s, { type: 'play' })).questions).toMatchObject([{ id: 'q1', text: 'Vem?', points: 2 }]);
   });
 
   it('thread: points right now and only the songs already shown', () => {

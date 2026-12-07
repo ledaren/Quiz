@@ -57,8 +57,10 @@ describe('progress numbers', () => {
 import { gameWith, item, run as runH } from './helpers';
 
 describe('phase 2 views', () => {
+  // Fritt svar med dömning (Gissa julfilmen); flervalet testas i questions.test.ts.
   const qs = [{ id: 'film', text: 'Vilken film?', answer: 'Hemligfilm' }];
-  const questionsAnswering = () => runH(gameWith({ type: 'questions', items: [item('x', 1777, { questions: qs })] }),
+  const IMG = `/media/${'a'.repeat(64)}.png`;
+  const questionsAnswering = () => runH(gameWith({ type: 'film', items: [{ id: 'x', title: 'Hemligtitel', image: IMG, questions: qs }] }),
     { type: 'play' }, { type: 'openAnswers', now: 0 },
     { type: 'submitTexts', teamId: 'a', texts: { film: 'Svar-A' }, now: 1 },
     { type: 'submitTexts', teamId: 'b', texts: { film: 'Svar-B' }, now: 1 });
@@ -66,12 +68,12 @@ describe('phase 2 views', () => {
   it('questions: shows question texts but no answer key or other teams answers', () => {
     const s = questionsAnswering();
     const pub = publicView(s);
-    expect(pub.roundType).toBe('questions');
+    expect(pub.roundType).toBe('film');
     expect(pub.questions).toEqual([{ id: 'film', text: 'Vilken film?', points: 1 }]);
-    expect(leaks(pub, 'Hemligfilm', 'Svar-A', 'Svar-B', '1777')).toEqual([]);
+    expect(leaks(pub, 'Hemligfilm', 'Svar-A', 'Svar-B', 'Hemligtitel')).toEqual([]);
     const ta = teamView(s, 'a');
     expect(ta.myTexts).toEqual({ film: 'Svar-A' });
-    expect(leaks(ta, 'Hemligfilm', 'Svar-B', '1777')).toEqual([]);
+    expect(leaks(ta, 'Hemligfilm', 'Svar-B', 'Hemligtitel')).toEqual([]);
     expect(hostView(s).texts).toEqual({ a: { film: 'Svar-A' }, b: { film: 'Svar-B' } });
   });
 
@@ -121,7 +123,7 @@ describe('phase 2 views', () => {
 });
 
 describe('views – powerups', () => {
-  const qs = { type: 'questions', items: [item('q', 1990, { questions: [{ text: 'F?', answer: 'Love Actually', wrong: 'Titanic' }, { text: 'G?', answer: 'X' }] })] };
+  const qs = { type: 'film', items: [{ id: 'q', title: 'Film', image: `/media/${'a'.repeat(64)}.png`, questions: [{ text: 'F?', answer: 'Love Actually', wrong: 'Titanic' }, { text: 'G?', answer: 'X' }] }] };
   const fifty = (teamId = 'a'): Action => ({ type: 'usePowerup', teamId, kind: 'fifty' });
 
   it('teamView shows myFifty only for the team that used it', () => {
