@@ -5,10 +5,10 @@ import type { Action, GameState } from '../src/types';
 import { gameWith, item, run } from './helpers';
 
 const adj = (teamId: string, delta: number): Action => ({ type: 'adjustScore', teamId, delta });
-const yearGame = () => gameWith({ type: 'year', items: [item('x', 1990), item('y', 2000)] });
+const yearGame = () => gameWith({ type: 'nearYear', items: [item('x', 1990), item('y', 2000)] });
 const start: Action = { type: 'startIntermission' };
 const end: Action = { type: 'endIntermission' };
-/** Låt x: a gissar exakt (1 + 2 bonus), b gissar långt fel. */
+/** Låt x: a gissar exakt (5 p), b gissar långt fel. */
 const revealed = () => run(yearGame(), { type: 'play' }, { type: 'openAnswers', now: 0 },
   { type: 'submitYear', teamId: 'a', year: 1990, now: 1 }, { type: 'submitYear', teamId: 'b', year: 1950, now: 1 }, { type: 'reveal' });
 
@@ -26,7 +26,7 @@ describe('intermission', () => {
     const s = run(revealed(), start);
     expect(() => applyAction(s, { type: 'next' })).toThrow(/Pausen pågår/);
     expect(() => applyAction(run(yearGame(), start), { type: 'play' })).toThrow(/Pausen pågår/);
-    expect(applyAction(s, adj('a', 1)).teams[0].score).toBe(4);
+    expect(applyAction(s, adj('a', 1)).teams[0].score).toBe(6);
   });
 
   it('endIntermission stores places for the arrows', () => {
@@ -49,7 +49,7 @@ describe('intermission', () => {
   });
 
   it('standings name the next round', () => {
-    const quiz = { type: 'year', items: [item('x')] };
+    const quiz = { type: 'nearYear', items: [item('x')] };
     const s = gameWith(quiz);
     expect(publicView(run(s, start)).standings!.nextRoundTitle).toBe('Runda');
   });
@@ -68,31 +68,34 @@ describe('hidden scores', () => {
     expect(v.reveal!.winners).toEqual(['a']);
     expect(v.reveal).not.toHaveProperty('awards');
     expect(v.reveal).not.toHaveProperty('wagers');
-    expect(JSON.stringify(v)).not.toContain('"score":3');
+    expect(JSON.stringify(v)).not.toContain('"score":5');
   });
 
   it('teamView shows own award but not total', () => {
     const v = teamView(revealed(), 'a');
-    expect(v.myAward).toBe(3);
+    expect(v.myAward).toBe(5);
     expect(v.me.score).toBe(0);
     expect(teamView(revealed(), 'b').myAward).toBeUndefined();
   });
 
   it('teamView in intermission shows own place and score', () => {
     const v = teamView(run(revealed(), start), 'a');
-    expect(v.me.score).toBe(3);
+    expect(v.me.score).toBe(5);
     expect(v.intermission).toBe(true);
-    expect(v.standings!.teams[0]).toMatchObject({ id: 'a', place: 1, score: 3 });
+    expect(v.standings!.teams[0]).toMatchObject({ id: 'a', place: 1, score: 5 });
   });
 
   it('final: myMaxWager is own score; wagers only in final standings', () => {
-    let s: GameState = run(gameWith({ type: 'year', final: true, items: [item('f', 1984)] }), adj('a', 6), adj('b', 2));
+    const fin = { type: 'final', category: 'Jul', items: [item('f', 1984, { questions: [{ id: 'q', text: 'Vem?', answer: 'Tomten' }] })] };
+    let s: GameState = run(gameWith(fin), adj('a', 6), adj('b', 2));
     expect(teamView(s, 'a').myMaxWager).toBe(6);
     expect(teamView(s, 'b').myMaxWager).toBe(2);
     s = run(s, { type: 'placeWager', teamId: 'a', amount: 4 }, { type: 'play' }, { type: 'openAnswers', now: 0 },
-      { type: 'submitYear', teamId: 'a', year: 1984, now: 1 }, { type: 'reveal' });
+      { type: 'submitTexts', teamId: 'a', texts: { q: 'Tomten' }, now: 1 },
+      { type: 'judgeText', teamId: 'a', questionId: 'q', verdict: 'right' }, { type: 'reveal' });
     // Vilka lag som satsat syns (wageredTeamIds), men aldrig beloppen.
     expect(JSON.stringify(publicView(s))).not.toMatch(/"(wager|wagers|myWager|myMaxWager)"/);
+    s = run(s, { type: 'revealFinalTeam' }, { type: 'revealFinalTeam' });
     expect(teamView(s, 'a').myAward).toBe(4);
     s = run(s, { type: 'next' });
     expect(s.phase).toBe('finished');
@@ -103,7 +106,7 @@ describe('hidden scores', () => {
 
   it('hostView keeps real scores and awards', () => {
     const h = hostView(revealed());
-    expect(h.teams.find(t => t.id === 'a')!.score).toBe(3);
-    expect(h.awards).toEqual({ a: 3 });
+    expect(h.teams.find(t => t.id === 'a')!.score).toBe(5);
+    expect(h.awards).toEqual({ a: 5 });
   });
 });

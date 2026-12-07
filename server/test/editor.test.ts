@@ -79,7 +79,7 @@ describe('editor auth', () => {
 
 const valid = {
   id: 'ignored', title: 'Jul 2026',
-  rounds: [{ id: 'r1', type: 'year', title: 'Årtal', items: [{ id: 'i1', spotifyUri: 'spotify:track:a', title: 'Last Christmas', artist: 'Wham!', year: 1984 }] }],
+  rounds: [{ id: 'r1', type: 'nearYear', title: 'Årtal', items: [{ id: 'i1', spotifyUri: 'spotify:track:a', title: 'Last Christmas', artist: 'Wham!', year: 1984 }] }],
 };
 const put = (a: FastifyInstance, url: string, payload: unknown, token: string) =>
   a.inject({ method: 'PUT', url, payload: payload as any, headers: { authorization: `Bearer ${token}` } });

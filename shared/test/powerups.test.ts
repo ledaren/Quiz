@@ -16,7 +16,7 @@ function multi(rounds: Record<string, unknown>[], powerups?: Record<string, numb
   for (const t of ['a', 'b']) s = applyAction(s, { type: 'join', teamId: t, name: t, color: 'lingon' });
   return applyAction(s, { type: 'startRound' });
 }
-const yearRound = { type: 'year', items: [item('y1', 1984), item('y2', 1990)] };
+const yearRound = { type: 'nearYear', items: [item('y1', 1984), item('y2', 1990)] };
 const toNextRound = (s: GameState) => {
   while (s.phase !== 'roundIntro' || s.itemIndex !== 0 || s.roundIndex === 0) {
     s = s.phase === 'roundIntro' ? applyAction(s, { type: 'play' }) : s.phase === 'revealed' ? applyAction(s, { type: 'next' }) : applyAction(s, { type: 'reveal' });
@@ -50,22 +50,15 @@ describe('powerup inventory and joker', () => {
   it('joker doubles year points at reveal', () => {
     const s = run(gameWith(yearRound), joker(), { type: 'play' }, { type: 'openAnswers', now: 0 },
       { type: 'submitYear', teamId: 'a', year: 1984, now: 1 }, { type: 'submitYear', teamId: 'b', year: 1984, now: 1 }, { type: 'reveal' });
-    expect(score(s, 'a')).toBe(6);
-    expect(score(s, 'b')).toBe(3);
-    expect(s.lastAwards).toEqual({ a: 6, b: 3 });
+    expect(score(s, 'a')).toBe(10);
+    expect(score(s, 'b')).toBe(5);
+    expect(s.lastAwards).toEqual({ a: 10, b: 5 });
   });
 
   it('joker doubles intro points at judgeBuzz', () => {
     const s = run(gameWith({ type: 'intro', items: [item('i')] }), joker(), { type: 'play' }, { type: 'buzz', teamId: 'a', now: 1 }, { type: 'judgeBuzz', correct: true });
     expect(score(s, 'a')).toBe(4);
     expect(s.lastAwards).toEqual({ a: 4 });
-  });
-
-  it('joker doubles thread points and stores guess.points', () => {
-    const s = run(gameWith({ type: 'thread', thread: 'X', items: ['1', '2', '3', '4', '5'].map(x => item(x)) }),
-      joker(), { type: 'play' }, { type: 'guessThread', teamId: 'a', text: 'X' }, { type: 'judgeThread', guessIndex: 0, correct: true });
-    expect(score(s, 'a')).toBe(10);
-    expect(s.threadGuesses[0].points).toBe(10);
   });
 
   it('joker: judgeText after reveal adjusts by the doubled difference', () => {
@@ -86,11 +79,6 @@ describe('powerup inventory and joker', () => {
     expect(s.jokers).toEqual(['a']);
     s = toNextRound(s);
     expect(s.jokers).toEqual([]);
-  });
-
-  it('joker is rejected in a final round', () => {
-    const s = gameWith({ ...yearRound, final: true });
-    expect(() => applyAction(s, joker())).toThrow(GameError);
   });
 
   it('a powerup use is announced as an effect', () => {
@@ -138,15 +126,6 @@ describe('blocker', () => {
     expect(applyAction(s, { type: 'submitTexts', teamId: 'b', texts: { q1: 'Y' }, now: 1 }).texts.b).toEqual({ q1: 'Y' });
   });
 
-  it('removes points of a thread guess already judged right, joker included', () => {
-    const s = run(gameWith({ type: 'thread', thread: 'X', items: ['1', '2', '3', '4', '5'].map(x => item(x)) }),
-      joker('b'), { type: 'play' }, { type: 'guessThread', teamId: 'b', text: 'X' }, { type: 'judgeThread', guessIndex: 0, correct: true }, block());
-    expect(score(s, 'b')).toBe(0);
-    expect(s.threadGuesses[0].verdict).toBe('wrong');
-    expect(s.threadGuesses[0].points).toBeUndefined();
-    expect(() => applyAction(s, { type: 'guessThread', teamId: 'b', text: 'Y' })).toThrow(GameError);
-  });
-
   it('locks the target out in intro', () => {
     const s = run(gameWith({ type: 'intro', items: [item('i')] }), { type: 'play' }, block());
     expect(s.buzz.lockedOut).toContain('b');
@@ -178,10 +157,6 @@ describe('fifty-fifty', () => {
     const s = run(gameWith(qs('Titanic')), { type: 'play' }, fifty());
     expect(s.fifty).toEqual(['a']);
     expect(s.powerups.a.fifty).toBe(0);
-  });
-  it('rejected in thread', () => {
-    const s = run(gameWith({ type: 'thread', thread: 'X', items: [item('1'), item('2')] }), { type: 'play' });
-    expect(() => applyAction(s, fifty())).toThrow(GameError);
   });
   it('rejected when no question has wrong', () => {
     expect(() => run(gameWith(qs()), { type: 'play' }, fifty())).toThrow(GameError);

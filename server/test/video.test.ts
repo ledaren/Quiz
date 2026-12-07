@@ -7,7 +7,7 @@ import { startServer, type RunningServer } from '../src/index';
 
 const quiz = {
   id: 'q', title: 'Video',
-  rounds: [{ id: 'r1', type: 'year', title: 'Årtal', items: [
+  rounds: [{ id: 'r1', type: 'nearYear', title: 'Årtal', items: [
     { id: 'i1', spotifyUri: 'spotify:track:a', title: 'Jul', artist: 'X', year: 1984, video: 'https://youtu.be/dQw4w9WgXcQ' },
   ] }],
 };

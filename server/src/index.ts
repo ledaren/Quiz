@@ -283,8 +283,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
         : a.type === 'place' ? { type: 'place', teamId, slot: Number(a.slot), now }
         : a.type === 'usePowerup' ? powerupAction(teamId, a)
         : a.type === 'placeWager' ? { type: 'placeWager', teamId, amount: Number(a.amount) }
-        : a.type === 'guessClue' ? { type: 'guessClue', teamId, text: String(a.text ?? '') }
-        : { type: 'guessThread', teamId, text: String(a.text ?? '') };
+        : { type: 'guessClue', teamId, text: String(a.text ?? '') };
       rooms.dispatch(c, full);
       return {};
     }));

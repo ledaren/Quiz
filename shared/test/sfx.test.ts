@@ -4,7 +4,7 @@ import { publicView } from '../src/views';
 import type { Action, GameState } from '../src/types';
 import { gameWith, item, run } from './helpers';
 
-const yearGame = () => gameWith({ type: 'year', items: [item('x', 1990)] });
+const yearGame = () => gameWith({ type: 'nearYear', items: [item('x', 1990)] });
 const set = (on: unknown, volume: unknown) => ({ type: 'setSfx', on, volume }) as unknown as Action;
 
 describe('sfx setting', () => {

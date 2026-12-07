@@ -4,10 +4,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { io as ioc, type Socket } from 'socket.io-client';
 import { startServer, type RunningServer } from '../src/index';
+import { createGame, validateQuiz } from '@julquiz/shared';
+import { RoomManager } from '../src/rooms';
+import { Store } from '../src/store';
 
 const quiz = {
   id: 'q', title: 'Testquiz',
-  rounds: [{ id: 'r1', type: 'year', title: 'Årtal', items: [
+  rounds: [{ id: 'r1', type: 'nearYear', title: 'Årtal', items: [
     { id: 'i1', spotifyUri: 'spotify:track:a', title: 'Last Christmas', artist: 'Wham!', year: 1984 },
     { id: 'i2', spotifyUri: 'spotify:track:b', title: 'Jul, jul', artist: 'X', year: 1990 },
   ] }],
@@ -83,7 +86,7 @@ describe('rooms over sockets', () => {
     const v = await revealed;
     expect(v.teams[0].score).toBe(0);
     expect(v.reveal.winners).toEqual([a.teamId]);
-    expect(srv.rooms.get(code).state.teams[0].score).toBe(3);
+    expect(srv.rooms.get(code).state.teams[0].score).toBe(5);
     expect(v.reveal.year).toBe(1984);
   });
 
@@ -234,7 +237,7 @@ describe('older saved rooms', () => {
     const { hashPin } = await import('../src/rooms');
     const dataDir = mkdtempSync(join(tmpdir(), 'julquiz-'));
     const store = new Store(dataDir);
-    const oldQuiz = { id: 'q', title: 'T', rounds: [{ id: 'r', type: 'year', title: 'Årtal', settings: { closestPoints: 1, exactBonus: 2, answerSeconds: 30 },
+    const oldQuiz = { id: 'q', title: 'T', rounds: [{ id: 'r', type: 'nearYear', title: 'Årtal', settings: { closestPoints: 1, exactBonus: 2, answerSeconds: 30 },
       items: [{ id: 'i', spotifyUri: 'spotify:track:a', title: 'A', artist: 'B', year: 1990, startMs: 0 }] }] };
     const oldState = { code: 'OLDR', quiz: oldQuiz, teams: [], phase: 'lobby', roundIndex: 0, itemIndex: 0, answers: {} };
     store.save('OLDR', { state: oldState as any, pinHash: hashPin('OLDR', '1234'), tokens: {} });
@@ -248,5 +251,16 @@ describe('older saved rooms', () => {
     expect((await call(host, 'host:action', { code: 'OLDR', action: { type: 'startRound' } })).ok).toBe(true);
     expect((await call(host, 'host:action', { code: 'OLDR', action: { type: 'play' } })).ok).toBe(true);
     expect((await fetch(`http://127.0.0.1:${srv.port}/health`)).status).toBe(200);
+  });
+});
+
+describe('saved rooms from an older version', () => {
+  it('explains that a quiz with a removed round type cannot be opened', () => {
+    const store = new Store(mkdtempSync(join(tmpdir(), 'julquiz-old-')));
+    const state = createGame('GAML', validateQuiz(quiz));
+    (state.quiz.rounds[0] as { type: string }).type = 'year';
+    store.save('GAML', { state, pinHash: 'x', tokens: {} });
+    const rooms = new RoomManager(store, () => {});
+    expect(() => rooms.get('GAML')).toThrow('Det här quizet använder rundtyper som inte finns längre');
   });
 });

@@ -1,4 +1,4 @@
-import type { ClueGuess, GameState, Item, NearStep, Phase, Powerups, RoundType, Team, ThreadGuess, Verdict } from './types';
+import type { ClueGuess, GameState, Item, NearStep, Phase, Powerups, RoundType, Team, Verdict } from './types';
 import { cluePointsAt, currentItem } from './game';
 import { places } from './places';
 import { scoringText } from './rules';
@@ -77,13 +77,6 @@ export interface PublicView {
   yearRange?: { min: number; max: number };
   /** nearYear: poängskalan */
   nearScale?: NearStep[];
-  /** thread: lag som gissat på aktuell låt; tråden och alla gissningar först när den avslöjats */
-  threadGuessedTeamIds: string[];
-  thread?: string;
-  threadGuesses?: ThreadGuess[];
-  /** thread: poängen för rätt på aktuell låt, och låtarna som redan visats i rundan */
-  threadPointsNow?: number;
-  threadSongs?: { artist: string; title: string }[];
   /** finalen: kategorin, från rundintrot */
   category?: string;
   /** finalen: de lag som avslöjats hittills, i ordning */
@@ -139,7 +132,6 @@ export interface TeamView extends PublicView {
   myAnswer?: number;
   myTexts?: Record<string, string>;
   myPlacement?: number;
-  myThreadGuesses: ThreadGuess[];
   /** clues: lagets egen gissning på rebusen */
   myClueGuess?: ClueGuess;
   myFifty?: FiftyHint;
@@ -155,12 +147,8 @@ export interface HostView extends PublicView {
   texts: Record<string, Record<string, string>>;
   judgments: Record<string, Record<string, Verdict>>;
   placements: Record<string, number>;
-  /** alla gissningar i rundan, med index som används vid judgeThread */
-  allThreadGuesses: ThreadGuess[];
   /** clues: alla lags gissningar på rebusen */
   allClueGuesses: Record<string, ClueGuess>;
-  /** röda tråden: svaret, för quizmasterns dömning */
-  threadAnswer?: string;
   /** final: alla insatser för aktuell låt */
   wagers: Record<string, number>;
   /** poäng per lag på aktuell låt vid facit */
@@ -223,7 +211,7 @@ function answered(s: GameState): string[] {
 export function publicView(s: GameState): PublicView {
   const round = s.quiz.rounds[s.roundIndex];
   const item = currentItem(s);
-  const type = round?.type ?? 'year';
+  const type = round?.type ?? 'intro';
   const v: PublicView = {
     code: s.code,
     phase: s.phase,
@@ -240,7 +228,6 @@ export function publicView(s: GameState): PublicView {
     buzzTeamId: s.buzz.teamId,
     lockedOut: [...s.buzz.lockedOut],
     timelines: structuredClone(s.timelines),
-    threadGuessedTeamIds: s.threadGuesses.filter(g => g.itemIndex === s.itemIndex).map(g => g.teamId),
     clueGuessedTeamIds: Object.keys(s.clueGuesses ?? {}),
     powerups: structuredClone(s.powerups),
     jokers: [...s.jokers],
@@ -260,13 +247,8 @@ export function publicView(s: GameState): PublicView {
   if (item?.questions) {
     v.questions = item.questions.map(q => ({ id: q.id, text: q.text, points: q.points, ...(type === 'questions' ? { choices: choicesFor(item.id, q) } : {}) }));
   }
-  if (type === 'thread' && round && s.phase !== 'roundIntro') {
-    v.threadPointsNow = Math.max(round.settings.maxPoints - s.itemIndex, 1);
-    const shown = s.phase === 'revealed' ? s.itemIndex + 1 : s.itemIndex;
-    v.threadSongs = round.items.slice(0, shown).map(i => ({ artist: i.artist, title: i.title }));
-  }
   if (type === 'film' && item?.image && (s.phase === 'playing' || s.phase === 'answering' || s.phase === 'revealed')) v.image = item.image;
-  if ((type === 'year' || type === 'nearYear') && round) v.yearRange = { min: round.settings.sliderMin, max: round.settings.sliderMax };
+  if (type === 'nearYear' && round) v.yearRange = { min: round.settings.sliderMin, max: round.settings.sliderMax };
   if (type === 'nearYear' && round) v.nearScale = round.settings.nearScale.map(r => ({ ...r }));
   if (type === 'timeline' && round) v.startYear = round.items[0].year;
   if (type === 'journey' && round && item?.steps && s.phase !== 'roundIntro') {
@@ -277,10 +259,6 @@ export function publicView(s: GameState): PublicView {
     v.clueCount = item.steps.length;
     v.cluePointsNow = cluePointsAt(round.settings.cluePoints, s.clueStep);
     v.cluePoints = [...round.settings.cluePoints];
-  }
-  if (s.threadRevealed) {
-    v.thread = round?.thread;
-    v.threadGuesses = structuredClone(s.threadGuesses);
   }
   if (type === 'final' && s.phase === 'revealed') {
     // Svar, insatser och domar visas lag för lag; facit först när alla är avslöjade.
@@ -331,7 +309,7 @@ function fiftyHint(s: GameState): FiftyHint | undefined {
     }
     return { options };
   }
-  if (type === 'year' || type === 'nearYear' || type === 'timeline') return { decade: Math.floor(item.year / 10) * 10 };
+  if (type === 'nearYear' || type === 'timeline') return { decade: Math.floor(item.year / 10) * 10 };
   if (type === 'intro') return { initials: { artist: item.artist.trim().charAt(0).toUpperCase(), title: item.title.trim().charAt(0).toUpperCase() } };
   return undefined;
 }
@@ -351,7 +329,6 @@ export function teamView(s: GameState, teamId: string): TeamView {
     myAnswer: s.answers[teamId],
     myTexts: s.texts[teamId] && { ...s.texts[teamId] },
     myPlacement: s.placements[teamId],
-    myThreadGuesses: s.threadGuesses.filter(g => g.teamId === teamId).map(g => ({ ...g })),
     // Domen syns i mobilen först vid facit, som för alla andra.
     ...(myClue ? { myClueGuess: s.phase === 'revealed' ? { ...myClue } : { text: myClue.text, step: myClue.step } } : {}),
     myFifty: s.fifty.includes(teamId) ? fiftyHint(s) : undefined,
@@ -370,9 +347,7 @@ export function hostView(s: GameState): HostView {
     texts: structuredClone(s.texts),
     judgments: structuredClone(s.judgments),
     placements: { ...s.placements },
-    allThreadGuesses: structuredClone(s.threadGuesses),
     allClueGuesses: structuredClone(s.clueGuesses ?? {}),
-    threadAnswer: s.quiz.rounds[s.roundIndex]?.thread,
     wagers: { ...s.wagers },
     canUndo: !!s.undo,
     ...(s.finalOrder ? { finalOrder: [...s.finalOrder], finalShown: s.finalShown ?? 0 } : {}),

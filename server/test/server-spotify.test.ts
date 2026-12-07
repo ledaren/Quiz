@@ -7,7 +7,7 @@ import { startServer, type RunningServer } from '../src/index';
 
 const quiz = {
   id: 'q', title: 'Testquiz',
-  rounds: [{ id: 'r1', type: 'year', title: 'Årtal', items: [
+  rounds: [{ id: 'r1', type: 'nearYear', title: 'Årtal', items: [
     { id: 'i1', spotifyUri: 'spotify:track:a', title: 'Last Christmas', artist: 'Wham!', year: 1984, startMs: 15000, clipMs: 100 },
     { id: 'i2', spotifyUri: 'spotify:track:b', title: 'Jul', artist: 'X', year: 1990 },
   ] }],
@@ -109,7 +109,7 @@ describe('server spotify integration', () => {
   });
 
   it('a video youtube refuses to embed tells the host why', async () => {
-    const vquiz = { id: 'v', title: 'V', rounds: [{ id: 'r', type: 'year', title: 'Å', items: [
+    const vquiz = { id: 'v', title: 'V', rounds: [{ id: 'r', type: 'nearYear', title: 'Å', items: [
       { id: 'i', spotifyUri: 'spotify:track:a', title: 'So Cold', artist: 'Breaking Benjamin', year: 2004, video: 'https://www.youtube.com/watch?v=UkI4KejmSfY' }] }] };
     srv = await startServer({ port: 0, dataDir: mkdtempSync(join(tmpdir(), 'julquiz-')), fetchFn: (async () => new Response(null, { status: 204 })) as unknown as typeof fetch });
     sock = ioc(`http://127.0.0.1:${srv.port}`, { transports: ['websocket'], forceNew: true });

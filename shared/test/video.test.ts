@@ -28,11 +28,11 @@ describe('youtubeId', () => {
   });
 });
 
-const withVideo = () => gameWith({ type: 'year', items: [item('x', 1990, { video: `https://youtu.be/${ID}` }), item('y')] });
+const withVideo = () => gameWith({ type: 'nearYear', items: [item('x', 1990, { video: `https://youtu.be/${ID}` }), item('y')] });
 
 describe('video overlay', () => {
   it('invalid video link is a quiz problem', () => {
-    const p = quizProblems({ id: 'q', title: 'Q', rounds: [{ id: 'r', title: 'R', type: 'year', items: [item('x', 1990, { video: 'https://vimeo.com/1' })] }] });
+    const p = quizProblems({ id: 'q', title: 'Q', rounds: [{ id: 'r', title: 'R', type: 'nearYear', items: [item('x', 1990, { video: 'https://vimeo.com/1' })] }] });
     expect(p).toEqual([expect.stringMatching(/YouTube/)]);
   });
 

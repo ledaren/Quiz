@@ -35,19 +35,12 @@ function blocker(s: GameState, a: Use) {
   delete s.judgments[target];
   delete s.placements[target];
   if (!s.buzz.lockedOut.includes(target)) s.buzz.lockedOut.push(target);
-  for (const g of s.threadGuesses) {
-    if (g.teamId !== target || g.itemIndex !== s.itemIndex) continue;
-    if (g.points) requireTeam(s, target).score -= g.points;
-    g.verdict = 'wrong';
-    delete g.points;
-  }
 }
 
 /** 50/50: ledtråd för aktuell låt, bara för laget självt (se teamView). */
 function fifty(s: GameState, a: Use) {
   requirePhase(s, 'playing', 'answering');
   const type = currentRound(s)?.type;
-  if (type === 'thread') throw new GameError('50/50 går inte i röda tråden');
   if (type === 'journey') throw new GameError('50/50 går inte i Vart är vi på väg');
   if ((type === 'lyrics' || type === 'film') && !currentItem(s)?.questions?.some(q => q.wrong)) {
     throw new GameError('Den här låten har ingen 50/50');

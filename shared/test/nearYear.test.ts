@@ -26,10 +26,6 @@ describe('nearYear', () => {
     const v = publicView(near());
     expect(v.yearRange).toEqual({ min: 1950, max: 2025 });
     expect(v.nearScale).toHaveLength(3);
-    const y = gameWith({ type: 'year', items: [item('x', 1990)] });
-    expect(publicView(y).yearRange).toEqual({ min: 1950, max: 2025 });
-    expect(publicView(y).nearScale).toBeUndefined();
-    expect(publicView(run(y, ...open, guess('a', 1990), reveal)).reveal!.points).toBeUndefined();
   });
 
   it('fifty gives the decade', () => {

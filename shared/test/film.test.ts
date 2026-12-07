@@ -25,10 +25,6 @@ describe('film round', () => {
     expect(validateQuiz(quiz({ items: [film('a')] })).rounds[0].items[0].questions![0].text).toBe('Vilken film?');
   });
 
-  it('film cannot be final', () => {
-    expect(() => validateQuiz(quiz({ final: true, items: [film('a')] }))).toThrow(/finalen/);
-  });
-
   it('film plays like questions', () => {
     let s = gameWith({ type: 'film', items: [film('a')] });
     s = run(s, { type: 'play' }, { type: 'openAnswers', now: 0 },
@@ -50,7 +46,7 @@ describe('film round', () => {
   });
 
   it('other round types still need spotifyUri', () => {
-    const p = quizProblems({ id: 'q', title: 'Q', rounds: [{ id: 'r', title: 'R', type: 'year', items: [{ id: 'x', title: 'T', artist: 'A', year: 1990 }] }] });
+    const p = quizProblems({ id: 'q', title: 'Q', rounds: [{ id: 'r', title: 'R', type: 'nearYear', items: [{ id: 'x', title: 'T', artist: 'A', year: 1990 }] }] });
     expect(p).toEqual([expect.stringMatching(/spotifyUri/)]);
   });
 });

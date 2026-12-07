@@ -125,41 +125,6 @@
       ]
     },
     {
-      "id": "trad",
-      "type": "thread",
-      "title": "Röda tråden",
-      "thread": "Snö",
-      "items": [
-        {
-          "id": "let-it-snow",
-          "spotifyUri": "spotify:track:2uFaJJtFpPDc5Pa95XzTvg",
-          "title": "Let It Snow! Let It Snow! Let It Snow!",
-          "artist": "Dean Martin",
-          "year": 1959,
-          "startMs": 30000,
-          "clipMs": 25000
-        },
-        {
-          "id": "white-christmas",
-          "spotifyUri": "spotify:track:4so0Wek9Ig1p6CRCHuINwW",
-          "title": "White Christmas",
-          "artist": "Bing Crosby",
-          "year": 1942,
-          "startMs": 30000,
-          "clipMs": 25000
-        },
-        {
-          "id": "snowman",
-          "spotifyUri": "spotify:track:30EQtLJ83pTvFVlYUtiZVb",
-          "title": "Walking in the Air",
-          "artist": "Aled Jones",
-          "year": 1985,
-          "startMs": 30000,
-          "clipMs": 25000
-        }
-      ]
-    },
-    {
       "id": "tidslinje",
       "type": "timeline",
       "title": "Tidslinjen",
@@ -256,31 +221,18 @@
     },
     {
       "id": "final",
-      "type": "year",
+      "type": "final",
       "title": "Finalen",
-      "final": true,
-      "settings": {
-        "yearTolerance": 2,
-        "answerSeconds": 30
-      },
+      "category": "Julfilmer",
       "items": [
         {
           "id": "feliz",
-          "spotifyUri": "spotify:track:0oPdaY4dXtc3ZsaG17V972",
-          "title": "Feliz Navidad",
-          "artist": "José Feliciano",
-          "year": 1970,
-          "startMs": 0,
-          "clipMs": 20000
-        },
-        {
-          "id": "santa-baby",
-          "spotifyUri": "spotify:track:1foCxQtxBweJtZmdxhEHVO",
-          "title": "Santa Baby",
-          "artist": "Eartha Kitt",
-          "year": 1953,
-          "startMs": 0,
-          "clipMs": 20000
+          "questions": [
+            {
+              "text": "Vilken film från 1990 utspelar sig i en villa i Chicago där en åttaåring blivit lämnad hemma över julen?",
+              "answer": "Ensam hemma"
+            }
+          ]
         }
       ]
     }

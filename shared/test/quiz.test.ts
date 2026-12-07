@@ -5,14 +5,14 @@ const item = (over: Record<string, unknown> = {}) => ({
   id: 'i1', spotifyUri: 'spotify:track:abc', title: 'Last Christmas', artist: 'Wham!', year: 1984, ...over,
 });
 const quiz = (roundOver: Record<string, unknown> = {}, items: unknown[] = [item(), item({ id: 'i2' })]) => ({
-  id: 'q1', title: 'Julquiz', rounds: [{ id: 'r1', type: 'year', title: 'Årtal', items, ...roundOver }],
+  id: 'q1', title: 'Julquiz', rounds: [{ id: 'r1', type: 'nearYear', title: 'Årtal', items, ...roundOver }],
 });
 
 describe('validateQuiz', () => {
-  it('accepts a quiz with a year round and fills default settings', () => {
+  it('accepts a quiz with a nearYear round and fills default settings', () => {
     const q = validateQuiz(quiz());
     expect(q.rounds[0].items).toHaveLength(2);
-    expect(q.rounds[0].settings).toMatchObject({ closestPoints: 1, exactBonus: 2, answerSeconds: 30 });
+    expect(q.rounds[0].settings).toMatchObject({ answerSeconds: 30 });
     expect(q.rounds[0].items[0].startMs).toBe(0);
   });
 
@@ -39,9 +39,8 @@ describe('example quiz file', () => {
     const json = JSON.parse(readFileSync(new URL('../../quizzes/exempel.json', import.meta.url), 'utf8'));
     expect(validateQuiz(json).rounds[0].items).toHaveLength(3);
     const q = validateQuiz(json);
-    expect(q.rounds.map(r => r.type)).toEqual(['intro', 'nearYear', 'questions', 'lyrics', 'thread', 'timeline', 'journey', 'year']);
+    expect(q.rounds.map(r => r.type)).toEqual(['intro', 'nearYear', 'questions', 'lyrics', 'timeline', 'journey', 'final']);
     expect(q.rounds.at(-1)!.final).toBe(true);
-    expect(q.rounds.at(-1)!.settings.yearTolerance).toBe(2);
     expect(q.rounds.flatMap(r => r.items).flatMap(i => i.questions ?? []).some(x => x.wrong)).toBe(true);
   });
 });
@@ -54,7 +53,6 @@ describe('phase 2 round types', () => {
     expect(() => validateQuiz(q({ type: 'intro', items: [it2('a')] }))).not.toThrow();
     expect(() => validateQuiz(q({ type: 'questions', items: [it2('a', { questions: [{ text: 'Vilken film?', answer: 'Love Actually', wrongs: ['A', 'B', 'C'] }] })] }))).not.toThrow();
     expect(() => validateQuiz(q({ type: 'lyrics', items: [it2('a', { startMs: 1000, pauseMs: 5000, questions: [{ answer: 'och sen' }] })] }))).not.toThrow();
-    expect(() => validateQuiz(q({ type: 'thread', thread: 'Kalle Anka', items: [it2('a'), it2('b')] }))).not.toThrow();
     expect(() => validateQuiz(q({ type: 'timeline', items: [it2('a'), it2('b')] }))).not.toThrow();
   });
 
@@ -73,23 +71,14 @@ describe('phase 2 round types', () => {
     expect(() => validateQuiz(q({ type: 'lyrics', items: [it2('a', { questions: [{ answer: 'x' }] })] }))).toThrow(/pauseMs/);
   });
 
-  it('rejects a thread round without the thread', () => {
-    expect(() => validateQuiz(q({ type: 'thread', items: [it2('a'), it2('b')] }))).toThrow(/röda tråden/i);
-  });
-
   it('rejects a timeline with one item', () => {
     expect(() => validateQuiz(q({ type: 'timeline', items: [it2('a')] }))).toThrow();
-  });
-
-  it('defaults thread maxPoints to the number of songs', () => {
-    const r = validateQuiz(q({ type: 'thread', thread: 'X', items: ['a', 'b', 'c', 'd', 'e'].map(x => it2(x)) })).rounds[0];
-    expect(r.settings.maxPoints).toBe(5);
   });
 });
 
 describe('validateQuiz – fas 3', () => {
   const two = (a: Record<string, unknown>, b: Record<string, unknown>) =>
-    ({ id: 'q1', title: 'Julquiz', rounds: [{ id: 'r1', type: 'year', title: 'A', items: [item()], ...a }, { id: 'r2', type: 'year', title: 'B', items: [item()], ...b }] });
+    ({ id: 'q1', title: 'Julquiz', rounds: [{ id: 'r1', type: 'nearYear', title: 'A', items: [item()], ...a }, { id: 'r2', type: 'nearYear', title: 'B', items: [item()], ...b }] });
   it('defaults powerups to one of each', () => {
     expect(validateQuiz(quiz()).powerups).toEqual({ joker: 1, blocker: 1, fifty: 1 });
   });
@@ -99,18 +88,6 @@ describe('validateQuiz – fas 3', () => {
   it('rejects negative or fractional powerup counts', () => {
     expect(() => validateQuiz({ ...quiz(), powerups: { joker: -1 } })).toThrow();
     expect(() => validateQuiz({ ...quiz(), powerups: { fifty: 1.5 } })).toThrow();
-  });
-  it('final only on the last round', () => {
-    expect(() => validateQuiz(two({ final: true }, {}))).toThrow(/sista/);
-    expect(validateQuiz(two({}, { final: true })).rounds[1].final).toBe(true);
-  });
-  it('final not allowed for intro or thread', () => {
-    expect(() => validateQuiz(quiz({ type: 'intro', final: true }))).toThrow();
-    expect(() => validateQuiz(quiz({ type: 'thread', thread: 'X', final: true }))).toThrow();
-  });
-  it('yearTolerance defaults to 0', () => {
-    expect(validateQuiz(quiz()).rounds[0].settings.yearTolerance).toBe(0);
-    expect(validateQuiz(quiz({ settings: { yearTolerance: 2 } })).rounds[0].settings.yearTolerance).toBe(2);
   });
   it('keeps question.wrong', () => {
     const r = validateQuiz(quiz({ type: 'lyrics', items: [item({ pauseMs: 5000, questions: [{ text: 'Film?', answer: 'Love Actually', wrong: 'Titanic' }] })] })).rounds[0];
@@ -123,13 +100,13 @@ describe('quizProblems', () => {
   const song = (id: string, extra: Record<string, unknown> = {}) => ({ id, spotifyUri: `spotify:track:${id}`, title: 'T', artist: 'A', year: 1990, ...extra });
   it('is empty for a valid quiz', async () => {
     const { quizProblems } = await import('../src/quiz');
-    expect(quizProblems({ id: 'q', title: 'Q', rounds: [{ id: 'r', type: 'year', title: 'R', items: [song('a')] }] })).toEqual([]);
+    expect(quizProblems({ id: 'q', title: 'Q', rounds: [{ id: 'r', type: 'nearYear', title: 'R', items: [song('a')] }] })).toEqual([]);
   });
   it('lists problems in several rounds and songs', async () => {
     const { quizProblems } = await import('../src/quiz');
     const p = quizProblems({ id: 'q', title: 'Q', rounds: [
       { id: 'r1', type: 'lyrics', title: 'L', items: [song('a', { questions: [{ answer: 'x' }] }), song('b', { questions: [{ answer: 'y' }] })] },
-      { id: 'r2', type: 'thread', title: 'T', items: [song('c'), song('d')] },
+      { id: 'r2', type: 'journey', title: 'T', items: [song('c')] },
     ] });
     expect(p).toHaveLength(3);
     expect(p[0]).toContain('Runda 1, låt 1');
@@ -142,12 +119,12 @@ describe('quizProblems', () => {
   });
   it('reports a final that is not last', async () => {
     const { quizProblems } = await import('../src/quiz');
-    const p = quizProblems({ id: 'q', title: 'Q', rounds: [{ id: 'r1', type: 'year', title: 'A', final: true, items: [song('a')] }, { id: 'r2', type: 'year', title: 'B', items: [song('b')] }] });
+    const p = quizProblems({ id: 'q', title: 'Q', rounds: [{ id: 'r1', type: 'final', title: 'A', category: 'Jul', items: [song('a', { questions: [{ text: 'Vem?', answer: 'x' }] })] },{ id: 'r2', type: 'nearYear', title: 'B', items: [song('b')] }] });
     expect(p).toEqual(['Bara sista rundan kan vara final']);
   });
   it('reports an empty round and a missing title together', async () => {
     const { quizProblems } = await import('../src/quiz');
-    const p = quizProblems({ id: 'q', title: '', rounds: [{ id: 'r1', type: 'year', title: 'A', items: [] }] });
+    const p = quizProblems({ id: 'q', title: '', rounds: [{ id: 'r1', type: 'nearYear', title: 'A', items: [] }] });
     expect(p).toHaveLength(2);
   });
 });
@@ -156,7 +133,7 @@ describe('quizProblems wording for the editor', () => {
   it('uses plain Swedish with the JSON field in parentheses', async () => {
     const { quizProblems } = await import('../src/quiz');
     const p = quizProblems({ id: 'q', title: ' ', rounds: [
-      { id: 'r1', type: 'year', title: 'A', items: [] },
+      { id: 'r1', type: 'nearYear', title: 'A', items: [] },
       { id: 'r2', type: 'lyrics', title: 'B', items: [{ id: 'a', spotifyUri: 'spotify:track:a', title: 'T', artist: 'A', year: 1990, questions: [{ id: 'q1' }] }] },
       { id: 'r3', type: 'questions', title: 'C', items: [{ id: 'b', spotifyUri: 'spotify:track:b', title: '', artist: 'A', year: 1990 }] },
     ] });
@@ -205,7 +182,7 @@ describe('nearYear and slider range', () => {
   });
 
   it('nearYear cannot be final', () => {
-    expect(() => validateQuiz(near({ final: true }))).toThrow(/finalen/);
+    expect(() => validateQuiz(near({ final: true }))).toThrow(/final: true finns inte längre/);
   });
 });
 

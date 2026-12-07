@@ -33,7 +33,12 @@ export class RoomManager {
     if (!rec) {
       rec = this.store.load(key);
       if (!rec) throw new Error('Hittar inget quiz med den koden');
-      rec.state = normalizeState(rec.state);
+      try {
+        rec.state = normalizeState(rec.state);
+      } catch {
+        // Quizet byggdes med en äldre version och innehåller rundtyper som har tagits bort.
+        throw new Error('Det här quizet använder rundtyper som inte finns längre');
+      }
       this.rooms.set(key, rec);
       this.scheduleClose(key, rec.state);
     }

@@ -2,10 +2,10 @@ import type { Action, PowerupKind } from './types';
 
 export type Ack<T = {}> = (res: ({ ok: true } & T) | { ok: false; error: string }) => void;
 
-export type HostAction = Extract<Action, { type: 'startRound' | 'play' | 'openAnswers' | 'closeAnswers' | 'reveal' | 'next' | 'adjustScore' | 'judgeBuzz' | 'judgeText' | 'judgeThread' | 'nextClue' | 'judgeClue' | 'revealFinalTeam' | 'startIntermission' | 'endIntermission' | 'showVideo' | 'closeVideo' | 'setSfx' | 'undo' }>;
+export type HostAction = Extract<Action, { type: 'startRound' | 'play' | 'openAnswers' | 'closeAnswers' | 'reveal' | 'next' | 'adjustScore' | 'judgeBuzz' | 'judgeText' | 'nextClue' | 'judgeClue' | 'revealFinalTeam' | 'startIntermission' | 'endIntermission' | 'showVideo' | 'closeVideo' | 'setSfx' | 'undo' }>;
 /** openAnswers.now och undo.now sätts av servern, så klienten skickar dem utan now. */
 export type HostActionIn = Exclude<HostAction, { type: 'openAnswers' | 'undo' }> | { type: 'openAnswers' } | { type: 'undo' };
-export const HOST_ACTIONS = ['startRound', 'play', 'openAnswers', 'closeAnswers', 'reveal', 'next', 'adjustScore', 'judgeBuzz', 'judgeText', 'judgeThread', 'nextClue', 'judgeClue', 'startIntermission', 'endIntermission', 'showVideo', 'closeVideo', 'setSfx', 'undo'] as const;
+export const HOST_ACTIONS = ['startRound', 'play', 'openAnswers', 'closeAnswers', 'reveal', 'next', 'adjustScore', 'judgeBuzz', 'judgeText', 'nextClue', 'judgeClue', 'revealFinalTeam', 'startIntermission', 'endIntermission', 'showVideo', 'closeVideo', 'setSfx', 'undo'] as const;
 
 /** Lag-actions som klienten skickar; servern lägger till teamId och now. */
 export type TeamActionIn =
@@ -13,11 +13,10 @@ export type TeamActionIn =
   | { type: 'submitYear'; year: number }
   | { type: 'submitTexts'; texts: Record<string, string> }
   | { type: 'place'; slot: number }
-  | { type: 'guessThread'; text: string }
   | { type: 'guessClue'; text: string }
   | { type: 'usePowerup'; kind: PowerupKind; targetId?: string }
   | { type: 'placeWager'; amount: number };
-export const TEAM_ACTIONS = ['buzz', 'submitYear', 'submitTexts', 'place', 'guessThread', 'guessClue', 'usePowerup', 'placeWager'] as const;
+export const TEAM_ACTIONS = ['buzz', 'submitYear', 'submitTexts', 'place', 'guessClue', 'usePowerup', 'placeWager'] as const;
 
 export interface SpotifyTokens { accessToken: string; refreshToken: string; expiresAt: number; clientId: string }
 /** Det hostens webbläsare skickar: expiresIn (sekunder) räknas om på servern. */

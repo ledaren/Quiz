@@ -1,4 +1,4 @@
-export type RoundType = 'year' | 'intro' | 'questions' | 'lyrics' | 'thread' | 'timeline' | 'film' | 'nearYear' | 'journey' | 'final';
+export type RoundType = 'intro' | 'questions' | 'lyrics' | 'timeline' | 'film' | 'nearYear' | 'journey' | 'final';
 
 export interface Question {
   id: string;
@@ -47,17 +47,10 @@ export interface JourneyStep {
 
 export interface RoundSettings {
   answerSeconds: number;
-  /** year */
-  closestPoints: number;
-  exactBonus: number;
   /** intro */
   correctPoints: number;
-  /** thread: poäng för rätt under första låten (minskar med 1 per låt, minst 1) */
-  maxPoints: number;
   /** timeline */
   cardPoints: number;
-  /** final med year: så många år fel räknas ändå som rätt */
-  yearTolerance: number;
   /** nearYear: poängskala, sorterad på within. */
   nearScale: NearStep[];
   /** year/nearYear: sliderns intervall i mobilen. */
@@ -77,7 +70,6 @@ export interface Round {
   items: Item[];
   settings: RoundSettings;
   /** Röda tråden: svaret. */
-  thread?: string;
   /** Finalrunda med satsning (bara sista rundan). */
   final?: boolean;
   /** Finalen: kategorin lagen satsar på innan frågan visas. */
@@ -106,15 +98,6 @@ export interface SfxSetting { on: boolean; volume: SfxVolume }
 export type Phase = 'lobby' | 'roundIntro' | 'playing' | 'buzzed' | 'answering' | 'revealed' | 'finished';
 export type Verdict = 'right' | 'half' | 'wrong';
 
-export interface ThreadGuess {
-  teamId: string;
-  itemIndex: number;
-  text: string;
-  verdict?: 'right' | 'wrong';
-  /** Poäng som faktiskt delades ut (med joker), så att blockering kan dra av dem. */
-  points?: number;
-}
-
 /** Vart är vi på väg: lagets enda gissning på aktuellt resmål, låst vid steget. */
 export interface ClueGuess {
   text: string;
@@ -142,9 +125,6 @@ export interface GameState {
   judgments: Record<string, Record<string, Verdict>>;
   /** intro */
   buzz: { teamId?: string; lockedOut: string[] };
-  /** thread: lever genom rundan */
-  threadGuesses: ThreadGuess[];
-  threadRevealed?: boolean;
   /** journey: ledtrådssteget i aktuellt resmål (0-baserat) */
   clueStep: number;
   /** journey: teamId -> gissning på aktuellt resmål */
@@ -203,10 +183,8 @@ export type Action =
   | { type: 'buzz'; teamId: string; now: number }
   | { type: 'submitTexts'; teamId: string; texts: Record<string, string>; now: number }
   | { type: 'place'; teamId: string; slot: number; now: number }
-  | { type: 'guessThread'; teamId: string; text: string }
   | { type: 'judgeBuzz'; correct: boolean }
   | { type: 'judgeText'; teamId: string; questionId: string; verdict: Verdict }
-  | { type: 'judgeThread'; guessIndex: number; correct: boolean }
   | { type: 'nextClue' }
   | { type: 'revealFinalTeam' }
   | { type: 'guessClue'; teamId: string; text: string }

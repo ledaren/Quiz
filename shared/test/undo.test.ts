@@ -4,7 +4,7 @@ import { hostView, publicView } from '../src/views';
 import type { Action } from '../src/types';
 import { gameWith, item, run, score } from './helpers';
 
-const yearGame = () => gameWith({ type: 'year', items: [item('x', 1990), item('y', 2000)] });
+const yearGame = () => gameWith({ type: 'nearYear', items: [item('x', 1990), item('y', 2000)] });
 const undo = (now = 1): Action => ({ type: 'undo', now });
 const open: Action = { type: 'openAnswers', now: 0 };
 /** a gissar exakt, b långt fel; svaren stänger vid 30 000. */
@@ -38,7 +38,7 @@ describe('undo', () => {
   });
 
   it('undo keeps sfx and video', () => {
-    const g = gameWith({ type: 'year', items: [item('x', 1990, { video: 'https://youtu.be/dQw4w9WgXcQ' })] });
+    const g = gameWith({ type: 'nearYear', items: [item('x', 1990, { video: 'https://youtu.be/dQw4w9WgXcQ' })] });
     const s = run(g, { type: 'play' }, { type: 'setSfx', on: false, volume: 3 }, { type: 'showVideo' });
     const u = applyAction(s, undo());
     expect(u.phase).toBe('roundIntro');
@@ -105,14 +105,4 @@ describe('undo', () => {
     expect(score(u, 'a')).toBe(0);
   });
 
-  it('undo of a judgment keeps thread guesses and power-ups used after it', () => {
-    const g = gameWith({ type: 'thread', thread: 'Kalle', items: [item('x'), item('y')] });
-    let s = run(g, { type: 'play' }, { type: 'guessThread', teamId: 'a', text: 'Kalle' });
-    s = run(s, { type: 'judgeThread', guessIndex: 0, correct: true },
-      { type: 'guessThread', teamId: 'b', text: 'Musse' }, { type: 'usePowerup', teamId: 'b', kind: 'blocker', targetId: 'a' });
-    const u = applyAction(s, undo());
-    expect(u.threadGuesses.map(x => [x.teamId, x.verdict])).toEqual([['a', undefined], ['b', undefined]]);
-    expect(u.blocked).toEqual({ a: 'b' });
-    expect(u.powerups.b.blocker).toBe(s.powerups.b.blocker);
-  });
 });

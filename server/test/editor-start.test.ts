@@ -17,7 +17,7 @@ async function editorSession(fetchFn?: typeof fetch) {
     headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
   }).then(async r => ({ status: r.status, body: await r.json() as any }));
   const { body: { token } } = await json('/api/editor/setup', { password: 'tomtenisse' });
-  const quiz = { title: 'Jul', rounds: [{ id: 'r1', type: 'year', title: 'Årtal', items: [{ id: 'i1', spotifyUri: 'spotify:track:a', title: 'T', artist: 'A', year: 1984, startMs: 5000 }] }] };
+  const quiz = { title: 'Jul', rounds: [{ id: 'r1', type: 'nearYear', title: 'Årtal', items: [{ id: 'i1', spotifyUri: 'spotify:track:a', title: 'T', artist: 'A', year: 1984, startMs: 5000 }] }] };
   const { body: { id } } = await json('/api/quizzes', { quiz }, token);
   const { body: { code } } = await json(`/api/quizzes/${id}/start`, { pin: '4321' }, token);
   sock = ioc(base, { transports: ['websocket'], forceNew: true });
@@ -59,7 +59,7 @@ describe('starting a saved quiz', () => {
       headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
     }).then(async r => ({ status: r.status, body: await r.json() as any }));
     const { body: { token } } = await json('/api/editor/setup', { password: 'tomtenisse' });
-    const quiz = { title: 'Jul', rounds: [{ id: 'r1', type: 'year', title: 'Årtal', items: [{ id: 'i1', spotifyUri: 'spotify:track:a', title: 'T', artist: 'A', year: 1984 }] }] };
+    const quiz = { title: 'Jul', rounds: [{ id: 'r1', type: 'nearYear', title: 'Årtal', items: [{ id: 'i1', spotifyUri: 'spotify:track:a', title: 'T', artist: 'A', year: 1984 }] }] };
     const { body: { id } } = await json('/api/quizzes', { quiz }, token);
     const start = await json(`/api/quizzes/${id}/start`, { pin: '4321' }, token);
     expect(start.status).toBe(200);
@@ -77,7 +77,7 @@ describe('starting a saved quiz', () => {
     }) as unknown as typeof fetch;
     const { json, token } = await editorSession(fetchFn);
     await json('/api/editor/spotify', { tokens: { accessToken: 'AT', refreshToken: 'RT', clientId: 'CID', expiresIn: 3600 } }, token);
-    const quiz = { id: 'x', title: 'Främling', rounds: [{ id: 'r1', type: 'year', title: 'Å', items: [{ id: 'i1', spotifyUri: 'spotify:track:z', title: 'T', artist: 'A', year: 1984 }] }] };
+    const quiz = { id: 'x', title: 'Främling', rounds: [{ id: 'r1', type: 'nearYear', title: 'Å', items: [{ id: 'i1', spotifyUri: 'spotify:track:z', title: 'T', artist: 'A', year: 1984 }] }] };
     const other = ioc(`http://127.0.0.1:${srv!.port}`, { transports: ['websocket'], forceNew: true });
     try {
       const { code } = await call(other, 'host:create', { quiz, pin: '1111' });

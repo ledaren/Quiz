@@ -3,12 +3,12 @@ import { createGame, applyAction, currentItem, GameError } from '../src/game';
 import type { Action, GameState, Quiz } from '../src/types';
 
 const item = (id: string, year: number) => ({ id, spotifyUri: `spotify:track:${id}`, title: `T${id}`, artist: `A${id}`, year, startMs: 0 });
-const settings = { closestPoints: 1, exactBonus: 2, answerSeconds: 30, correctPoints: 2, maxPoints: 5, cardPoints: 1, yearTolerance: 0, nearScale: [], sliderMin: 1950, sliderMax: 2025, cluePoints: [10, 8, 6, 4, 2] };
+const settings = { answerSeconds: 30, correctPoints: 2, cardPoints: 1, nearScale: [{ within: 0, points: 3 }], sliderMin: 1950, sliderMax: 2025, cluePoints: [10, 8, 6, 4, 2] };
 const quiz: Quiz = {
   id: 'q', title: 'Julquiz', powerups: { joker: 1, blocker: 1, fifty: 1 },
   rounds: [
-    { id: 'r1', type: 'year', title: 'Årtal 1', items: [item('1', 1984), item('2', 1990)], settings },
-    { id: 'r2', type: 'year', title: 'Årtal 2', items: [item('3', 2000)], settings },
+    { id: 'r1', type: 'nearYear', title: 'Årtal 1', items: [item('1', 1984), item('2', 1990)], settings },
+    { id: 'r2', type: 'nearYear', title: 'Årtal 2', items: [item('3', 2000)], settings },
   ],
 };
 
@@ -119,6 +119,6 @@ describe('phase guards and score adjust', () => {
 describe('createGame', () => {
   it('initialises state for every round type', () => {
     const s = createGame('ABCD', quiz);
-    expect(s).toMatchObject({ texts: {}, judgments: {}, buzz: { lockedOut: [] }, threadGuesses: [], timelines: {}, placements: {} });
+    expect(s).toMatchObject({ texts: {}, judgments: {}, buzz: { lockedOut: [] }, timelines: {}, placements: {} });
   });
 });

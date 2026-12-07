@@ -8,19 +8,19 @@ import { youtubeId } from './youtube';
 export { GameError, currentItem, MIN_YEAR, MAX_YEAR, cluePointsAt } from './rounds';
 export const MAX_TEAMS = 5;
 /** Lagens svar i grenarna; spärras för blockerade lag. */
-const TEAM_ROUND_ACTIONS = new Set<Action['type']>(['buzz', 'submitYear', 'submitTexts', 'place', 'guessThread', 'guessClue']);
+const TEAM_ROUND_ACTIONS = new Set<Action['type']>(['buzz', 'submitYear', 'submitTexts', 'place', 'guessClue']);
 /** Det enda som går medan pausen pågår. */
 const INTERMISSION_ACTIONS = new Set<Action['type']>(['endIntermission', 'adjustScore', 'join', 'setConnected', 'closeVideo', 'setSfx', 'undo']);
 /** Quizmasterns spelsteg som Ångra kan ta tillbaka. */
 const UNDOABLE = new Set<Action['type']>(['startRound', 'play', 'openAnswers', 'closeAnswers', 'reveal', 'next', 'adjustScore',
-  'judgeBuzz', 'judgeText', 'judgeThread', 'nextClue', 'judgeClue', 'startIntermission', 'endIntermission', 'revealFinalTeam']);
+  'judgeBuzz', 'judgeText', 'nextClue', 'judgeClue', 'startIntermission', 'endIntermission', 'revealFinalTeam']);
 /** Spelsteg som stänger en video som visas. */
 const CLEARS_VIDEO = new Set<Action['type']>(['play', 'openAnswers', 'reveal', 'next', 'startIntermission', 'startRound']);
 
 export function createGame(code: string, quiz: Quiz): GameState {
   return {
     code, quiz, teams: [], phase: 'lobby', roundIndex: 0, itemIndex: 0,
-    answers: {}, texts: {}, judgments: {}, buzz: { lockedOut: [] }, threadGuesses: [], clueStep: 0, clueGuesses: {}, timelines: {}, placements: {},
+    answers: {}, texts: {}, judgments: {}, buzz: { lockedOut: [] }, clueStep: 0, clueGuesses: {}, timelines: {}, placements: {},
     powerups: {}, jokers: [], blocked: {}, fifty: [], wagers: {},
     sfx: { on: true, volume: 2 },
   };
@@ -74,15 +74,13 @@ export function playbackFor(s: GameState): { uri?: string; startMs: number } {
   return { uri: item?.spotifyUri, startMs: item?.startMs ?? 0 };
 }
 
-const rulesFor = (s: GameState) => RULES[currentRound(s)?.type ?? 'year'];
+const rulesFor = (s: GameState) => RULES[currentRound(s)?.type ?? 'intro'];
 
 /** Nollställer rundans state och kör grentypens startlogik (t.ex. tidslinjens startkort). */
 function beginRound(s: GameState) {
   s.phase = 'roundIntro';
   s.itemIndex = 0;
   s.timelines = {};
-  s.threadGuesses = [];
-  s.threadRevealed = undefined;
   s.jokers = [];
   resetItemState(s);
   rulesFor(s).onRoundStart?.(s);
@@ -110,7 +108,6 @@ function undoLast(s: GameState, now: number): GameState {
     // Blockeringen hör till ledtrådssteget: ångras Nästa ledtråd kommer spärren som den släppte tillbaka,
     // och en blockering som gjorts efter steget står kvar (blockeraren är redan förbrukad).
     r.blocked = s.undoOf === 'nextClue' ? { ...r.blocked, ...structuredClone(s.blocked) } : structuredClone(s.blocked);
-    r.threadGuesses.push(...structuredClone(s.threadGuesses.slice(r.threadGuesses.length)));
     // Gissningar som lämnats efter steget står kvar med sitt steg; de som fanns innan tas från snapshotet (utan ångrad dom).
     for (const [t, g] of Object.entries(s.clueGuesses ?? {})) if (!r.clueGuesses?.[t]) (r.clueGuesses ??= {})[t] = structuredClone(g);
   }
@@ -232,7 +229,6 @@ export function applyAction(prev: GameState, a: Action): GameState {
       }
       s.answersClosesAt = undefined;
       s.phase = 'revealed';
-      if (currentRound(s)?.type === 'thread' && s.itemIndex === currentRound(s)!.items.length - 1) s.threadRevealed = true;
       return s;
     }
     case 'revealFinalTeam':
