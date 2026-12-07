@@ -1,4 +1,4 @@
-import { currentItem, currentRound, GameError, requireOpenAnswers, requireTeam, type RoundRules } from './common';
+import { currentItem, currentRound, GameError, hurryWhenEveryoneAnswered, requireOpenAnswers, requireTeam, type RoundRules } from './common';
 
 /** Rätt om årtalet ryms i luckan; lika år räknas rätt på båda sidor. */
 export function placementFits(timeline: number[], slot: number, year: number): boolean {
@@ -23,6 +23,7 @@ export const timelineRules: RoundRules = {
     const tl = s.timelines[a.teamId] ?? [];
     if (!Number.isInteger(a.slot) || a.slot < 0 || a.slot > tl.length) throw new GameError('Ogiltig plats på tidslinjen');
     s.placements[a.teamId] = a.slot;
+    hurryWhenEveryoneAnswered(s, a.now, id => s.placements[id] !== undefined);
     return true;
   },
   fraction(s, teamId) {

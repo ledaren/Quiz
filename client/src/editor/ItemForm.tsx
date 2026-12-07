@@ -26,6 +26,57 @@ function usePlayer() {
   };
 }
 
+type Run = (fn: () => Promise<void>) => Promise<void>;
+
+/** Laddar upp en vald eller inklistrad bild och lämnar adressen till onChange. */
+function useImageUpload(run: Run, setInfo: (s: string) => void, setError: (s: string) => void, onChange: (url: string) => void) {
+  const [uploading, setUploading] = useState(false);
+  const take = (file?: File | null) => {
+    if (!file) return;
+    if (!file.type.startsWith('image/')) { setError('Välj en bild (jpeg, png, webp eller gif)'); return; }
+    setUploading(true);
+    void run(async () => { onChange(await uploadImage(file)); setInfo('Bilden är sparad'); }).finally(() => setUploading(false));
+  };
+  const onPaste = (e: React.ClipboardEvent) => {
+    const f = [...e.clipboardData.items].find(i => i.kind === 'file' && i.type.startsWith('image/'))?.getAsFile();
+    if (f) { e.preventDefault(); e.stopPropagation(); take(f); }
+  };
+  return { uploading, take, onPaste };
+}
+
+/** Bildruta i editorn: välj fil eller klistra in (Ctrl+V) när rutan eller ett fält i den har fokus. */
+function ImageField({ image, alt, empty, upload, onRemove }: {
+  image?: string; alt: string; empty: string; upload: ReturnType<typeof useImageUpload>; onRemove?: () => void;
+}) {
+  const { uploading, take, onPaste } = upload;
+  return (
+    <div className="film-image" tabIndex={-1} onPaste={onPaste}>
+      {image ? <img src={image} alt={alt} /> : <p className="muted">{empty}</p>}
+      <label className="btn btn-quiet">
+        {uploading ? 'Laddar upp…' : image ? 'Byt bild' : 'Välj bild'}
+        <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden onChange={e => take(e.target.files?.[0])} />
+      </label>
+      {image && onRemove && <button className="btn btn-quiet" onClick={onRemove}>Ta bort bilden</button>}
+    </div>
+  );
+}
+
+/** Ett steg i Vart är vi på väg: en inklistrad bild var som helst i steget hamnar på just det steget. */
+function JourneyStepBox({ legend, clue, image, n, run, setInfo, setError, onImage, children }: {
+  legend: string; clue: React.ReactNode; image?: string; n: number; run: Run; setInfo: (s: string) => void; setError: (s: string) => void;
+  onImage: (url?: string) => void; children: React.ReactNode;
+}) {
+  const upload = useImageUpload(run, setInfo, setError, onImage);
+  return (
+    <fieldset className="question journey-step" onPaste={upload.onPaste}>
+      <legend>{legend}</legend>
+      {clue}
+      <ImageField image={image} alt={`Bild till ledtråd ${n}`} empty="Valfri bild – klistra in (Ctrl+V) eller välj en fil." upload={upload} onRemove={() => onImage(undefined)} />
+      {children}
+    </fieldset>
+  );
+}
+
 export function ItemForm({ item, type, onChange }: { item: DraftItem; type: string; onChange: (i: DraftItem) => void }) {
   const player = usePlayer();
   const [error, setError] = useState('');
@@ -45,13 +96,7 @@ export function ItemForm({ item, type, onChange }: { item: DraftItem; type: stri
   const film = type === 'film';
   const choice = type === 'questions';
   const hasQuestions = choice || lyrics || film;
-  const [uploading, setUploading] = useState(false);
-  const takeImage = (file?: File | null) => {
-    if (!file) return;
-    if (!file.type.startsWith('image/')) { setError('Välj en bild (jpeg, png, webp eller gif)'); return; }
-    setUploading(true);
-    void run(async () => { set({ image: await uploadImage(file) }); setInfo('Bilden är sparad'); }).finally(() => setUploading(false));
-  };
+  const filmUpload = useImageUpload(run, setInfo, setError, image => set({ image }));
   const questions = item.questions ?? [];
 
   const setQuestion = (i: number, patch: Partial<DraftQuestion>) => {
@@ -116,7 +161,7 @@ export function ItemForm({ item, type, onChange }: { item: DraftItem; type: stri
   const status = <>{error && <p className="error" role="alert">{error}</p>}{info && <p className="muted" role="status">{info}</p>}</>;
 
   if (type === 'journey') {
-    return <JourneyForm item={item} set={set} run={run} playAt={playAt} pause={pause} setInfo={setInfo} videoField={videoField} status={status} />;
+    return <JourneyForm item={item} set={set} run={run} playAt={playAt} pause={pause} setInfo={setInfo} setError={setError} videoField={videoField} status={status} />;
   }
 
   if (type === 'final') {
@@ -142,18 +187,9 @@ export function ItemForm({ item, type, onChange }: { item: DraftItem; type: stri
 
   if (film) {
     return (
-      <section className="panel form-grid" onPaste={e => {
-        const f = [...e.clipboardData.items].find(i => i.kind === 'file' && i.type.startsWith('image/'))?.getAsFile();
-        if (f) { e.preventDefault(); takeImage(f); }
-      }}>
+      <section className="panel form-grid" onPaste={filmUpload.onPaste}>
         <h2>Film</h2>
-        <div className="film-image">
-          {item.image ? <img src={item.image} alt="Bilden från filmen" /> : <p className="muted">Ingen bild ännu. Klistra in en skärmdump (Ctrl+V) eller välj en fil.</p>}
-          <label className="btn btn-quiet">
-            {uploading ? 'Laddar upp…' : item.image ? 'Byt bild' : 'Välj bild'}
-            <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden onChange={e => takeImage(e.target.files?.[0])} />
-          </label>
-        </div>
+        <ImageField image={item.image} alt="Bilden från filmen" empty="Ingen bild ännu. Klistra in en skärmdump (Ctrl+V) eller välj en fil." upload={filmUpload} />
         <label className="field"><span>Filmens namn (visas i facit)</span><input value={item.title} onChange={e => set({ title: e.target.value })} /></label>
         {videoField}
         {error && <p className="error" role="alert">{error}</p>}
@@ -247,10 +283,10 @@ function SongPicker({ uri, label, run, setInfo, onPick, onClear, play, pause }: 
   );
 }
 
-/** Vart är vi på väg: resmålet och 2–5 steg, vart och ett med ledtråd, valfri låt och starttid. */
-function JourneyForm({ item, set, run, playAt, pause, setInfo, videoField, status }: {
+/** Vart är vi på väg: resmålet och 2–5 steg, vart och ett med ledtråd, valfri bild, valfri låt och starttid. */
+function JourneyForm({ item, set, run, playAt, pause, setInfo, setError, videoField, status }: {
   item: DraftItem; set: (p: Partial<DraftItem>) => void; run: (fn: () => Promise<void>) => Promise<void>;
-  playAt: (uri: string, ms: number) => void; pause: () => void; setInfo: (s: string) => void;
+  playAt: (uri: string, ms: number) => void; pause: () => void; setInfo: (s: string) => void; setError: (s: string) => void;
   videoField: React.ReactNode; status: React.ReactNode;
 }) {
   const steps = item.steps ?? [];
@@ -267,21 +303,20 @@ function JourneyForm({ item, set, run, playAt, pause, setInfo, videoField, statu
       <h2>Resmål</h2>
       <label className="field"><span>Resmålet (svaret, visas vid facit)</span><input value={item.title} onChange={e => set({ title: e.target.value })} placeholder="Rom" /></label>
       {steps.map((st, i) => (
-        <fieldset key={i} className="question journey-step">
-          <legend>Ledtråd {i + 1} av {steps.length}{i === 0 ? ' (svårast)' : i === steps.length - 1 ? ' (lättast)' : ''}</legend>
-          <label className="field"><span>Ledtråd (högst 160 tecken)</span>
+        <JourneyStepBox key={i} n={i + 1} image={st.image} run={run} setInfo={setInfo} setError={setError} onImage={image => setStep(i, { image })}
+          legend={`Ledtråd ${i + 1} av ${steps.length}${i === 0 ? ' (svårast)' : i === steps.length - 1 ? ' (lättast)' : ''}`}
+          clue={<label className="field"><span>Ledtråd (högst 160 tecken)</span>
             <input value={st.clue} maxLength={160} onChange={e => setStep(i, { clue: e.target.value })} aria-invalid={!st.clue.trim()} />
-          </label>
+          </label>}>
           <SongPicker uri={st.spotifyUri} label={st.song ?? ''} run={run} setInfo={setInfo}
             onPick={t => setStep(i, { spotifyUri: t.spotifyUri, song: `${t.artist} – ${t.title}`, startMs: 0 })}
             onClear={() => setStep(i, { spotifyUri: undefined, song: undefined, startMs: 0 })}
             play={() => playAt(st.spotifyUri ?? '', st.startMs)} pause={pause} />
           {st.spotifyUri && <div className="settings">
             <TimeField label="Start" value={st.startMs} onChange={ms => setStep(i, { startMs: ms ?? 0 })} />
-            <label className="field"><span>Låtens namn (visas vid facit)</span><input value={st.song ?? ''} onChange={e => setStep(i, { song: e.target.value || undefined })} /></label>
           </div>}
           {steps.length > MIN_STEPS && <button className="btn btn-quiet" onClick={() => set(removeStep(item, i))}>Ta bort steget</button>}
-        </fieldset>
+        </JourneyStepBox>
       ))}
       {steps.length < MAX_STEPS && <button className="btn btn-quiet" onClick={() => set(addStep(item))}>+ Lägg till steg</button>}
       {videoField}

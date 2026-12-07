@@ -1,5 +1,5 @@
 import { scoreNearYear } from '../score';
-import { currentItem, currentRound, GameError, requireOpenAnswers, requireTeam, type RoundRules } from './common';
+import { currentItem, currentRound, GameError, hurryWhenEveryoneAnswered, requireOpenAnswers, requireTeam, type RoundRules } from './common';
 
 export const MIN_YEAR = 1900;
 export const MAX_YEAR = 2030;
@@ -13,6 +13,7 @@ export const handleSubmitYear: RoundRules['handle'] = (s, a) => {
     throw new GameError(`Årtalet måste vara ett heltal mellan ${MIN_YEAR} och ${MAX_YEAR}`);
   }
   s.answers[a.teamId] = a.year;
+  hurryWhenEveryoneAnswered(s, a.now, id => s.answers[id] !== undefined);
   return true;
 };
 

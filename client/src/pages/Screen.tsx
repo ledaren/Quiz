@@ -5,12 +5,13 @@ import { colorHex, Qr, reducedMotion, TeamDot, useJoinBase, useSecondsLeft } fro
 import { Answered, FinalReveal, Rights, ScreenPlaying, ScreenReveal } from '../rounds/ScreenRound';
 import { RULE_TEXT } from '../rounds/TeamRound';
 import { ScreenEffect } from '../rounds/Powerups';
+import { GrinchAway, GrinchEntrance, GrinchOmen, GrinchPeek, GrinchResult, GrinchSteal, useGrinchOmen } from '../rounds/Grinch';
 import { Standings } from '../components/Standings';
 import { YearLine } from '../components/YearLine';
 import { YouTubeOverlay } from '../components/YouTubeOverlay';
 import { Festive, Garland } from '../components/Festive';
-import { useEffect, useRef, useState } from 'react';
-import { createSfx, holdCancelled, sfxCues, standingsStart, tickCue } from '../sfx';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { AFTER_DRUMROLL, createSfx, holdCancelled, sfxCues, standingsStart, tickCue } from '../sfx';
 import { itemLabel, taskText, yearWinLabel } from '../taskText';
 import { festive } from '../festive';
 
@@ -66,6 +67,33 @@ function Wagered({ view }: { view: PublicView }) {
   );
 }
 
+/**
+ * Scenen på TV:n. TV:n scrollar aldrig, så en bild som inte ryms (låg upplösning, långa ledtrådar, många lag)
+ * krymps med CSS zoom tills den gör det. Mäts om vid varje uppdatering och när storleken ändras (t.ex. en bild laddas).
+ */
+function Stage({ children }: { children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const fit = () => {
+    const b = box.current;
+    const kid = b?.firstElementChild as HTMLElement | null;
+    if (!b || !kid) return;
+    kid.style.zoom = '';
+    const z = Math.min(1, b.clientHeight / Math.max(1, kid.offsetHeight), b.clientWidth / Math.max(1, kid.scrollWidth));
+    if (z < 0.98) kid.style.zoom = String(Math.max(0.5, Math.floor(z * 100) / 100));
+  };
+  useLayoutEffect(fit);
+  useEffect(() => {
+    const b = box.current;
+    if (!b || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => fit());
+    ro.observe(b);
+    if (b.firstElementChild) ro.observe(b.firstElementChild);
+    b.addEventListener('load', fit, true); // bilder
+    return () => { ro.disconnect(); b.removeEventListener('load', fit, true); };
+  }, []);
+  return <div className="screen-main scene" ref={box}>{children}</div>;
+}
+
 export default function Screen() {
   const code = (useParams().code ?? '').toUpperCase();
   const view = useView<PublicView>();
@@ -80,6 +108,8 @@ export default function Screen() {
   const [holding, setHolding] = useState(false);
   const holdTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [standingsSound, setStandingsSound] = useState(false);
+  // Grinchens förebud innan den har visat sig första gången.
+  const { omen, plucked } = useGrinchOmen(view, () => { if (started && prevView.current) sfx.play('omen', prevView.current.sfx); });
 
   // Ljud vid övergångar som TV:n själv ser. Föregående vy uppdateras alltid, så missade ljud spelas aldrig i efterhand.
   useEffect(() => {
@@ -87,8 +117,15 @@ export default function Screen() {
     const prev = prevView.current;
     prevView.current = view;
     const cues = sfxCues(prev, view);
-    if (standingsStart(prev, view)) setStandingsSound(true);
-    else if (!view.standings) setStandingsSound(false);
+    if (standingsStart(prev, view)) {
+      // En enda virvel som rullar tills ledaren visas (Standings anropar onStep med last).
+      setStandingsSound(true);
+      if (started && !reducedMotion()) sfx.play('drumroll', view.sfx, { loop: true });
+    } else if (!view.standings) {
+      setStandingsSound(false);
+      // Ställningen lämnades innan ledaren visats: virveln får inte loopa vidare.
+      if (prev?.standings) sfx.stop('drumroll');
+    }
     if (holdCancelled(prev, view) && holdTimer.current) {
       // Facit-väntan avbröts (Ångra eller nästa steg): trumvirveln tystnar och ta-da spelas inte.
       clearTimeout(holdTimer.current);
@@ -97,9 +134,12 @@ export default function Screen() {
       sfx.stop('drumroll');
     }
     if (!started) return;
-    for (const c of cues) if (c !== 'tada' || !cues.includes('drumroll')) sfx.play(c, view.sfx);
-    // Trumvirvel före facit; en buzz som redan dömts rätt firas direkt (tada utan virvel).
-    if (cues.includes('drumroll')) {
+    const roll = cues.includes('drumroll');
+    // Utan rörelse blir Grinchens första entré en stillbild direkt: då hoppar ljudet också över uppbyggnaden.
+    for (const c of cues) if (!roll || !AFTER_DRUMROLL.includes(c)) sfx.play(c === 'grinchLurk' && reducedMotion() ? 'grinch' : c, view.sfx);
+    // Trumvirvel före facit, sedan cymbal och jubel (eller trombon om ingen fick poäng).
+    // En buzz som redan dömts rätt firas direkt (utan virvel).
+    if (roll) {
       if (!reducedMotion()) setHolding(true);
       clearTimeout(holdTimer.current);
       holdTimer.current = setTimeout(() => {
@@ -107,7 +147,10 @@ export default function Screen() {
         setHolding(false);
         const cur = prevView.current;
         sfx.stop('drumroll');
-        if (cur?.phase === 'revealed' && !cur.video && cur.roundType !== 'final') sfx.play('tada', cur.sfx);
+        if (cur?.phase !== 'revealed' || cur.video) return;
+        sfx.play('cymbal', cur.sfx);
+        if (cur.roundType !== 'final') sfx.play(cur.reveal?.winners.length ? 'tada' : 'nobody', cur.sfx);
+        if (cur.reveal?.grinch?.heart !== undefined) { const s = cur.sfx; setTimeout(() => sfx.play('heart', s), 1200); }
       }, HOLD_MS);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -135,21 +178,29 @@ export default function Screen() {
 
   if (!view) return <main className="screen"><p className="muted">Ansluter till {code}…</p></main>;
   const beams = <div className="beams" aria-hidden />;
-  const garland = festive(view).garland && <Garland />;
+  const garland = festive(view).garland && <Garland flicker={omen === 'flicker'} plucked={plucked} plucking={omen === 'hand'} />;
   // Finalen visar sin egen ställning (poängen syns hela rundan); den stora ställningen hör till pausen och slutet.
   if (view.standings && (view.roundType !== 'final' || view.intermission || view.phase === 'finished')) {
+    // Virveln startade när ställningen kom; när ledaren visas blir det cymbal och applåd.
     const onStep = started && standingsSound && !view.video ? (_i: number, last: boolean) => {
-      if (last) sfx.stop('drumroll');
-      sfx.play(last ? 'applause' : 'drumroll', view.sfx);
-      if (last) setStandingsSound(false);
+      if (!last) return;
+      sfx.stop('drumroll');
+      sfx.play('cymbal', view.sfx);
+      sfx.play('applause', view.sfx);
+      // Slutställningen: fanfaren när vinnarskärmen kommer (Standings visar den 900 ms efter ledaren).
+      if (view.phase === 'finished') { const s = view.sfx; setTimeout(() => sfx.play('fanfare', s), reducedMotion() ? 0 : 900); }
+      setStandingsSound(false);
     } : undefined;
     return (
       <main className="screen screen-standings">
         {beams}
         <Festive view={view} />
         {garland}
-        <div className="screen-main scene" key={`standings-${view.phase}`}><Standings data={view.standings} view={view} onStep={onStep} /></div>
+        <Stage key={`standings-${view.phase}`}><Standings data={view.standings} view={view} onStep={onStep} /></Stage>
         <ScreenEffect view={view} />
+        <GrinchAway view={view} />
+        <GrinchEntrance view={view} onArrive={() => { if (started && prevView.current) sfx.play('grinch', prevView.current.sfx); }}
+          onDismiss={() => { sfx.stop('grinchLurk'); sfx.stop('grinch'); }} />
         {gate}
       </main>
     );
@@ -174,7 +225,7 @@ export default function Screen() {
       <Festive view={view} />
       {garland}
       {IN_PLAY.has(view.phase) && <StageHead view={view} />}
-      <div className="screen-main scene" key={scene}>
+      <Stage key={scene}>
         {view.phase === 'lobby' && (
           <div className="screen-lobby">
             <div className="marquee"><h1 className="logo logo-huge">{view.quizTitle}</h1></div>
@@ -196,7 +247,16 @@ export default function Screen() {
         )}
         {view.phase === 'roundIntro' && <RoundIntro view={view} />}
         {special}
-        {!special && view.phase === 'playing' && (
+        {!special && view.phase === 'playing' && view.answersOpened && (
+          // Svaren är stängda (fritext, finalen): quizmastern dömer innan facit.
+          <div className="screen-center task">
+            <p className="screen-kicker">Tiden är ute!</p>
+            <h1 className="task-title">Svaren är inne</h1>
+            <Answered view={view} />
+            <p className="screen-sub">Quizmastern rättar – snart kommer facit.</p>
+          </div>
+        )}
+        {!special && view.phase === 'playing' && !view.answersOpened && (
           <div className="screen-center task">
             <h1 className="task-title">{task}</h1>
             <div className="equalizer" aria-hidden><span /><span /><span /><span /><span /></div>
@@ -236,7 +296,11 @@ export default function Screen() {
             </ul>
           </div>
         )}
-      </div>
+      </Stage>
+      {!hold && <GrinchResult view={view} />}
+      <GrinchPeek view={view} />
+      <GrinchSteal view={view} />
+      <GrinchOmen omen={omen} plucked={plucked} />
       <ScreenEffect view={view} />
       {video}
       {gate}

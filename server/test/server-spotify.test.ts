@@ -275,3 +275,89 @@ describe('server spotify integration', () => {
     expect(urls.some(u => u.startsWith('PUT https://api.spotify.com/v1/me/player/pause'))).toBe(true);
   });
 });
+
+describe('background music', () => {
+  const musicQuiz = { ...quiz, backgroundMusic: 'https://open.spotify.com/playlist/JUL123?si=x' };
+  const recorder = (volume = 80) => {
+    const urls: string[] = [];
+    const fetchFn = (async (url: string, init: RequestInit = {}) => {
+      urls.push(`${init.method} ${url} ${init.body ?? ''}`.trim());
+      if (init.method === 'GET' && url.endsWith('/me/player')) return new Response(JSON.stringify({ device: { volume_percent: volume } }));
+      return new Response(null, { status: 204 });
+    }) as unknown as typeof fetch;
+    return { urls, fetchFn };
+  };
+  const start = async (fetchFn: typeof fetch, q: unknown = musicQuiz) => {
+    srv = await startServer({ port: 0, dataDir: mkdtempSync(join(tmpdir(), 'julquiz-')), fetchFn, musicDelayMs: 20 });
+    sock = ioc(`http://127.0.0.1:${srv.port}`, { transports: ['websocket'], forceNew: true });
+    const { code } = await call(sock, 'host:create', { quiz: q, pin: '1234' });
+    await call(sock, 'host:auth', { code, pin: '1234' });
+    await call(sock, 'host:spotify', { code, tokens });
+    return code as string;
+  };
+  const wait = (ms = 150) => new Promise(r => setTimeout(r, ms));
+
+  it('the pause plays the playlist at a lower volume, and the next song gets the volume back', async () => {
+    const { urls, fetchFn } = recorder(80);
+    const code = await start(fetchFn);
+    for (const type of ['startRound', 'play', 'startIntermission']) await call(sock!, 'host:action', { code, action: { type } });
+    await wait();
+    expect(urls).toContain('PUT https://api.spotify.com/v1/me/player/play {"context_uri":"spotify:playlist:JUL123"}');
+    expect(urls).toContain('PUT https://api.spotify.com/v1/me/player/volume?volume_percent=36');
+    expect(srv!.rooms.get(code).musicVolume).toBe(80);
+    urls.length = 0;
+    for (const type of ['endIntermission', 'reveal', 'next']) await call(sock!, 'host:action', { code, action: { type } });
+    await wait();
+    const restore = urls.indexOf('PUT https://api.spotify.com/v1/me/player/volume?volume_percent=80');
+    const song = urls.findIndex(u => u.includes('"uris":["spotify:track:b"]'));
+    expect(restore).toBeGreaterThanOrEqual(0);
+    expect(song).toBeGreaterThan(restore);
+    expect(srv!.rooms.get(code).musicVolume).toBeUndefined();
+  });
+
+  it('starting the music twice does not save the lowered volume as the real one', async () => {
+    const { fetchFn } = recorder(36);
+    const code = await start(fetchFn);
+    srv!.rooms.update(code, r => { r.musicVolume = 80; });
+    expect((await call(sock!, 'host:music', { code, on: true })).ok).toBe(true);
+    await wait(50);
+    expect(srv!.rooms.get(code).musicVolume).toBe(80);
+  });
+
+  it('the host can start and stop it in the lobby; stopping restores the volume', async () => {
+    const { urls, fetchFn } = recorder(60);
+    const code = await start(fetchFn);
+    await call(sock!, 'host:music', { code, on: true });
+    await call(sock!, 'host:music', { code, on: false });
+    expect(urls.some(u => u.startsWith('PUT https://api.spotify.com/v1/me/player/pause'))).toBe(true);
+    expect(urls).toContain('PUT https://api.spotify.com/v1/me/player/volume?volume_percent=60');
+  });
+
+  it('the end of the quiz starts the music after a delay', async () => {
+    const { urls, fetchFn } = recorder();
+    const code = await start(fetchFn);
+    for (const type of ['startRound', 'play', 'reveal', 'next', 'play', 'reveal', 'next']) await call(sock!, 'host:action', { code, action: { type } });
+    expect(srv!.rooms.get(code).state.phase).toBe('finished');
+    await wait();
+    expect(urls.some(u => u.includes('"context_uri":"spotify:playlist:JUL123"'))).toBe(true);
+  });
+
+  it('a pause from the run sheet (next round with pauseBefore) also plays the playlist', async () => {
+    const { urls, fetchFn } = recorder();
+    const two = { ...musicQuiz, rounds: [{ ...quiz.rounds[0], items: [quiz.rounds[0].items[0]] }, { ...quiz.rounds[0], id: 'r2', pauseBefore: true, items: [quiz.rounds[0].items[1]] }] };
+    const code = await start(fetchFn, two);
+    for (const type of ['startRound', 'play', 'reveal', 'next']) await call(sock!, 'host:action', { code, action: { type } });
+    expect(srv!.rooms.get(code).state.intermission).toBe(true);
+    await wait();
+    expect(urls.some(u => u.includes('"context_uri":"spotify:playlist:JUL123"'))).toBe(true);
+  });
+
+  it('without a playlist the pause stays silent and the host button explains why', async () => {
+    const { urls, fetchFn } = recorder();
+    const code = await start(fetchFn, quiz);
+    for (const type of ['startRound', 'play', 'startIntermission']) await call(sock!, 'host:action', { code, action: { type } });
+    await wait();
+    expect(urls.some(u => u.includes('context_uri'))).toBe(false);
+    expect((await call(sock!, 'host:music', { code, on: true })).error).toMatch(/ingen bakgrundsmusik/);
+  });
+});

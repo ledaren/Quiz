@@ -196,10 +196,18 @@ describe('Vart är vi på väg – låtar per steg', () => {
     expect(playbackFor(s)).toEqual({ uri: 'spotify:track:i', startMs: 5000 });
   });
 
-  it('shows the songs only at the reveal', () => {
-    expect(publicView(run(s0(), next)).journeySongs).toBeUndefined();
+  it('shows step images up to the current step only', () => {
+    const img = `/media/${'b'.repeat(64)}.png`;
+    const s = playing(gameWith({ type: 'journey', items: [trip([{ clue: 'Norrut' }, { clue: 'Bild', image: img }, { clue: 'Sist' }])] }));
+    expect(publicView(s).clueImages).toEqual([null]);
+    expect(publicView(run(s, next)).clueImages).toEqual([null, img]);
+    expect(publicView(run(s, { type: 'reveal' })).clueImages).toEqual([null, img, null]);
+    expect(publicView(s0()).clueImages).toBeUndefined();
+  });
+
+  it('never shows the song names to the players', () => {
     expect(publicView(run(s0(), next)).clues).toEqual(['Norrut', 'Utan låt']);
-    expect(publicView(run(s0(), { type: 'reveal' })).journeySongs).toEqual(['Låt a', '', 'Låt c']);
+    expect(JSON.stringify(publicView(run(s0(), { type: 'reveal' })))).not.toContain('Låt a');
   });
 });
 
@@ -222,6 +230,14 @@ describe('Vart är vi på väg – format', () => {
     expect(() => validateQuiz(quiz([trip([{ clue: 'a' }, { clue: '  ' }])]))).toThrow(/ledtråd 2 är tom/);
     expect(() => validateQuiz(quiz([trip([{ clue: 'a' }, { clue: 'x'.repeat(161) }])]))).toThrow(/högst 160 tecken/);
     expect(validateQuiz(quiz([trip([{ clue: 'a' }, { clue: 'x'.repeat(160) }])])).rounds[0].items[0].steps![1].clue).toHaveLength(160);
+  });
+
+  it('takes an optional image per step', () => {
+    const img = `/media/${'a'.repeat(64)}.png`;
+    const steps = validateQuiz(quiz([trip([{ clue: 'a', image: img }, { clue: 'b' }])])).rounds[0].items[0].steps!;
+    expect(steps[0].image).toBe(img);
+    expect(steps[1].image).toBeUndefined();
+    expect(() => validateQuiz(quiz([trip([{ clue: 'a', image: 'https://x/y.png' }, { clue: 'b' }])]))).toThrow(/ledtråd 1: bilden är ogiltig/);
   });
 
   it('checks the step songs', () => {

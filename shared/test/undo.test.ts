@@ -64,10 +64,21 @@ describe('undo', () => {
     expect(run(yearGame(), { type: 'startIntermission' }, { type: 'endIntermission' }, undo()).intermission).toBe(true);
   });
 
-  it('auto closeAnswers keeps the snapshot', () => {
-    const u = run(yearGame(), { type: 'play' }, open, { type: 'closeAnswers', auto: true }, undo());
+  it('an auto close that only closes (free text) keeps the snapshot from before Öppna för svar', () => {
+    const lyrics = gameWith({ type: 'lyrics', items: [item('x', 1990, { pauseMs: 5000, questions: [{ id: 'q1', text: 'Hur?', answer: 'a', points: 1 }] })] });
+    const u = run(lyrics, { type: 'play' }, open, { type: 'closeAnswers', auto: true }, undo());
     expect(u.phase).toBe('playing');
     expect(u.answersOpened).toBeFalsy();
+  });
+
+  it('an auto close that goes on to the reveal can be undone back to the closed answers', () => {
+    const s = run(yearGame(), { type: 'play' }, open, { type: 'submitYear', teamId: 'a', year: 1990, now: 1 }, { type: 'closeAnswers', auto: true });
+    expect(s.phase).toBe('revealed');
+    const u = applyAction(s, undo(60_000)); // efter att tiden gått ut
+    expect(u.phase).toBe('playing');
+    expect(u.answersOpened).toBe(true);
+    expect(u.answers).toEqual({ a: 1990 });
+    expect(u.teams.find(t => t.id === 'a')!.score).toBe(0);
   });
 
   it('undoCount increases', () => {

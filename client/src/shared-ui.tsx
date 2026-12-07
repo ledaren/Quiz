@@ -54,3 +54,15 @@ export function useJoinBase() {
   }, []);
   return base;
 }
+
+/** Display-typsnittets ungefärliga teckenbredd i em (Rammetto One är brett). */
+const DISPLAY_EM = 0.8;
+
+/**
+ * Teckenstorlek för ett lagnamn i jättestorlek på TV:n: högst `maxVw`, men aldrig bredare än `widthVw` (~88 % av skärmen).
+ * Namn med mellanslag får radbrytas till två rader, så det längsta ordet (eller halva namnet) avgör.
+ */
+export function fitName(name: string, maxVw: number, widthVw = 88): string {
+  const longest = Math.max(...name.split(/\s+/).map(w => w.length), Math.ceil(name.length / 2), 1);
+  return `min(${maxVw}vw, ${(widthVw / (longest * DISPLAY_EM)).toFixed(2)}vw)`;
+}

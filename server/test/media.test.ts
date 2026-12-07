@@ -87,6 +87,22 @@ describe('media', () => {
     expect(Buffer.compare(g.rawPayload, PNG)).toBe(0);
   });
 
+  it('export and import carry journey step images', async () => {
+    const one = await make();
+    const url = (await upload(one.app, PNG, 'image/png', one.token)).json().url as string;
+    const journey = { title: 'Resor', rounds: [{ id: 'r', type: 'journey', title: 'Vart är vi på väg?', items: [{ id: 'j', title: 'Rom', steps: [{ clue: 'Söderut', image: url }, { clue: 'Kolosseum' }] }] }] };
+    const id = (await one.app.inject({ method: 'POST', url: '/api/quizzes', payload: { quiz: journey }, headers: auth(one.token) })).json().id;
+    const exported = (await one.app.inject({ method: 'GET', url: `/api/quizzes/${id}/export`, headers: auth(one.token) })).json();
+    expect(exported.rounds[0].items[0].steps[0].image).toMatch(/^data:image\/png;base64,/);
+    expect(exported.rounds[0].items[0].steps[1].image).toBeUndefined();
+
+    const two = await make();
+    const id2 = (await two.app.inject({ method: 'POST', url: '/api/quizzes', payload: { quiz: exported }, headers: auth(two.token) })).json().id;
+    const saved = (await two.app.inject({ method: 'GET', url: `/api/quizzes/${id2}`, headers: auth(two.token) })).json();
+    expect(saved.quiz.rounds[0].items[0].steps[0].image).toBe(url);
+    expect(saved.problems).toEqual([]);
+  });
+
   it('saving a quiz with a pasted data url stores a file', async () => {
     const { app, token } = await make();
     const id = (await app.inject({ method: 'POST', url: '/api/quizzes', payload: {}, headers: auth(token) })).json();

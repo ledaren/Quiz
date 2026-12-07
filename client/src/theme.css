@@ -349,7 +349,7 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 }
 
 /* Paus och slutställning på TV:n */
-.standings { width: min(60rem, 100%); text-align: center; }
+.standings { width: min(80rem, 100%); text-align: center; }
 .standings-title { font-size: clamp(2.5rem, 5vw, 5.5rem); margin: 0 0 2vw; }
 .st-list { list-style: none; padding: 0; margin: 0; display: grid; gap: .6em; }
 .st-row {
@@ -441,6 +441,12 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .rights { display: flex; gap: 1vw; justify-content: center; flex-wrap: wrap; margin: 1.2vw 0; }
 .rights span { padding: .4em 1.2em; border-radius: .6em; font-weight: 800; font-size: 1.3em; border: .2em solid var(--saffron); color: var(--saffron); box-shadow: 0 0 1.2em rgba(242,178,51,.45); animation: pop .4s ease-out both; }
 .rights span.no { border-color: #5a2a30; color: #8d5a60; box-shadow: none; }
+/* "+N" vid facit: poppar upp efter lagnamnet, i guld. */
+.pts-burst, .guesses em.pts-burst, .rights .pts-burst { display: inline-block; margin-left: .45em; padding: 0 .45em; border-radius: .5em; font: 400 1.1em/1.2 var(--display); font-style: normal; color: var(--spruce); background: var(--saffron); box-shadow: 0 0 .8em var(--gold-glow, rgba(242,178,51,.6)); animation: pts-up .7s cubic-bezier(.2,.8,.3,1.4) both; }
+.intro-points { margin: 0 0 .6em; font-size: clamp(1.6rem, 3.2vw, 3rem); }
+.intro-points .pts-burst { margin: 0; }
+@keyframes pts-up { 0% { transform: translateY(.8em) scale(.3); opacity: 0; } 60% { transform: translateY(-.25em) scale(1.25); opacity: 1; } 100% { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .pts-burst { animation: none; } }
 .screen .guesses li { background: rgba(11, 2, 4, .55); }
 .screen .guesses li.win { background: rgba(242, 178, 51, .14); box-shadow: inset 4px 0 0 var(--saffron), 0 0 1.2em rgba(242,178,51,.25); }
 
@@ -454,20 +460,36 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 
 /* Prispallen */
 .standings .screen-kicker { font-size: 2em; margin: 0 0 1.5vw; }
-.podium { display: flex; align-items: flex-end; justify-content: center; gap: 1.5vw; min-height: 30vw; margin-bottom: 2vw; }
-.pd { display: grid; justify-items: center; gap: .8vw; width: 18vw; opacity: 0; transform: translateY(2vw); transition: opacity .5s, transform .6s cubic-bezier(.2,.8,.3,1.2); }
+.podium { display: flex; align-items: flex-end; justify-content: center; gap: 2vw; min-height: 32vw; margin-bottom: 2vw; }
+.pd { display: grid; justify-items: center; gap: .8vw; width: 24vw; opacity: 0; transform: translateY(2vw); transition: opacity .5s, transform .6s cubic-bezier(.2,.8,.3,1.2); }
 .pd.pd-in { opacity: 1; transform: none; }
-.pd-tags { display: grid; gap: .4vw; justify-items: center; }
-.pd-tags .tag { font-size: 1.15em; }
-.pd-tags small { font-weight: 600; opacity: .8; }
+.pd-tags { display: grid; gap: .5vw; justify-items: center; width: 100%; }
+/* Lagnamnen får radbryta i stället för att krocka med grannsteget. */
+.pd-tags .tag { flex-direction: column; gap: 0; font-size: 1.3em; line-height: 1.15; max-width: 100%; white-space: normal; text-align: center; overflow-wrap: break-word; padding: .3em .9em; }
+.pd-1 .pd-tags .tag { font-size: 1.65em; }
+.pd-tags small { font-size: .65em; font-weight: 600; opacity: .8; }
 .pd-block { width: 100%; height: 0; border-radius: 1vw 1vw 0 0; display: grid; align-content: start; justify-items: center; padding-top: 1vw; color: var(--spruce); overflow: hidden; transition: height .8s cubic-bezier(.2,.8,.3,1.1); }
-.pd-block b { font: 3.2vw var(--display); font-weight: 400; }
+.pd-block b { font: 4.6vw var(--display); font-weight: 400; }
+.pd-1 .pd-block b { font-size: 6vw; }
 .pd-1 .pd-block { background: var(--saffron); box-shadow: 0 0 5vw var(--gold-glow); }
 .pd-2 .pd-block { background: #d9d4c7; }
 .pd-3 .pd-block { background: #c98a5a; }
-.pd-1.pd-in .pd-block { height: 20vw; }
-.pd-2.pd-in .pd-block { height: 14vw; }
-.pd-3.pd-in .pd-block { height: 10vw; }
+.pd-1.pd-in .pd-block { height: 21vw; }
+.pd-2.pd-in .pd-block { height: 15vw; }
+.pd-3.pd-in .pd-block { height: 11vw; }
+
+/* Vinnarskärmen i slutet: hela TV:n i vinnarens färg. */
+.winner-screen { position: fixed; inset: 0; z-index: 20; display: grid; place-content: center; text-align: center; padding: 4vw;
+  background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--team) 85%, #fff 15%) 0%, color-mix(in srgb, var(--team) 55%, var(--stage)) 45%, var(--stage-3) 100%);
+  animation: winner-in .9s cubic-bezier(.2,.8,.3,1.2) both, winner-out .8s ease-in 10.2s both; font-family: var(--body); color: var(--snow); }
+.winner-kicker { font: clamp(1.6rem, 3.2vw, 3.4rem) var(--display); color: var(--saffron); text-shadow: 0 .06em 0 rgba(0,0,0,.4), 0 0 .5em var(--gold-glow); margin: 0 0 .3em; animation: pop .5s ease-out .3s both; }
+.winner-name { font-family: var(--display); line-height: 1.05; margin: 0; text-wrap: balance; text-shadow: 0 .05em 0 rgba(0,0,0,.35), 0 0 .3em rgba(255,255,255,.5), 0 0 .8em var(--gold-glow); animation: winner-name 1.1s cubic-bezier(.2,.8,.3,1.4) .6s both, winner-glow 2.4s ease-in-out 1.8s infinite; }
+.winner-score { margin: .6em 0 0; font: clamp(1.6rem, 3.4vw, 3.6rem) var(--display); color: var(--saffron); text-shadow: 0 .06em 0 rgba(0,0,0,.4); animation: pop .5s ease-out 1.4s both; }
+@keyframes winner-in { from { opacity: 0; transform: scale(1.15); } to { opacity: 1; transform: none; } }
+@keyframes winner-out { to { opacity: 0; visibility: hidden; } }
+@keyframes winner-name { 0% { opacity: 0; transform: scale(.2) rotate(-6deg); } 70% { opacity: 1; transform: scale(1.08) rotate(1deg); } 100% { transform: none; } }
+@keyframes winner-glow { 50% { transform: scale(1.03); } }
+@media (prefers-reduced-motion: reduce) { .winner-screen, .winner-name, .winner-kicker, .winner-score { animation: none; } }
 .standings .st-list { width: min(44rem, 100%); margin: 2vw auto 0; }
 .standings .st-row { background: rgba(11, 2, 4, .55); font-size: 1.2em; }
 .st-winner { text-shadow: 0 0 .4em var(--gold-glow); }
@@ -500,6 +522,7 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .host-secondary { margin: -.5rem 0 1rem; padding: 0 .25rem; justify-content: flex-start; }
 .sfx-panel { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
 .sfx-panel .check { display: flex; align-items: center; gap: .4rem; margin-right: auto; font-weight: 600; }
+.music-panel { display: flex; align-items: center; justify-content: space-between; gap: .6rem; flex-wrap: wrap; }
 .btn-mini-on { background: var(--saffron); color: var(--spruce); font-weight: 800; }
 .sticky-row { display: flex; gap: .5rem; justify-content: center; align-items: center; max-width: 38rem; margin: 0 auto .5rem; }
 .sticky-action .sticky-row .btn { margin: 0; display: inline-block; }
@@ -561,7 +584,7 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 
 /* ---- Genomslipning: tydliga uppgifter, julstämning och mjuka övergångar på TV:n ---- */
 .screen { display: flex; flex-direction: column; gap: 1.2vw; padding-top: 5.5vw; }
-.screen-main { flex: 1; }
+.screen-main { flex: 1; min-height: 0; } /* får inte växa förbi skärmen; Stage krymper innehållet i stället */
 
 /* Ljusslingan överst (höjden följer viewBoxens proportioner, så lamporna blir runda) */
 .garland { position: fixed; top: 0; left: 0; width: 100vw; height: 4.5vw; z-index: 2; pointer-events: none; overflow: visible; }
@@ -642,9 +665,8 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .wager-quick .verdict.on { background: var(--saffron); color: var(--stage); border-color: var(--saffron); font-weight: 800; }
 .task-phone { font: 1.35rem/1.2 var(--display); color: var(--snow); margin: .25rem 0 .75rem; }
 .phone-questions { text-align: left; display: grid; gap: .35rem; padding: 0; list-style: none; margin: 0 0 1rem; }
-.phone-questions li, .phone-songs li { padding: .5rem .75rem; border-radius: 10px; background: rgba(11, 2, 4, .5); font-weight: 600; }
+.phone-questions li { padding: .5rem .75rem; border-radius: 10px; background: rgba(11, 2, 4, .5); font-weight: 600; }
 .phone-questions small, .q-pts-phone { color: var(--saffron); font-weight: 800; white-space: nowrap; }
-.phone-songs { list-style: decimal inside; padding: 0; margin: .75rem 0 0; display: grid; gap: .3rem; }
 .facit-title { font: 2rem/1.15 var(--display); color: var(--saffron); margin: 0 0 .25rem; text-wrap: balance; }
 .rule-points-phone { margin-top: .75rem; }
 .rule-points-phone li { font-size: .9375rem; }
@@ -691,7 +713,53 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 /* Vart är vi på väg: aktuell ledtråd stort, tidigare mindre ovanför. */
 .clue-lines-journey li.clue-old { font-size: clamp(1.2rem, 2.4vw, 2.1rem); opacity: .7; }
 .clue-lines-journey li.clue-new { font-size: clamp(2.6rem, 6vw, 5.4rem); }
-.clue-song { font-size: .8em; }
+
+/* Vart är vi på väg: kartan med bilen */
+.journey-map { display: block; width: min(80rem, 94vw); height: auto; max-height: 30vh; margin: 0 auto 1.2vw; overflow: hidden; -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); }
+.reveal .journey-map { max-height: 18vh; }
+.jm-hills ellipse { fill: var(--spruce-2); }
+.jm-tree path { fill: var(--spruce-3); stroke: var(--snow); stroke-width: 1.5; stroke-opacity: .35; }
+.jm-trunk { fill: #6b4a2b; }
+.jm-house rect { fill: var(--snow); }
+.jm-house .jm-roof { fill: var(--lingon); }
+.jm-house .jm-window { fill: var(--saffron); }
+.jm-road-edge { fill: none; stroke: rgba(0, 0, 0, .35); stroke-width: 30; stroke-linecap: round; }
+.jm-road { fill: none; stroke: #4a5b55; stroke-width: 24; stroke-linecap: round; }
+.jm-road-line { fill: none; stroke: var(--snow); stroke-width: 2.5; stroke-dasharray: 14 14; stroke-opacity: .8; }
+.jm-stop circle { fill: var(--spruce); stroke: var(--snow); stroke-width: 3; }
+.jm-sign { fill: var(--spruce); stroke: var(--muted); stroke-width: 2; }
+.jm-sign-text { font: 18px var(--display); fill: var(--snow); }
+.jm-stop-passed { opacity: .4; }
+.jm-stop-now circle { fill: var(--saffron); stroke: var(--saffron); }
+.jm-stop-now .jm-sign { fill: var(--saffron); stroke: var(--saffron); }
+.jm-stop-now .jm-sign-text { fill: var(--spruce); }
+.jm-stop-now .jm-sign-g { animation: jm-sign-pop .5s cubic-bezier(.2, .9, .3, 1.4) both; transform-box: fill-box; transform-origin: 50% 100%; }
+.jm-pole { fill: var(--snow); }
+.jm-flag { fill: var(--lingon); transform-box: fill-box; transform-origin: 0 50%; animation: jm-flutter 1.6s ease-in-out infinite; }
+.jm-goal-text { font: 40px var(--display); fill: var(--saffron); }
+.jm-goal-arrived .jm-goal-text { font-size: 34px; animation: jm-sign-pop .6s .2s cubic-bezier(.2, .9, .3, 1.4) both; transform-box: fill-box; transform-origin: 100% 100%; }
+.jm-paint { fill: var(--lingon); stroke: var(--lingon-dark); stroke-width: 1.5; }
+.jm-glass { fill: #bfe3f0; }
+.jm-wheel { fill: #1a1a1a; }
+.jm-hub { fill: var(--muted); }
+.jm-lamp { fill: var(--saffron); }
+.jm-roof-tree path { fill: var(--spruce-3); stroke: var(--snow); stroke-width: 1; stroke-opacity: .5; }
+.jm-car { filter: drop-shadow(0 3px 2px rgba(0, 0, 0, .45)); }
+.jm-car-body { transform: scale(1.35); }
+.jm-driving .jm-car-body { animation: jm-bounce .22s ease-in-out infinite alternate; }
+@keyframes jm-bounce { from { transform: scale(1.35) translateY(0); } to { transform: scale(1.35) translateY(-2px); } }
+@keyframes jm-flutter { 50% { transform: scaleX(.82) skewY(4deg); } }
+@keyframes jm-sign-pop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .jm-flag, .jm-driving .jm-car-body, .jm-stop-now .jm-sign-g, .jm-goal-arrived .jm-goal-text { animation: none; } }
+
+/* Vart är vi på väg: ledtråd med bild */
+.journey-body-image { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2vw; align-items: center; width: min(80rem, 94vw); margin: 0 auto; }
+.journey-body-image .clue-lines { width: 100%; }
+.journey-body-image .clue-lines-journey li.clue-new { font-size: clamp(2rem, 4.2vw, 4rem); }
+.journey-still { animation: clue-in .55s cubic-bezier(.2, .9, .3, 1.2) both; }
+.journey-still .film-still { max-height: 40vh; max-width: 38vw; }
+.clue-thumb { height: 1.6em; width: auto; vertical-align: middle; border-radius: 6px; margin-right: .5em; }
+@media (prefers-reduced-motion: reduce) { .journey-still { animation: none; } }
 
 /* Finalen */
 .final-category { font-size: 1.2rem; }
@@ -733,3 +801,305 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .page.team { padding-bottom: 1.5rem; }
 /* Fel på en flervalsfråga: lugnt och dämpat, inte samma guldrubrik som Rätt!. */
 .wrong-note { margin: .5rem 0 .25rem; font: 800 1.5rem var(--body); color: var(--muted); }
+
+/* Grinchen */
+:root { --grinch: #6E9A2F; --grinch-dark: #2E4413; }
+.btn-grinch { background: var(--grinch); color: var(--snow); box-shadow: 0 0 0 3px var(--grinch-dark) inset; }
+.btn-grinch:hover:not(:disabled) { background: #7FAE38; }
+.host-script { margin: 0 0 .5rem; padding: .55rem .75rem; border-radius: 10px; background: color-mix(in srgb, var(--grinch-dark) 92%, black); border: 1px dashed var(--grinch); }
+.host-script p { margin: 0; }
+.host-script-note { font-size: .85em; opacity: .8; margin-bottom: .3rem !important; }
+.host-script-say { font-style: italic; }
+.host-script-say span { font-style: normal; font-weight: 700; color: #C9E39A; }
+.grinch-note { margin: .2rem 0 .6rem; padding: .5rem .75rem; border-radius: 10px; background: color-mix(in srgb, var(--grinch) 22%, transparent); border: 1px solid var(--grinch); }
+.grinch-figure { display: block; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, .45)); }
+
+/* TV: entrén i pausen */
+.grinch-entrance {
+  --dur: 9s;
+  position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; gap: 4vw;
+  padding: 0 6vw; overflow: hidden; cursor: pointer;
+  animation: grinch-out .8s ease-in calc(var(--dur) - .8s) forwards;
+}
+/* Första entrén står kvar med reglerna tills quizmastern trycker Fortsätt: ingen utfasning. */
+.grinch-first { animation: none; }
+.grinch-dark {
+  position: absolute; inset: 0; background: radial-gradient(ellipse at 28% 62%, rgb(30, 52, 16), rgb(5, 9, 5) 62%);
+  animation: grinch-dark 1.1s ease-in both;
+}
+/* Grinchen tassar in på tå: sex steg, en paus där han spanar ut mot publiken, och en landning (i takt med grinch.wav, som börjar .5 s före). */
+.grinch-sneak { position: relative; width: 24vw; max-width: 54vh; flex: none; animation: grinch-tiptoe 4.4s ease-in-out .5s both; }
+.grinch-first .grinch-sneak { animation-delay: calc(var(--wait) + .5s); }
+/* Benen lyfts växelvis i Grinchens tåsteg (samma tidslinje som grinch-tiptoe). */
+.grinch-sneak .grinch-leg { animation: grinch-leg-l 4.4s ease-in-out .5s both; }
+.grinch-sneak .grinch-leg-r { animation-name: grinch-leg-r; }
+.grinch-first .grinch-sneak .grinch-leg { animation-delay: calc(var(--wait) + .5s); }
+@keyframes grinch-leg-l {
+  0.0% { transform: rotate(0deg); }
+  3.98% { transform: rotate(-32deg); }
+  7.95% { transform: rotate(0deg); }
+  25.0% { transform: rotate(0deg); }
+  28.98% { transform: rotate(-32deg); }
+  32.95% { transform: rotate(0deg); }
+  65.91% { transform: rotate(0deg); }
+  70.45% { transform: rotate(-32deg); }
+  75.0% { transform: rotate(0deg); }
+  100.0% { transform: rotate(0deg); }
+}
+@keyframes grinch-leg-r {
+  0.0% { transform: rotate(0deg); }
+  12.5% { transform: rotate(0deg); }
+  16.48% { transform: rotate(-32deg); }
+  20.45% { transform: rotate(0deg); }
+  37.5% { transform: rotate(0deg); }
+  41.48% { transform: rotate(-32deg); }
+  45.45% { transform: rotate(0deg); }
+  78.41% { transform: rotate(0deg); }
+  82.95% { transform: rotate(-32deg); }
+  87.5% { transform: rotate(0deg); }
+  100.0% { transform: rotate(0deg); }
+}
+
+/* Första gången: det gröna skenet växer fram där ögonen syns, och frågan kommer medan det är mörkt. */
+.grinch-first .grinch-dark { animation-duration: 1.2s; animation-delay: calc(var(--wait) - .9s); }
+.grinch-first .grinch-kicker { animation-delay: 3.9s; }
+.grinch-words { position: relative; max-width: 56vw; max-height: 94vh; color: var(--snow); }
+.grinch-kicker { font: 1.9vw/1.2 var(--body); font-style: italic; color: #C9E39A; margin: 0; animation: grinch-in .6s ease-out .4s both; }
+.grinch-title { font: 4.4vw/1.05 var(--display); color: #A6D65A; margin: .4vw 0 0; text-shadow: 0 0 2vw rgba(166, 214, 90, .5); animation: grinch-in .6s ease-out 1.6s both; }
+.grinch-first .grinch-title { animation-delay: calc(var(--wait) + 5s); }
+.grinch-team {
+  display: inline-block; margin: 1.4vw 0 0; padding: .3em .7em; border-radius: .5em; font-family: var(--display); line-height: 1.1;
+  background: var(--team); color: var(--snow); box-shadow: 0 0 0 .4vw var(--grinch), 0 1vw 3vw rgba(0, 0, 0, .6);
+  overflow-wrap: break-word; animation: grinch-stamp .5s cubic-bezier(.2, 1.6, .4, 1) 2.4s both;
+}
+.grinch-first .grinch-team { animation-delay: calc(var(--wait) + var(--stamp)); }
+.grinch-rules { list-style: none; padding: 0; margin: 1.6vw 0 0; display: grid; gap: .7vw; font: 1.5vw/1.3 var(--body); }
+.grinch-rules li { padding: .7vw 1.1vw; border-radius: .8vw; background: rgba(255, 253, 247, .08); border-left: .4vw solid var(--grinch); animation: grinch-in .6s ease-out both; }
+.grinch-rules li:nth-child(1) { animation-delay: calc(var(--wait) + 7.8s); }
+.grinch-rules li:nth-child(2) { animation-delay: calc(var(--wait) + 9.4s); }
+.grinch-rules li:nth-child(3) { animation-delay: calc(var(--wait) + 11s); }
+.grinch-rules strong { color: #C9E39A; }
+@keyframes grinch-dark { from { opacity: 0; } to { opacity: 1; } }
+@keyframes grinch-out { to { opacity: 0; } }
+@keyframes grinch-tiptoe {
+  0.0% { transform: translate(-38vw, 0vw) rotate(0deg); }
+  3.98% { transform: translate(-34.0vw, -2.2vw) rotate(5deg); }
+  7.95% { transform: translate(-30vw, 0vw) rotate(0deg); }
+  12.5% { transform: translate(-30vw, 0vw) rotate(0deg); }
+  16.48% { transform: translate(-26.0vw, -2.2vw) rotate(5deg); }
+  20.45% { transform: translate(-22vw, 0vw) rotate(0deg); }
+  25.0% { transform: translate(-22vw, 0vw) rotate(0deg); }
+  28.98% { transform: translate(-18.5vw, -2.2vw) rotate(5deg); }
+  32.95% { transform: translate(-15vw, 0vw) rotate(0deg); }
+  37.5% { transform: translate(-15vw, 0vw) rotate(0deg); }
+  41.48% { transform: translate(-11.5vw, -2.2vw) rotate(5deg); }
+  45.45% { transform: translate(-8vw, 0vw) rotate(0deg); }
+  50.0% { transform: translate(-8vw, -0.6vw) rotate(-4deg); }
+  55.68% { transform: translate(-8vw, -0.6vw) rotate(4deg); }
+  61.36% { transform: translate(-8vw, 0vw) rotate(0deg); }
+  65.91% { transform: translate(-8vw, 0vw) rotate(0deg); }
+  70.45% { transform: translate(-5.5vw, -2.2vw) rotate(5deg); }
+  75.0% { transform: translate(-3vw, 0vw) rotate(0deg); }
+  78.41% { transform: translate(-3vw, 0vw) rotate(0deg); }
+  82.95% { transform: translate(-1.5vw, -2.2vw) rotate(5deg); }
+  87.5% { transform: translate(0vw, 0vw) rotate(0deg); }
+  92.05% { transform: translate(0vw, 0.6vw) rotate(0deg); }
+  100.0% { transform: translate(0vw, 0vw) rotate(0deg); }
+}
+@keyframes grinch-in { from { opacity: 0; transform: translateY(1.2vw); } to { opacity: 1; transform: none; } }
+@keyframes grinch-stamp { from { opacity: 0; transform: scale(2.2) rotate(-6deg); } to { opacity: 1; transform: rotate(-2deg); } }
+.grinch-still, .grinch-still * { animation: none !important; }
+
+/* TV: uppbyggnaden före första entrén (tiderna hör ihop med LIGHTS_OUT och LURK_S i Grinch.tsx och grinch-first.wav) */
+.grinch-dim { position: absolute; inset: 0; background: #020402; animation: grinch-dim 3.2s linear both; }
+.grinch-lights { position: absolute; top: 0; left: 0; width: 100vw; height: 7vw; overflow: visible; animation: grinch-out .6s ease-in calc(var(--wait) - .6s) forwards; }
+.grinch-lights-wire { fill: none; stroke: #1d3b2a; stroke-width: 3; }
+.grinch-bulb {
+  fill: currentColor; filter: brightness(1.15) drop-shadow(0 0 8px currentColor) drop-shadow(0 0 18px currentColor);
+  animation: grinch-flicker .5s steps(1, end) calc(var(--k) * -.17s) 4, grinch-bulb-out .12s ease-in var(--out) forwards;
+}
+.grinch-eyes {
+  position: absolute; left: 14vw; top: 40vh; width: 13vw; overflow: visible;
+  filter: drop-shadow(0 0 .8vw rgba(242, 210, 58, .8)); animation: grinch-eyes 3.3s linear 3.3s both;
+}
+.grinch-eyes-lids { transform-box: fill-box; transform-origin: center; animation: grinch-lids 3.3s ease-in-out 3.3s both; }
+.grinch-eyes-look { animation: grinch-look 3.3s ease-in-out 3.3s both; }
+@keyframes grinch-dim { 0% { opacity: 0; } 8% { opacity: .22; } 11% { opacity: .05; } 24% { opacity: .28; } 28% { opacity: .08; } 46% { opacity: .32; } 100% { opacity: .97; } }
+@keyframes grinch-flicker { 0% { opacity: 1; } 18% { opacity: .35; } 26% { opacity: 1; } 61% { opacity: .5; } 66% { opacity: 1; } 84% { opacity: .2; } 90% { opacity: 1; } }
+@keyframes grinch-bulb-out { from { opacity: 1; } to { opacity: .22; filter: brightness(.3); } }
+@keyframes grinch-eyes { 0% { opacity: 0; } 8% { opacity: 1; } 88% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes grinch-lids { 0% { transform: scaleY(0); } 9% { transform: scaleY(1); } 36% { transform: scaleY(1); } 38% { transform: scaleY(.06); } 41% { transform: scaleY(1); } 48% { transform: scaleY(1); } 54%, 100% { transform: scaleY(.45); } }
+/* Ögonen letar åt vänster och höger och stannar sedan på laget som ligger sist (--lx/--ly sätts i Grinch.tsx). */
+@keyframes grinch-look { 0%, 12% { transform: translate(0, 0); } 17%, 24% { transform: translate(-10px, 0); } 29%, 34% { transform: translate(10px, 0); } 40%, 100% { transform: translate(var(--lx, 0px), var(--ly, 0px)); } }
+/* Grinch-lagets rad i ställningen lyser upp i mörkret när ögonen hittar den (3,3 s + 40 % av 3,3 s ≈ 4,6 s), och slocknar när Grinchen kommer. */
+.grinch-spot {
+  position: absolute; transform-origin: 0 0; pointer-events: none; opacity: 0;
+  filter: drop-shadow(0 0 .6vw rgba(242, 210, 58, .9)) drop-shadow(0 0 2.4vw rgba(166, 214, 90, .6));
+  animation: grinch-spot 2.7s ease-in-out 4.6s both;
+}
+.grinch-spot > * { margin: 0 !important; opacity: 1 !important; transform: none !important; transition: none !important; box-sizing: border-box; }
+@keyframes grinch-spot { 0% { opacity: 0; } 12% { opacity: 1; } 22% { opacity: .55; } 30% { opacity: 1; } 78% { opacity: 1; } 100% { opacity: 0; } }
+
+/* TV: Grinchen kikar fram i hörnet under spelet */
+.grinch-peek {
+  position: fixed; left: 1.2vw; bottom: 0; z-index: 5; display: flex; align-items: flex-end; gap: .6vw; pointer-events: none;
+  animation: grinch-peek 9s ease-in-out infinite;
+}
+.grinch-peek .grinch-figure { width: 7vw; margin-bottom: -1.6vw; }
+.grinch-peek-text {
+  margin-bottom: 1vw; padding: .35vw .9vw; border-radius: 99px; font: 600 1.1vw/1.2 var(--body); color: var(--snow);
+  background: color-mix(in srgb, var(--grinch-dark) 85%, black 15%); border: .2vw solid var(--team);
+  max-width: 22vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.grinch-peek-heart { animation: none; }
+.grinch-peek-heart .grinch-peek-text { border-color: #E43B5A; }
+@keyframes grinch-peek { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(0); } 50% { transform: translateY(1.2vw) rotate(-3deg); } 56% { transform: translateY(-.4vw) rotate(2deg); } 62% { transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .grinch-peek { animation: none; } }
+
+/* TV: Grinchens förebud innan den har visat sig (Grinch.tsx: omenAt, OMEN_MS). Rummet fladdrar, ögon i hörnet, en hand plockar en lampa. */
+.grinch-omen-dim { position: fixed; inset: 0; z-index: 1; background: #020402; pointer-events: none; animation: grinch-omen-dim 1.8s linear both; }
+@keyframes grinch-omen-dim { 0% { opacity: 0; } 10% { opacity: .38; } 14% { opacity: .04; } 30% { opacity: .5; } 36% { opacity: .1; } 55% { opacity: .32; } 100% { opacity: 0; } }
+.garland-flicker .garland-bulb { animation: grinch-flicker .45s steps(1, end) 4; }
+.grinch-omen-eyes { position: fixed; right: 3vw; bottom: 5vh; width: 9vw; z-index: 3; pointer-events: none; }
+.grinch-omen-eyes::before { content: ''; position: absolute; inset: -120% -40%; background: radial-gradient(ellipse, rgba(2, 4, 2, .95) 30%, transparent 70%); animation: grinch-omen-eyes 3s linear both; }
+.grinch-omen-eyes .grinch-eyes { position: relative; left: auto; top: auto; width: 100%; animation: grinch-omen-eyes 3s linear both; }
+.grinch-omen-eyes .grinch-eyes-lids { animation: grinch-lids 3s ease-in-out both; }
+.grinch-omen-eyes .grinch-eyes-look { animation: grinch-look 3s ease-in-out both; }
+@keyframes grinch-omen-eyes { 0% { opacity: 0; } 8% { opacity: 1; } 84% { opacity: 1; } 100% { opacity: 0; } }
+.grinch-omen-reach { position: fixed; inset: 0; z-index: 3; overflow: hidden; pointer-events: none; }
+.grinch-omen-arm { position: absolute; width: 34vw; height: 6.8vw; animation: grinch-omen-reach 2s ease-in-out both; }
+.grinch-omen-arm .grinch-arm { position: static; display: block; width: 100%; height: 100%; transform: scaleX(-1); animation: none; }
+@keyframes grinch-omen-reach { 0% { translate: var(--from) 0; } 40%, 52% { translate: 0 0; } 60% { translate: .8vw .3vw; } 100% { translate: var(--from) 0; } }
+.garland-bulb-plucked { animation: garland-plucked 2s linear both; }
+@keyframes garland-plucked { 0%, 52% { opacity: 1; } 58%, 100% { opacity: 0; } }
+
+/* TV: stöldscenen (tiderna följer steal.wav: svep 0–0,35 s, smygtoner, duns 0,82 s, fniss 0,95 s) */
+.grinch-steal {
+  position: fixed; inset: 0; z-index: 31; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vw;
+  background: radial-gradient(ellipse at 50% 45%, rgba(30, 52, 16, .93), rgba(5, 9, 5, .97) 70%); overflow: hidden; pointer-events: none;
+  animation: grinch-dark .25s ease-out both, grinch-out .8s ease-in 4.4s forwards;
+}
+.grinch-steal-grab { position: relative; animation: grinch-yank .42s cubic-bezier(.55, 0, .9, .45) .45s forwards; }
+.grinch-steal-tag {
+  display: inline-block; padding: .25em .7em; border-radius: .45em; font-family: var(--display); line-height: 1.1; color: var(--snow);
+  background: var(--target); box-shadow: 0 0 0 .35vw var(--snow), 0 1vw 3vw rgba(0, 0, 0, .6);
+  animation: grinch-stamp .3s cubic-bezier(.2, 1.6, .4, 1) both, grinch-tremble .08s linear .38s 1;
+}
+/* Stölden är hemlig till facit: skylten Grinchen rycker med sig har bara ett frågetecken. */
+.grinch-steal-secret { font-size: 7vw; background: var(--grinch-dark); color: #F2D23A; box-shadow: 0 0 0 .35vw #A6D65A, 0 1vw 3vw rgba(0, 0, 0, .6); }
+.grinch-arm {
+  position: absolute; right: calc(100% - 2.2vw); top: 50%; width: 62vw; transform: translateY(-50%);
+  filter: drop-shadow(0 .8vw 1.2vw rgba(0, 0, 0, .5)); animation: grinch-reach .36s cubic-bezier(.2, .8, .3, 1) .04s both;
+}
+.grinch-steal-words { text-align: center; color: var(--snow); animation: grinch-in .5s ease-out .95s both; }
+.grinch-steal-title { margin: 0; font: 4vw/1.1 var(--display); color: #A6D65A; text-shadow: 0 0 2vw rgba(166, 214, 90, .5); }
+.grinch-steal-sub { margin: .6vw 0 0; font: 1.8vw/1.3 var(--body); }
+@keyframes grinch-reach { from { translate: -75vw 0; } to { translate: 0 0; } }
+@keyframes grinch-yank { 0% { transform: none; } 15% { transform: translateX(1.5vw) rotate(3deg); } 100% { transform: translateX(-130vw) rotate(-14deg); } }
+@keyframes grinch-tremble { 0%, 100% { translate: 0 0; } 50% { translate: .4vw 0; } }
+.grinch-steal.grinch-still { background: rgba(5, 9, 5, .85); }
+.grinch-steal.grinch-still .grinch-steal-grab { display: none; }
+@media (prefers-reduced-motion: reduce) { .grinch-steal { animation: none; } }
+
+/* TV: Grinchen vid facit */
+.grinch-result {
+  /* I flödet under scenen: scenen krymper (Stage) i stället för att banderollen täcker facit. */
+  position: relative; z-index: 2; align-self: center; flex: none; margin: 0 auto 2.5vh;
+  display: flex; align-items: center; gap: 1.4vw; padding: .8vw 2vw .8vw 1vw; border-radius: 1.4vw; max-width: 86vw;
+  background: color-mix(in srgb, var(--grinch-dark) 88%, black 12%); border: .3vw solid var(--grinch); color: var(--snow);
+  font: 2vw/1.25 var(--body); box-shadow: 0 1.5vw 4vw rgba(0, 0, 0, .55);
+  animation: grinch-rise .7s cubic-bezier(.2, 1.4, .4, 1) both;
+}
+.grinch-result p { margin: 0; }
+.grinch-result em { font-style: normal; font-weight: 800; color: #C9E39A; }
+.grinch-result .grinch-figure { width: 6vw; flex: none; }
+.grinch-result-heart { border-color: #E43B5A; }
+.grinch-result-heart em { color: #FF9AAE; }
+.grinch-heart { transform-box: fill-box; transform-origin: center; animation: heart-grow 1.9s ease-out .2s both; }
+/* Vid facit: tre slag i takt med heart.wav (som Screen spelar 1,2 s efter att banderollen kommit). */
+.grinch-result .grinch-heart { animation-delay: .78s; }
+
+/* Vid facit: mynt flyger från det bestulna laget in i Grinchens säck, och poängen poppar upp vid Grinchen. */
+.grinch-result-who { position: relative; flex: none; }
+.grinch-pts {
+  position: absolute; left: 50%; bottom: 92%; translate: -50% 0; padding: .1em .45em; border-radius: .5em;
+  font: 2.2vw/1.1 var(--display); color: #2E4413; background: #F2D23A; box-shadow: 0 .4vw 1.2vw rgba(0, 0, 0, .5); white-space: nowrap;
+  animation: grinch-pts-pop .5s cubic-bezier(.2, 1.6, .4, 1) 2.3s both;
+}
+.grinch-pts-heart { color: var(--snow); background: #E43B5A; animation-delay: 2.7s; }
+.grinch-result-loot .grinch-figure { animation: grinch-gulp .5s ease-in-out 1.8s 1; }
+.grinch-robbed-name { display: inline-block; color: #FF9AAE; animation: grinch-shake .5s ease-in-out .75s 1; }
+.grinch-coin {
+  position: absolute; width: 2.6vw; height: 2.6vw; margin: -1.3vw 0 0 -1.3vw; pointer-events: none; z-index: 3;
+  animation: grinch-coin-x .8s linear calc(.9s + var(--i) * .13s) both;
+}
+.grinch-coin > span {
+  display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; font-size: 1.5vw; color: #8A5A00;
+  background: radial-gradient(circle at 35% 30%, #FFF2A8, #F2B233 60%, #C98A12); box-shadow: 0 0 1vw rgba(242, 178, 51, .8);
+  animation: grinch-coin-y .8s calc(.9s + var(--i) * .13s) both;
+}
+.grinch-minus {
+  position: absolute; translate: -50% -160%; font: 2.4vw/1 var(--display); color: #FF6B7D; text-shadow: 0 .2vw .6vw rgba(0, 0, 0, .7);
+  pointer-events: none; animation: grinch-minus 2.2s ease-out .75s both;
+}
+@keyframes grinch-coin-x { 0% { transform: none; opacity: 0; } 8% { opacity: 1; } 90% { opacity: 1; } 100% { transform: translateX(var(--dx)) scale(.6); opacity: 0; } }
+@keyframes grinch-coin-y {
+  0% { transform: translateY(0); animation-timing-function: ease-out; }
+  45% { transform: translateY(calc(var(--dy) * .5 - 8vw)) rotate(180deg); animation-timing-function: ease-in; }
+  100% { transform: translateY(var(--dy)) rotate(360deg); }
+}
+@keyframes grinch-minus { 0% { opacity: 0; transform: scale(.6); } 15% { opacity: 1; transform: scale(1.1); } 70% { opacity: 1; transform: translateY(-1.5vw); } 100% { opacity: 0; transform: translateY(-3vw); } }
+@keyframes grinch-pts-pop { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: none; } }
+@keyframes grinch-gulp { 0%, 100% { transform: none; } 30% { transform: scale(1.12, .9); } 60% { transform: scale(.95, 1.06) rotate(-3deg); } }
+@keyframes grinch-shake { 0%, 100% { transform: none; } 20% { transform: translateX(-.4vw) rotate(-2deg); } 40% { transform: translateX(.4vw) rotate(2deg); } 60% { transform: translateX(-.3vw); } 80% { transform: translateX(.2vw); } }
+@media (prefers-reduced-motion: reduce) { .grinch-pts, .grinch-robbed-name, .grinch-result .grinch-figure, .grinch-result .grinch-heart { animation: none; } }
+@keyframes heart-grow { 0% { transform: scale(.4); } 25% { transform: scale(1.1); } 33% { transform: scale(.95); } 58% { transform: scale(1.6); } 66% { transform: scale(1.4); } 90% { transform: scale(2.3); } 100% { transform: scale(2.1); } }
+@keyframes grinch-rise { from { opacity: 0; transform: translateY(4vh); } to { opacity: 1; transform: none; } }
+
+/* Mobilen */
+/* Mobilen vid första entrén: mörker och ögon samtidigt som TV:n (tiderna följer grinch-dim och grinch-eyes ovan). */
+.phone-dark {
+  position: fixed; inset: 0; z-index: 50; display: grid; place-content: center; justify-items: center; gap: 8vh;
+  background: #020402; animation: grinch-dim 3.2s linear both;
+}
+.phone-dark .grinch-eyes { position: relative; left: auto; top: auto; width: 62vw; max-width: 22rem; animation: phone-eyes .5s ease-out 3.3s both; }
+.phone-dark-text { margin: 0; color: #C9E39A; font-style: italic; opacity: .55; animation: grinch-in .8s ease-out 1.2s both; }
+@keyframes phone-eyes { from { opacity: 0; } to { opacity: 1; } }
+.phone-dark-lift { animation: grinch-out .9s ease-in both; }
+.phone-dark-lift .grinch-eyes, .phone-dark-lift .grinch-eyes * { animation: none; }
+.phone-dark-lift .grinch-eyes-lids { transform: scaleY(.45); }
+/* Grinch-lagets mobil när namnet stämplas in på TV:n. */
+.phone-grinch-me {
+  position: fixed; inset: 0; z-index: 50; display: grid; place-content: center; justify-items: center; gap: 1rem;
+  background: radial-gradient(ellipse at 50% 45%, rgb(30, 52, 16), rgb(5, 9, 5) 70%);
+  animation: grinch-dark .3s ease-out both, grinch-out .6s ease-in 3.4s forwards;
+}
+.phone-grinch-me .grinch-figure { width: 62vw; max-width: 20rem; animation: grinch-stamp .5s cubic-bezier(.2, 1.6, .4, 1) both; }
+.phone-grinch-me-title { margin: 0; font: 2.4rem/1.1 var(--display); color: #A6D65A; text-shadow: 0 0 1.2rem rgba(166, 214, 90, .5); animation: grinch-in .5s ease-out .35s both; }
+
+.grinch-suspects { margin: 1.4vw 0 0; font: 1.7vw/1.35 var(--body); color: var(--snow); }
+.grinch-suspects strong { color: #C9E39A; }
+.grinch-first .grinch-suspects { display: none; }
+.grinch-entrance:not(.grinch-first) .grinch-suspects { animation: grinch-in .6s ease-out 3.2s both; }
+.grinch-unmask { display: block; font-size: 1.15em; color: #F2D23A; }
+.grinch-last { margin: 0; padding: .45rem .7rem; border-radius: 10px; font-weight: 700; background: color-mix(in srgb, var(--saffron) 25%, transparent); border: 2px solid var(--saffron); }
+/* TV: paus utan Grinch (alla lika, eller finalen nästa) */
+.grinch-away {
+  position: fixed; left: 50%; bottom: 3vh; z-index: 3; display: flex; align-items: center; gap: 1vw; translate: -50% 0;
+  padding: .5vw 1.4vw .5vw .6vw; border-radius: 99px; background: color-mix(in srgb, var(--grinch-dark) 88%, black 12%); border: .2vw solid var(--grinch);
+  color: var(--snow); font: 600 1.4vw/1.2 var(--body); animation: grinch-in .6s ease-out 1.5s both;
+}
+.grinch-away p { margin: 0; }
+.grinch-away .grinch-figure { width: 4.5vw; filter: grayscale(.3); }
+
+.grinch-banner { margin: .5rem 0; padding: .6rem .8rem; border-radius: 12px; text-align: center; font-weight: 700; background: color-mix(in srgb, var(--grinch) 30%, transparent); border: 2px solid var(--grinch); }
+.grinch-robbed { background: color-mix(in srgb, var(--lingon) 30%, transparent); border-color: var(--lingon); }
+.grinch-banner-heart { background: color-mix(in srgb, #E43B5A 25%, transparent); border-color: #E43B5A; }
+.grinch-other { font-weight: 600; }
+.grinch-other-rule { display: block; margin-top: .25rem; font-weight: 400; font-size: .9em; }
+.grinch-panel { margin: .6rem 0; padding: .8rem; border-radius: 14px; background: color-mix(in srgb, var(--grinch-dark) 70%, transparent); border: 2px solid var(--grinch); display: grid; gap: .6rem; }
+.grinch-panel-head { display: flex; gap: .7rem; align-items: center; }
+.grinch-panel-head .grinch-figure { width: 4.5rem; flex: none; }
+.grinch-panel-head p { margin: 0; }
+.grinch-panel-title { font: 1.3rem/1.1 var(--display); color: #C9E39A; }
+.tree-pause { margin: .3rem 0 .2rem; padding: .15rem .5rem; border-radius: 6px; font-size: .8rem; font-weight: 600; color: #C9E39A; background: color-mix(in srgb, var(--grinch) 20%, transparent); }

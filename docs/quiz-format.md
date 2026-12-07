@@ -57,7 +57,7 @@ Varje film har en bild (`image`, uppladdad i editorn) och en fråga med fritt sv
 Minst 2 låtar. Den första är startkortet och dess år visas för alla. Varje följande låt placerar alla lag samtidigt på sin tidslinje. Rätt placering ger kortet och `cardPoints` (1).
 
 ### `journey` – Vart är vi på väg?
-1–8 resmål. Varje resmål har `title` (svaret) och `steps`: 2–5 steg, det svåraste först. Varje steg har en ledtråd `clue` (högst 160 tecken) och kan ha en egen låt (`spotifyUri`, `startMs`) som spelas när steget visas. `song` är låtens namn och visas först vid facit, eftersom låtarna själva är ledtrådar.
+1–8 resmål. Varje resmål har `title` (svaret) och `steps`: 2–5 steg, det svåraste först. Varje steg har en ledtråd `clue` (högst 160 tecken) och kan ha en egen låt (`spotifyUri`, `startMs`) som spelas när steget visas. `song` är låtens namn och används bara som etikett i editorn – spelarna ser det aldrig. Ett steg kan också ha en bild (`image`, samma format som i Gissa julfilmen: `/media/…` eller en inbäddad data-URL) som visas på TV:n bredvid ledtråden. På TV:n kör en bil längs en påhittad karta: ett stopp per ledtråd med stegets poäng på skylten, och in i målet vid facit.
 
 ```json
 { "id": "new-york", "title": "New York", "steps": [
@@ -89,6 +89,41 @@ Inga power-ups i finalen.
 `year` (Vilket år), `thread` (Röda tråden), `clues` (Ledtrådar) och flaggan `"final": true` finns inte längre. Ett quiz som använder dem laddas inte; felet säger vad du ska använda i stället: Närmast året eller Tidslinjen för `year`, Vart är vi på väg för `thread` och `clues`, och en runda av typen `final` sist i stället för flaggan.
 
 Tips: flaggemoji (🇸🇪) visas som bokstäver i Windows, så undvik dem om TV-vyn körs på en Windows-dator.
+
+## Bakgrundsmusik (`backgroundMusic`, frivilligt)
+En Spotify-spellista som spelas blandat på sänkt volym (cirka 45 %) i pausen och en stund efter att quizet är slut, efter fanfaren. I lobbyn startar och tystar quizmastern den med **Spela** och **Tysta**. Volymen återställs innan nästa quizlåt startar, och en paus mitt i en runda tystnar när quizmastern trycker Fortsätt. I editorn klistrar du in länken (`https://open.spotify.com/playlist/…`); i JSON sparas den som `"backgroundMusic": "spotify:playlist:…"`.
+
+## När alla har svarat
+- Flerval: frågan stängs direkt (svaren är låsta).
+- Närmast året och Tidslinjen: när alla anslutna lag som får svara har svarat blir det 5 sekunder kvar att ändra sig.
+- Fortsätt texten, Gissa julfilmen och finalen: svaren sparas medan lagen skriver, så där räknas bara knappen **Vi är klara!** i mobilen. När alla är klara blir det 5 sekunder kvar. Ett lag som ändrar sitt svar efteråt är inte klart längre.
+
+När svaren stängs (tiden ute, alla har svarat eller quizmastern stänger) går spelet vidare av sig självt:
+- Flerval: svaret och vilka lag som valde vad visas direkt. Quizmastern trycker sedan Nästa fråga eller Visa facit.
+- Närmast året och Tidslinjen: trumvirvel och facit direkt, med poängen utdelade. Ångra tar tillbaka facit.
+- Fritext och finalen: TV:n visar "Svaren är inne – quizmastern rättar" och quizmasterns knapp blir Visa facit (eller Avslöja i finalen). Svaren öppnas aldrig igen av misstag.
+
+Vid facit visar TV:n varje lags poäng på låten som "+N" (🃏 med joker). Totalställningen visas fortfarande bara i pauserna och i slutet.
+
+## Pauser i körschemat (`pauseBefore`, frivilligt)
+`"pauseBefore": true` på en runda ger en paus innan rundan börjar: när quizmastern trycker **Nästa runda** visar TV:n ställningen direkt, med bakgrundsmusik om quizet har en spellista. Gäller inte första rundan (då finns ingen ställning). I editorn är det rutan **Paus före rundan**. Quizmastern kan fortfarande ta en extra paus med **Paus – visa ställningen**, och **Ångra** tar bort en paus som kom för tidigt.
+
+## Grinchen
+I varje paus väljs en Grinch, som gäller fram till nästa paus. **Första gången** blir laget som ligger sist Grinchen, öppet för alla (vid delad sistaplats laget som kommer först i namnordning). **Från andra pausen** är Grinchen **hemlig**: den väljs bland lagen i nedre halvan (de ⌈n/2⌉ lag som har minst poäng), och bara laget självt och quizmastern vet vem det är. Valet räknas fram ur spelläget, så samma läge ger samma Grinch (och Ångra ändrar den inte). Är nedre halvan bara ett lag (två lag spelar) är Grinchen öppen som första gången. Det blir ingen Grinch om alla har lika många poäng, om bara ett lag spelar eller inför finalen – efter första Grinchen säger TV:n då varför (”Grinchen sover” eller ”har gått hem”).
+
+- **Förebud** – innan Grinchen har visat sig första gången händer det små saker på TV:n en stund efter facit, allt tydligare: vid andra facit fladdrar julslingan och rummet, vid tredje öppnas ett par gula ögon i ett hörn, och från femte facit (varannan gång) plockar en lurvig grön hand en lampa ur julslingan – högst fyra, och de kommer inte tillbaka. Ett svagt surr och ett tyst fniss hörs. Inga förebud i finalen, med bara ett lag eller med `prefers-reduced-motion`.
+- **Entrén** – när ställningen är klar trycker quizmastern **Släpp in Grinchen 😈**.
+  - **Första gången** byggs det upp i några sekunder: julslingan på TV:n flimrar och slocknar lampa för lampa, och i mörkret öppnas ett par gula ögon som letar längs ställningen och stannar på laget som ligger sist – dess rad lyser upp i mörkret. Sedan tassar Grinchen in på tå – stannar halvvägs och spanar ut mot publiken – och tar över laget, och reglerna står kvar på TV:n tills quizmastern trycker **Fortsätt** (eller någon klickar på TV:n). Reglerna nämner bara stölden; hjärtat är en överraskning tills det växer. Mobilerna blir mörka samtidigt som TV:n och visar samma gula ögon – alla lag ser likadant, så ingen vet vem det blir. När namnet stämplas in på TV:n tonar de andra mobilerna upp, och Grinch-lagets mobil visar Grinchen och vibrerar (där mobilen kan).
+  - **Senare pauser** har en kortare entré utan uppbyggnad (Grinchen tassar in på samma sätt), som försvinner av sig själv efter några sekunder. Den säger att Grinchen byter lag, stannar kvar (samma lag igen) eller – när Grinchen är hemlig – att den gömmer sig, med ”???” i stället för namnet och vilka lag den gömmer sig bland.
+  - Med `prefers-reduced-motion` blir första entrén en stillbild direkt, utan uppbyggnad.
+  - **Fortsätt utan entré** hoppar över scenen, men Grinchen gäller ändå.
+- **Mobilerna i pausen** – Grinch-laget får veta att det är Grinchen (”i hemlighet” när den är hemlig). De andra lagen ser vem Grinchen är – eller vilka lag den gömmer sig bland – och att den en gång kan ta allt ett lag får på en låt.
+- **Quizmasterns manus** – i pausen visar quizmasterns skärm vem Grinchen blir redan före insläppet, och en rad att läsa upp: en teaser före första entrén, reglerna efter den, och vad som händer i senare pauser (utan att avslöja en hemlig Grinch).
+- **Stölden** – en gång får Grinchen välja ett lag i mobilen, före en låt avgörs (i flervalet innan låtens första svar visas). Grinchen får då **allt** laget får på den låten, och laget förlorar lika mycket. Får laget inga poäng går Grinchen tomhänt. Stölden är **hemlig till facit**: TV:n visar direkt att Grinchen har valt ett offer – en skylt med ett frågetecken står mitt på skärmen och en lurvig grön arm far in och rycker med sig den (några sekunder; utan rörelse bara texten) – och de andra lagens mobiler frågar ”är det ni?”. Bara Grinchen själv och quizmastern vet vilket lag det gäller. En hemlig Grinchs stöld avslöjar inte heller vem som stjäl: det står ”Grinchen har valt ett offer…”, och vid facit på den låten visar banderollen vem som var Grinchen. Därefter är Grinchen känd. På sista låten före nästa paus (eller finalen) påminns Grinchen i mobilen om att det är sista chansen, och quizmastern ser att stölden inte är använd.
+- **Hjärtat växer** – får Grinchen ensam flest poäng på en låt (delad förstaplats räcker inte) får laget låtens poäng en gång till. En stöld på samma låt blir då av, och Grinchen stjäl inte mer före nästa paus. Det kan hända en gång per Grinch.
+- **Vid facit** visar TV:n en banderoll med vad Grinchen fick ihop, och vem stölden gällde. Vid en stöld flyger mynt från det bestulna laget in i Grinchens säck; när hjärtat växer slår det tre slag i takt med ljudet.
+- Stölden och hjärtat räknas om när quizmastern dömer efter facit, och Ångra tar tillbaka dem. Valet att stjäla står kvar, precis som lagets svar.
+- Under spelet kikar Grinchen fram i hörnet av TV:n med lagets namn – eller, när den är hemlig, med lagen den gömmer sig bland. Inte i finalen.
 
 ## Power-ups (`powerups`, frivilligt)
 Antal av varje per lag, standard 1: `"powerups": { "joker": 1, "blocker": 1, "fifty": 1 }`. Sätt 0 för att stänga av en.

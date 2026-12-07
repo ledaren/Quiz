@@ -28,6 +28,7 @@ export function RoundList({ quiz, selected, onSelect, onAddRound, onMoveRound, o
       <ol className="tree-rounds">
         {quiz.rounds.map((r, ri) => (
           <li key={`${r.id}-${ri}`}>
+            {r.pauseBefore && ri > 0 && <p className="tree-pause">⏸ Paus med ställning och Grinchen</p>}
             <div className="tree-line">
               <button className={`tree-node${same(selected, { kind: 'round', round: ri }) ? ' on' : ''}`} onClick={() => onSelect({ kind: 'round', round: ri })}>
                 <span>{ri + 1}. {r.title || 'Namnlös runda'}</span>

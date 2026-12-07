@@ -1,9 +1,11 @@
 import type { PublicView } from '@julquiz/shared';
-import { colorHex, TeamDot } from '../shared-ui';
+import { colorHex, fitName, TeamDot } from '../shared-ui';
 import { clueStepPoints, TimelineList } from './TeamRound';
 import { revealLeadsWithYear } from '../revealHead';
 import { pointsLabel, taskText } from '../taskText';
 import { ChoiceBoard, ChoiceSummary, questionOf } from './choices';
+import { fmtPts } from './Powerups';
+import { JourneyMap } from './JourneyMap';
 
 const nameOf = (v: PublicView, id: string) => v.teams.find(t => t.id === id);
 const Eq = ({ small }: { small?: boolean }) => <div className={`equalizer${small ? ' equalizer-small' : ''}`} aria-hidden><span /><span /><span /><span /><span /></div>;
@@ -36,7 +38,7 @@ export function ScreenPlaying({ view, secondsLeft }: { view: PublicView; seconds
       <div className="screen-center" style={{ ['--team' as string]: colorHex(team.color) }}>
         <div className="buzz-flash" aria-hidden />
         <p className="screen-kicker">BUZZ!</p>
-        <h1 className="logo logo-huge buzzed-team">{team.name}</h1>
+        <h1 className="logo logo-huge buzzed-team" style={{ fontSize: fitName(team.name, 11) }}>{team.name}</h1>
         <p className="screen-sub">Ropa ert svar!</p>
       </div>
     );
@@ -44,7 +46,7 @@ export function ScreenPlaying({ view, secondsLeft }: { view: PublicView; seconds
   if (t === 'film' && view.image && (view.phase === 'playing' || view.phase === 'answering')) {
     return (
       <div className="screen-film">
-        <p className="film-caption">{taskText(view)}</p>
+        <p className="film-caption">{view.phase === 'playing' && view.answersOpened ? 'Svaren är inne – quizmastern rättar' : taskText(view)}</p>
         <div className="monitor"><img className="film-still" src={view.image} alt="Bild från filmen" /></div>
         {view.phase === 'answering' && <Clock secondsLeft={secondsLeft} className="countdown-corner" />}
         {view.phase === 'answering' && <Answered view={view} />}
@@ -81,16 +83,20 @@ export function ScreenPlaying({ view, secondsLeft }: { view: PublicView; seconds
   }
   if (t === 'journey' && view.phase === 'playing') {
     const lines = view.clues ?? [];
+    const image = view.clueImages?.[lines.length - 1] ?? undefined;
     return (
       <div className="screen-center screen-clues screen-journey">
         <div className="clue-head">
           <p className="screen-kicker">Ledtråd {(view.clueStep ?? 0) + 1} av {view.clueCount}</p>
           <p className="clue-points" key={view.clueStep}>★ {view.cluePointsNow} p</p>
         </div>
-        <p className="task-small">{taskText(view)}</p>
-        <ol className="clue-lines clue-lines-journey">
-          {lines.map((c, i) => <li key={`${view.itemNo}-${i}`} className={i === lines.length - 1 ? 'clue-new' : 'clue-old'}>{c}</li>)}
-        </ol>
+        <JourneyMap key={`${view.roundNo}-${view.itemNo}`} step={view.clueStep ?? 0} count={view.clueCount ?? lines.length} points={view.cluePoints ?? []} arrived={false} itemKey={`${view.roundNo}-${view.itemNo}`} />
+        <div className={`journey-body${image ? ' journey-body-image' : ''}`}>
+          <ol className="clue-lines clue-lines-journey">
+            {lines.map((c, i) => <li key={`${view.itemNo}-${i}`} className={i === lines.length - 1 ? 'clue-new' : 'clue-old'}>{c}</li>)}
+          </ol>
+          {image && <div className="monitor journey-still" key={`${view.itemNo}-${view.clueStep}`}><img className="film-still" src={image} alt={`Bild till ledtråd ${(view.clueStep ?? 0) + 1}`} /></div>}
+        </div>
         <Answered view={view} ids={view.clueGuessedTeamIds} />
       </div>
     );
@@ -166,12 +172,15 @@ export function ScreenReveal({ view }: { view: PublicView }) {
   if (t === 'timeline') return <div className="screen-center reveal">{head}<Rights view={view} /><Timelines view={view} highlight={r.year} /></div>;
   if (t === 'journey') {
     const guesses = r.clueGuesses ?? {};
-    const songs = view.journeySongs ?? [];
     return (
       <div className="screen-center reveal">
+        <JourneyMap key={`${view.roundNo}-${view.itemNo}`} step={view.clueStep ?? 0} count={view.clueCount ?? (view.clues ?? []).length} points={view.cluePoints ?? []} arrived destination={r.title} itemKey={`${view.roundNo}-${view.itemNo}`} />
         <p className="screen-kicker">Vi var på väg till</p>
         <h1 className="reveal-title">{r.title}</h1>
-        <ol className="clue-lines clue-lines-done">{(view.clues ?? []).map((c, i) => <li key={i}>{c}{songs[i] ? <span className="muted clue-song"> ♪ {songs[i]}</span> : null}</li>)}</ol>
+        <ol className="clue-lines clue-lines-done">{(view.clues ?? []).map((c, i) => {
+          const img = view.clueImages?.[i];
+          return <li key={i}>{img && <img className="clue-thumb" src={img} alt="" />}{c}</li>;
+        })}</ol>
         <ul className="guesses">
           {view.teams.filter(team => guesses[team.id]).map(team => {
             const g = guesses[team.id];
@@ -179,7 +188,7 @@ export function ScreenReveal({ view }: { view: PublicView }) {
               <li key={team.id} className={g.verdict === 'right' ? 'win' : ''}>
                 <TeamDot team={team} /> <span className="guess-name">{team.name}</span> <span>{g.text}</span>
                 <span className="muted clue-step">ledtråd {g.step + 1} · {clueStepPoints(view, g.step)} p</span>
-                {g.verdict === 'right' ? <em>✓</em> : null}
+                {g.verdict === 'right' ? <><em>✓</em><PointsBurst view={view} teamId={team.id} delay={400} /></> : null}
               </li>
             );
           })}
@@ -194,7 +203,8 @@ export function ScreenReveal({ view }: { view: PublicView }) {
         {winner ? <>
           <div className="buzz-flash" aria-hidden />
           <p className="screen-kicker right-kicker">RÄTT!</p>
-          <p className="intro-winner">{winner.name}</p>
+          <p className="intro-winner" style={{ fontSize: fitName(winner.name, 7) }}>{winner.name}</p>
+          <p className="intro-points"><PointsBurst view={view} teamId={winner.id} delay={300} /></p>
         </> : <p className="screen-kicker">Ingen kunde den!</p>}
         {head}
       </div>
@@ -203,12 +213,24 @@ export function ScreenReveal({ view }: { view: PublicView }) {
   return null;
 }
 
-/** Facit i studiostil: lag med poäng lyser i guld, övriga är släckta. */
+/** "+N" som poppar upp vid facit; jokern syns som 🃏. */
+export function PointsBurst({ view, teamId, delay = 0 }: { view: PublicView; teamId: string; delay?: number }) {
+  const p = view.reveal?.points?.[teamId];
+  if (!p) return null;
+  const joker = view.jokers.includes(teamId) && !view.final;
+  return <em className="pts-burst" style={{ animationDelay: `${delay}ms` }}>{fmtPts(p)}{joker ? ' 🃏' : ''}</em>;
+}
+
+/** Facit i studiostil: lag med poäng lyser i guld med sina poäng, övriga är släckta. */
 export function Rights({ view }: { view: PublicView }) {
   const winners = view.reveal?.winners ?? [];
   return (
     <div className="rights">
-      {view.teams.map(t => <span key={t.id} className={winners.includes(t.id) ? 'yes' : 'no'}>{t.name}</span>)}
+      {view.teams.map((t, i) => (
+        <span key={t.id} className={winners.includes(t.id) ? 'yes' : 'no'}>
+          {t.name}<PointsBurst view={view} teamId={t.id} delay={350 + i * 120} />
+        </span>
+      ))}
     </div>
   );
 }

@@ -33,7 +33,13 @@ export function readImage(dir: string, file: string): { buf: Buffer; mime: strin
   return { buf: readFileSync(path), mime: MIME[file.split('.').pop()!] };
 }
 
-/** Går igenom alla items i quizets rundor och byter image med fn. */
+/** Byter image på ett objekt med fn, om det har en. */
+function mapImage(o: unknown, fn: (image: string) => string): unknown {
+  if (!o || typeof o !== 'object' || typeof (o as any).image !== 'string') return o;
+  return { ...(o as object), image: fn((o as any).image) };
+}
+
+/** Går igenom alla items (och Vart är vi på väg-stegen) i quizets rundor och byter image med fn. */
 function mapImages(quiz: unknown, fn: (image: string) => string): unknown {
   if (!quiz || typeof quiz !== 'object' || Array.isArray(quiz)) return quiz;
   const q = quiz as Record<string, unknown>;
@@ -45,8 +51,9 @@ function mapImages(quiz: unknown, fn: (image: string) => string): unknown {
       return {
         ...(r as object),
         items: (r as any).items.map((it: unknown) => {
-          if (!it || typeof it !== 'object' || typeof (it as any).image !== 'string') return it;
-          return { ...(it as object), image: fn((it as any).image) };
+          const out = mapImage(it, fn);
+          if (!out || typeof out !== 'object' || !Array.isArray((out as any).steps)) return out;
+          return { ...(out as object), steps: (out as any).steps.map((st: unknown) => mapImage(st, fn)) };
         }),
       };
     }),

@@ -3,6 +3,7 @@ import { cluePointsAt, currentItem } from './game';
 import { places } from './places';
 import { scoringText } from './rules';
 import { choicesFor } from './choices';
+import { canSteal, grinchSecret, lastBeforePause, unmaskedHere } from './grinch';
 
 export { places };
 
@@ -11,16 +12,45 @@ export interface RevealInfo {
   artist: string;
   year: number;
   answers: Record<string, number>;
-  /** lag som fick poäng på låten (utan belopp, så att ställningen inte går att räkna ut) */
+  /** lag som fick poäng på låten */
   winners: string[];
   questionAnswers?: Record<string, string>;
   texts?: Record<string, Record<string, string>>;
   judgments?: Record<string, Record<string, Verdict>>;
   placements?: Record<string, number>;
-  /** nearYear: lagens poäng på låten (med joker). Skalan är offentlig, så de går ändå att räkna ut. */
+  /**
+   * Lagens poäng på låten (med joker), bara lag som fick poäng. Visas som "+N" vid facit.
+   * Totalställningen visas fortfarande bara i pauserna: en envis tittare kan summera en runda, men knappast hela kvällen.
+   */
   points?: Record<string, number>;
   /** clues: alla lagens gissningar med steg, poäng och dom */
   clueGuesses?: Record<string, ClueGuess>;
+  /** Grinchen på låten: hjärtat växte (bonus) eller stölden (från vem och hur mycket; 0 = gick tomhänt) */
+  grinch?: { teamId: string; heart?: number; targetId?: string; stolen?: number };
+}
+
+/** Grinchen, när den är avslöjad. */
+export interface GrinchView {
+  /** Grinch-laget. Saknas för TV:n och de andra lagen när Grinchen är hemlig (från andra pausen, tills den slår till). */
+  teamId?: string;
+  /** Grinchen valdes i hemlighet och har inte avslöjats än */
+  hidden: boolean;
+  /** hemlig Grinch: lagen den gömmer sig bland */
+  suspects?: string[];
+  /** samma lag som förra Grinchen */
+  again?: true;
+  /** sista låten före nästa paus, och stölden är inte använd */
+  lastChance: boolean;
+  /** den hemliga Grinchen avslöjades på den här låten (vid facit där den slog till) */
+  unmasked?: true;
+  /** antal avslöjanden hittills; 1 = första gången (stora entrén) */
+  shows: number;
+  /** hjärtat har vuxit: Grinchen stjäl inte längre */
+  heart: boolean;
+  /** stölden är använd (current: på aktuell låt). targetId saknas för TV:n och de andra lagen tills låten har facit: stölden är hemlig. */
+  steal?: { targetId?: string; current: boolean };
+  /** Grinchen får stjäla just nu */
+  canSteal: boolean;
 }
 
 /** Finalen: ett avslöjat lag. */
@@ -60,6 +90,8 @@ export interface PublicView {
   itemCount: number;
   teams: Team[];
   answeredTeamIds: string[];
+  /** fritext: lag som tryckt "Vi är klara" */
+  readyTeamIds?: string[];
   answersClosesAt?: number;
   /** intro */
   buzzTeamId?: string;
@@ -92,8 +124,8 @@ export interface PublicView {
   wageredTeamIds: string[];
   /** clues: raderna t.o.m. aktuellt steg (alla vid facit), antal rader och aktuellt stegs poäng */
   clues?: string[];
-  /** journey: stegens låtar, först vid facit (de är själva ledtrådar) */
-  journeySongs?: string[];
+  /** journey: stegens bilder t.o.m. aktuellt steg (alla vid facit); tomma där steget saknar bild */
+  clueImages?: (string | null)[];
   clueStep?: number;
   clueCount?: number;
   cluePointsNow?: number;
@@ -106,8 +138,16 @@ export interface PublicView {
   powerups: Record<string, Powerups>;
   jokers: string[];
   blocked: Record<string, string>;
-  /** senaste power-up, för TV-effekten */
-  effect?: GameState['effect'];
+  /** senaste power-up eller stöld; teamId saknas för en hemlig Grinchs stöld */
+  effect?: Omit<NonNullable<GameState['effect']>, 'teamId'> & { teamId?: string };
+  /** Grinchen (laget som låg sist i senaste pausen), när den är avslöjad */
+  grinch?: GrinchView;
+  /** antal gånger Grinchen har visats; 0 = inte än (TV:n visar förvarningar) */
+  grinchShows: number;
+  /** pausen utan Grinch, fast det har funnits en: alla ligger lika ('tied') eller finalen är nästa ('final') */
+  grinchAway?: 'tied' | 'final';
+  /** pausen: det finns en Grinch som väntar på att släppas in */
+  grinchWaiting?: boolean;
   final: boolean;
   /** svaren har öppnats på aktuell låt */
   answersOpened: boolean;
@@ -147,6 +187,8 @@ export interface TeamView extends PublicView {
   myMaxWager?: number;
 }
 export interface HostView extends PublicView {
+  /** pausen: Grinchen som väntar på att släppas in (quizmastern får veta först, för sitt manus) */
+  grinchNext?: { teamId: string; hidden?: string[]; again?: true };
   item?: Item;
   answers: Record<string, number>;
   texts: Record<string, Record<string, string>>;
@@ -160,6 +202,8 @@ export interface HostView extends PublicView {
   awards: Record<string, number>;
   /** det finns ett steg att ångra */
   canUndo: boolean;
+  /** quizet har bakgrundsmusik (spellista) */
+  hasMusic: boolean;
   /** finalen: avslöjandeordningen och hur många som visats */
   finalOrder?: string[];
   finalShown?: number;
@@ -225,6 +269,36 @@ function answered(s: GameState): string[] {
   return [...new Set([...Object.keys(s.answers), ...Object.keys(s.texts), ...Object.keys(s.placements)])];
 }
 
+/** Grinchens stöld på aktuell låt, innan facit: bara Grinchen själv och quizmastern vet vilket lag den gäller. */
+function stealSecret(s: GameState): boolean {
+  const st = s.grinch?.steal;
+  return !!st && st.round === s.roundIndex && st.item === s.itemIndex && s.phase !== 'revealed';
+}
+
+/** secret: TV:ns och de andra lagens bild (hemlig stöld före facit, hemlig Grinch). Grinchen själv och quizmastern ser allt. */
+function grinchView(s: GameState, g: NonNullable<GameState['grinch']>, secret: boolean): GrinchView {
+  const current = !!g.steal && g.steal.round === s.roundIndex && g.steal.item === s.itemIndex;
+  const hidden = grinchSecret(s);
+  const may = canSteal(s);
+  return {
+    ...(secret && hidden ? {} : { teamId: g.teamId }),
+    hidden, shows: s.grinchShows ?? 1, heart: !!g.heart, canSteal: may, lastChance: may && lastBeforePause(s),
+    ...(g.hidden && hidden ? { suspects: [...g.hidden] } : {}),
+    ...(g.again ? { again: true as const } : {}),
+    ...(unmaskedHere(s) ? { unmasked: true as const } : {}),
+    ...(g.steal ? { steal: secret && stealSecret(s) ? { current } : { targetId: g.steal.targetId, current } } : {}),
+  };
+}
+
+/** Grinchen och stöldscenen som Grinchen själv och quizmastern ser dem: med det bestulna laget. */
+function grinchInTheKnow(s: GameState): Pick<PublicView, 'grinch' | 'effect'> {
+  const g = s.grinch;
+  return {
+    ...(g && !g.pending ? { grinch: grinchView(s, g, false) } : {}),
+    effect: s.effect && { ...s.effect },
+  };
+}
+
 export function publicView(s: GameState): PublicView {
   const round = s.quiz.rounds[s.roundIndex];
   const item = currentItem(s);
@@ -241,6 +315,7 @@ export function publicView(s: GameState): PublicView {
     itemCount: type === 'timeline' ? (round?.items.length ?? 1) - 1 : round?.items.length ?? 0,
     teams: s.teams.map(t => ({ ...t, score: scoresVisible(s) ? shownScore(s, t.id) : 0 })),
     answeredTeamIds: answered(s),
+    readyTeamIds: [...(s.ready ?? [])],
     answersClosesAt: s.answersClosesAt,
     buzzTeamId: s.buzz.teamId,
     lockedOut: [...s.buzz.lockedOut],
@@ -257,9 +332,19 @@ export function publicView(s: GameState): PublicView {
     intermission: !!s.intermission,
     sfx: { ...s.sfx },
     undoCount: s.undoCount ?? 0,
+    grinchShows: s.grinchShows ?? 0,
     ...(s.video ? { video: { ...s.video } } : {}),
   };
   if (scoresVisible(s)) v.standings = standings(s);
+  const g = s.grinch;
+  if (g && !g.pending) v.grinch = grinchView(s, g, true);
+  if (v.effect?.kind === 'steal') {
+    if (stealSecret(s)) delete v.effect.targetId;
+    if (grinchSecret(s)) delete v.effect.teamId;
+  }
+  // Ingen Grinch den här pausen, fast det har funnits en: TV:n säger varför (före första Grinchen säger den inget).
+  if (s.intermission && !g && (s.grinchShows ?? 0) > 0 && s.teams.length >= 2) v.grinchAway = round?.final ? 'final' : 'tied';
+  if (g?.pending && s.intermission) v.grinchWaiting = true;
   if (type === 'final' && round?.category) v.category = round.category;
   if (item?.questions) {
     v.questions = item.questions.map(q => ({ id: q.id, text: q.text, points: q.points, ...(type === 'questions' ? { choices: choicesFor(item.id, q) } : {}) }));
@@ -283,7 +368,7 @@ export function publicView(s: GameState): PublicView {
   if (type === 'journey' && round && item?.steps && s.phase !== 'roundIntro') {
     const shown = s.phase === 'revealed' ? item.steps.length : s.clueStep + 1;
     v.clues = item.steps.slice(0, shown).map(st => st.clue);
-    if (s.phase === 'revealed') v.journeySongs = item.steps.map(st => st.song ?? '');
+    if (item.steps.some(st => st.image)) v.clueImages = item.steps.slice(0, shown).map(st => st.image ?? null);
     v.clueStep = s.clueStep;
     v.clueCount = item.steps.length;
     v.cluePointsNow = cluePointsAt(round.settings.cluePoints, s.clueStep);
@@ -310,12 +395,14 @@ export function publicView(s: GameState): PublicView {
       v.reveal.texts = structuredClone(s.texts);
       v.reveal.judgments = structuredClone(s.judgments);
     }
-    if (type === 'nearYear') v.reveal.points = Object.fromEntries(Object.entries(s.lastAwards ?? {}).filter(([, p]) => p > 0));
+    v.reveal.points = Object.fromEntries(Object.entries(s.lastAwards ?? {}).filter(([, p]) => p > 0));
     if (type === 'timeline') v.reveal.placements = { ...s.placements };
+    if (s.grinchResult && (s.grinchResult.heart !== undefined || s.grinchResult.targetId)) v.reveal.grinch = { ...s.grinchResult };
 
     if (type === 'journey') {
       v.reveal.clueGuesses = structuredClone(s.clueGuesses);
       v.reveal.winners = Object.entries(s.clueGuesses).filter(([, g]) => g.verdict === 'right').map(([t]) => t);
+      v.reveal.points = Object.fromEntries(Object.entries(s.clueGuesses).filter(([, g]) => g.verdict === 'right' && (g.points ?? 0) > 0).map(([t, g]) => [t, g.points!]));
     }
   }
   return v;
@@ -353,6 +440,7 @@ export function teamView(s: GameState, teamId: string): TeamView {
   const award = s.phase !== 'revealed' || finalHidden ? undefined : isClues ? (myClue ? myClue.points ?? 0 : undefined) : s.lastAwards?.[teamId];
   return {
     ...publicView(s),
+    ...(s.grinch?.teamId === teamId ? grinchInTheKnow(s) : {}),
     me: { ...me, score: scoresVisible(s) ? shownScore(s, teamId) : 0 },
     ...(award !== undefined ? { myAward: award } : {}),
     ...(s.quiz.rounds[s.roundIndex]?.final ? { myMaxWager: Math.max(Math.floor(me.score), 0) } : {}),
@@ -370,6 +458,8 @@ export function hostView(s: GameState): HostView {
   const item = currentItem(s);
   return {
     ...publicView(s),
+    ...grinchInTheKnow(s),
+    ...(s.grinch?.pending ? { grinchNext: { teamId: s.grinch.teamId, ...(s.grinch.hidden ? { hidden: [...s.grinch.hidden] } : {}), ...(s.grinch.again ? { again: true as const } : {}) } } : {}),
     teams: s.teams.map(t => ({ ...t, score: shownScore(s, t.id) })),
     awards: shownAwards(s),
     item: item && structuredClone(item),
@@ -380,6 +470,7 @@ export function hostView(s: GameState): HostView {
     allClueGuesses: structuredClone(s.clueGuesses ?? {}),
     wagers: { ...s.wagers },
     canUndo: !!s.undo,
+    hasMusic: !!s.quiz.backgroundMusic,
     ...(s.finalOrder ? { finalOrder: [...s.finalOrder], finalShown: s.finalShown ?? 0 } : {}),
   };
 }

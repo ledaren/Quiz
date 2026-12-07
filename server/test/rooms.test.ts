@@ -90,7 +90,7 @@ describe('rooms over sockets', () => {
     expect(v.reveal.year).toBe(1984);
   });
 
-  it('undo after an automatic close takes back openAnswers, not the close', async () => {
+  it('an automatic close goes straight to the reveal, and undo takes back the reveal', async () => {
     const { srv } = await boot();
     const host = connect(srv.port);
     const fast = { ...quiz, rounds: [{ ...quiz.rounds[0], settings: { answerSeconds: 1 } }] };
@@ -99,11 +99,12 @@ describe('rooms over sockets', () => {
     for (const type of ['startRound', 'play', 'openAnswers']) {
       expect((await call(host, 'host:action', { code, action: { type } })).ok).toBe(true);
     }
-    await nextView(host, v => v.phase === 'playing' && v.answersOpened);
+    // Årtal rättas av sig självt: när tiden är ute kommer facit utan att quizmastern behöver trycka.
+    await nextView(host, v => v.phase === 'revealed');
     expect((await call(host, 'host:action', { code, action: { type: 'undo' } })).ok).toBe(true);
     const st = srv.rooms.get(code).state;
     expect(st.phase).toBe('playing');
-    expect(st.answersOpened).toBeFalsy();
+    expect(st.answersOpened).toBe(true);
     expect(st.undoCount).toBe(1);
   });
 

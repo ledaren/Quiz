@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { PublicView, StandingRow, Standings as StandingsData } from '@julquiz/shared';
-import { colorHex, reducedMotion } from '../shared-ui';
+import { colorHex, fitName, reducedMotion } from '../shared-ui';
 import { fmtPts } from '../rounds/Powerups';
 import { podium, winnersText } from '../podium';
 
@@ -33,14 +34,34 @@ function Arrow({ place, prev }: { place: number; prev?: number }) {
 }
 
 /** Konfetti i ren CSS; samma utseende varje gång. */
-function Confetti() {
+function Confetti({ count = 42 }: { count?: number }) {
   const colors = ['#F2B233', '#D4313F', '#FFFDF7', '#3FA46A', '#5AA9DD'];
   return (
     <div className="confetti" aria-hidden>
-      {Array.from({ length: 42 }, (_, i) => (
-        <i key={i} style={{ left: `${(i * 37) % 100}%`, background: colors[i % colors.length], animationDelay: `${(i * 173) % 1800}ms`, animationDuration: `${2600 + (i * 97) % 1600}ms` }} />
+      {Array.from({ length: count }, (_, i) => (
+        <i key={i} style={{ left: `${(i * 37) % 100}%`, background: colors[i % colors.length], animationDelay: `${(i * 173) % 2400}ms`, animationDuration: `${2600 + (i * 97) % 1600}ms` }} />
       ))}
     </div>
+  );
+}
+
+/** Så länge vinnarskärmen visas innan den glider undan och prispallen syns igen. */
+const WINNER_MS = 11000;
+
+/** Vinnarskärmen: hela TV:n i vinnarens färg, namnet stort och konfetti. Vid delad seger står alla namn. */
+function WinnerScreen({ teams }: { teams: StandingRow[] }) {
+  const winners = teams.filter(t => t.place === 1);
+  if (!winners.length) return null;
+  const names = winnersText(teams);
+  // Utanför scenen, så att scenens zoom (när ställningen inte ryms) inte krymper helskärmen.
+  return createPortal(
+    <div className="winner-screen" role="status" style={{ ['--team' as string]: colorHex(winners[0].color) }}>
+      <p className="winner-kicker">{winners.length > 1 ? 'Vinnarna är' : 'Och vinnaren är'}</p>
+      <p className="winner-name" style={{ fontSize: fitName(names, 13) }}>{names}</p>
+      <p className="winner-score">{fmtPts(winners[0].score, false)} poäng</p>
+      <Confetti count={110} />
+    </div>,
+    document.body,
   );
 }
 
@@ -83,12 +104,20 @@ export function Standings({ data, view, onStep }: { data: StandingsData; view: P
   // Pallen visas som 2–1–3, som på riktigt.
   const order = steps.length >= 2 ? [1, 0, ...steps.slice(2).map((_, i) => i + 2)] : steps.map((_, i) => i);
   const tag = (t: StandingRow) => (
-    <span key={t.id} className="tag" style={{ ['--team' as string]: colorHex(t.color) }}>
+    <span key={t.id} data-team={t.id} className="tag" style={{ ['--team' as string]: colorHex(t.color) }}>
       {!data.final && <Arrow place={t.place} prev={t.prevPlace} />}{t.name}
       {data.final && t.wager !== undefined && <small> satsade {t.wager}</small>}
     </span>
   );
   const allIn = shown >= units;
+  // Slutställningen: vinnarskärmen när ledaren visats, sedan prispallen igen.
+  const [winner, setWinner] = useState<'off' | 'on' | 'done'>('off');
+  useEffect(() => {
+    if (!data.final || !allIn) { setWinner('off'); return; }
+    const on = setTimeout(() => setWinner('on'), reducedMotion() ? 0 : 900);
+    const off = setTimeout(() => setWinner('done'), (reducedMotion() ? 0 : 900) + WINNER_MS);
+    return () => { clearTimeout(on); clearTimeout(off); };
+  }, [data.final, allIn, key]);
   return (
     <div className={`standings${data.final ? ' standings-final' : ''}`}>
       <p className="screen-kicker">{heading}</p>
@@ -109,7 +138,7 @@ export function Standings({ data, view, onStep }: { data: StandingsData; view: P
       {rest.length > 0 && (
         <ol className="st-list">
           {rest.map((t, i) => (
-            <li key={t.id} className={`st-row${restShown(i) ? ' st-in' : ''}`} style={{ ['--team' as string]: colorHex(t.color) }} aria-hidden={!restShown(i)}>
+            <li key={t.id} data-team={t.id} className={`st-row${restShown(i) ? ' st-in' : ''}`} style={{ ['--team' as string]: colorHex(t.color) }} aria-hidden={!restShown(i)}>
               <span className="st-place">{t.place}</span>
               <span className="st-name">{t.name}</span>
               {!data.final && <Arrow place={t.place} prev={t.prevPlace} />}
@@ -118,7 +147,8 @@ export function Standings({ data, view, onStep }: { data: StandingsData; view: P
           ))}
         </ol>
       )}
-      {data.final && allIn && data.teams[0] && <><p className="st-winner">Grattis, {winnersText(data.teams)}!</p><Confetti /></>}
+      {data.final && allIn && data.teams[0] && <><p className="st-winner">Grattis, {winnersText(data.teams)}!</p>{winner === 'done' && <Confetti />}</>}
+      {winner === 'on' && <WinnerScreen teams={data.teams} />}
       {!data.final && data.nextRoundTitle && <p className="screen-sub">Nästa: {data.nextRoundTitle}</p>}
     </div>
   );

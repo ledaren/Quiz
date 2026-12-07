@@ -60,7 +60,10 @@ describe('full flow', () => {
     expect(s.lastAwards).toBeUndefined();
     expect(currentItem(s)!.id).toBe('2');
 
-    s = run(s, { type: 'openAnswers', now: NOW }, { type: 'closeAnswers' }, { type: 'reveal' }, { type: 'next' });
+    // Årtal rättas av sig självt: stängda svar går direkt till facit.
+    s = run(s, { type: 'openAnswers', now: NOW }, { type: 'closeAnswers' });
+    expect(s.phase).toBe('revealed');
+    s = run(s, { type: 'next' });
     expect(s.phase).toBe('roundIntro');
     expect(s.roundIndex).toBe(1);
     expect(s.itemIndex).toBe(0);

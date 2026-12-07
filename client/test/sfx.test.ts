@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { PublicView } from '@julquiz/shared';
 import { existsSync, statSync } from 'node:fs';
-import { CUES, createSfx, FILES, holdCancelled, sfxCues, standingsStart, tickCue, type AudioLike } from '../src/sfx';
+import { CUES, createSfx, FILES, GAIN, holdCancelled, sfxCues, standingsStart, tickCue, type AudioLike } from '../src/sfx';
 
 const team = (id: string) => ({ id, name: id.toUpperCase(), color: 'lingon', score: 0, connected: true });
 const view = (over: Partial<PublicView> = {}): PublicView => ({
@@ -36,6 +36,24 @@ describe('sfxCues', () => {
     expect(sfxCues(view({ phase: 'revealed' }), view({ phase: 'roundIntro', roundNo: 2 }))).toEqual(['jingle']);
     expect(sfxCues(view({ phase: 'playing' }), view({ phase: 'roundIntro' }))).toEqual([]);
   });
+  it('a scheduled pause holds the jingle until the pause ends', () => {
+    expect(sfxCues(view({ phase: 'revealed' }), view({ phase: 'roundIntro', roundNo: 2, intermission: true }))).toEqual([]);
+    expect(sfxCues(view({ phase: 'roundIntro', roundNo: 2, intermission: true }), view({ phase: 'roundIntro', roundNo: 2 }))).toEqual(['jingle']);
+  });
+  it('the Grinch giggles in when let in during the pause (the first time after a build-up), but not when the host skips the entrance', () => {
+    const g = (shows: number) => ({ teamId: 'b', shows, heart: false, canSteal: false });
+    expect(sfxCues(view({ phase: 'roundIntro', intermission: true }), view({ phase: 'roundIntro', intermission: true, grinch: g(1) }))).toEqual(['grinchLurk']);
+    expect(sfxCues(view({ phase: 'roundIntro', intermission: true, grinch: g(1) }), view({ phase: 'roundIntro', intermission: true, grinch: g(2) }))).toEqual(['grinch']);
+    expect(sfxCues(view({ phase: 'roundIntro', intermission: true }), view({ phase: 'roundIntro', grinch: g(1) }))).toEqual(['jingle']);
+  });
+  it('a steal plays its own sound', () => {
+    expect(sfxCues(view(), view({ effect: { id: 1, kind: 'steal', teamId: 'b', targetId: 'a' } }))).toEqual(['steal']);
+  });
+  it('the heart grows after the drumroll, or right away when a later ruling gives the Grinch the win', () => {
+    const rev = (grinch?: { teamId: string; heart?: number }) => view({ phase: 'revealed', reveal: { title: 'T', artist: 'A', year: 1990, answers: {}, winners: ['b'], ...(grinch ? { grinch } : {}) } });
+    expect(sfxCues(view({ phase: 'answering' }), rev({ teamId: 'b', heart: 5 }))).toEqual(['drumroll', 'tada', 'heart']);
+    expect(sfxCues(rev(), rev({ teamId: 'b', heart: 5 }))).toEqual(['heart']);
+  });
   it('buzzer', () => {
     expect(sfxCues(view(), view({ phase: 'buzzed', buzzTeamId: 'a' }))).toEqual(['buzzer']);
   });
@@ -48,26 +66,40 @@ describe('sfxCues', () => {
   it('gong when answers close without reveal', () => {
     expect(sfxCues(view({ phase: 'answering', answersOpened: true }), view({ answersOpened: true }))).toEqual(['gong']);
   });
+  const won = (winners: string[]): Partial<PublicView> => ({ phase: 'revealed', reveal: { title: 'T', artist: 'A', year: 1990, answers: {}, winners } });
   it('gong not on reveal', () => {
-    expect(sfxCues(view({ phase: 'answering' }), view({ phase: 'revealed' }))).toEqual(['drumroll', 'tada']);
+    expect(sfxCues(view({ phase: 'answering' }), view(won(['a'])))).toEqual(['drumroll', 'tada']);
   });
   it('drumroll and tada on reveal from playing', () => {
-    expect(sfxCues(view(), view({ phase: 'revealed' }))).toEqual(['drumroll', 'tada']);
+    expect(sfxCues(view(), view(won(['a'])))).toEqual(['drumroll', 'tada']);
     // En buzz som dömts rätt firas direkt, utan trumvirvel.
     const intro = { roundType: 'intro' as const };
-    expect(sfxCues(view({ ...intro, phase: 'buzzed', buzzTeamId: 'a' }), view({ ...intro, phase: 'revealed', buzzTeamId: 'a' }))).toEqual(['tada']);
-    expect(sfxCues(view(intro), view({ ...intro, phase: 'revealed' }))).toEqual(['drumroll', 'tada']);
+    expect(sfxCues(view({ ...intro, phase: 'buzzed', buzzTeamId: 'a' }), view({ ...intro, ...won(['a']), buzzTeamId: 'a' }))).toEqual(['tada']);
+    expect(sfxCues(view(intro), view({ ...intro, ...won(['b']) }))).toEqual(['drumroll', 'tada']);
+  });
+  it('no cheering when nobody scored: the sad trombone instead', () => {
+    expect(sfxCues(view(), view(won([])))).toEqual(['drumroll', 'nobody']);
+    expect(sfxCues(view({ roundType: 'intro' }), view({ roundType: 'intro', phase: 'revealed' }))).toEqual(['drumroll', 'nobody']);
+  });
+  it('a small bell when a team hands something in, not on a new song or question', () => {
+    expect(sfxCues(view({ phase: 'answering' }), view({ phase: 'answering', answeredTeamIds: ['a'] }))).toEqual(['lockin']);
+    expect(sfxCues(view({ roundType: 'journey' }), view({ roundType: 'journey', clueGuessedTeamIds: ['b'] }))).toEqual(['lockin']);
+    expect(sfxCues(view({ phase: 'roundIntro', final: true }), view({ phase: 'roundIntro', final: true, wageredTeamIds: ['a'] }))).toEqual(['lockin']);
+    expect(sfxCues(view({ answeredTeamIds: ['a'] }), view({ answeredTeamIds: ['a'] }))).toEqual([]);
+    expect(sfxCues(view({ roundType: 'questions', questionNo: 1 }), view({ roundType: 'questions', questionNo: 2, answeredTeamIds: ['a'] }))).toEqual([]);
   });
   it('next song is silent', () => {
     expect(sfxCues(view({ phase: 'revealed' }), view({ itemNo: 2 }))).toEqual([]);
   });
-  it('zap on a new power-up effect', () => {
-    expect(sfxCues(view(), view({ effect: { id: 1, kind: 'joker', teamId: 'a' } }))).toEqual(['zap']);
+  it('each power-up has its own sound', () => {
+    expect(sfxCues(view(), view({ effect: { id: 1, kind: 'joker', teamId: 'a' } }))).toEqual(['joker']);
+    expect(sfxCues(view(), view({ effect: { id: 1, kind: 'blocker', teamId: 'a', targetId: 'b' } }))).toEqual(['blocker']);
+    expect(sfxCues(view(), view({ effect: { id: 1, kind: 'fifty', teamId: 'a' } }))).toEqual(['fifty']);
     const e = { id: 1, kind: 'joker' as const, teamId: 'a' };
     expect(sfxCues(view({ effect: e }), view({ effect: e }))).toEqual([]);
   });
-  it('fanfare at the end', () => {
-    expect(sfxCues(view({ phase: 'revealed' }), view({ phase: 'finished' }))).toEqual(['fanfare']);
+  it('the end itself is quiet: the fanfare waits for the winner screen', () => {
+    expect(sfxCues(view({ phase: 'revealed' }), view({ phase: 'finished' }))).toEqual([]);
   });
   it('intermission itself makes no cue', () => {
     expect(sfxCues(view(), view({ intermission: true }))).toEqual([]);
@@ -127,12 +159,12 @@ describe('createSfx', () => {
     sfx.play('buzzer', { on: true, volume: 3 });
     expect(made).toHaveLength(1);
     expect(made[0].url).toBe(`/sfx/${FILES.buzzer}`);
-    expect(made[0].volume).toBe(1);
+    expect(made[0].volume).toBeCloseTo(GAIN.buzzer);
     expect(made[0].currentTime).toBe(0);
     expect(made[0].plays).toBe(1);
     sfx.play('buzzer', { on: true, volume: 1 });
     expect(made).toHaveLength(1);
-    expect(made[0].volume).toBeCloseTo(0.35);
+    expect(made[0].volume).toBeCloseTo(0.35 * GAIN.buzzer);
   });
   it('off makes no sound', () => {
     const { made, sfx } = fake();
@@ -157,10 +189,17 @@ describe('createSfx', () => {
     sfx.stop('drumroll');
     expect(made[made.length - 1].paused).toBe(1);
   });
+  it('loops only when asked to', () => {
+    const { made, sfx } = fake();
+    sfx.play('drumroll', { on: true, volume: 2 }, { loop: true });
+    expect(made[0].loop).toBe(true);
+    sfx.play('drumroll', { on: true, volume: 2 });
+    expect(made[0].loop).toBe(false);
+  });
   it('unlock prepares every sound', () => {
     const { made, sfx } = fake();
     sfx.unlock();
-    expect(made.length).toBe(12);
+    expect(made.length).toBe(CUES.length);
   });
 });
 

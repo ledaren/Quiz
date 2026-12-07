@@ -172,19 +172,21 @@ export function ScreenEffect({ view }: { view: PublicView }) {
     const e = view.effect;
     if (!e || e.id === seen.current) return;
     seen.current = e.id;
+    if (e.kind === 'steal') return; // Grinchens stöld har en egen scen (GrinchSteal)
     setShown(e);
     const t = setTimeout(() => setShown(undefined), 3000);
     return () => clearTimeout(t);
   }, [view.effect]);
   if (!shown) return null;
   const who = nameOf(view, shown.teamId);
-  const text = shown.kind === 'joker' ? `${who} kör joker!`
+  const text = shown.kind === 'steal' ? `${who} stjäl från ${nameOf(view, shown.targetId)}!`
+    : shown.kind === 'joker' ? `${who} kör joker!`
     : shown.kind === 'blocker' ? `${who} blockerar ${nameOf(view, shown.targetId)}!`
     : `${who} tar 50/50`;
   const color = colorHex(view.teams.find(t => t.id === shown.teamId)?.color ?? '');
   return (
     <div className={`screen-effect effect-${shown.kind}`} role="status" style={{ ['--team' as string]: color }}>
-      <span className="effect-icon" aria-hidden>{shown.kind === 'joker' ? '🃏' : shown.kind === 'blocker' ? '⛔' : '½'}</span>
+      <span className="effect-icon" aria-hidden>{shown.kind === 'steal' ? '😈' : shown.kind === 'joker' ? '🃏' : shown.kind === 'blocker' ? '⛔' : '½'}</span>
       <span className="effect-text">{text}</span>
     </div>
   );

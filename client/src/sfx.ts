@@ -1,37 +1,64 @@
 import type { PublicView, SfxSetting } from '@julquiz/shared';
 
 /** TV:ns ljudeffekter. Filerna ligger i public/sfx/. */
-export const CUES = ['join', 'jingle', 'buzzer', 'bonk', 'swoosh', 'tick', 'gong', 'drumroll', 'tada', 'zap', 'applause', 'fanfare'] as const;
+export const CUES = [
+  'join', 'jingle', 'buzzer', 'bonk', 'swoosh', 'tick', 'gong', 'drumroll', 'cymbal', 'tada', 'nobody', 'lockin',
+  'joker', 'blocker', 'fifty', 'applause', 'fanfare', 'grinch', 'grinchLurk', 'steal', 'heart', 'omen',
+] as const;
 export type Cue = typeof CUES[number];
 
-/** Filnamn i public/sfx/ per ljud. Källor och licenser står i public/sfx/LICENSES.md. */
+/**
+ * Filnamn i public/sfx/ per ljud. Källor och licenser står i public/sfx/LICENSES.md.
+ * .wav-filerna räknas fram av client/scripts/make-sfx.mjs.
+ */
 export const FILES: Record<Cue, string> = {
-  join: 'join.ogg', jingle: 'jingle.ogg', buzzer: 'buzzer.ogg', bonk: 'bonk.ogg', swoosh: 'swoosh.ogg', tick: 'tick.ogg',
-  gong: 'gong.ogg', drumroll: 'drumroll.mp3', tada: 'tada.ogg', zap: 'zap.ogg', applause: 'applause.mp3', fanfare: 'fanfare.ogg',
+  join: 'join.wav', jingle: 'jingle.wav', buzzer: 'buzzer.ogg', bonk: 'bonk.wav', swoosh: 'swoosh.ogg', tick: 'tick.ogg',
+  gong: 'gong.wav', drumroll: 'drumroll.mp3', cymbal: 'cymbal.wav', tada: 'tada.wav', nobody: 'nobody.wav', lockin: 'lockin.wav',
+  joker: 'joker.wav', blocker: 'blocker.wav', fifty: 'fifty.wav', applause: 'applause.mp3', fanfare: 'fanfare.wav',
+  grinch: 'grinch.wav', grinchLurk: 'grinch-lurk.wav', steal: 'steal.wav', heart: 'heart.wav', omen: 'omen.wav',
 };
 
 /** Volymstegen gäller bara effekterna; musiken sänks aldrig. */
 export const VOLUME: Record<SfxSetting['volume'], number> = { 1: 0.35, 2: 0.65, 3: 1 };
-/** Nivåjustering per fil, så att alla låter ungefär lika starkt. */
+/**
+ * Nivåjustering per fil, så att alla låter ungefär lika starkt (mål ≈ −15 dB i det starkaste 0,3 s-fönstret,
+ * uppmätt i webbläsaren 2026-12-07). Klockan för svar är avsiktligt lite svagare: den hörs ofta.
+ */
 export const GAIN: Record<Cue, number> = {
-  join: 1, jingle: 1, buzzer: 1, bonk: 1, swoosh: 1, tick: 1, gong: 1, drumroll: 1, tada: 1, zap: 1, applause: 1, fanfare: 1,
+  join: 1, jingle: 0.58, buzzer: 0.95, bonk: 0.3, swoosh: 0.9, tick: 1, gong: 0.51, drumroll: 1, cymbal: 0.78,
+  tada: 0.87, nobody: 0.3, lockin: 0.35, joker: 0.69, blocker: 1, fifty: 0.48, applause: 0.67, fanfare: 0.7,
+  grinch: 0.82, grinchLurk: 0.7, steal: 0.83, heart: 0.69,
+  // Förebudet ska knappt höras: man ska undra om man hörde rätt.
+  omen: 0.3,
 };
+
+/** Ljuden som väntar tills trumvirveln är slut (facit vänds fram). */
+export const AFTER_DRUMROLL: readonly Cue[] = ['tada', 'nobody', 'heart'];
 
 /** Ljud spelas bara vid övergångar TV:n själv ser, framåt, utan video och utan Ångra emellan. */
 function silent(prev: PublicView | undefined, next: PublicView): prev is undefined {
   return !prev || !!next.video || next.undoCount !== prev.undoCount || next.code !== prev.code;
 }
 
+/** Lag som har lämnat in något: svar, resmålsgissning eller finalinsats. */
+const inIds = (v: PublicView) => new Set([...v.answeredTeamIds, ...v.clueGuessedTeamIds, ...v.wageredTeamIds]);
+
 /** Ljuden som hör till övergången från prev till next. */
 export function sfxCues(prev: PublicView | undefined, next: PublicView): Cue[] {
   if (silent(prev, next)) return [];
   const out: Cue[] = [];
   if (next.teams.some(t => !prev.teams.some(p => p.id === t.id))) out.push('join');
-  if (next.phase === 'roundIntro' && (prev.phase === 'lobby' || next.roundNo > prev.roundNo)) out.push('jingle');
+  // Ny runda: jingeln, men inte under en pausen från körschemat (där hör den till när pausen slutar).
+  if (next.phase === 'roundIntro' && !next.intermission && (prev.phase === 'lobby' || next.roundNo > prev.roundNo || prev.intermission)) out.push('jingle');
+  // Grinchen släpps in i pausen. Första gången börjar det med uppbyggnaden; TV:ns entré spelar sedan grinch när Grinchen kommer.
+  if (next.intermission && next.grinch && next.grinch.shows > (prev.grinch?.shows ?? 0)) out.push(next.grinch.shows === 1 ? 'grinchLurk' : 'grinch');
   if (next.buzzTeamId && next.buzzTeamId !== prev.buzzTeamId) out.push('buzzer');
   if (next.lockedOut.length > prev.lockedOut.length) out.push('bonk');
   if (prev.phase !== 'answering' && next.phase === 'answering') out.push('swoosh');
   if (next.roundType === 'journey' && next.itemNo === prev.itemNo && (next.clueStep ?? 0) > (prev.clueStep ?? 0)) out.push('swoosh');
+  // Ett lag har svarat (samma låt och fråga): en liten klocka, så att rummet hör att det händer något.
+  const before = inIds(prev);
+  if (next.phase !== 'revealed' && next.itemNo === prev.itemNo && next.questionNo === prev.questionNo && [...inIds(next)].some(id => !before.has(id))) out.push('lockin');
   if (prev.phase === 'answering' && next.phase === 'playing') out.push('gong');
   if (next.roundType === 'final' && next.phase === 'revealed' && prev.phase === 'revealed') {
     // Finalen avslöjas lag för lag: jubel för rätt svar, bonk för fel.
@@ -41,14 +68,18 @@ export function sfxCues(prev: PublicView | undefined, next: PublicView): Cue[] {
     out.push('drumroll');
   } else if (next.phase === 'revealed' && prev.phase !== 'revealed' && next.roundNo === prev.roundNo && next.itemNo === prev.itemNo) {
     // En buzz som quizmastern dömt rätt är redan avgjord: firas direkt, utan trumvirvel.
-    out.push(...(next.roundType === 'intro' && prev.phase === 'buzzed' ? ['tada' as const] : ['drumroll' as const, 'tada' as const]));
+    // Fick ingen poäng blir det den sorgsna trombonen i stället för jubel.
+    const result: Cue = next.reveal?.winners.length ? 'tada' : 'nobody';
+    out.push(...(next.roundType === 'intro' && prev.phase === 'buzzed' ? [result] : ['drumroll' as const, result]));
   }
-  if ((next.effect?.id ?? 0) > (prev.effect?.id ?? 0)) out.push('zap');
-  if (next.phase === 'finished' && prev.phase !== 'finished') out.push('fanfare');
+  if ((next.effect?.id ?? 0) > (prev.effect?.id ?? 0) && next.effect) out.push(next.effect.kind);
+  // Grinchens hjärta växer (vid facit, efter virveln, eller när en dom efter facit ger Grinchen vinsten).
+  if (next.phase === 'revealed' && next.reveal?.grinch?.heart !== undefined && prev.reveal?.grinch?.heart === undefined) out.push('heart');
+  // Fanfaren hör till vinnarskärmen: den spelas när ledaren visats i slutställningen (Screen), inte här.
   return out;
 }
 
-/** Ställningen börjar visas framåt (paus eller slut): då får avslöjandet trumvirvlar och applåd. */
+/** Ställningen börjar visas framåt (paus eller slut): då får avslöjandet trumvirvel, cymbal och applåd. */
 export function standingsStart(prev: PublicView | undefined, next: PublicView): boolean {
   if (silent(prev, next)) return false;
   return (next.intermission && !prev.intermission) || (next.phase === 'finished' && prev.phase !== 'finished');
@@ -64,7 +95,7 @@ export function tickCue(prevSec: number | undefined, sec: number | undefined): b
   return sec !== undefined && sec >= 1 && sec <= 5 && sec !== prevSec;
 }
 
-export interface AudioLike { volume: number; currentTime: number; play(): Promise<void> | void; load?(): void; pause?(): void }
+export interface AudioLike { volume: number; currentTime: number; loop?: boolean; play(): Promise<void> | void; load?(): void; pause?(): void }
 
 /** Ljudhanterare som tål saknade filer: allt som går fel blir tystnad. */
 export function createSfx(make: (url: string) => AudioLike = url => new Audio(url)) {
@@ -84,12 +115,14 @@ export function createSfx(make: (url: string) => AudioLike = url => new Audio(ur
     stop(cue: Cue) {
       try { cache.get(cue)?.pause?.(); } catch { /* tyst */ }
     },
-    play(cue: Cue, s: SfxSetting) {
+    /** loop: spelar om och om igen tills stop (trumvirveln under ställningen). */
+    play(cue: Cue, s: SfxSetting, opts: { loop?: boolean } = {}) {
       if (!s.on) return;
       const a = get(cue);
       if (!a) return;
       try {
         a.currentTime = 0;
+        a.loop = !!opts.loop;
         a.volume = Math.min(1, VOLUME[s.volume] * GAIN[cue]);
         const p = a.play();
         if (p && typeof p.catch === 'function') p.catch(() => {});

@@ -5,16 +5,18 @@ import { everyoneAnswered } from './rounds/questions';
 import { handlePowerup } from './powerups';
 import { places } from './places';
 import { youtubeId } from './youtube';
+import { grinchSteal, pickGrinch, settleGrinch, showGrinch } from './grinch';
 
 export { GameError, currentItem, MIN_YEAR, MAX_YEAR, cluePointsAt } from './rounds';
 export const MAX_TEAMS = 5;
 /** Lagens svar i grenarna; spärras för blockerade lag. */
 const TEAM_ROUND_ACTIONS = new Set<Action['type']>(['buzz', 'submitYear', 'submitTexts', 'place', 'guessClue']);
+export { grinchCandidate } from './grinch';
 /** Det enda som går medan pausen pågår. */
-const INTERMISSION_ACTIONS = new Set<Action['type']>(['endIntermission', 'adjustScore', 'join', 'setConnected', 'closeVideo', 'setSfx', 'undo']);
+const INTERMISSION_ACTIONS = new Set<Action['type']>(['endIntermission', 'revealGrinch', 'adjustScore', 'join', 'setConnected', 'closeVideo', 'setSfx', 'undo']);
 /** Quizmasterns spelsteg som Ångra kan ta tillbaka. */
 const UNDOABLE = new Set<Action['type']>(['startRound', 'play', 'openAnswers', 'closeAnswers', 'reveal', 'next', 'adjustScore',
-  'judgeBuzz', 'judgeText', 'nextClue', 'judgeClue', 'startIntermission', 'endIntermission', 'revealFinalTeam', 'showAnswer', 'nextQuestion']);
+  'judgeBuzz', 'judgeText', 'nextClue', 'judgeClue', 'startIntermission', 'endIntermission', 'revealGrinch', 'revealFinalTeam', 'showAnswer', 'nextQuestion']);
 /** Spelsteg som stänger en video som visas. */
 const CLEARS_VIDEO = new Set<Action['type']>(['play', 'openAnswers', 'nextQuestion', 'reveal', 'next', 'startIntermission', 'startRound']);
 
@@ -113,6 +115,8 @@ function undoLast(s: GameState, now: number): GameState {
     r.blocked = s.undoOf === 'nextClue' ? { ...r.blocked, ...structuredClone(s.blocked) } : structuredClone(s.blocked);
     // Gissningar som lämnats efter steget står kvar med sitt steg; de som fanns innan tas från snapshotet (utan ångrad dom).
     for (const [t, g] of Object.entries(s.clueGuesses ?? {})) if (!r.clueGuesses?.[t]) (r.clueGuesses ??= {})[t] = structuredClone(g);
+    // Grinchens stöld är lagets eget val, som svaren.
+    if (r.grinch && s.grinch?.steal && r.grinch.teamId === s.grinch.teamId && !r.grinch.pending) r.grinch.steal = { ...s.grinch.steal };
   }
   r.sfx = s.sfx;
   r.videoSeq = s.videoSeq;
@@ -135,20 +139,80 @@ function undoLast(s: GameState, now: number): GameState {
   return r;
 }
 
-/** Ren reducer: returnerar nytt state, kastar GameError vid otillåten action. */
+/** Facit: poängen delas ut och låten avslöjas. */
+function doReveal(s: GameState) {
+  const rules = rulesFor(s);
+  const isJeopardy = currentRound(s)?.type === 'final';
+  if (isJeopardy && !allJudged(s)) throw new GameError('Döm alla svar först');
+  if (isJeopardy) {
+    // Avslöjandet går från lägst poäng före finalen, och i namnordning vid lika.
+    s.finalOrder = [...s.teams].sort((x, y) => x.score - y.score || x.name.localeCompare(y.name, 'sv')).map(t => t.id);
+    s.finalShown = 0;
+  }
+  const awards = computeAwards(s);
+  if (currentRound(s)?.final) rules.score(s); // sidoeffekter, t.ex. tidslinjens kort
+  for (const [teamId, pts] of Object.entries(awards)) requireTeam(s, teamId).score += pts;
+  s.lastAwards = awards;
+  if (currentRound(s)?.final) {
+    s.finalWagers = { ...(s.finalWagers ?? {}) };
+    for (const [t, w] of Object.entries(s.wagers)) s.finalWagers[t] = (s.finalWagers[t] ?? 0) + w;
+  }
+  s.answersClosesAt = undefined;
+  s.phase = 'revealed';
+}
+
+/** Grentyper som rättas av sig själva: när svaren stängs går spelet direkt vidare till facit. */
+const SELF_SCORING = new Set(['nearYear', 'timeline']);
+
+/** Stänger svaren går spelet vidare vid stängning (av tiden, när alla svarat eller av quizmastern)? */
+export function closeLeadsOn(s: GameState): boolean {
+  const type = currentRound(s)?.type ?? '';
+  return type === 'questions' || SELF_SCORING.has(type);
+}
+
+/**
+ * Svarsfönstret stängs (tiden ute, alla har svarat eller quizmastern stänger). Flödet går vidare av sig självt:
+ * flervalet visar svaret, årtal och tidslinje går till facit. Fritext väntar på quizmasterns dom (Visa facit).
+ */
+function closeWindow(s: GameState) {
+  s.answersClosesAt = undefined;
+  const type = currentRound(s)?.type ?? '';
+  if (type === 'questions') {
+    s.questionShown = true;
+    s.phase = 'playing';
+  } else if (SELF_SCORING.has(type)) {
+    doReveal(s);
+  } else {
+    s.phase = 'playing';
+  }
+}
+
 /** Flerval: ett lag som tappar anslutningen eller blockeras kan vara det sista som fattades – då stängs frågan direkt. */
 function closeIfEveryoneAnswered(s: GameState) {
   if (s.phase !== 'answering' || !everyoneAnswered(s)) return;
-  s.phase = 'playing';
-  s.answersClosesAt = undefined;
+  closeWindow(s);
 }
 
+/** Paus med ställning: Grinchen väljs (och visas när quizmastern släpper in den). */
+function startPause(s: GameState) {
+  s.intermission = true;
+  pickGrinch(s);
+}
+
+/** Ren reducer: returnerar nytt state, kastar GameError vid otillåten action. */
 export function applyAction(prev: GameState, a: Action): GameState {
+  const s = reduce(prev, a);
+  settleGrinch(s);
+  return s;
+}
+
+function reduce(prev: GameState, a: Action): GameState {
   const s = structuredClone(prev);
   const rules = rulesFor(s);
   if (s.intermission && !INTERMISSION_ACTIONS.has(a.type)) throw new GameError('Pausen pågår – tryck Fortsätt först');
   // "Spela igen" ändrar inget i spelet och får inte ersätta steget som ska kunna ångras.
-  if (UNDOABLE.has(a.type) && !(a.type === 'closeAnswers' && a.auto) && !(a.type === 'play' && prev.phase !== 'roundIntro')) {
+  // En automatisk stängning som bara stänger går inte att ångra till något vettigt; en som går vidare (facit, svaret) går.
+  if (UNDOABLE.has(a.type) && !(a.type === 'closeAnswers' && a.auto && !closeLeadsOn(prev)) && !(a.type === 'play' && prev.phase !== 'roundIntro')) {
     const snap = structuredClone(prev);
     delete snap.undo; delete snap.undoOf;
     s.undo = snap;
@@ -178,12 +242,23 @@ export function applyAction(prev: GameState, a: Action): GameState {
     case 'startIntermission':
       requirePhase(s, 'roundIntro', 'playing', 'revealed');
       if (s.intermission) throw new GameError('Pausen pågår redan');
-      s.intermission = true;
+      startPause(s);
+      return s;
+    case 'revealGrinch':
+      if (!s.intermission) throw new GameError('Grinchen kommer bara i pausen');
+      if (!s.grinch?.pending) throw new GameError('Ingen Grinch att släppa in');
+      showGrinch(s);
+      return s;
+    case 'grinchSteal':
+      if (s.intermission) throw new GameError('Pausen pågår');
+      grinchSteal(s, a);
       return s;
     case 'endIntermission':
       if (!s.intermission) throw new GameError('Ingen paus pågår');
       s.lastPausePlaces = places(s.teams);
       delete s.intermission;
+      // Quizmastern hoppade över entrén: Grinchen gäller ändå.
+      showGrinch(s);
       return s;
     case 'join': {
       const existing = s.teams.find(t => t.id === a.teamId);
@@ -219,8 +294,7 @@ export function applyAction(prev: GameState, a: Action): GameState {
       return s;
     case 'closeAnswers':
       requirePhase(s, 'answering');
-      s.phase = 'playing';
-      s.answersClosesAt = undefined;
+      closeWindow(s);
       return s;
     case 'showAnswer':
       requirePhase(s, 'playing', 'answering');
@@ -242,27 +316,10 @@ export function applyAction(prev: GameState, a: Action): GameState {
       s.answersOpened = true;
       s.answersClosesAt = a.now + currentRound(s)!.settings.answerSeconds * 1000;
       return s;
-    case 'reveal': {
+    case 'reveal':
       requirePhase(s, 'playing', 'answering');
-      const isJeopardy = currentRound(s)?.type === 'final';
-      if (isJeopardy && !allJudged(s)) throw new GameError('Döm alla svar först');
-      if (isJeopardy) {
-        // Avslöjandet går från lägst poäng före finalen, och i namnordning vid lika.
-        s.finalOrder = [...s.teams].sort((x, y) => x.score - y.score || x.name.localeCompare(y.name, 'sv')).map(t => t.id);
-        s.finalShown = 0;
-      }
-      const awards = computeAwards(s);
-      if (currentRound(s)?.final) rules.score(s); // sidoeffekter, t.ex. tidslinjens kort
-      for (const [teamId, pts] of Object.entries(awards)) requireTeam(s, teamId).score += pts;
-      s.lastAwards = awards;
-      if (currentRound(s)?.final) {
-        s.finalWagers = { ...(s.finalWagers ?? {}) };
-        for (const [t, w] of Object.entries(s.wagers)) s.finalWagers[t] = (s.finalWagers[t] ?? 0) + w;
-      }
-      s.answersClosesAt = undefined;
-      s.phase = 'revealed';
+      doReveal(s);
       return s;
-    }
     case 'revealFinalTeam':
       requirePhase(s, 'revealed');
       if (currentRound(s)?.type !== 'final') throw new GameError('Går bara i finalen');
@@ -280,6 +337,8 @@ export function applyAction(prev: GameState, a: Action): GameState {
       } else if (s.roundIndex + 1 < s.quiz.rounds.length) {
         s.roundIndex++;
         beginRound(s);
+        // Körschemat: pausen före rundan kommer av sig själv.
+        if (currentRound(s)?.pauseBefore) startPause(s);
       } else {
         s.phase = 'finished';
       }

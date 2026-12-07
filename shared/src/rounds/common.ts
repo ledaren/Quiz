@@ -36,9 +36,24 @@ export function requireOpenAnswers(s: GameState, now: number) {
   if (s.answersClosesAt !== undefined && now > s.answersClosesAt) throw new GameError('Tiden är ute');
 }
 
+/** Kvar av svarstiden när alla lag har svarat: tid att ändra sig, men ingen väntan i onödan. */
+export const HURRY_MS = 5000;
+
+/**
+ * När alla anslutna lag som får svara har svarat (enligt `has`) kortas svarstiden till HURRY_MS.
+ * Flervalet stängs i stället direkt (svaren är låsta där).
+ */
+export function hurryWhenEveryoneAnswered(s: GameState, now: number, has: (teamId: string) => boolean) {
+  if (s.phase !== 'answering' || s.answersClosesAt === undefined) return;
+  const waiting = s.teams.filter(t => t.connected && !s.blocked[t.id]);
+  if (!waiting.length || !waiting.every(t => has(t.id))) return;
+  s.answersClosesAt = Math.min(s.answersClosesAt, now + HURRY_MS);
+}
+
 export function resetItemState(s: GameState) {
   s.answers = {};
   s.texts = {};
+  delete s.ready;
   s.judgments = {};
   s.buzz = { lockedOut: [] };
   s.placements = {};
@@ -52,6 +67,7 @@ export function resetItemState(s: GameState) {
   s.clueGuesses = {};
   s.questionNo = 0;
   s.questionShown = false;
+  delete s.grinchResult;
 }
 
 /** Faktor för lagets poäng i aktuell runda: joker dubblar (aldrig i finalen). */

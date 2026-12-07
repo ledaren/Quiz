@@ -8,6 +8,7 @@ import { selectionFor } from '../editor/problemTarget';
 import { RoundForm } from '../editor/RoundForm';
 import { ItemForm } from '../editor/ItemForm';
 import { downloadQuiz, SpotifyPanel, startQuiz } from './EditorHome';
+import { playlistUri } from '@julquiz/shared';
 
 const SAVE_DELAY_MS = 800;
 const POWERUP_NAMES: Record<string, string> = { joker: 'Joker', blocker: 'Blockerare', fifty: '50/50' };
@@ -170,6 +171,15 @@ export default function Editor() {
                     </label>
                   ))}
                 </div>
+                <label className="field">
+                  <span>Bakgrundsmusik (valfri): länk till en Spotify-spellista. Spelas blandat och lägre i lobbyn, pausen och efter slutet.</span>
+                  <input value={quiz.backgroundMusic ?? ''} placeholder="https://open.spotify.com/playlist/…" onChange={e => {
+                    const { backgroundMusic: _old, ...rest } = quiz;
+                    const t = e.target.value;
+                    // Länken sparas som URI; det som inte är en spellista sparas som det är, så att problemlistan visar det.
+                    change(t.trim() ? { ...rest, backgroundMusic: playlistUri(t) ?? t } : rest);
+                  }} />
+                </label>
                 <div className="row">
                   <button className="btn btn-quiet" onClick={() => void downloadQuiz(id).catch(e => setStartError(e.message))}>Exportera JSON</button>
                 </div>
@@ -192,7 +202,7 @@ export default function Editor() {
             <ItemForm key={`${selected.kind}-${round.id}-${item.id}`} item={item} type={round.type}
               onChange={it => setRound(selected.round, { ...round, items: round.items.map((x, i) => (i === (selected as { item: number }).item ? it : x)) })} />
           ) : (
-            <RoundForm key={round.id} round={round} isLast={selected.round === quiz.rounds.length - 1} onChange={r => setRound(selected.round, r)} />
+            <RoundForm key={round.id} round={round} isFirst={selected.round === 0} isLast={selected.round === quiz.rounds.length - 1} onChange={r => setRound(selected.round, r)} />
           )}
         </div>
       </div>

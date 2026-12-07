@@ -30,6 +30,15 @@ describe('editor for Vart är vi på väg', () => {
     expect(html).toContain('+ Lägg till steg');
   });
 
+  it('each step can carry an optional image, and no song name field for players', () => {
+    const img = `/media/${'c'.repeat(64)}.png`;
+    const html = renderToStaticMarkup(<ItemForm item={{ id: 'j1', title: 'Rom', artist: '', steps: [{ ...step('Colosseum'), image: img }, step('Vespa')] }} type="journey" onChange={() => {}} />);
+    expect(html).toContain(`src="${img}"`);
+    expect(html).toContain('Ta bort bilden');
+    expect(html.match(/Välj bild/g)).toHaveLength(1);
+    expect(html).not.toContain('visas vid facit)</span><input value="Låt');
+  });
+
   it('stops adding at five steps and removing at two', () => {
     const five = renderToStaticMarkup(<ItemForm item={{ id: 'j1', title: 'R', artist: '', steps: ['a', 'b', 'c', 'd', 'e'].map(step) }} type="journey" onChange={() => {}} />);
     expect(five).not.toContain('+ Lägg till steg');

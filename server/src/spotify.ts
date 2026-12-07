@@ -37,6 +37,27 @@ export class SpotifyClient {
     }
   }
 
+  /** Spelar en spellista blandat (bakgrundsmusiken). */
+  async playContext(contextUri: string, deviceId?: string): Promise<void> {
+    const q = deviceId ? `?device_id=${encodeURIComponent(deviceId)}` : '';
+    await this.call('PUT', `/me/player/play${q}`, { context_uri: contextUri });
+    const d = deviceId ? `&device_id=${encodeURIComponent(deviceId)}` : '';
+    // Blandningen är trevlig men inte nödvändig: vissa enheter vägrar.
+    await this.call('PUT', `/me/player/shuffle?state=true${d}`).catch(() => {});
+  }
+
+  /** Enhetens volym i procent, eller undefined om den inte går att läsa. */
+  async volume(): Promise<number | undefined> {
+    const d = (await this.call('GET', '/me/player')) as any;
+    const v = d?.device?.volume_percent;
+    return typeof v === 'number' ? v : undefined;
+  }
+
+  async setVolume(percent: number, deviceId?: string): Promise<void> {
+    const d = deviceId ? `&device_id=${encodeURIComponent(deviceId)}` : '';
+    await this.call('PUT', `/me/player/volume?volume_percent=${Math.max(0, Math.min(100, Math.round(percent)))}${d}`);
+  }
+
   /** Fortsätter där musiken pausades. */
   async resume(deviceId?: string): Promise<void> {
     const q = deviceId ? `?device_id=${encodeURIComponent(deviceId)}` : '';

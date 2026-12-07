@@ -36,7 +36,7 @@ export function TeamRound({ view, act, secondsLeft }: { view: TeamView; act: Act
       <section className="answer">
         {head}
         <YearSlider range={rangeFor(view.yearRange, view.myFifty?.decade)} initial={view.myAnswer} locked={view.myAnswer} onSubmit={year => act({ type: 'submitYear', year }).then(() => {})} />
-        <p className="sent">{view.myAnswer ? 'Ni kan ändra tills tiden är ute.' : 'Inget svar låst än – utan svar blir det inga poäng.'}</p>
+        <p className="sent">{view.myAnswer ? 'Ni kan ändra tills tiden är ute. Har alla lag svarat blir det 5 sekunder kvar.' : 'Inget svar låst än – utan svar blir det inga poäng.'}</p>
         {view.scoring && <p className="muted scoring-line">{view.scoring}</p>}
       </section>
     );
@@ -72,10 +72,11 @@ function TextAnswers({ view, act }: { view: TeamView; act: Act }) {
   const [sending, setSending] = useState(false);
   const sent = view.myTexts ?? {};
   const changed = qs.some(q => (texts[q.id] ?? '') !== (sent[q.id] ?? ''));
-  const submit = async () => {
+  const submit = async (done = false) => {
     setSending(true); setError('');
-    try { await act({ type: 'submitTexts', texts }); } catch (e) { setError((e as Error).message); } finally { setSending(false); }
+    try { await act({ type: 'submitTexts', texts, ...(done ? { done: true } : {}) }); } catch (e) { setError((e as Error).message); } finally { setSending(false); }
   };
+  const ready = (view.readyTeamIds ?? []).includes(view.me.id);
   // Det som skrivits sparas av sig självt efter en kort paus, så att inget går förlorat när tiden tar slut.
   useEffect(() => {
     if (!changed) return;
@@ -100,8 +101,13 @@ function TextAnswers({ view, act }: { view: TeamView; act: Act }) {
         </label>
       ))}
       {error && <p className="error" role="alert">{error}</p>}
-      <button className="btn btn-big" disabled={sending || !changed}>{changed ? 'Spara svar' : any ? 'Svaren är sparade ✓' : 'Skriv era svar'}</button>
-      <p className="sent">{changed ? 'Sparas automatiskt …' : any ? 'Sparat. Ni kan ändra tills tiden är ute.' : 'Svaren sparas automatiskt medan ni skriver.'}</p>
+      {changed || !any
+        ? <button className="btn btn-big" disabled={sending || !changed}>{changed ? 'Spara svar' : 'Skriv era svar'}</button>
+        : <button type="button" className={`btn btn-big${ready ? ' btn-done' : ''}`} disabled={sending || ready} onClick={() => void submit(true)}>{ready ? 'Klara ✓ – väntar på de andra' : 'Vi är klara!'}</button>}
+      <p className="sent">{changed ? 'Sparas automatiskt …'
+        : ready ? 'När alla lag är klara blir det 5 sekunder kvar. Ni kan fortfarande ändra.'
+        : any ? 'Sparat. Tryck "Vi är klara" när ni är nöjda – är alla klara går quizet vidare.'
+        : 'Svaren sparas automatiskt medan ni skriver.'}</p>
     </form>
   );
 }
@@ -195,7 +201,6 @@ export function TeamReveal({ view }: { view: TeamView }) {
       : `Ni gissade ${g.text} på ledtråd ${g.step + 1} (${clueStepPoints(view, g.step)} p).${g.verdict ? '' : ' Quizmastern dömer snart.'}`;
   }
   else line = (view.questions ?? []).map(q => `${q.text} ${r.questionAnswers?.[q.id] ?? ''}`).join(' · ');
-  const songs = t === 'journey' ? (view.journeySongs ?? []).filter(Boolean) : [];
   // Ordet i guldet: "Rätt!" bara när det verkligen var rätt.
   const burst = t === 'nearYear' ? (off === 0 ? 'Exakt!' : 'Nära!') : 'Rätt!';
   const leadsWithYear = t === 'nearYear' || t === 'timeline';
@@ -210,7 +215,6 @@ export function TeamReveal({ view }: { view: TeamView }) {
         {r.artist && <p className="result">{r.artist}{r.year ? ` (${r.year})` : ''}</p>}
       </>}
       {line && <p className="result">{line}</p>}
-      {songs.length > 0 && <ol className="phone-songs">{songs.map((x, i) => <li key={i}>{x}</li>)}</ol>}
       {t === 'final' && <p className="result">Insats: {view.myWager ?? 0} poäng</p>}
       {!(t === 'journey' && view.myClueGuess && !view.myClueGuess.verdict) && <p className="result">{award ? `${fmtPts(award)} poäng${award > 0 ? '!' : ''}` : 'Inga poäng den här gången.'}</p>}
       {t === 'timeline' && <TimelineList years={view.timelines[me] ?? []} />}

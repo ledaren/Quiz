@@ -4,7 +4,7 @@ import type { ImportedTrack } from '../editorApi';
 /** Ett utkast får vara ofullständigt; servern listar vad som saknas. */
 export interface DraftQuestion { id: string; text?: string; answer?: string; points?: number; wrong?: string; wrongs?: string[] }
 /** Vart är vi på väg: ett steg med ledtråd och valfri låt. */
-export interface DraftStep { clue: string; spotifyUri?: string; startMs: number; song?: string }
+export interface DraftStep { clue: string; spotifyUri?: string; startMs: number; song?: string; image?: string }
 export interface DraftItem {
   id: string; spotifyUri?: string; title: string; artist: string; year?: number; album?: string;
   startMs?: number; clipMs?: number; pauseMs?: number; questions?: DraftQuestion[];
@@ -21,8 +21,10 @@ export interface DraftRound {
   settings?: DraftSettings;
   /** Finalen: kategorin lagen satsar på */
   category?: string;
+  /** Paus med ställning (och Grinchen) innan rundan börjar */
+  pauseBefore?: boolean;
 }
-export interface DraftQuiz { id: string; title: string; rounds: DraftRound[]; powerups?: Record<string, number> }
+export interface DraftQuiz { id: string; title: string; rounds: DraftRound[]; powerups?: Record<string, number>; backgroundMusic?: string }
 
 /** "1:05", "0:07.5" eller "42" (sekunder) → millisekunder. Annat → undefined. */
 export function parseTime(text: string): number | undefined {

@@ -9,6 +9,7 @@ import { HostJudge, teamAnswerText } from '../rounds/HostRound';
 import { winnersText } from '../podium';
 import { itemWord, pointsLabel } from '../taskText';
 import { questionStep } from '../questionStep';
+import { grinchScript } from '../grinchScript';
 
 /** Vart är vi på väg: quizmastern är på resmålets sista ledtråd. */
 const onLastClue = (v: HostView) => (v.clueStep ?? 0) >= (v.clueCount ?? 1) - 1;
@@ -35,9 +36,13 @@ function primaryStep(v: HostView): Step {
         if (onLastClue(v)) return { label: withUnjudged('Visa facit', v), action: { type: 'reveal' } };
         return { label: `Nästa ledtråd (${cluePointsAt(v.cluePoints ?? [0], (v.clueStep ?? 0) + 1)} p)`, action: { type: 'nextClue' } };
       }
-      return v.roundType === 'intro'
-        ? { label: 'Ingen kunde – visa facit', action: { type: 'reveal' } }
-        : { label: 'Öppna för svar', action: { type: 'openAnswers' } };
+      if (v.roundType === 'intro') return { label: 'Ingen kunde – visa facit', action: { type: 'reveal' } };
+      // Svaren har redan varit öppna och stängts: nästa steg är facit, aldrig att öppna igen.
+      if (v.answersOpened) {
+        if (v.roundType === 'final') return unjudged(v) ? { label: 'Döm alla svar först', action: { type: 'reveal' }, disabled: true } : { label: 'Avslöja', action: { type: 'reveal' } };
+        return { label: withUnjudged('Visa facit', v), action: { type: 'reveal' } };
+      }
+      return { label: 'Öppna för svar', action: { type: 'openAnswers' } };
     case 'buzzed': return undefined;
     case 'answering':
       if (v.roundType === 'questions') return questionStep(v);
@@ -52,6 +57,40 @@ function primaryStep(v: HostView): Step {
     }
     default: return undefined;
   }
+}
+
+/** Grinchens märke i laglistan: 😈 som Grinch, 💚 när hjärtat har vuxit. */
+function grinchMark(v: HostView, teamId: string): string {
+  if (!v.grinch || v.grinch.teamId !== teamId) return '';
+  return v.grinch.heart ? ' 💚' : ' 😈';
+}
+
+/** Quizmasterns manus om Grinchen i pausen. */
+function GrinchScriptBox({ view }: { view: HostView }) {
+  const s = grinchScript(view);
+  if (!s) return null;
+  return (
+    <div className="host-script">
+      {s.note && <p className="host-script-note">{s.note}</p>}
+      <p className="host-script-say"><span>Säg:</span> ”{s.say}”</p>
+    </div>
+  );
+}
+
+/** Vem som är Grinchen och vad den har gjort, för quizmastern (som alltid vet, även när Grinchen är hemlig). */
+function GrinchNote({ view }: { view: HostView }) {
+  const g = view.grinch;
+  if (!g?.teamId || view.phase === 'lobby' || view.phase === 'finished' || view.final) return null;
+  const name = (id?: string) => view.teams.find(t => t.id === id)?.name ?? '?';
+  const grinch = `${name(g.teamId)}${g.hidden ? ' (hemlig – lagen vet inte)' : ''}`;
+  const r = view.reveal?.grinch;
+  const text = r?.heart !== undefined ? `Grinchens hjärta växte! ${name(g.teamId)} får ${fmtPts(r.heart)} extra.`
+    : r?.targetId ? (r.stolen ? `${name(g.teamId)} stal ${fmtPts(r.stolen, false)} p från ${name(r.targetId)}.` : `${name(g.teamId)} försökte stjäla från ${name(r.targetId)} men fick ingenting.`)
+    : g.heart ? `${name(g.teamId)} var Grinchen, men hjärtat har vuxit.`
+    : g.steal ? `Grinchen ${grinch} stjäl från ${name(g.steal.targetId)}${g.steal.current ? ' på den här låten (hemligt för lagen tills facit)' : ' (förbrukad)'}.`
+    : g.lastChance ? `Grinchen ${grinch} har inte stulit – sista låten före pausen!`
+    : `Grinchen är ${grinch} – kan stjäla en gång före nästa paus.`;
+  return <p className="grinch-note">{r?.heart !== undefined || g.heart ? '💚' : '😈'} {text}</p>;
 }
 
 export default function Host() {
@@ -223,8 +262,8 @@ export default function Host() {
 
       {!view.intermission && ((view.phase === 'playing' && view.roundType !== 'intro' && !(view.roundType === 'journey' && onLastClue(view))) || view.phase === 'answering') && (
         <div className="row host-secondary">
-          {view.phase === 'playing' && view.roundType !== 'final' && <button className="btn btn-quiet" onClick={() => act({ type: 'reveal' })}>Visa facit direkt</button>}
-          {view.phase === 'answering' && <button className="btn btn-quiet" onClick={() => act({ type: 'closeAnswers' })}>Stäng svaren</button>}
+          {view.phase === 'playing' && view.roundType !== 'final' && !view.answersOpened && <button className="btn btn-quiet" onClick={() => act({ type: 'reveal' })}>Visa facit direkt</button>}
+          {view.phase === 'answering' && view.roundType !== 'questions' && view.roundType !== 'nearYear' && view.roundType !== 'timeline' && <button className="btn btn-quiet" onClick={() => act({ type: 'closeAnswers' })}>Stäng svaren</button>}
         </div>
       )}
 
@@ -233,11 +272,12 @@ export default function Host() {
       <section className="panel">
         <h2>Lag</h2>
         {sorted.length === 0 && <p className="muted">Inga lag har gått med än.</p>}
+        <GrinchNote view={view} />
         <ul className="team-list">
           {sorted.map(t => (
             <li key={t.id}>
               <TeamDot team={t} />
-              <span className="team-name">{t.name}{view.jokers.includes(t.id) && !view.final ? ' 🃏' : ''}{view.blocked[t.id] ? ' ⛔' : ''}</span>
+              <span className="team-name">{t.name}{view.jokers.includes(t.id) && !view.final ? ' 🃏' : ''}{view.blocked[t.id] ? ' ⛔' : ''}{grinchMark(view, t.id)}</span>
               <span className="team-answer">{teamAnswerText(view, t.id)}{view.final && view.phase !== 'revealed' ? ` satsar ${view.wagers[t.id] ?? 0}` : ''}</span>
               {view.phase === 'revealed' && view.awards[t.id] ? <span className="award">{fmtPts(view.awards[t.id])}</span> : null}
               <span className="team-score">{fmtPts(t.score, false)}</span>
@@ -250,6 +290,15 @@ export default function Host() {
 
       {view.phase === 'finished' && <section className="panel"><h2>Quizet är slut</h2><p>Vinnare: {winnersText(view.standings?.teams ?? []) || '–'}</p></section>}
 
+      {view.hasMusic && (
+        <section className="panel music-panel" aria-label="Bakgrundsmusik">
+          <span><strong>Bakgrundsmusik</strong> <span className="muted">spelar av sig själv i pausen och efter slutet</span></span>
+          <span className="row">
+            <button className="btn btn-quiet" onClick={() => call('host:music', { code, on: true }).catch(e => setNotice((e as Error).message))}>Spela</button>
+            <button className="btn btn-quiet" onClick={() => call('host:music', { code, on: false }).catch(e => setNotice((e as Error).message))}>Tysta</button>
+          </span>
+        </section>
+      )}
       <section className="panel sfx-panel" aria-label="Ljudeffekter på TV:n">
         <label className="check">
           <input type="checkbox" checked={view.sfx.on} onChange={e => act({ type: 'setSfx', on: e.target.checked, volume: view.sfx.volume })} />
@@ -266,11 +315,16 @@ export default function Host() {
 
       {view.intermission ? (
         <div className="sticky-action">
+          <GrinchScriptBox view={view} />
           <div className="sticky-row">
-            <p className="muted">Paus – ställningen visas på TV:n.</p>
+            <p className="muted">{view.grinchWaiting ? 'Paus – när ställningen är klar på TV:n släpper du in Grinchen.'
+              : view.grinch?.shows === 1 ? 'Grinchens regler står på TV:n tills du trycker Fortsätt.' : 'Paus – ställningen visas på TV:n.'}</p>
             {view.canUndo && <button className="btn btn-quiet" onClick={() => act({ type: 'undo' })}>Ångra</button>}
+            {view.grinchWaiting && <button className="btn btn-quiet" onClick={() => act({ type: 'endIntermission' })}>Fortsätt utan entré</button>}
           </div>
-          <button className="btn btn-big" onClick={() => act({ type: 'endIntermission' })}>Fortsätt</button>
+          {view.grinchWaiting
+            ? <button className="btn btn-big btn-grinch" onClick={() => act({ type: 'revealGrinch' })}>Släpp in Grinchen 😈</button>
+            : <button className="btn btn-big" onClick={() => act({ type: 'endIntermission' })}>Fortsätt</button>}
         </div>
       ) : (step || canPause || view.canUndo || view.phase === 'buzzed') && (
         <div className="sticky-action">

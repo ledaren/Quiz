@@ -180,6 +180,10 @@ function validateJourney(v: Record<string, unknown>, where: string): Item {
     const uri = optUri(st.spotifyUri, `${where}, steg ${i + 1}`);
     if (uri) step.spotifyUri = uri;
     if (typeof st.song === 'string' && st.song.trim()) step.song = st.song.trim();
+    if (st.image !== undefined && st.image !== '') {
+      if (typeof st.image !== 'string' || !(IMAGE_PATH.test(st.image) || DATA_IMAGE.test(st.image))) throw new Error(`${where}: ledtråd ${i + 1}: bilden är ogiltig`);
+      step.image = st.image;
+    }
     return step;
   });
   return {
@@ -248,6 +252,9 @@ function validateRound(v: unknown, idx: number, itemProblems?: string[]): Round 
     },
   };
   Object.assign(round.settings, sliderRange(s, round.items, where, type === 'nearYear'));
+  if (v.pauseBefore !== undefined && typeof v.pauseBefore !== 'boolean') throw new Error(`${where}: pauseBefore ska vara true eller false`);
+  // Före första rundan finns ingen ställning att visa.
+  if (v.pauseBefore === true && idx > 0) round.pauseBefore = true;
   if (type === 'final') {
     const category = typeof v.category === 'string' ? v.category.trim() : '';
     if (!category) throw new Error(`${where}: kategori (category) saknas`);
@@ -256,6 +263,20 @@ function validateRound(v: unknown, idx: number, itemProblems?: string[]): Round 
     round.final = true;
   }
   return round;
+}
+
+/** Spellistans URI från en länk (open.spotify.com/playlist/…) eller URI; undefined om det inte är en spellista. */
+export function playlistUri(text: string): string | undefined {
+  const t = text.trim();
+  const m = t.match(/^https?:\/\/open\.spotify\.com\/(?:intl-[a-z-]+\/)?playlist\/([A-Za-z0-9]+)(?:[/?#].*)?$/) ?? t.match(/^spotify:playlist:([A-Za-z0-9]+)$/);
+  return m ? `spotify:playlist:${m[1]}` : undefined;
+}
+
+function validateMusic(v: unknown): string | undefined {
+  if (v === undefined || v === '') return undefined;
+  const uri = typeof v === 'string' ? playlistUri(v) : undefined;
+  if (!uri) throw new Error('Bakgrundsmusiken måste vara en Spotify-spellista (länk eller spotify:playlist:…)');
+  return uri;
 }
 
 /** Validerar inläst quiz-JSON. Kastar Error med svensk text vid fel. */
@@ -268,6 +289,8 @@ export function validateQuiz(json: unknown): Quiz {
     rounds: json.rounds.map((r, i) => validateRound(r, i)),
     powerups: validatePowerups(json.powerups),
   };
+  const music = validateMusic(json.backgroundMusic);
+  if (music) quiz.backgroundMusic = music;
   if (quiz.rounds.slice(0, -1).some(r => r.final)) throw new Error('Bara sista rundan kan vara final');
   return quiz;
 }
@@ -280,6 +303,7 @@ export function quizProblems(json: unknown): string[] {
   attempt(() => str(json.id, 'Quizets id'));
   attempt(() => str(json.title, 'Quizets namn (title)'));
   attempt(() => validatePowerups(json.powerups));
+  attempt(() => validateMusic(json.backgroundMusic));
   if (!Array.isArray(json.rounds) || json.rounds.length === 0) {
     problems.push('Quizet har inga rundor');
     return problems;

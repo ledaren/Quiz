@@ -13,6 +13,8 @@ export interface RoomRecord {
   deviceId?: string;
   /** Startat från editorn: får använda den gemensamma Spotify-kopplingen. */
   sharedSpotify?: boolean;
+  /** Högtalarens volym innan bakgrundsmusiken sänkte den; återställs före nästa quizlåt. */
+  musicVolume?: number;
 }
 
 /** SQLite-lagring av hela rummet som JSON, en rad per rumskod. */

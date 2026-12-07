@@ -62,23 +62,34 @@ function Gnome() {
 }
 
 const BULB_COLORS = ['#D4313F', '#F2B233', '#3FA46A', '#5AA9DD', '#FFF6E8'];
-const BULBS = 24;
+export const BULBS = 24;
+/** Var lampa i i julslingan hänger, i procent av skärmens bredd (x) och av slingans höjd (y). Grinchens hand behöver veta. */
+export function bulbAt(i: number) {
+  const x = 20 + i * (960 / (BULBS - 1));
+  return { x: x / 10, y: ((6 + 14 * Math.sin((x / 1000) * Math.PI * 5) ** 2 + 13) / 45) * 100 };
+}
 
-/** Ljusslingan överst på TV:n: en hängande sladd med glödlampor som blinkar i tur och ordning. */
-export function Garland() {
+/**
+ * Ljusslingan överst på TV:n: en hängande sladd med glödlampor som blinkar i tur och ordning.
+ * Grinchens förebud: flicker får lamporna att fladdra en stund; plucked är hur många lampor längst till höger
+ * Grinchen har plockat (bara sockeln är kvar), och medan plucking pågår försvinner den senaste i takt med handen.
+ */
+export function Garland({ flicker = false, plucked = 0, plucking = false }: { flicker?: boolean; plucked?: number; plucking?: boolean }) {
   // Sladden hänger i fem bågar; lamporna sitter längs bågarna.
   const sag = (x: number) => 6 + 14 * Math.sin((x / 1000) * Math.PI * 5) ** 2;
   const wire = Array.from({ length: 101 }, (_, i) => `${i === 0 ? 'M' : 'L'}${i * 10} ${sag(i * 10).toFixed(1)}`).join(' ');
   return (
-    <svg className="garland" viewBox="0 0 1000 45" preserveAspectRatio="none" aria-hidden>
+    <svg className={`garland${flicker ? ' garland-flicker' : ''}`} viewBox="0 0 1000 45" preserveAspectRatio="none" aria-hidden>
       <path d={wire} className="garland-wire" />
       {Array.from({ length: BULBS }, (_, i) => {
         const x = 20 + i * (960 / (BULBS - 1));
         const y = sag(x);
+        const gone = i >= BULBS - plucked;
+        const justNow = plucking && i === BULBS - plucked;
         return (
           <g key={i} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`}>
             <rect x="-3" y="0" width="6" height="5" rx="1" className="garland-cap" />
-            <ellipse cx="0" cy="13" rx="5.5" ry="9" className="garland-bulb" style={{ fill: BULB_COLORS[i % BULB_COLORS.length], animationDelay: `${(i % 4) * -0.6}s` }} />
+            {(!gone || justNow) && <ellipse cx="0" cy="13" rx="5.5" ry="9" className={`garland-bulb${justNow ? ' garland-bulb-plucked' : ''}`} style={{ fill: BULB_COLORS[i % BULB_COLORS.length], ...(justNow ? {} : { animationDelay: `${(i % 4) * -0.6}s` }) }} />}
           </g>
         );
       })}

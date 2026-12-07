@@ -22,7 +22,7 @@ const SETTINGS: Record<string, { key: string; label: string; dflt: number }[]> =
   ],
 };
 
-export function RoundForm({ round, isLast, onChange }: { round: DraftRound; isLast: boolean; onChange: (r: DraftRound) => void }) {
+export function RoundForm({ round, isFirst, isLast, onChange }: { round: DraftRound; isFirst: boolean; isLast: boolean; onChange: (r: DraftRound) => void }) {
   const [link, setLink] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ error?: string; info?: string }>({});
@@ -63,6 +63,13 @@ export function RoundForm({ round, isLast, onChange }: { round: DraftRound; isLa
         </label>
       )}
       {round.type === 'final' && !isLast && <p className="error">Finalen måste vara sista rundan.</p>}
+      {!isFirst && (
+        <label className="check">
+          <input type="checkbox" checked={!!round.pauseBefore}
+            onChange={e => { const { pauseBefore: _drop, ...rest } = round; onChange(e.target.checked ? { ...rest, pauseBefore: true } : rest); }} />
+          <span>Paus före rundan: TV:n visar ställningen och laget som ligger sist blir Grinchen{round.type === 'final' ? ' (ingen Grinch i finalen)' : ''}</span>
+        </label>
+      )}
       <div className="settings">
         {(SETTINGS[round.type] ?? []).map(s => (
           <label key={s.key} className="field">

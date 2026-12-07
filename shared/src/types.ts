@@ -41,8 +41,10 @@ export interface JourneyStep {
   clue: string;
   spotifyUri?: string;
   startMs: number;
-  /** Låtens namn, visas vid facit. */
+  /** Låtens namn, bara som etikett i editorn. */
   song?: string;
+  /** Valfri bild som visas på TV:n med ledtråden (/media/<sha256>.<ext> eller data-URL). */
+  image?: string;
 }
 
 export interface RoundSettings {
@@ -73,6 +75,8 @@ export interface Round {
   final?: boolean;
   /** Finalen: kategorin lagen satsar på innan frågan visas. */
   category?: string;
+  /** Paus med ställning (och Grinchen) innan rundan börjar. Gäller inte första rundan. */
+  pauseBefore?: boolean;
 }
 
 export interface Quiz {
@@ -81,6 +85,29 @@ export interface Quiz {
   rounds: Round[];
   /** Antal power-ups per lag. */
   powerups: Powerups;
+  /** Bakgrundsmusik i lobbyn, pausen och efter slutet: en Spotify-spellista (spotify:playlist:…). */
+  backgroundMusic?: string;
+}
+
+/** En låt i quizet: rundans och låtens index. */
+export interface ItemAt { round: number; item: number }
+
+export interface Grinch {
+  teamId: string;
+  /** vald i pausen men inte avslöjad än */
+  pending?: true;
+  /** avslöjad när den här låten redan hade facit: den låten räknas inte */
+  after?: ItemAt;
+  /** stölden: laget och låten den gäller */
+  steal?: ItemAt & { targetId: string };
+  /** låten där hjärtat växte; därefter stjäl Grinchen inte */
+  heart?: ItemAt;
+  /** hemlig Grinch (från andra pausen): lagen den valdes bland. Bara laget själv och quizmastern vet vem det är. */
+  hidden?: string[];
+  /** låten där den hemliga Grinchen avslöjades (facit där den stal eller hjärtat växte) */
+  unmasked?: ItemAt;
+  /** samma lag som förra Grinchen */
+  again?: true;
 }
 
 export interface Team {
@@ -121,6 +148,8 @@ export interface GameState {
   lastAwards?: Record<string, number>; // teamId -> poäng för aktuell låt
   /** questions/lyrics: teamId -> questionId -> svar */
   texts: Record<string, Record<string, string>>;
+  /** fritext (fortsätt texten, film, final): lag som tryckt "Vi är klara" på aktuell låt */
+  ready?: string[];
   judgments: Record<string, Record<string, Verdict>>;
   /** intro */
   buzz: { teamId?: string; lockedOut: string[] };
@@ -147,7 +176,13 @@ export interface GameState {
   /** final, aktuell låt: teamId -> insats */
   wagers: Record<string, number>;
   /** senaste power-up, för TV-effekten */
-  effect?: { id: number; kind: PowerupKind; teamId: string; targetId?: string };
+  effect?: { id: number; kind: PowerupKind | 'steal'; teamId: string; targetId?: string };
+  /** Grinchen: laget som låg sist i senaste pausen, fram till nästa paus. */
+  grinch?: Grinch;
+  /** antal gånger Grinchen har avslöjats (första gången får TV:n den stora entrén) */
+  grinchShows?: number;
+  /** aktuell låt: Grinchens stöld och hjärta som räknats in i poängen */
+  grinchResult?: { teamId: string; heart?: number; targetId?: string; stolen?: number };
   /** paus med ställning pågår */
   intermission?: true;
   /** placeringar vid förra pausen (för pilarna) */
@@ -184,7 +219,7 @@ export type Action =
   | { type: 'next' }
   | { type: 'adjustScore'; teamId: string; delta: number }
   | { type: 'buzz'; teamId: string; now: number }
-  | { type: 'submitTexts'; teamId: string; texts: Record<string, string>; now: number }
+  | { type: 'submitTexts'; teamId: string; texts: Record<string, string>; now: number; done?: boolean }
   | { type: 'place'; teamId: string; slot: number; now: number }
   | { type: 'judgeBuzz'; correct: boolean }
   | { type: 'judgeText'; teamId: string; questionId: string; verdict: Verdict }
@@ -198,6 +233,8 @@ export type Action =
   | { type: 'placeWager'; teamId: string; amount: number }
   | { type: 'startIntermission' }
   | { type: 'endIntermission' }
+  | { type: 'revealGrinch' }
+  | { type: 'grinchSteal'; teamId: string; targetId: string }
   | { type: 'showVideo' }
   | { type: 'closeVideo'; videoId?: number }
   | { type: 'setSfx'; on: boolean; volume: SfxVolume }

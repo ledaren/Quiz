@@ -6,6 +6,7 @@ import { colorHex, TEAM_COLORS, useSecondsLeft } from '../shared-ui';
 import { useCountdownCues } from '../countdown';
 import { ruleText, TeamFinalReveal, TeamReveal, TeamRound, TimelineList } from '../rounds/TeamRound';
 import { waitText } from '../waitText';
+import { GrinchBar, GrinchPauseNote } from '../rounds/Grinch';
 import { fmtPts, POWERUP_INTRO, PowerupBar, PowerupStatus, WagerForm } from '../rounds/Powerups';
 import { taskText } from '../taskText';
 import { sfxCues } from '../sfx';
@@ -141,6 +142,7 @@ export default function Join() {
       {view.roundType === 'timeline' && view.phase === 'playing' && (
         <section className="answer"><p className="muted">Er tidslinje</p><TimelineList years={view.timelines[me.id] ?? []} /></section>
       )}
+      <GrinchBar view={view} act={act} />
       <PowerupBar view={view} act={act} />
       {view.phase === 'finished' && <FinalStandings view={view} />}
       </>}
@@ -206,6 +208,7 @@ function Intermission({ view }: { view: TeamView }) {
     <section className="wait">
       <h2>Paus – titta på TV:n</h2>
       {mine && <p>Ni ligger på plats {mine.place} med {fmtPts(mine.score, false)} poäng.</p>}
+      <GrinchPauseNote view={view} />
     </section>
   );
 }

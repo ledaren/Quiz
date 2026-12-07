@@ -2,21 +2,22 @@ import type { Action, PowerupKind } from './types';
 
 export type Ack<T = {}> = (res: ({ ok: true } & T) | { ok: false; error: string }) => void;
 
-export type HostAction = Extract<Action, { type: 'startRound' | 'play' | 'openAnswers' | 'closeAnswers' | 'reveal' | 'next' | 'adjustScore' | 'judgeBuzz' | 'judgeText' | 'nextClue' | 'showAnswer' | 'nextQuestion' | 'judgeClue' | 'revealFinalTeam' | 'startIntermission' | 'endIntermission' | 'showVideo' | 'closeVideo' | 'setSfx' | 'undo' }>;
+export type HostAction = Extract<Action, { type: 'startRound' | 'play' | 'openAnswers' | 'closeAnswers' | 'reveal' | 'next' | 'adjustScore' | 'judgeBuzz' | 'judgeText' | 'nextClue' | 'showAnswer' | 'nextQuestion' | 'judgeClue' | 'revealFinalTeam' | 'startIntermission' | 'endIntermission' | 'revealGrinch' | 'showVideo' | 'closeVideo' | 'setSfx' | 'undo' }>;
 /** openAnswers.now och undo.now sätts av servern, så klienten skickar dem utan now. */
 export type HostActionIn = Exclude<HostAction, { type: 'openAnswers' | 'undo' | 'nextQuestion' }> | { type: 'openAnswers' } | { type: 'undo' } | { type: 'nextQuestion' };
-export const HOST_ACTIONS = ['startRound', 'play', 'openAnswers', 'closeAnswers', 'reveal', 'next', 'adjustScore', 'judgeBuzz', 'judgeText', 'nextClue', 'showAnswer', 'nextQuestion', 'judgeClue', 'revealFinalTeam', 'startIntermission', 'endIntermission', 'showVideo', 'closeVideo', 'setSfx', 'undo'] as const;
+export const HOST_ACTIONS = ['startRound', 'play', 'openAnswers', 'closeAnswers', 'reveal', 'next', 'adjustScore', 'judgeBuzz', 'judgeText', 'nextClue', 'showAnswer', 'nextQuestion', 'judgeClue', 'revealFinalTeam', 'startIntermission', 'endIntermission', 'revealGrinch', 'showVideo', 'closeVideo', 'setSfx', 'undo'] as const;
 
 /** Lag-actions som klienten skickar; servern lägger till teamId och now. */
 export type TeamActionIn =
   | { type: 'buzz' }
   | { type: 'submitYear'; year: number }
-  | { type: 'submitTexts'; texts: Record<string, string> }
+  | { type: 'submitTexts'; texts: Record<string, string>; done?: boolean }
   | { type: 'place'; slot: number }
   | { type: 'guessClue'; text: string }
   | { type: 'usePowerup'; kind: PowerupKind; targetId?: string }
-  | { type: 'placeWager'; amount: number };
-export const TEAM_ACTIONS = ['buzz', 'submitYear', 'submitTexts', 'place', 'guessClue', 'usePowerup', 'placeWager'] as const;
+  | { type: 'placeWager'; amount: number }
+  | { type: 'grinchSteal'; targetId: string };
+export const TEAM_ACTIONS = ['buzz', 'submitYear', 'submitTexts', 'place', 'guessClue', 'usePowerup', 'placeWager', 'grinchSteal'] as const;
 
 export interface SpotifyTokens { accessToken: string; refreshToken: string; expiresAt: number; clientId: string }
 /** Det hostens webbläsare skickar: expiresIn (sekunder) räknas om på servern. */
@@ -31,6 +32,7 @@ export interface ClientToServer {
   'host:devices': (p: { code: string }, ack: Ack<{ devices: SpotifyDevice[]; deviceId?: string }>) => void;
   'host:setDevice': (p: { code: string; deviceId: string }, ack: Ack) => void;
   'host:pause': (p: { code: string }, ack: Ack) => void;
+  'host:music': (p: { code: string; on: boolean }, ack: Ack) => void;
   'room:peek': (p: { code: string }, ack: Ack<{ title: string; teams: { name: string; color: string }[]; full: boolean }>) => void;
   'team:join': (p: { code: string; name: string; color: string; token?: string }, ack: Ack<{ token: string; teamId: string }>) => void;
   'team:action': (p: { code: string; token: string; action: TeamActionIn }, ack: Ack) => void;

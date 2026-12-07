@@ -1,6 +1,6 @@
 import type { GameState, Verdict } from '../types';
 import { choicesFor } from '../choices';
-import { currentItem, currentRound, GameError, requireOpenAnswers, requirePhase, requireTeam, type RoundRules } from './common';
+import { currentItem, currentRound, GameError, hurryWhenEveryoneAnswered, requireOpenAnswers, requirePhase, requireTeam, type RoundRules } from './common';
 
 const FACTOR: Record<Verdict, number> = { right: 1, half: 0.5, wrong: 0 };
 const MAX_LEN = 200;
@@ -45,6 +45,7 @@ export const questionRules: RoundRules = {
       const byId = new Map((item.questions ?? []).map(q => [q.id, q]));
       const mc = currentRound(s)?.type === 'questions';
       const mine = { ...(s.texts[a.teamId] ?? {}) };
+      let changed = false;
       for (const [qid, text] of Object.entries(a.texts ?? {})) {
         const q = byId.get(qid);
         if (!q) throw new GameError('Okänd fråga');
@@ -64,10 +65,20 @@ export const questionRules: RoundRules = {
           const { [qid]: _old, ...rest } = s.judgments[a.teamId];
           s.judgments[a.teamId] = rest;
         }
+        if (t !== mine[qid]) changed = true;
         mine[qid] = t;
       }
       s.texts[a.teamId] = mine;
-      if (mc) closeWhenAllAnswered(s, a.now);
+      if (mc) {
+        closeWhenAllAnswered(s, a.now);
+        return true;
+      }
+      // Fritext sparas medan laget skriver, så "klar" är ett eget tryck. Ändras svaret efteråt är laget inte klart längre.
+      const ready = new Set(s.ready ?? []);
+      if (a.done) ready.add(a.teamId);
+      else if (changed) ready.delete(a.teamId);
+      s.ready = [...ready];
+      hurryWhenEveryoneAnswered(s, a.now, id => ready.has(id));
       return true;
     }
     if (a.type === 'judgeText') {
