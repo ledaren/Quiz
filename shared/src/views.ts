@@ -70,6 +70,11 @@ export interface PublicView {
   scoring: string;
   /** questions/lyrics: frågetexter och poäng (utan facit) */
   questions?: { id: string; text: string; points: number; choices?: string[] }[];
+  /** questions: aktuell fråga (1-baserad) och antal frågor i låten */
+  questionNo?: number;
+  questionCount?: number;
+  /** questions: svaret på aktuell fråga och vad varje lag valde, när värden visat svaret */
+  questionReveal?: { questionId: string; answer: string; picks: Record<string, string> };
   /** timeline: vunna kort per lag och rundans startår */
   timelines: Record<string, number[]>;
   startYear?: number;
@@ -213,6 +218,10 @@ function standings(s: GameState): Standings {
 
 /** Lag som har lämnat något svar på aktuell låt, oavsett grentyp. */
 function answered(s: GameState): string[] {
+  if (s.quiz.rounds[s.roundIndex]?.type === 'questions') {
+    const qid = currentItem(s)?.questions?.[s.questionNo ?? 0]?.id;
+    return Object.keys(s.texts).filter(t => qid !== undefined && s.texts[t][qid] !== undefined);
+  }
   return [...new Set([...Object.keys(s.answers), ...Object.keys(s.texts), ...Object.keys(s.placements)])];
 }
 
@@ -254,6 +263,18 @@ export function publicView(s: GameState): PublicView {
   if (type === 'final' && round?.category) v.category = round.category;
   if (item?.questions) {
     v.questions = item.questions.map(q => ({ id: q.id, text: q.text, points: q.points, ...(type === 'questions' ? { choices: choicesFor(item.id, q) } : {}) }));
+    if (type === 'questions') {
+      // En fråga i taget; alla frågor först vid låtens facit.
+      const no = s.questionNo ?? 0;
+      v.questionNo = no + 1;
+      v.questionCount = item.questions.length;
+      if (s.phase !== 'revealed') v.questions = v.questions.slice(no, no + 1);
+      const q = item.questions[no];
+      if (s.questionShown && s.phase !== 'revealed' && q) {
+        const picks = Object.fromEntries(Object.entries(s.texts).filter(([, t]) => t[q.id] !== undefined).map(([teamId, t]) => [teamId, t[q.id]]));
+        v.questionReveal = { questionId: q.id, answer: q.answer, picks };
+      }
+    }
   }
   if (type === 'film' && item?.image && (s.phase === 'playing' || s.phase === 'answering' || s.phase === 'revealed')) v.image = item.image;
   if (type === 'nearYear' && round) v.yearRange = { min: round.settings.sliderMin, max: round.settings.sliderMax };
@@ -307,7 +328,8 @@ function fiftyHint(s: GameState): FiftyHint | undefined {
   if (type === 'questions') {
     // Flerval: de två första felaktiga alternativen i visningsordningen döljs.
     const hidden: Record<string, string[]> = {};
-    for (const q of item.questions ?? []) hidden[q.id] = choicesFor(item.id, q).filter(c => c !== q.answer).slice(0, 2);
+    const q = item.questions?.[s.questionNo ?? 0];
+    if (q) hidden[q.id] = choicesFor(item.id, q).filter(c => c !== q.answer).slice(0, 2);
     return { hidden };
   }
   if (type === 'lyrics' || type === 'film') {

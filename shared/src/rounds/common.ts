@@ -50,6 +50,8 @@ export function resetItemState(s: GameState) {
   s.wagers = {};
   s.clueStep = 0;
   s.clueGuesses = {};
+  s.questionNo = 0;
+  s.questionShown = false;
 }
 
 /** Faktor för lagets poäng i aktuell runda: joker dubblar (aldrig i finalen). */

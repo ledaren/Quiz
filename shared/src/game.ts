@@ -13,14 +13,14 @@ const TEAM_ROUND_ACTIONS = new Set<Action['type']>(['buzz', 'submitYear', 'submi
 const INTERMISSION_ACTIONS = new Set<Action['type']>(['endIntermission', 'adjustScore', 'join', 'setConnected', 'closeVideo', 'setSfx', 'undo']);
 /** Quizmasterns spelsteg som Ångra kan ta tillbaka. */
 const UNDOABLE = new Set<Action['type']>(['startRound', 'play', 'openAnswers', 'closeAnswers', 'reveal', 'next', 'adjustScore',
-  'judgeBuzz', 'judgeText', 'nextClue', 'judgeClue', 'startIntermission', 'endIntermission', 'revealFinalTeam']);
+  'judgeBuzz', 'judgeText', 'nextClue', 'judgeClue', 'startIntermission', 'endIntermission', 'revealFinalTeam', 'showAnswer', 'nextQuestion']);
 /** Spelsteg som stänger en video som visas. */
-const CLEARS_VIDEO = new Set<Action['type']>(['play', 'openAnswers', 'reveal', 'next', 'startIntermission', 'startRound']);
+const CLEARS_VIDEO = new Set<Action['type']>(['play', 'openAnswers', 'nextQuestion', 'reveal', 'next', 'startIntermission', 'startRound']);
 
 export function createGame(code: string, quiz: Quiz): GameState {
   return {
     code, quiz, teams: [], phase: 'lobby', roundIndex: 0, itemIndex: 0,
-    answers: {}, texts: {}, judgments: {}, buzz: { lockedOut: [] }, clueStep: 0, clueGuesses: {}, timelines: {}, placements: {},
+    answers: {}, texts: {}, judgments: {}, buzz: { lockedOut: [] }, clueStep: 0, questionNo: 0, clueGuesses: {}, timelines: {}, placements: {},
     powerups: {}, jokers: [], blocked: {}, fifty: [], wagers: {},
     sfx: { on: true, volume: 2 },
   };
@@ -105,6 +105,8 @@ function undoLast(s: GameState, now: number): GameState {
       answers: s.answers, texts: s.texts, placements: s.placements, wagers: s.wagers,
       powerups: s.powerups, jokers: s.jokers, fifty: s.fifty, effect: s.effect,
     }));
+    // Flervalsdomarna räknas fram ur svaren, så de följer med svaren.
+    if (currentRound(s)?.type === 'questions') r.judgments = structuredClone(s.judgments);
     // Blockeringen hör till ledtrådssteget: ångras Nästa ledtråd kommer spärren som den släppte tillbaka,
     // och en blockering som gjorts efter steget står kvar (blockeraren är redan förbrukad).
     r.blocked = s.undoOf === 'nextClue' ? { ...r.blocked, ...structuredClone(s.blocked) } : structuredClone(s.blocked);
@@ -201,6 +203,7 @@ export function applyAction(prev: GameState, a: Action): GameState {
     case 'openAnswers':
       requirePhase(s, 'playing');
       if (!rules.usesAnswerWindow) throw new GameError('Den här rundtypen har inget svarsfönster');
+      if (s.questionShown) throw new GameError('Svaret på frågan visas redan – gå till nästa fråga');
       s.phase = 'answering';
       s.answersOpened = true;
       s.answersClosesAt = a.now + currentRound(s)!.settings.answerSeconds * 1000;
@@ -209,6 +212,26 @@ export function applyAction(prev: GameState, a: Action): GameState {
       requirePhase(s, 'answering');
       s.phase = 'playing';
       s.answersClosesAt = undefined;
+      return s;
+    case 'showAnswer':
+      requirePhase(s, 'playing', 'answering');
+      if (currentRound(s)?.type !== 'questions') throw new GameError('Går bara i Låt + följdfrågor');
+      if (s.questionShown) throw new GameError('Svaret visas redan');
+      s.questionShown = true;
+      s.phase = 'playing';
+      s.answersClosesAt = undefined;
+      return s;
+    case 'nextQuestion':
+      requirePhase(s, 'playing');
+      if (currentRound(s)?.type !== 'questions') throw new GameError('Går bara i Låt + följdfrågor');
+      if (!s.questionShown) throw new GameError('Visa svaret först');
+      if ((s.questionNo ?? 0) >= (currentItem(s)?.questions?.length ?? 1) - 1) throw new GameError('Det finns ingen fler fråga');
+      s.questionNo = (s.questionNo ?? 0) + 1;
+      s.questionShown = false;
+      s.fifty = [];
+      s.phase = 'answering';
+      s.answersOpened = true;
+      s.answersClosesAt = a.now + currentRound(s)!.settings.answerSeconds * 1000;
       return s;
     case 'reveal': {
       requirePhase(s, 'playing', 'answering');

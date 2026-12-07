@@ -21,6 +21,14 @@ function scoreAll(s: GameState): Record<string, number> {
   return awards;
 }
 
+/** Flerval: när alla anslutna lag som får svara har svarat stängs frågan direkt (servern stänger vid deadline). */
+function closeWhenAllAnswered(s: GameState, now: number) {
+  const qid = currentItem(s)?.questions?.[s.questionNo ?? 0]?.id;
+  if (!qid) return;
+  const waiting = s.teams.filter(t => t.connected && !s.blocked[t.id]);
+  if (waiting.every(t => s.texts[t.id]?.[qid] !== undefined)) s.answersClosesAt = now;
+}
+
 /** Låt + följdfrågor och fortsätt texten: lagen skriver svar, quizmastern dömer. */
 export const questionRules: RoundRules = {
   usesAnswerWindow: true,
@@ -37,6 +45,9 @@ export const questionRules: RoundRules = {
         if (!q) throw new GameError('Okänd fråga');
         const t = String(text ?? '').trim().slice(0, MAX_LEN);
         if (mc) {
+          // En fråga i taget: bara den öppna frågan, och svaret låses vid första trycket.
+          if (s.questionShown || item.questions?.[s.questionNo ?? 0]?.id !== qid) throw new GameError('Den frågan är inte öppen');
+          if (mine[qid] !== undefined) throw new GameError('Svaret är låst');
           // Flerval rättas direkt: svaret måste vara ett av alternativen.
           if (!choicesFor(item.id, q).includes(t)) throw new GameError('Okänt alternativ');
           mine[qid] = t;
@@ -51,6 +62,7 @@ export const questionRules: RoundRules = {
         mine[qid] = t;
       }
       s.texts[a.teamId] = mine;
+      if (mc) closeWhenAllAnswered(s, a.now);
       return true;
     }
     if (a.type === 'judgeText') {

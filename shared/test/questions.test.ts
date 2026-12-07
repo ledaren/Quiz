@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { applyAction, GameError } from '../src/game';
+import { applyAction, GameError, normalizeState } from '../src/game';
 import { choicesFor, publicView, teamView } from '../src';
 import { validateQuiz } from '../src/quiz';
 import { gameWith, item, run, score } from './helpers';
@@ -98,6 +98,84 @@ const mc = [
 const mcGame = (extra: Record<string, unknown> = {}) => gameWith({ type: 'questions', items: [item('a', 2010, { questions: mc })], ...extra });
 const mcAnswering = () => run(mcGame(), { type: 'play' }, { type: 'openAnswers', now: 0 });
 const pick = (teamId: string, texts: Record<string, string>) => ({ type: 'submitTexts' as const, teamId, texts, now: 1 });
+const show = { type: 'showAnswer' as const };
+const next = { type: 'nextQuestion' as const, now: 10 };
+
+describe('one multiple-choice question at a time', () => {
+  it('shows only the current question until the song is revealed', () => {
+    const v = publicView(mcAnswering());
+    expect(v.questions?.map(q => q.id)).toEqual(['band']);
+    expect([v.questionNo, v.questionCount]).toEqual([1, 2]);
+    const second = publicView(run(mcAnswering(), show, next));
+    expect(second.questions?.map(q => q.id)).toEqual(['stad']);
+    expect(second.questionNo).toBe(2);
+    expect(publicView(run(mcAnswering(), show, next, show, { type: 'reveal' })).questions?.map(q => q.id)).toEqual(['band', 'stad']);
+  });
+
+  it('accepts only the open question', () => {
+    expect(() => applyAction(mcAnswering(), pick('a', { stad: 'London' }))).toThrow('Den frågan är inte öppen');
+  });
+
+  it('locks an answer when the team taps', () => {
+    const s = run(mcAnswering(), pick('a', { band: 'Keane' }));
+    expect(() => applyAction(s, pick('a', { band: 'Coldplay' }))).toThrow('Svaret är låst');
+  });
+
+  it('closes the question when every connected, unblocked team has answered', () => {
+    const three = () => run(gameWith({ type: 'questions', items: [item('a', 2010, { questions: mc })] }, ['a', 'b', 'c']), { type: 'play' }, { type: 'openAnswers', now: 0 });
+    expect(run(three(), pick('a', { band: 'Keane' }), pick('b', { band: 'Muse' })).answersClosesAt).toBe(30000);
+    expect(run(three(), pick('a', { band: 'Keane' }), pick('b', { band: 'Muse' }), pick('c', { band: 'Muse' })).answersClosesAt).toBe(1);
+    expect(run(three(), { type: 'setConnected', teamId: 'c', connected: false }, pick('a', { band: 'Keane' }), pick('b', { band: 'Muse' })).answersClosesAt).toBe(1);
+    const blocked = run(mcGame(), { type: 'play' }, { type: 'usePowerup', teamId: 'a', kind: 'blocker', targetId: 'b' }, { type: 'openAnswers', now: 0 }, pick('a', { band: 'Keane' }));
+    expect(blocked.answersClosesAt).toBe(1);
+  });
+
+  it('shows the answer and who picked what', () => {
+    const s = run(mcAnswering(), pick('a', { band: 'Keane' }), show);
+    expect(s.phase).toBe('playing');
+    expect(publicView(s).questionReveal).toEqual({ questionId: 'band', answer: 'Coldplay', picks: { a: 'Keane' } });
+    expect(publicView(mcAnswering()).questionReveal).toBeUndefined();
+    expect(() => applyAction(s, pick('b', { band: 'Coldplay' }))).toThrow(GameError);
+    expect(() => applyAction(s, show)).toThrow(GameError);
+  });
+
+  it('opens the next question straight away', () => {
+    expect(() => applyAction(mcAnswering(), next)).toThrow(GameError);
+    const s = run(mcAnswering(), show, next);
+    expect([s.questionNo, s.questionShown, s.phase, s.answersClosesAt]).toEqual([1, false, 'answering', 30010]);
+    expect(publicView(s).questionReveal).toBeUndefined();
+    expect(() => applyAction(run(s, show), next)).toThrow('Det finns ingen fler fråga');
+  });
+
+  it("scores every question at the song's reveal", () => {
+    const s = run(mcAnswering(), pick('a', { band: 'Coldplay' }), show, next, pick('a', { stad: 'London' }), show);
+    expect(score(s, 'a')).toBe(0);
+    expect(score(run(s, { type: 'reveal' }), 'a')).toBe(3);
+  });
+
+  it('undoes showAnswer and nextQuestion one step at a time', () => {
+    const back = run(mcAnswering(), show, next, { type: 'undo', now: 20 });
+    expect([back.questionNo, back.questionShown, back.phase]).toEqual([0, true, 'playing']);
+    const before = run(mcAnswering(), pick('a', { band: 'Coldplay' }), show, { type: 'undo', now: 21 });
+    expect([before.questionNo, before.questionShown, before.phase]).toEqual([0, false, 'answering']);
+    expect(before.judgments.a).toEqual({ band: 'right' });
+  });
+
+  it('50/50 hides two wrong choices on the current question only and can be used again on the next', () => {
+    const s = run(mcAnswering(), { type: 'usePowerup', teamId: 'a', kind: 'fifty' });
+    s.powerups.a.fifty = 1;
+    expect(() => applyAction(s, { type: 'usePowerup', teamId: 'a', kind: 'fifty' })).toThrow('Ni har redan 50/50 på den här frågan');
+    const second = run(s, show, next);
+    expect(teamView(second, 'a').myFifty).toBeUndefined();
+    second.powerups.a.fifty = 1;
+    expect(Object.keys(teamView(run(second, { type: 'usePowerup', teamId: 'a', kind: 'fifty' }), 'a').myFifty?.hidden ?? {})).toEqual(['stad']);
+  });
+
+  it('reads a saved state without questionNo as the first question', () => {
+    const { questionNo: _q, ...old } = mcAnswering();
+    expect(normalizeState(old as never).questionNo).toBe(0);
+  });
+});
 
 describe('multiple-choice questions', () => {
   it('gives four choices in a fixed order', () => {
@@ -113,10 +191,8 @@ describe('multiple-choice questions', () => {
   });
 
   it('judges a choice right away', () => {
-    const s = run(mcAnswering(), pick('a', { band: 'Coldplay', stad: 'Paris' }));
-    expect(s.judgments.a).toEqual({ band: 'right', stad: 'wrong' });
-    const changed = run(s, pick('a', { stad: 'London' }));
-    expect(changed.judgments.a).toEqual({ band: 'right', stad: 'right' });
+    expect(run(mcAnswering(), pick('a', { band: 'Coldplay' })).judgments.a).toEqual({ band: 'right' });
+    expect(run(mcAnswering(), pick('a', { band: 'Keane' })).judgments.a).toEqual({ band: 'wrong' });
   });
 
   it('refuses a text that is not one of the choices', () => {
@@ -129,7 +205,8 @@ describe('multiple-choice questions', () => {
   });
 
   it('gives the question points for a right choice, doubled by the joker', () => {
-    const s = run(mcAnswering(), pick('a', { band: 'Coldplay', stad: 'London' }), pick('b', { band: 'Muse', stad: 'London' }), { type: 'reveal' });
+    const s = run(mcAnswering(), pick('a', { band: 'Coldplay' }), pick('b', { band: 'Muse' }), show, next,
+      pick('a', { stad: 'London' }), pick('b', { stad: 'London' }), show, { type: 'reveal' });
     expect(score(s, 'a')).toBe(3);
     expect(score(s, 'b')).toBe(2);
     const joker = run(mcGame(), { type: 'usePowerup', teamId: 'a', kind: 'joker' }, { type: 'play' }, { type: 'openAnswers', now: 0 }, pick('a', { band: 'Coldplay' }), { type: 'reveal' });
@@ -150,9 +227,7 @@ describe('multiple-choice questions', () => {
     const s = run(mcGame(), { type: 'play' }, { type: 'usePowerup', teamId: 'a', kind: 'fifty' });
     const hidden = teamView(s, 'a').myFifty?.hidden;
     const wrongFirst = choicesFor('a', { ...mc[0], points: 1 }).filter(c => c !== 'Coldplay').slice(0, 2);
-    expect(hidden?.band).toEqual(wrongFirst);
-    expect(hidden?.stad).toHaveLength(2);
-    expect(hidden?.stad).not.toContain('London');
+    expect(hidden).toEqual({ band: wrongFirst });
     expect(teamView(s, 'b').myFifty).toBeUndefined();
   });
 });

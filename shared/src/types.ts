@@ -128,6 +128,10 @@ export interface GameState {
   clueStep: number;
   /** journey: teamId -> gissning på aktuellt resmål */
   clueGuesses: Record<string, ClueGuess>;
+  /** questions: aktuell fråga i låten (0-baserad) */
+  questionNo: number;
+  /** questions: svaret på aktuell fråga visas */
+  questionShown?: boolean;
   /** timeline: lever genom rundan, sorterade år */
   timelines: Record<string, number[]>;
   /** timeline: teamId -> vald lucka för aktuell låt */
@@ -185,6 +189,8 @@ export type Action =
   | { type: 'judgeBuzz'; correct: boolean }
   | { type: 'judgeText'; teamId: string; questionId: string; verdict: Verdict }
   | { type: 'nextClue' }
+  | { type: 'showAnswer' }
+  | { type: 'nextQuestion'; now: number }
   | { type: 'revealFinalTeam' }
   | { type: 'guessClue'; teamId: string; text: string }
   | { type: 'judgeClue'; teamId: string; correct: boolean }

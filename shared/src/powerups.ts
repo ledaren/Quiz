@@ -45,7 +45,7 @@ function fifty(s: GameState, a: Use) {
   if ((type === 'lyrics' || type === 'film') && !currentItem(s)?.questions?.some(q => q.wrong)) {
     throw new GameError('Den här låten har ingen 50/50');
   }
-  if (s.fifty.includes(a.teamId)) throw new GameError('Ni har redan 50/50 på den här låten');
+  if (s.fifty.includes(a.teamId)) throw new GameError(`Ni har redan 50/50 på den här ${type === 'questions' ? 'frågan' : 'låten'}`);
   s.fifty.push(a.teamId);
 }
 
