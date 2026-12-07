@@ -18,11 +18,13 @@ export function HostJudge({ view, act }: { view: HostView; act: Act }) {
   }
   if (t === 'questions' && view.item?.questions && (view.phase === 'answering' || view.phase === 'revealed' || Object.keys(view.texts).length > 0)) {
     // Flerval rättas automatiskt: quizmastern ser bara vad lagen valt.
-    const answered = Object.keys(view.texts).length;
+    // En fråga i taget: bara aktuell fråga tills låtens facit.
+    const shownIds = new Set((view.questions ?? []).map(q => q.id));
+    const answered = view.phase === 'revealed' ? Object.keys(view.texts).length : view.answeredTeamIds.length;
     return (
       <section className="panel">
         <h2>Svar <span className="muted">{answered} av {view.teams.length} lag har svarat</span></h2>
-        {view.item.questions.map(q => {
+        {view.item.questions.filter(q => shownIds.has(q.id)).map(q => {
           const choices = view.questions?.find(x => x.id === q.id)?.choices ?? [];
           return (
             <div key={q.id} className="judge-q">

@@ -8,6 +8,7 @@ import { fmtPts } from '../rounds/Powerups';
 import { HostJudge, teamAnswerText } from '../rounds/HostRound';
 import { winnersText } from '../podium';
 import { itemWord, pointsLabel } from '../taskText';
+import { questionStep } from '../questionStep';
 
 /** Vart är vi på väg: quizmastern är på resmålets sista ledtråd. */
 const onLastClue = (v: HostView) => (v.clueStep ?? 0) >= (v.clueCount ?? 1) - 1;
@@ -29,6 +30,7 @@ function primaryStep(v: HostView): Step {
     case 'lobby': return { label: `Starta runda 1`, action: { type: 'startRound' } };
     case 'roundIntro': return { label: v.roundType === 'film' ? 'Visa första bilden' : v.roundType === 'journey' ? 'Visa första ledtråden' : v.roundType === 'final' ? 'Visa frågan (låser insatserna)' : 'Spela första låten', action: { type: 'play' } };
     case 'playing':
+      if (v.roundType === 'questions') return questionStep(v);
       if (v.roundType === 'journey') {
         if (onLastClue(v)) return { label: withUnjudged('Visa facit', v), action: { type: 'reveal' } };
         return { label: `Nästa ledtråd (${cluePointsAt(v.cluePoints ?? [0], (v.clueStep ?? 0) + 1)} p)`, action: { type: 'nextClue' } };
@@ -38,6 +40,7 @@ function primaryStep(v: HostView): Step {
         : { label: 'Öppna för svar', action: { type: 'openAnswers' } };
     case 'buzzed': return undefined;
     case 'answering':
+      if (v.roundType === 'questions') return questionStep(v);
       if (v.roundType === 'final') return unjudged(v) ? { label: 'Döm alla svar först', action: { type: 'reveal' }, disabled: true } : { label: 'Avslöja', action: { type: 'reveal' } };
       return { label: withUnjudged('Visa facit', v), action: { type: 'reveal' } };
     case 'revealed': {

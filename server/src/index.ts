@@ -202,7 +202,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     s.on('host:action', safe(({ code, action }) => {
       const c = requireHost(s, code);
       if (!action || !HOST_ACTIONS.includes(action.type as any)) throw new Error('Okänd action');
-      const a = (action.type === 'openAnswers' || action.type === 'undo' ? { type: action.type, now: Date.now() } : action) as Action;
+      const a = (action.type === 'openAnswers' || action.type === 'undo' || action.type === 'nextQuestion' ? { type: action.type, now: Date.now() } : action) as Action;
       rooms.dispatch(c, a);
       return {};
     }));

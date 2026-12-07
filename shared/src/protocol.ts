@@ -4,7 +4,7 @@ export type Ack<T = {}> = (res: ({ ok: true } & T) | { ok: false; error: string 
 
 export type HostAction = Extract<Action, { type: 'startRound' | 'play' | 'openAnswers' | 'closeAnswers' | 'reveal' | 'next' | 'adjustScore' | 'judgeBuzz' | 'judgeText' | 'nextClue' | 'showAnswer' | 'nextQuestion' | 'judgeClue' | 'revealFinalTeam' | 'startIntermission' | 'endIntermission' | 'showVideo' | 'closeVideo' | 'setSfx' | 'undo' }>;
 /** openAnswers.now och undo.now sätts av servern, så klienten skickar dem utan now. */
-export type HostActionIn = Exclude<HostAction, { type: 'openAnswers' | 'undo' }> | { type: 'openAnswers' } | { type: 'undo' };
+export type HostActionIn = Exclude<HostAction, { type: 'openAnswers' | 'undo' | 'nextQuestion' }> | { type: 'openAnswers' } | { type: 'undo' } | { type: 'nextQuestion' };
 export const HOST_ACTIONS = ['startRound', 'play', 'openAnswers', 'closeAnswers', 'reveal', 'next', 'adjustScore', 'judgeBuzz', 'judgeText', 'nextClue', 'showAnswer', 'nextQuestion', 'judgeClue', 'revealFinalTeam', 'startIntermission', 'endIntermission', 'showVideo', 'closeVideo', 'setSfx', 'undo'] as const;
 
 /** Lag-actions som klienten skickar; servern lägger till teamId och now. */

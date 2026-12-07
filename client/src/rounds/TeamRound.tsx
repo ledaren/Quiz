@@ -3,7 +3,7 @@ import { cluePointsAt, type TeamView } from '@julquiz/shared';
 import YearSlider from '../components/YearSlider';
 import { rangeFor } from '../yearSlider';
 import { fmtPts } from './Powerups';
-import { ChoiceAnswers } from './choices';
+import { ChoiceAnswers, ChoiceResult } from './choices';
 import { pointsLabel } from '../taskText';
 
 type Act = (action: Record<string, unknown>) => Promise<unknown>;
@@ -28,6 +28,7 @@ export function TeamRound({ view, act, secondsLeft }: { view: TeamView; act: Act
   const t = view.roundType;
   if (t === 'intro' && (view.phase === 'playing' || view.phase === 'buzzed')) return <Buzz view={view} act={act} />;
   if (t === 'journey' && view.phase === 'playing') return <ClueGuessForm view={view} act={act} />;
+  if (t === 'questions' && view.phase === 'playing' && (view.questionReveal || view.myTexts?.[view.questions?.[0]?.id ?? ''] !== undefined)) return <ChoiceResult view={view} />;
   if (view.phase !== 'answering') return null;
   const head = <p className="answer-head">{t === 'timeline' ? 'Var hör låten hemma?' : t === 'nearYear' ? 'Gissa året' : t === 'questions' ? 'Välj svar' : 'Ert svar'} <span className="countdown-small">{secondsLeft} s</span></p>;
   if (t === 'nearYear') {

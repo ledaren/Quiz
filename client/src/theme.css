@@ -713,3 +713,21 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .final-wrong .fc-verdict { color: #FF9AA2; }
 .fc-score { font-size: 1.4em; }
 .final-right { box-shadow: inset 0 0 0 3px var(--saffron); }
+
+/* En fråga i taget: mobilens fråga fyller skärmen, låst svar syns tydligt. */
+.choice-legend { font-weight: 800; font-size: 1.2rem; margin: 0 0 .7rem; overflow-wrap: anywhere; }
+.choice-legend .q-of { display: block; color: var(--saffron); font-size: .8em; margin-bottom: .2em; }
+.choice-q .choices .choice { min-height: clamp(4.5rem, 16vh, 8rem); font-size: 1.2rem; }
+.choices .choice.on:disabled { opacity: 1; }
+.choices .choice.choice-dim:disabled { opacity: .3; }
+/* TV:n scrollar aldrig: innehållet får plats i skärmens höjd. */
+.screen { height: 100vh; height: 100dvh; min-height: 0; }
+.mc-summary { list-style: none; padding: 0; margin: 1.5vw auto 0; width: min(70rem, 92vw); display: grid; gap: .8vw; text-align: left; font-size: clamp(1rem, 1.8vw, 1.8rem); }
+.mc-summary li { display: grid; grid-template-columns: 1fr auto; gap: .2em 1em; padding: .5em .8em; border-radius: 12px; background: var(--spruce-2); }
+.mc-summary .mc-a { color: var(--saffron); font-weight: 800; }
+.mc-summary .mc-teams { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .3em; font-size: .7em; }
+.mc-summary .mc-teams:empty { display: none; }
+/* Långa quiznamn på mobilen: krymp och radbryt i stället för att klippas. */
+.page .logo { font-size: clamp(1.6rem, 9vw, 2.5rem); overflow-wrap: anywhere; }
+/* Lagets mobil har inget fast fält längst ned; utfyllnaden ska inte ge en scroll. */
+.page.team { padding-bottom: 1.5rem; }

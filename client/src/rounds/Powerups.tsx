@@ -40,6 +40,10 @@ export function PowerupStatus({ view }: { view: TeamView }) {
   );
 }
 
+/** I flervalet gäller 50/50 bara frågan som visas. */
+const perQuestion = (view: { roundType: string }, text: string, kind: PowerupKind) =>
+  (kind === 'fifty' && view.roundType === 'questions' ? text.replace('den här låten', 'den här frågan') : text);
+
 const CONFIRM: Record<'joker' | 'fifty', string> = {
   joker: 'Använda jokern nu? Ni får dubbla poäng hela rundan, och den går inte att ångra.',
   fifty: 'Använda 50/50 på den här låten? Bara ni ser ledtråden.',
@@ -87,11 +91,11 @@ export function PowerupBar({ view, act }: { view: TeamView; act: Act }) {
         ))}
       </div>
       {!picking && !confirm && usable.length > 0 && (
-        <ul className="powerup-help">{usable.map(k => <li key={k}><strong>{LABEL[k]}:</strong> {HELP[k]}</li>)}</ul>
+        <ul className="powerup-help">{usable.map(k => <li key={k}><strong>{LABEL[k]}:</strong> {perQuestion(view, HELP[k], k)}</li>)}</ul>
       )}
       {confirm && (
         <div className="powerup-confirm" role="group" aria-label={`Bekräfta ${LABEL[confirm]}`}>
-          <p>{CONFIRM[confirm]}</p>
+          <p>{perQuestion(view, CONFIRM[confirm], confirm)}</p>
           <div className="row">
             <button type="button" className="btn" onClick={() => use(confirm)}>Ja, använd {LABEL[confirm].toLowerCase()}</button>
             <button type="button" className="btn btn-quiet" onClick={() => setConfirm(undefined)}>Avbryt</button>

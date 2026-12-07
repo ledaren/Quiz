@@ -3,7 +3,7 @@ import { colorHex, TeamDot } from '../shared-ui';
 import { clueStepPoints, TimelineList } from './TeamRound';
 import { revealLeadsWithYear } from '../revealHead';
 import { pointsLabel, taskText } from '../taskText';
-import { ChoiceBoard } from './choices';
+import { ChoiceBoard, ChoiceSummary, questionOf } from './choices';
 
 const nameOf = (v: PublicView, id: string) => v.teams.find(t => t.id === id);
 const Eq = ({ small }: { small?: boolean }) => <div className={`equalizer${small ? ' equalizer-small' : ''}`} aria-hidden><span /><span /><span /><span /><span /></div>;
@@ -15,6 +15,7 @@ function Questions({ view }: { view: PublicView }) {
   if (view.roundType === 'questions') {
     return (
       <div className="screen-mc">
+        {questionOf(view) && <p className="screen-kicker">{questionOf(view)}</p>}
         {view.questions?.map(q => <div key={q.id} className="screen-mc-q"><p className="screen-q">{q.text} <small className="q-pts">{q.points} p</small></p><ChoiceBoard view={view} q={q} /></div>)}
       </div>
     );
@@ -53,9 +54,9 @@ export function ScreenPlaying({ view, secondsLeft }: { view: PublicView; seconds
   if ((t === 'questions' || t === 'lyrics') && view.phase === 'playing' && !view.final) {
     return t === 'lyrics' ? null : (
       <div className="screen-center task">
-        <p className="task-small">{taskText(view)}</p>
+        {!view.questionReveal && <p className="task-small">{taskText(view)}</p>}
         <Questions view={view} />
-        <Eq small />
+        {!view.questionReveal && <Eq small />}
       </div>
     );
   }
@@ -131,9 +132,7 @@ export function ScreenReveal({ view }: { view: PublicView }) {
       <div className="screen-center reveal">
         {head}
         <Rights view={view} />
-        <div className="screen-mc">
-          {(view.questions ?? []).map(q => <div key={q.id} className="screen-mc-q"><p className="screen-q">{q.text}</p><ChoiceBoard view={view} q={q} /></div>)}
-        </div>
+        <ChoiceSummary view={view} />
       </div>
     );
   }
