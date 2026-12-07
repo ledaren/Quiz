@@ -1,7 +1,8 @@
 import { youtubeId } from './youtube';
 import { POWERUP_KINDS, type Item, type JourneyStep, type NearStep, type Powerups, type Question, type Quiz, type Round, type RoundType } from './types';
 
-const ROUND_TYPES: RoundType[] = ['year', 'intro', 'questions', 'lyrics', 'thread', 'timeline', 'film', 'nearYear', 'journey'];
+const ROUND_TYPES: RoundType[] = ['year', 'intro', 'questions', 'lyrics', 'thread', 'timeline', 'film', 'nearYear', 'journey', 'final'];
+const CATEGORY_MAX_LEN = 80;
 export const DEFAULT_CLUE_POINTS = [10, 8, 6, 4, 2];
 const CLUE_MAX_LEN = 160;
 export const DEFAULT_NEAR_SCALE: NearStep[] = [{ within: 0, points: 5 }, { within: 2, points: 3 }, { within: 5, points: 1 }];
@@ -103,7 +104,7 @@ function validatePowerups(v: unknown): Powerups {
 
 function validateItem(v: unknown, where: string, type: RoundType): Item {
   if (!isObj(v)) throw new Error(`${where}: låten är inte ett objekt`);
-  const item = type === 'film' ? validateFilm(v, where) : type === 'journey' ? validateJourney(v, where) : validateSong(v, where, type);
+  const item = type === 'film' ? validateFilm(v, where) : type === 'journey' ? validateJourney(v, where) : type === 'final' ? validateFinal(v, where) : validateSong(v, where, type);
   if (v.video !== undefined && v.video !== '') {
     if (typeof v.video !== 'string' || !youtubeId(v.video)) throw new Error(`${where}: video är inte en YouTube-länk`);
     item.video = v.video.trim();
@@ -143,6 +144,22 @@ function optUri(v: unknown, where: string): string | undefined {
   const uri = str(v, `${where}: spotifyUri`);
   if (!uri.startsWith('spotify:track:')) throw new Error(`${where}: spotifyUri måste börja med spotify:track:`);
   return uri;
+}
+
+/** Finalen: en fråga med fritt svar och en valfri låt. */
+function validateFinal(v: Record<string, unknown>, where: string): Item {
+  if (!Array.isArray(v.questions) || v.questions.length !== 1) throw new Error(`${where}: finalen har exakt en fråga (questions)`);
+  const item: Item = {
+    id: str(v.id, `${where}: id`),
+    title: typeof v.title === 'string' ? v.title : '',
+    artist: typeof v.artist === 'string' ? v.artist : '',
+    year: v.year === undefined ? 0 : Math.trunc(num(v.year, `${where}: år (year)`)),
+    startMs: optNum(v.startMs, `${where}: startMs`, 0),
+    questions: [validateQuestion(v.questions[0], 0, where)],
+  };
+  const uri = optUri(v.spotifyUri, where);
+  if (uri) item.spotifyUri = uri;
+  return item;
 }
 
 /** Vart är vi på väg: resmålet (title) och 2–5 steg med ledtråd och valfri låt. */
@@ -201,6 +218,7 @@ function validateRound(v: unknown, idx: number, itemProblems?: string[]): Round 
   if (!Array.isArray(v.items) || v.items.length === 0) throw new Error(`${where}: lägg till låtar`);
   if (type === 'timeline' && v.items.length < 2) throw new Error(`${where}: tidslinjen behöver minst 2 låtar (första är startkortet)`);
   if (type === 'thread' && (v.items.length < 2 || v.items.length > 8)) throw new Error(`${where}: röda tråden behöver 2–8 låtar`);
+  if (type === 'final' && v.items.length !== 1) throw new Error(`${where}: finalen har exakt en fråga – lägg den i ett enda item`);
   if (type === 'journey' && v.items.length > 8) throw new Error(`${where}: Vart är vi på väg behöver 1–8 resmål`);
   const itemWord = type === 'journey' ? 'resmål' : type === 'film' ? 'film' : 'låt';
   const s = isObj(v.settings) ? v.settings : {};
@@ -213,7 +231,7 @@ function validateRound(v: unknown, idx: number, itemProblems?: string[]): Round 
       try { return [validateItem(it, `${where}, ${itemWord} ${i + 1}`, type)]; } catch (e) { itemProblems.push((e as Error).message); return []; }
     }),
     settings: {
-      answerSeconds: optNum(s.answerSeconds, `${where}: answerSeconds`, type === 'lyrics' ? 60 : 30),
+      answerSeconds: optNum(s.answerSeconds, `${where}: answerSeconds`, type === 'lyrics' ? 60 : type === 'final' ? 45 : 30),
       closestPoints: optNum(s.closestPoints, `${where}: closestPoints`, 1),
       exactBonus: optNum(s.exactBonus, `${where}: exactBonus`, 2),
       correctPoints: optNum(s.correctPoints, `${where}: correctPoints`, 2),
@@ -233,6 +251,13 @@ function validateRound(v: unknown, idx: number, itemProblems?: string[]): Round 
     round.final = true;
   }
   if (type === 'thread') round.thread = str(v.thread, `${where}: röda tråden (thread)`);
+  if (type === 'final') {
+    const category = typeof v.category === 'string' ? v.category.trim() : '';
+    if (!category) throw new Error(`${where}: kategori (category) saknas`);
+    if (category.length > CATEGORY_MAX_LEN) throw new Error(`${where}: kategorin får vara högst ${CATEGORY_MAX_LEN} tecken`);
+    round.category = category;
+    round.final = true;
+  }
   return round;
 }
 
@@ -263,6 +288,6 @@ export function quizProblems(json: unknown): string[] {
     return problems;
   }
   json.rounds.forEach((r, i) => attempt(() => validateRound(r, i, problems)));
-  if (json.rounds.slice(0, -1).some(r => isObj(r) && r.final === true)) problems.push('Bara sista rundan kan vara final');
+  if (json.rounds.slice(0, -1).some(r => isObj(r) && (r.final === true || r.type === 'final'))) problems.push('Bara sista rundan kan vara final');
   return problems;
 }

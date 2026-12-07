@@ -1,4 +1,4 @@
-export type RoundType = 'year' | 'intro' | 'questions' | 'lyrics' | 'thread' | 'timeline' | 'film' | 'nearYear' | 'journey';
+export type RoundType = 'year' | 'intro' | 'questions' | 'lyrics' | 'thread' | 'timeline' | 'film' | 'nearYear' | 'journey' | 'final';
 
 export interface Question {
   id: string;
@@ -80,6 +80,8 @@ export interface Round {
   thread?: string;
   /** Finalrunda med satsning (bara sista rundan). */
   final?: boolean;
+  /** Finalen: kategorin lagen satsar på innan frågan visas. */
+  category?: string;
 }
 
 export interface Quiz {
@@ -169,6 +171,10 @@ export interface GameState {
   lastPausePlaces?: Record<string, number>;
   /** finalens insatser, summerade över finalens låtar (visas först i slutställningen) */
   finalWagers?: Record<string, number>;
+  /** Finalen: lagen i avslöjandeordning (lägst poäng före finalen först), satt vid facit. */
+  finalOrder?: string[];
+  /** Finalen: antal avslöjade lag. */
+  finalShown?: number;
   /** video som visas på TV:n just nu (ett lager ovanpå spelet) */
   video?: { id: number; youtubeId: string };
   /** räknare för videons id */
@@ -202,6 +208,7 @@ export type Action =
   | { type: 'judgeText'; teamId: string; questionId: string; verdict: Verdict }
   | { type: 'judgeThread'; guessIndex: number; correct: boolean }
   | { type: 'nextClue' }
+  | { type: 'revealFinalTeam' }
   | { type: 'guessClue'; teamId: string; text: string }
   | { type: 'judgeClue'; teamId: string; correct: boolean }
   | { type: 'usePowerup'; teamId: string; kind: PowerupKind; targetId?: string }

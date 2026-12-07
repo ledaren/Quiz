@@ -23,6 +23,16 @@ export interface RevealInfo {
   clueGuesses?: Record<string, ClueGuess>;
 }
 
+/** Finalen: ett avslöjat lag. */
+export interface FinalRevealRow {
+  teamId: string;
+  answer?: string;
+  correct: boolean;
+  wager: number;
+  before: number;
+  after: number;
+}
+
 export interface StandingRow {
   id: string; name: string; color: string; score: number; place: number;
   /** placering vid förra pausen */
@@ -74,6 +84,12 @@ export interface PublicView {
   /** thread: poängen för rätt på aktuell låt, och låtarna som redan visats i rundan */
   threadPointsNow?: number;
   threadSongs?: { artist: string; title: string }[];
+  /** finalen: kategorin, från rundintrot */
+  category?: string;
+  /** finalen: de lag som avslöjats hittills, i ordning */
+  finalReveal?: FinalRevealRow[];
+  /** finalen: rätt svar, när alla lag är avslöjade */
+  finalAnswer?: string;
   /** final: lag som har lagt en insats på aktuell låt. Beloppen visas först i slutställningen (de avslöjar poängen). */
   wageredTeamIds: string[];
   /** clues: raderna t.o.m. aktuellt steg (alla vid facit), antal rader och aktuellt stegs poäng */
@@ -151,16 +167,46 @@ export interface HostView extends PublicView {
   awards: Record<string, number>;
   /** det finns ett steg att ångra */
   canUndo: boolean;
+  /** finalen: avslöjandeordningen och hur många som visats */
+  finalOrder?: string[];
+  finalShown?: number;
 }
 
-/** Poängen syns bara i pausen och när quizet är slut. */
-const scoresVisible = (s: GameState) => !!s.intermission || s.phase === 'finished';
+const inJeopardy = (s: GameState) => s.quiz.rounds[s.roundIndex]?.type === 'final' && s.phase !== 'lobby' && s.phase !== 'finished';
+
+/** Poängen syns i pausen, när quizet är slut och i finalen (lagen satsar utifrån ställningen). */
+const scoresVisible = (s: GameState) => !!s.intermission || s.phase === 'finished' || inJeopardy(s);
+
+/** Finalen: lag som ännu inte avslöjats visas med poängen före finalen. */
+function shownScore(s: GameState, teamId: string): number {
+  const score = s.teams.find(t => t.id === teamId)?.score ?? 0;
+  if (!inJeopardy(s) || s.phase !== 'revealed') return score;
+  const shown = (s.finalOrder ?? []).slice(0, s.finalShown ?? 0);
+  return shown.includes(teamId) ? score : score - (s.lastAwards?.[teamId] ?? 0);
+}
+
+function finalReveal(s: GameState): FinalRevealRow[] {
+  const q = currentItem(s)?.questions?.[0];
+  return (s.finalOrder ?? []).slice(0, s.finalShown ?? 0).map(teamId => {
+    const after = s.teams.find(t => t.id === teamId)?.score ?? 0;
+    const answer = q ? s.texts[teamId]?.[q.id] : undefined;
+    return {
+      teamId,
+      ...(answer !== undefined ? { answer } : {}),
+      correct: !!q && s.judgments[teamId]?.[q.id] === 'right',
+      wager: s.wagers[teamId] ?? 0,
+      before: after - (s.lastAwards?.[teamId] ?? 0),
+      after,
+    };
+  });
+}
 
 function standings(s: GameState): Standings {
-  const now = places(s.teams);
+  const scored = s.teams.map(t => ({ ...t, score: shownScore(s, t.id) }));
+  const now = places(scored);
   const final = s.phase === 'finished';
   const next = s.phase === 'roundIntro' ? s.quiz.rounds[s.roundIndex] : s.quiz.rounds[s.roundIndex + 1];
-  const teams: StandingRow[] = s.teams.map(t => ({
+  const teams: StandingRow[] = scored.map(t => ({
     id: t.id, name: t.name, color: t.color, score: t.score, place: now[t.id],
     ...(s.lastPausePlaces?.[t.id] !== undefined ? { prevPlace: s.lastPausePlaces[t.id] } : {}),
     ...(final && s.finalWagers?.[t.id] !== undefined ? { wager: s.finalWagers[t.id] } : {}),
@@ -188,7 +234,7 @@ export function publicView(s: GameState): PublicView {
     roundCount: s.quiz.rounds.length,
     itemNo: type === 'timeline' ? s.itemIndex : s.itemIndex + 1,
     itemCount: type === 'timeline' ? (round?.items.length ?? 1) - 1 : round?.items.length ?? 0,
-    teams: s.teams.map(t => ({ ...t, score: scoresVisible(s) ? t.score : 0 })),
+    teams: s.teams.map(t => ({ ...t, score: scoresVisible(s) ? shownScore(s, t.id) : 0 })),
     answeredTeamIds: answered(s),
     answersClosesAt: s.answersClosesAt,
     buzzTeamId: s.buzz.teamId,
@@ -210,6 +256,7 @@ export function publicView(s: GameState): PublicView {
     ...(s.video ? { video: { ...s.video } } : {}),
   };
   if (scoresVisible(s)) v.standings = standings(s);
+  if (type === 'final' && round?.category) v.category = round.category;
   if (item?.questions) {
     v.questions = item.questions.map(q => ({ id: q.id, text: q.text, points: q.points, ...(type === 'questions' ? { choices: choicesFor(item.id, q) } : {}) }));
   }
@@ -234,6 +281,16 @@ export function publicView(s: GameState): PublicView {
   if (s.threadRevealed) {
     v.thread = round?.thread;
     v.threadGuesses = structuredClone(s.threadGuesses);
+  }
+  if (type === 'final' && s.phase === 'revealed') {
+    // Svar, insatser och domar visas lag för lag; facit först när alla är avslöjade.
+    v.finalReveal = finalReveal(s);
+    const done = (s.finalShown ?? 0) >= (s.finalOrder?.length ?? 0);
+    if (done && item) {
+      v.finalAnswer = item.questions?.[0]?.answer;
+      v.reveal = { title: item.title, artist: item.artist, year: item.year, answers: {}, winners: v.finalReveal.filter(r => r.correct).map(r => r.teamId) };
+    }
+    return v;
   }
   if (s.phase === 'revealed' && item) {
     v.reveal = {
@@ -284,10 +341,11 @@ export function teamView(s: GameState, teamId: string): TeamView {
   if (!me) throw new Error('Okänt lag');
   const isClues = s.quiz.rounds[s.roundIndex]?.type === 'journey';
   const myClue = s.clueGuesses?.[teamId];
-  const award = s.phase !== 'revealed' ? undefined : isClues ? (myClue ? myClue.points ?? 0 : undefined) : s.lastAwards?.[teamId];
+  const finalHidden = s.quiz.rounds[s.roundIndex]?.type === 'final' && !(s.finalOrder ?? []).slice(0, s.finalShown ?? 0).includes(teamId);
+  const award = s.phase !== 'revealed' || finalHidden ? undefined : isClues ? (myClue ? myClue.points ?? 0 : undefined) : s.lastAwards?.[teamId];
   return {
     ...publicView(s),
-    me: { ...me, score: scoresVisible(s) ? me.score : 0 },
+    me: { ...me, score: scoresVisible(s) ? shownScore(s, teamId) : 0 },
     ...(award !== undefined ? { myAward: award } : {}),
     ...(s.quiz.rounds[s.roundIndex]?.final ? { myMaxWager: Math.max(Math.floor(me.score), 0) } : {}),
     myAnswer: s.answers[teamId],
@@ -317,5 +375,6 @@ export function hostView(s: GameState): HostView {
     threadAnswer: s.quiz.rounds[s.roundIndex]?.thread,
     wagers: { ...s.wagers },
     canUndo: !!s.undo,
+    ...(s.finalOrder ? { finalOrder: [...s.finalOrder], finalShown: s.finalShown ?? 0 } : {}),
   };
 }

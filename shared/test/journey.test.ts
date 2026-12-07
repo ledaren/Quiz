@@ -183,7 +183,7 @@ const song = (clue: string, n: string, extra: Record<string, unknown> = {}) => (
 const trip = (steps: unknown[]) => ({ id: 'rv', title: 'Rovaniemi', steps });
 
 describe('Vart är vi på väg – låtar per steg', () => {
-  const s0 = () => playing(game([trip([song('Norrut', 'a', { startMs: 30000 }), { clue: 'Utan låt' }, song('Skägg', 'c')])]));
+  const s0 = () => playing(gameWith({ type: 'journey', items: [trip([song('Norrut', 'a', { startMs: 30000 }), { clue: 'Utan låt' }, song('Skägg', 'c')])] }));
 
   it('plays the song of the current step', () => {
     expect(playbackFor(s0())).toEqual({ uri: 'spotify:track:a', startMs: 30000 });

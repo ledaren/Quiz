@@ -59,6 +59,7 @@ function fifty(s: GameState, a: Use) {
 /** Använder en power-up: kontrollerar förrådet, kör effekten och annonserar den. */
 export function handlePowerup(s: GameState, a: Use) {
   requireTeam(s, a.teamId);
+  if (currentRound(s)?.type === 'final') throw new GameError('Inga power-ups i finalen');
   if (s.blocked[a.teamId]) throw new GameError('Ni är blockerade på den här låten');
   const left = s.powerups[a.teamId];
   if (!left || !(a.kind in left)) throw new GameError('Okänd power-up');

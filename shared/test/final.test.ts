@@ -1,116 +1,153 @@
 import { describe, it, expect } from 'vitest';
-import { applyAction, GameError } from '../src/game';
+import { applyAction, createGame, GameError } from '../src/game';
+import { validateQuiz } from '../src/quiz';
 import { hostView, publicView, teamView } from '../src/views';
 import type { Action, GameState } from '../src/types';
-import { gameWith, item, run, score } from './helpers';
+import { run, score } from './helpers';
 
+const finalRound = (over: Record<string, unknown> = {}) => ({
+  id: 'f', type: 'final', title: 'Finalen', category: 'Julfilmer på 90-talet',
+  items: [{ id: 'fi', spotifyUri: 'spotify:track:f', title: 'Låten', artist: 'Artisten', year: 1990, questions: [{ id: 'q', text: 'Vilken film?', answer: 'Ensam hemma' }] }],
+  ...over,
+});
+
+/** Finalen med lagen Alfa (5 p), Beta (2 p) och Cesar (2 p), efter startRound. */
+function game(): GameState {
+  const quiz = validateQuiz({ id: 'q', title: 'Q', rounds: [finalRound()] });
+  let s = createGame('ABCD', quiz);
+  for (const [id, name] of [['a', 'Alfa'], ['b', 'Beta'], ['c', 'Cesar']]) s = applyAction(s, { type: 'join', teamId: id, name, color: id });
+  s = run(s, { type: 'adjustScore', teamId: 'a', delta: 5 }, { type: 'adjustScore', teamId: 'b', delta: 2 }, { type: 'adjustScore', teamId: 'c', delta: 2 });
+  return applyAction(s, { type: 'startRound' });
+}
 const wager = (teamId: string, amount: number): Action => ({ type: 'placeWager', teamId, amount });
-const withScores = (s: GameState, a = 10, b = 10) => run(s, { type: 'adjustScore', teamId: 'a', delta: a }, { type: 'adjustScore', teamId: 'b', delta: b });
-const yearFinal = (tol = 2) => withScores(gameWith({ type: 'year', final: true, settings: { yearTolerance: tol }, items: [item('y', 1984), item('y2', 1990)] }));
+const answer = (teamId: string, text: string): Action => ({ type: 'submitTexts', teamId, texts: { q: text }, now: 1 });
+const judge = (teamId: string, verdict: 'right' | 'wrong' | 'half'): Action => ({ type: 'judgeText', teamId, questionId: 'q', verdict });
 const open = (s: GameState) => run(s, { type: 'play' }, { type: 'openAnswers', now: 0 });
+const showNext: Action = { type: 'revealFinalTeam' };
 
-describe('final round', () => {
-  it('wager must be an integer from 0 to the team score', () => {
-    const s = yearFinal();
-    expect(applyAction(s, wager('a', 10)).wagers).toEqual({ a: 10 });
-    expect(() => applyAction(s, wager('a', 11))).toThrow('Satsa mellan 0 och 10');
-    expect(() => applyAction(s, wager('a', -1))).toThrow(GameError);
-    expect(() => applyAction(s, wager('a', 2.5))).toThrow(GameError);
+/** Alfa satsar 3 och svarar rätt, Beta satsar 2 och svarar fel, Cesar satsar 1 och svarar inte. */
+const revealed = () => run(open(run(game(), wager('a', 3), wager('b', 2), wager('c', 1))),
+  answer('a', 'Ensam hemma'), answer('b', 'Grinchen'), judge('a', 'right'), judge('b', 'wrong'), { type: 'reveal' });
+
+describe('Finalen', () => {
+  it('takes wagers at the round intro and locks them when the question is shown', () => {
+    const s = applyAction(game(), wager('a', 4));
+    expect(s.wagers).toEqual({ a: 4 });
+    expect(() => applyAction(applyAction(s, { type: 'play' }), wager('a', 1))).toThrow(/Insatsen är låst/);
   });
 
-  it('a team with a negative score can only wager 0', () => {
-    const s = withScores(gameWith({ type: 'year', final: true, items: [item('y', 1984)] }), -3, 0);
-    expect(applyAction(s, wager('a', 0)).wagers).toEqual({ a: 0 });
-    expect(() => applyAction(s, wager('a', 1))).toThrow(GameError);
+  it('needs every answer judged before the reveal', () => {
+    const s = run(open(run(game(), wager('a', 3))), answer('a', 'Ensam hemma'));
+    expect(() => applyAction(s, { type: 'reveal' })).toThrow('Döm alla svar först');
   });
 
-  it('wagers only in a final round', () => {
-    const s = withScores(gameWith({ type: 'year', items: [item('y', 1984)] }));
-    expect(() => applyAction(s, wager('a', 1))).toThrow(GameError);
+  it('judges right or wrong, never half', () => {
+    const s = run(open(game()), answer('a', 'Ensam hemma'));
+    expect(() => applyAction(s, judge('a', 'half'))).toThrow(GameError);
   });
 
-  it('wager can change until answers open, then it is locked', () => {
-    let s = run(yearFinal(), wager('a', 3), { type: 'play' }, wager('a', 5));
-    expect(s.wagers.a).toBe(5);
-    s = applyAction(s, { type: 'openAnswers', now: 0 });
-    expect(() => applyAction(s, wager('a', 1))).toThrow(GameError);
+  it('wins the wager when right and loses it when wrong or silent', () => {
+    const s = revealed();
+    expect(score(s, 'a')).toBe(8);
+    expect(score(s, 'b')).toBe(0);
+    expect(score(s, 'c')).toBe(1);
   });
 
-  it('year final: within tolerance wins the wager, otherwise loses it', () => {
-    const s = run(yearFinal(2), wager('a', 4), wager('b', 6), { type: 'play' }, { type: 'openAnswers', now: 0 },
-      { type: 'submitYear', teamId: 'a', year: 1986, now: 1 }, { type: 'submitYear', teamId: 'b', year: 1987, now: 1 }, { type: 'reveal' });
-    expect(score(s, 'a')).toBe(14);
-    expect(score(s, 'b')).toBe(4);
-    expect(s.lastAwards).toEqual({ a: 4, b: -6 });
+  it('reveals the teams from the lowest score, by name on a tie', () => {
+    expect(revealed().finalOrder).toEqual(['b', 'c', 'a']);
   });
 
-  it('no wager counts as 0', () => {
-    const s = run(open(yearFinal()), { type: 'submitYear', teamId: 'a', year: 1984, now: 1 }, { type: 'reveal' });
-    expect(score(s, 'a')).toBe(10);
-    expect(s.lastAwards).toEqual({});
+  it('hides wagers, answers and new scores until a team is revealed', () => {
+    const s = revealed();
+    const v = publicView(s);
+    const text = JSON.stringify(v);
+    expect(text).not.toMatch(/"wager"/);
+    expect(text).not.toContain('Grinchen');
+    expect(text).not.toContain('Ensam hemma');
+    expect(v.teams.map(t => t.score)).toEqual([5, 2, 2]);
+    expect(v.finalReveal).toEqual([]);
+    expect(JSON.stringify(teamView(s, 'b'))).not.toContain('Ensam hemma');
+    expect(teamView(s, 'a').myAward).toBeUndefined();
   });
 
-  it('a team without an answer loses its wager', () => {
-    const s = run(yearFinal(), wager('b', 3), { type: 'play' }, { type: 'openAnswers', now: 0 }, { type: 'reveal' });
-    expect(score(s, 'b')).toBe(7);
+  it('reveals one team at a time with answer, verdict, wager and new score', () => {
+    const s = run(revealed(), showNext);
+    const v = publicView(s);
+    expect(v.finalReveal).toEqual([{ teamId: 'b', answer: 'Grinchen', correct: false, wager: 2, before: 2, after: 0 }]);
+    expect(v.teams.find(t => t.id === 'b')!.score).toBe(0);
+    expect(v.teams.find(t => t.id === 'a')!.score).toBe(5);
+    expect(v.finalAnswer).toBeUndefined();
+    const all = run(s, showNext, showNext);
+    expect(publicView(all).finalReveal?.map(r => r.teamId)).toEqual(['b', 'c', 'a']);
+    expect(publicView(all).finalReveal?.[1]).toEqual({ teamId: 'c', correct: false, wager: 1, before: 2, after: 1 });
+    expect(publicView(all).finalAnswer).toBe('Ensam hemma');
+    expect(() => applyAction(all, showNext)).toThrow(GameError);
   });
 
-  it('a blocked team loses its wager', () => {
-    const s = run(yearFinal(), wager('b', 3), { type: 'play' }, { type: 'openAnswers', now: 0 },
-      { type: 'submitYear', teamId: 'b', year: 1984, now: 1 }, { type: 'usePowerup', teamId: 'a', kind: 'blocker', targetId: 'b' }, { type: 'reveal' });
-    expect(score(s, 'b')).toBe(7);
+  it('goes to the final standings only when every team is revealed', () => {
+    expect(() => applyAction(run(revealed(), showNext), { type: 'next' })).toThrow(/Avslöja alla lag först/);
+    expect(run(revealed(), showNext, showNext, showNext, { type: 'next' }).phase).toBe('finished');
   });
 
-  const qFinal = () => withScores(gameWith({ type: 'questions', final: true, items: [item('q', 1990, { questions: [{ text: 'F?', answer: 'X' }, { text: 'G?', answer: 'Y' }] })] }));
-
-  it('questions final: half judged gives half the wager rounded to 0.5', () => {
-    const s = run(qFinal(), wager('a', 5), { type: 'play' }, { type: 'openAnswers', now: 0 },
-      { type: 'submitTexts', teamId: 'a', texts: { q1: 'X', q2: 'Z' }, now: 1 },
-      { type: 'judgeText', teamId: 'a', questionId: 'q1', verdict: 'right' }, { type: 'judgeText', teamId: 'a', questionId: 'q2', verdict: 'wrong' },
-      { type: 'reveal' });
-    expect(s.lastAwards).toEqual({ a: 2.5 });
-    expect(score(s, 'a')).toBe(12.5);
+  it('undoes one team reveal at a time', () => {
+    const s = run(revealed(), showNext, showNext, { type: 'undo', now: 0 });
+    expect(s.finalShown).toBe(1);
+    expect(publicView(s).finalReveal).toHaveLength(1);
   });
 
-  it('judging after reveal in a final adjusts by the difference', () => {
-    let s = run(qFinal(), wager('a', 4), { type: 'play' }, { type: 'openAnswers', now: 0 },
-      { type: 'submitTexts', teamId: 'a', texts: { q1: 'X', q2: 'Y' }, now: 1 }, { type: 'reveal' });
-    expect(score(s, 'a')).toBe(6);
-    s = applyAction(s, { type: 'judgeText', teamId: 'a', questionId: 'q1', verdict: 'right' });
-    expect(score(s, 'a')).toBe(12);
-    s = applyAction(s, { type: 'judgeText', teamId: 'a', questionId: 'q2', verdict: 'right' });
-    expect(score(s, 'a')).toBe(14);
-    expect(s.lastAwards).toEqual({ a: 4 });
+  it('lets a team that joins after the wagers play on 0 and reveals it too', () => {
+    const late = run(open(run(game(), wager('a', 3))), { type: 'join', teamId: 'd', name: 'Dora', color: 'd' });
+    expect(() => applyAction(late, wager('d', 0))).toThrow(/Insatsen är låst/);
+    const s = run(late, answer('a', 'Ensam hemma'), judge('a', 'right'), { type: 'reveal' });
+    expect(s.finalOrder).toEqual(['d', 'b', 'c', 'a']);
+    expect(score(s, 'd')).toBe(0);
   });
 
-  it('timeline final: right placement wins and adds the card', () => {
-    const s = run(withScores(gameWith({ type: 'timeline', final: true, items: [item('t0', 1950), item('t1', 1980)] })),
-      wager('a', 2), wager('b', 2), { type: 'play' }, { type: 'openAnswers', now: 0 },
-      { type: 'place', teamId: 'a', slot: 1, now: 1 }, { type: 'place', teamId: 'b', slot: 0, now: 1 }, { type: 'reveal' });
-    expect(score(s, 'a')).toBe(12);
-    expect(score(s, 'b')).toBe(8);
-    expect(s.timelines.a).toEqual([1950, 1980]);
+  it('shows the category and the standings at the round intro', () => {
+    const v = publicView(game());
+    expect(v.category).toBe('Julfilmer på 90-talet');
+    expect(v.standings?.teams.map(t => t.score)).toEqual([5, 2, 2]);
   });
 
-  it('wagers are hidden from other teams and the TV, also at reveal (only in final standings)', () => {
-    let s = run(yearFinal(), wager('a', 7));
-    expect(teamView(s, 'a').myWager).toBe(7);
-    expect(teamView(s, 'b').myWager).toBeUndefined();
-    expect(JSON.stringify(publicView(s))).not.toContain('"wagers"');
-    expect(JSON.stringify(teamView(s, 'b'))).not.toContain('"wagers"');
-    expect(hostView(s).wagers).toEqual({ a: 7 });
-    s = run(s, { type: 'play' }, { type: 'reveal' });
-    // Vilka lag som satsat syns (wageredTeamIds), men aldrig beloppen.
-    expect(JSON.stringify(publicView(s))).not.toMatch(/"(wager|wagers|myWager|myMaxWager)"/);
-    expect(hostView(s).wagers).toEqual({ a: 7 });
+  it('allows no power-ups', () => {
+    expect(() => applyAction(game(), { type: 'usePowerup', teamId: 'a', kind: 'joker' })).toThrow('Inga power-ups i finalen');
   });
 
-  it('wager stays locked when answers close back to playing', () => {
-    const s = run(yearFinal(), wager('a', 1), { type: 'play' }, { type: 'openAnswers', now: 0 },
-      { type: 'submitYear', teamId: 'a', year: 1984, now: 1 }, { type: 'closeAnswers' });
-    expect(s.phase).toBe('playing');
-    expect(() => applyAction(s, wager('a', 10))).toThrow(GameError);
-    expect(publicView(s).answersOpened).toBe(true);
+  it('gives the host the reveal order and progress', () => {
+    const h = hostView(run(revealed(), showNext));
+    expect(h.finalOrder).toEqual(['b', 'c', 'a']);
+    expect(h.finalShown).toBe(1);
   });
 });
 
+describe('Finalen – format', () => {
+  const quiz = (...rounds: unknown[]) => ({ id: 'q', title: 'Q', rounds });
+  const intro = { id: 'i', type: 'intro', title: 'Intro', items: [{ id: 'x', spotifyUri: 'spotify:track:x', title: 'T', artist: 'A', year: 1990 }] };
+
+  it('answers in 45 seconds by default and keeps the category', () => {
+    const r = validateQuiz(quiz(finalRound())).rounds[0];
+    expect(r.settings.answerSeconds).toBe(45);
+    expect(r.category).toBe('Julfilmer på 90-talet');
+  });
+
+  it('must be the last round, and only one', () => {
+    expect(() => validateQuiz(quiz(finalRound(), intro))).toThrow(/sista/);
+    expect(() => validateQuiz(quiz(finalRound({ id: 'f1' }), finalRound({ id: 'f2' })))).toThrow(/sista/);
+  });
+
+  it('needs a category of at most 80 characters', () => {
+    expect(() => validateQuiz(quiz(finalRound({ category: '' })))).toThrow(/kategori/);
+    expect(() => validateQuiz(quiz(finalRound({ category: 'x'.repeat(81) })))).toThrow(/80 tecken/);
+  });
+
+  it('has exactly one item with one question', () => {
+    const it0 = finalRound().items[0];
+    expect(() => validateQuiz(quiz(finalRound({ items: [it0, { ...it0, id: 'fj' }] })))).toThrow(/en fråga/);
+    expect(() => validateQuiz(quiz(finalRound({ items: [{ ...it0, questions: [it0.questions[0], { id: 'q2', text: 'x', answer: 'y' }] }] })))).toThrow(/en fråga/);
+  });
+
+  it('can be played without a song', () => {
+    const { spotifyUri: _s, ...noSong } = finalRound().items[0];
+    expect(validateQuiz(quiz(finalRound({ items: [noSong] }))).rounds[0].items[0].spotifyUri).toBeUndefined();
+  });
+});

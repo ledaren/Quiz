@@ -1,6 +1,6 @@
 import type { Action, GameState, Quiz } from './types';
 import { validateQuiz } from './quiz';
-import { currentItem, currentRound, GameError, jokerFactor, requirePhase, requireTeam, resetItemState, RULES } from './rounds';
+import { allJudged, currentItem, currentRound, GameError, jokerFactor, requirePhase, requireTeam, resetItemState, RULES } from './rounds';
 import { handlePowerup } from './powerups';
 import { places } from './places';
 import { youtubeId } from './youtube';
@@ -13,7 +13,7 @@ const TEAM_ROUND_ACTIONS = new Set<Action['type']>(['buzz', 'submitYear', 'submi
 const INTERMISSION_ACTIONS = new Set<Action['type']>(['endIntermission', 'adjustScore', 'join', 'setConnected', 'closeVideo', 'setSfx', 'undo']);
 /** Quizmasterns spelsteg som Ångra kan ta tillbaka. */
 const UNDOABLE = new Set<Action['type']>(['startRound', 'play', 'openAnswers', 'closeAnswers', 'reveal', 'next', 'adjustScore',
-  'judgeBuzz', 'judgeText', 'judgeThread', 'nextClue', 'judgeClue', 'startIntermission', 'endIntermission']);
+  'judgeBuzz', 'judgeText', 'judgeThread', 'nextClue', 'judgeClue', 'startIntermission', 'endIntermission', 'revealFinalTeam']);
 /** Spelsteg som stänger en video som visas. */
 const CLEARS_VIDEO = new Set<Action['type']>(['play', 'openAnswers', 'reveal', 'next', 'startIntermission', 'startRound']);
 
@@ -215,6 +215,13 @@ export function applyAction(prev: GameState, a: Action): GameState {
       return s;
     case 'reveal': {
       requirePhase(s, 'playing', 'answering');
+      const isJeopardy = currentRound(s)?.type === 'final';
+      if (isJeopardy && !allJudged(s)) throw new GameError('Döm alla svar först');
+      if (isJeopardy) {
+        // Avslöjandet går från lägst poäng före finalen, och i namnordning vid lika.
+        s.finalOrder = [...s.teams].sort((x, y) => x.score - y.score || x.name.localeCompare(y.name, 'sv')).map(t => t.id);
+        s.finalShown = 0;
+      }
       const awards = computeAwards(s);
       if (currentRound(s)?.final) rules.score(s); // sidoeffekter, t.ex. tidslinjens kort
       for (const [teamId, pts] of Object.entries(awards)) requireTeam(s, teamId).score += pts;
@@ -228,8 +235,15 @@ export function applyAction(prev: GameState, a: Action): GameState {
       if (currentRound(s)?.type === 'thread' && s.itemIndex === currentRound(s)!.items.length - 1) s.threadRevealed = true;
       return s;
     }
+    case 'revealFinalTeam':
+      requirePhase(s, 'revealed');
+      if (currentRound(s)?.type !== 'final') throw new GameError('Går bara i finalen');
+      if ((s.finalShown ?? 0) >= (s.finalOrder?.length ?? 0)) throw new GameError('Alla lag är avslöjade');
+      s.finalShown = (s.finalShown ?? 0) + 1;
+      return s;
     case 'next': {
       requirePhase(s, 'revealed');
+      if (currentRound(s)?.type === 'final' && (s.finalShown ?? 0) < (s.finalOrder?.length ?? 0)) throw new GameError('Avslöja alla lag först');
       resetItemState(s);
       const round = currentRound(s)!;
       if (s.itemIndex + 1 < round.items.length) {
@@ -247,6 +261,8 @@ export function applyAction(prev: GameState, a: Action): GameState {
       requireTeam(s, a.teamId).score += a.delta;
       return s;
     case 'placeWager': {
+      // Jeopardy: man satsar på kategorin, så insatsen låses när frågan visas.
+      if (currentRound(s)?.type === 'final' && s.phase !== 'roundIntro') throw new GameError('Insatsen är låst – frågan visas redan');
       requirePhase(s, 'roundIntro', 'playing');
       if (!currentRound(s)?.final) throw new GameError('Satsning finns bara i finalen');
       if (s.answersOpened) throw new GameError('Insatsen är låst – svaren har redan öppnats');
