@@ -1,5 +1,6 @@
 import { cluePointsAt, type HostActionIn, type HostView, type Verdict } from '@julquiz/shared';
 import { CHOICE_SYMBOLS } from './choices';
+import { judgingOpen } from '../judging';
 
 type Act = (action: HostActionIn) => void;
 const name = (v: HostView, id: string) => v.teams.find(t => t.id === id)?.name ?? '?';
@@ -57,7 +58,9 @@ export function HostJudge({ view, act }: { view: HostView; act: Act }) {
                 <li key={team.id}>
                   <span className="judge-team">{team.name}{t === 'final' ? <span className="muted"> satsar {view.wagers[team.id] ?? 0}</span> : null}</span>
                   <span className="judge-answer">{view.texts[team.id][q.id] || '–'}</span>
-                  <VerdictButtons half={t !== 'final'} value={view.judgments[team.id]?.[q.id]} onPick={verdict => act({ type: 'judgeText', teamId: team.id, questionId: q.id, verdict })} />
+                  {judgingOpen(t, view.phase)
+                    ? <VerdictButtons half={t !== 'final'} value={view.judgments[team.id]?.[q.id]} onPick={verdict => act({ type: 'judgeText', teamId: team.id, questionId: q.id, verdict })} />
+                    : <span className={`verdict verdict-${view.judgments[team.id]?.[q.id] ?? 'wrong'} on`}>{view.judgments[team.id]?.[q.id] === 'right' ? 'Rätt' : 'Fel'}</span>}
                 </li>
               ))}
             </ul>

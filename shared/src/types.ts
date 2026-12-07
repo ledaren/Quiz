@@ -69,7 +69,6 @@ export interface Round {
   title: string;
   items: Item[];
   settings: RoundSettings;
-  /** Röda tråden: svaret. */
   /** Finalrunda med satsning (bara sista rundan). */
   final?: boolean;
   /** Finalen: kategorin lagen satsar på innan frågan visas. */

@@ -89,6 +89,15 @@ describe('Finalen', () => {
     expect(run(revealed(), showNext, showNext, showNext, { type: 'next' }).phase).toBe('finished');
   });
 
+  it("keeps the host's team list in step with the TV until each team is revealed", () => {
+    const before = hostView(revealed());
+    expect(before.teams.map(t => t.score)).toEqual([5, 2, 2]);
+    expect(before.awards).toEqual({});
+    const one = hostView(run(revealed(), showNext));
+    expect(one.teams.map(t => t.score)).toEqual([5, 0, 2]);
+    expect(one.awards).toEqual({ b: -2 });
+  });
+
   it('undoes one team reveal at a time', () => {
     const s = run(revealed(), showNext, showNext, { type: 'undo', now: 0 });
     expect(s.finalShown).toBe(1);

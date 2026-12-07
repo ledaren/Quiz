@@ -233,7 +233,7 @@ export function TeamFinalReveal({ view }: { view: TeamView }) {
   return (
     <section className="reveal-mini">
       {row.correct && <p className="right-burst" aria-hidden>Rätt!</p>}
-      <p className="facit-title">{row.correct ? 'Rätt svar!' : 'Fel svar'}</p>
+      {!row.correct && <p className="facit-title">Fel svar</p>}
       <p className="result">Ert svar: {row.answer || '–'}</p>
       {view.finalAnswer && <p className="result">Rätt svar: <strong>{view.finalAnswer}</strong></p>}
       <p className="result">Insats {row.wager} · {fmtPts(row.before, false)} → <strong>{fmtPts(row.after, false)}</strong> poäng</p>

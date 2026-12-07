@@ -173,6 +173,14 @@ function shownScore(s: GameState, teamId: string): number {
   return shown.includes(teamId) ? score : score - (s.lastAwards?.[teamId] ?? 0);
 }
 
+/** Finalen: bara avslöjade lags poäng syns, så värdens skärm inte avslöjar något före TV:n. */
+function shownAwards(s: GameState): Record<string, number> {
+  const all = s.lastAwards ?? {};
+  if (!inJeopardy(s) || s.phase !== 'revealed') return { ...all };
+  const shown = (s.finalOrder ?? []).slice(0, s.finalShown ?? 0);
+  return Object.fromEntries(Object.entries(all).filter(([t]) => shown.includes(t)));
+}
+
 function finalReveal(s: GameState): FinalRevealRow[] {
   const q = currentItem(s)?.questions?.[0];
   return (s.finalOrder ?? []).slice(0, s.finalShown ?? 0).map(teamId => {
@@ -340,8 +348,8 @@ export function hostView(s: GameState): HostView {
   const item = currentItem(s);
   return {
     ...publicView(s),
-    teams: s.teams.map(t => ({ ...t })),
-    awards: { ...(s.lastAwards ?? {}) },
+    teams: s.teams.map(t => ({ ...t, score: shownScore(s, t.id) })),
+    awards: shownAwards(s),
     item: item && structuredClone(item),
     answers: { ...s.answers },
     texts: structuredClone(s.texts),
