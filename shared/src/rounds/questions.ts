@@ -21,12 +21,17 @@ function scoreAll(s: GameState): Record<string, number> {
   return awards;
 }
 
-/** Flerval: när alla anslutna lag som får svara har svarat stängs frågan direkt (servern stänger vid deadline). */
-function closeWhenAllAnswered(s: GameState, now: number) {
+/** Flerval: alla anslutna lag som får svara har svarat på aktuell fråga (och minst ett lag finns kvar att vänta på). */
+export function everyoneAnswered(s: GameState): boolean {
   const qid = currentItem(s)?.questions?.[s.questionNo ?? 0]?.id;
-  if (!qid) return;
+  if (!qid || currentRound(s)?.type !== 'questions') return false;
   const waiting = s.teams.filter(t => t.connected && !s.blocked[t.id]);
-  if (waiting.every(t => s.texts[t.id]?.[qid] !== undefined)) s.answersClosesAt = now;
+  return waiting.length > 0 && waiting.every(t => s.texts[t.id]?.[qid] !== undefined);
+}
+
+/** Flerval: när alla har svarat stängs frågan direkt (servern stänger vid deadline). */
+function closeWhenAllAnswered(s: GameState, now: number) {
+  if (everyoneAnswered(s)) s.answersClosesAt = now;
 }
 
 /** Låt + följdfrågor och fortsätt texten: lagen skriver svar, quizmastern dömer. */

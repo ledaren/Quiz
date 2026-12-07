@@ -731,3 +731,5 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .page .logo { font-size: clamp(1.6rem, 9vw, 2.5rem); overflow-wrap: anywhere; }
 /* Lagets mobil har inget fast fält längst ned; utfyllnaden ska inte ge en scroll. */
 .page.team { padding-bottom: 1.5rem; }
+/* Fel på en flervalsfråga: lugnt och dämpat, inte samma guldrubrik som Rätt!. */
+.wrong-note { margin: .5rem 0 .25rem; font: 800 1.5rem var(--body); color: var(--muted); }

@@ -130,6 +130,15 @@ describe('one multiple-choice question at a time', () => {
     expect(blocked.answersClosesAt).toBe(1);
   });
 
+  it('closes the question when the last team still to answer disconnects or is blocked', () => {
+    const three = () => run(gameWith({ type: 'questions', items: [item('a', 2010, { questions: mc })] }, ['a', 'b', 'c']), { type: 'play' }, { type: 'openAnswers', now: 0 });
+    const gone = run(three(), pick('a', { band: 'Keane' }), pick('b', { band: 'Muse' }), { type: 'setConnected', teamId: 'c', connected: false });
+    expect([gone.phase, gone.answersClosesAt]).toEqual(['playing', undefined]);
+    const blocked = run(three(), pick('a', { band: 'Keane' }), pick('b', { band: 'Muse' }), { type: 'usePowerup', teamId: 'a', kind: 'blocker', targetId: 'c' });
+    expect(blocked.phase).toBe('playing');
+    expect(run(three(), pick('a', { band: 'Keane' }), { type: 'setConnected', teamId: 'c', connected: false }).phase).toBe('answering');
+  });
+
   it('shows the answer and who picked what', () => {
     const s = run(mcAnswering(), pick('a', { band: 'Keane' }), show);
     expect(s.phase).toBe('playing');

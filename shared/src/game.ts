@@ -1,6 +1,7 @@
 import type { Action, GameState, Quiz } from './types';
 import { validateQuiz } from './quiz';
 import { allJudged, currentItem, currentRound, GameError, jokerFactor, requirePhase, requireTeam, resetItemState, RULES } from './rounds';
+import { everyoneAnswered } from './rounds/questions';
 import { handlePowerup } from './powerups';
 import { places } from './places';
 import { youtubeId } from './youtube';
@@ -135,6 +136,13 @@ function undoLast(s: GameState, now: number): GameState {
 }
 
 /** Ren reducer: returnerar nytt state, kastar GameError vid otillåten action. */
+/** Flerval: ett lag som tappar anslutningen eller blockeras kan vara det sista som fattades – då stängs frågan direkt. */
+function closeIfEveryoneAnswered(s: GameState) {
+  if (s.phase !== 'answering' || !everyoneAnswered(s)) return;
+  s.phase = 'playing';
+  s.answersClosesAt = undefined;
+}
+
 export function applyAction(prev: GameState, a: Action): GameState {
   const s = structuredClone(prev);
   const rules = rulesFor(s);
@@ -191,6 +199,7 @@ export function applyAction(prev: GameState, a: Action): GameState {
     }
     case 'setConnected':
       requireTeam(s, a.teamId).connected = a.connected;
+      closeIfEveryoneAnswered(s);
       return s;
     case 'startRound':
       requirePhase(s, 'lobby', 'roundIntro');
@@ -292,6 +301,7 @@ export function applyAction(prev: GameState, a: Action): GameState {
     }
     case 'usePowerup':
       handlePowerup(s, a);
+      closeIfEveryoneAnswered(s);
       return s;
     default:
       if ('teamId' in a && TEAM_ROUND_ACTIONS.has(a.type) && s.blocked[a.teamId]) {
