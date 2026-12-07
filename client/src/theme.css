@@ -242,7 +242,6 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .screen-qa { margin-top: 1.5vw; }
 .screen-q { font-size: 1.25em; }
 .screen-q strong { color: var(--saffron); }
-.thread-progress { font: clamp(2.5rem, 6vw, 5rem) var(--display); margin: 0; }
 .screen-timelines { display: flex; gap: 2vw; justify-content: center; flex-wrap: wrap; margin-top: 1.5vw; }
 .screen-timeline { min-width: 9rem; padding: .6em; border-radius: 12px; background: var(--spruce-2); border-top: .4em solid var(--team); }
 .screen-timeline .name { font-weight: 800; }
@@ -614,13 +613,6 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .guess-off { font-size: .75em; white-space: nowrap; }
 
 /* Röda tråden */
-.thread-points { margin: 0; font: clamp(2rem, 4vw, 4rem) var(--display); color: var(--saffron); text-shadow: 0 0 .3em var(--gold-glow); animation: pop .4s ease-out both; }
-.thread-songs { list-style: none; padding: 0; margin: 1vw auto; display: grid; gap: .35em; width: min(48rem, 92vw); text-align: left; font-size: 1.2em; }
-.thread-songs li { padding: .3em .8em; border-radius: 10px; background: rgba(11, 2, 4, .5); }
-.thread-songs li:last-child { animation: pop .4s ease-out both; }
-.ts-no { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; margin-right: .4em; border-radius: 50%; background: var(--saffron); color: var(--stage); font-weight: 800; font-size: .85em; }
-.thread-songs-all li { box-shadow: inset 4px 0 0 var(--saffron); }
-.thread-answer { color: var(--saffron); text-shadow: 0 0 .3em var(--gold-glow); animation: pop .6s cubic-bezier(.2,.8,.3,1.4) both; }
 
 /* Intro: rätt buzz firas direkt */
 .right-kicker { font: clamp(2.5rem, 5vw, 5rem) var(--display) !important; color: var(--saffron); text-shadow: 0 0 .4em var(--gold-glow); animation: burst .8s cubic-bezier(.2,.8,.3,1.4) both; margin: 0; }
@@ -635,7 +627,6 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 /* Facit får plats under studioskylten även på 720p */
 .year-flip span { font-size: clamp(4rem, 10vw, 11rem); }
 .yl-track { height: 13em; }
-.thread-songs:has(li:nth-child(5)) { grid-template-columns: 1fr 1fr; width: min(84rem, 94vw); font-size: 1em; }
 .scoring-line { text-align: center; font-size: .875rem; margin-top: .5rem; }
 .ys-send.btn-quiet:disabled { opacity: 1; color: var(--saffron); cursor: default; }
 
@@ -679,3 +670,52 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 
 /* Insatsen är lagd: grön bekräftelse i stället för avstängd knapp. */
 .btn.btn-done:disabled { background: #2E8B57; box-shadow: 0 3px 0 #1D5E3A; color: var(--snow); opacity: 1; cursor: default; }
+
+/* Flerval: fyra färgade alternativ med symboler, som i ett frågesportsprogram. */
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.choice { display: flex; align-items: center; gap: .6em; min-height: 4.5rem; padding: .6em .8em; border: 0; border-radius: 14px; font: 800 1.1rem var(--body); color: var(--snow); text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.choice-0 { background: #C8323E; }
+.choice-1 { background: #2F6FB5; }
+.choice-2 { background: #C98E12; }
+.choice-3 { background: #2E8A55; }
+.choice-sym { font-size: 1.5em; line-height: 1; flex: none; }
+.choice-text { flex: 1; }
+.choices .choice.on { box-shadow: 0 0 0 4px var(--snow), 0 0 1.4em rgba(255, 253, 247, .45); }
+.choices:has(.on) .choice:not(.on) { opacity: .55; }
+.choice:disabled { opacity: .25; cursor: default; }
+.choice-q { border: 0; padding: 0; margin: 0 0 1rem; }
+.choice-q legend { font-weight: 800; margin-bottom: .5rem; padding: 0; }
+.screen-mc { display: grid; gap: 1.6vw; width: min(80rem, 94vw); margin: 0 auto; }
+.screen-mc-q .screen-q { font-size: clamp(1.4rem, 2.8vw, 2.6rem); margin-bottom: .5em; }
+.choice-board { display: grid; grid-template-columns: 1fr 1fr; gap: 1vw; }
+.choice-board .choice { min-height: 0; font-size: clamp(1.3rem, 2.6vw, 2.4rem); padding: .5em .8em; cursor: default; flex-wrap: wrap; }
+.choice-board .choice-out { opacity: .3; }
+.choice-board .choice-right { box-shadow: 0 0 0 .2em var(--saffron), 0 0 2em var(--gold-glow); animation: pop .5s ease-out both; }
+.choice-teams { display: flex; flex-wrap: wrap; gap: .3em; width: 100%; font-size: .55em; }
+.choice-teams .chip { padding: .2em .7em; }
+
+/* Vart är vi på väg: aktuell ledtråd stort, tidigare mindre ovanför. */
+.clue-lines-journey li.clue-old { font-size: clamp(1.2rem, 2.4vw, 2.1rem); opacity: .7; }
+.clue-lines-journey li.clue-new { font-size: clamp(2.6rem, 6vw, 5.4rem); }
+.clue-song { font-size: .8em; }
+
+/* Finalen */
+.final-category { font-size: 1.2rem; }
+.final-category-huge { font: clamp(2rem, 5vw, 4.4rem) var(--display); color: var(--saffron); text-shadow: 0 0 .3em var(--gold-glow); margin: 0 0 .3em; }
+.final-board { list-style: none; padding: 0; margin: 0; display: grid; gap: .4em; align-content: start; }
+.final-board li { display: flex; gap: .6em; align-items: center; padding: .35em .9em; border-radius: 10px; background: rgba(11, 2, 4, .55); border-left: .4em solid var(--team); font-size: 1.3em; transition: opacity .4s; }
+.final-board .fb-name { flex: 1; text-align: left; font-weight: 800; }
+.final-board .fb-score { font-family: var(--display); font-weight: 400; }
+.final-reveal .final-board li:not(.fb-shown) { opacity: .6; }
+.final-board-row { grid-auto-flow: column; justify-content: center; margin-top: 1.5vw; }
+.final-cols { display: grid; grid-template-columns: 2fr 1fr; gap: 2vw; width: min(84rem, 94vw); margin: 1.5vw auto 0; }
+.final-cards { list-style: none; padding: 0; margin: 0; display: grid; gap: 1vw; align-content: start; }
+.final-card { padding: .7em 1em; border-radius: 14px; background: rgba(11, 2, 4, .6); border-left: .5em solid var(--team); text-align: left; animation: clue-in .55s cubic-bezier(.2, .9, .3, 1.2) both; }
+.final-card p { margin: 0; }
+.fc-name { font-weight: 800; font-size: 1.2em; }
+.fc-answer { font: clamp(1.6rem, 3.2vw, 3rem) var(--display); overflow-wrap: anywhere; }
+.fc-verdict { font-weight: 800; }
+.final-right .fc-verdict { color: var(--saffron); }
+.final-wrong .fc-verdict { color: #FF9AA2; }
+.fc-score { font-size: 1.4em; }
+.final-right { box-shadow: inset 0 0 0 3px var(--saffron); }

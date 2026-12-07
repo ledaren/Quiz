@@ -5,8 +5,13 @@ describe('taskText', () => {
   it('says what to listen for in each round type', () => {
     expect(taskText({ roundType: 'nearYear' })).toBe('Vilket år kom låten?');
     expect(taskText({ roundType: 'intro' })).toBe('Buzza när ni känner igen låten!');
-    expect(taskText({ roundType: 'thread' })).toBe('Vad har låtarna gemensamt?');
+    expect(taskText({ roundType: 'journey' })).toBe('Vart är vi på väg?');
+    expect(taskText({ roundType: 'questions' })).toBe('Lyssna och välj rätt alternativ');
     expect(taskText({ roundType: 'timeline' })).toBe('Var på tidslinjen hör låten hemma?');
+  });
+  it('the final shows the category at the round intro and the question after', () => {
+    expect(taskText({ roundType: 'final', phase: 'roundIntro', category: 'Julfilmer' })).toBe('Kategori: Julfilmer');
+    expect(taskText({ roundType: 'final', phase: 'playing', category: 'Julfilmer', questions: [{ id: 'q', text: 'Vilken film?', points: 1 }] })).toBe('Vilken film?');
   });
   it('film uses the question text of the picture', () => {
     expect(taskText({ roundType: 'film', questions: [{ id: 'f', text: 'Vilken julfilm?', points: 1 }] })).toBe('Vilken julfilm?');
@@ -15,17 +20,16 @@ describe('taskText', () => {
 });
 
 describe('itemLabel', () => {
-  it('counts songs, pictures and rebuses', () => {
-    expect(itemLabel({ roundType: 'year', itemNo: 2, itemCount: 5 })).toBe('Låt 2 av 5');
+  it('counts songs, pictures and destinations', () => {
+    expect(itemLabel({ roundType: 'nearYear', itemNo: 2, itemCount: 5 })).toBe('Låt 2 av 5');
     expect(itemLabel({ roundType: 'film', itemNo: 1, itemCount: 3 })).toBe('Bild 1 av 3');
-    expect(itemLabel({ roundType: 'clues', itemNo: 1, itemCount: 2 })).toBe('Rebus 1 av 2');
+    expect(itemLabel({ roundType: 'journey', itemNo: 1, itemCount: 2 })).toBe('Resmål 1 av 2');
   });
 });
 
 describe('yearWinLabel', () => {
   it('closest is not called right', () => {
-    expect(yearWinLabel({ final: false }, 1975, 1958)).toBe('Närmast!');
-    expect(yearWinLabel({ final: false }, 1958, 1958)).toBe('Exakt!');
-    expect(yearWinLabel({ final: true }, 1957, 1958)).toBe('Rätt!');
+    expect(yearWinLabel(1975, 1958)).toBe('Närmast!');
+    expect(yearWinLabel(1958, 1958)).toBe('Exakt!');
   });
 });

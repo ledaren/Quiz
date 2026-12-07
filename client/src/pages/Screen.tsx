@@ -2,7 +2,7 @@ import { useParams } from 'react-router-dom';
 import type { PublicView } from '@julquiz/shared';
 import { call, useOnConnect, useView } from '../socket';
 import { colorHex, Qr, reducedMotion, TeamDot, useJoinBase, useSecondsLeft } from '../shared-ui';
-import { Answered, Rights, ScreenPlaying, ScreenReveal } from '../rounds/ScreenRound';
+import { Answered, FinalReveal, Rights, ScreenPlaying, ScreenReveal } from '../rounds/ScreenRound';
 import { RULE_TEXT } from '../rounds/TeamRound';
 import { ScreenEffect } from '../rounds/Powerups';
 import { Standings } from '../components/Standings';
@@ -23,7 +23,7 @@ function StageHead({ view }: { view: PublicView }) {
   return (
     <header className="stage-head">
       <span className="stage-round">{view.final ? 'FINAL' : `Runda ${view.roundNo} av ${view.roundCount}`}<b>{view.roundTitle}</b></span>
-      <span className="stage-item">{itemLabel(view)}</span>
+      {view.roundType !== 'final' && <span className="stage-item">{itemLabel(view)}</span>}
     </header>
   );
 }
@@ -36,12 +36,23 @@ function RoundIntro({ view }: { view: PublicView }) {
       <p className="screen-kicker">{view.final ? 'Dags för finalen!' : `Runda ${view.roundNo} av ${view.roundCount}`}</p>
       <div className="marquee"><h1 className="logo logo-huge">{view.roundTitle}</h1></div>
       <div className="rule-card">
-        <p className="rule-main">{view.final ? 'Satsa poäng före låten – max det ni har.' : RULE_TEXT[view.roundType]}</p>
+        {view.category && <p className="final-category-huge">{view.category}</p>}
+        <p className="rule-main">{RULE_TEXT[view.roundType]}</p>
         {view.scoring && <ul className="rule-points">{view.scoring.split(' · ').map(p => <li key={p}>{p}</li>)}</ul>}
         {view.roundType === 'timeline' && view.startYear && <p className="rule-extra">Alla börjar med startkortet <strong>{view.startYear}</strong></p>}
       </div>
-      {view.final ? <Wagered view={view} /> : jokers && <p className="joker-hint">🃏 Jokern dubblar rundans poäng – använd den nu, innan första låten!</p>}
+      {view.final ? <><Wagered view={view} /><ScoreLine view={view} /></> : jokers && <p className="joker-hint">🃏 Jokern dubblar rundans poäng – använd den nu, innan första låten!</p>}
     </div>
+  );
+}
+
+/** Finalen: ställningen inför insatserna, så att alla vet vad de spelar om. */
+function ScoreLine({ view }: { view: PublicView }) {
+  const teams = [...view.teams].sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, 'sv'));
+  return (
+    <ol className="final-board final-board-row">
+      {teams.map(t => <li key={t.id} style={{ ['--team' as string]: colorHex(t.color) }}><span className="fb-name">{t.name}</span> <strong className="fb-score">{t.score}</strong></li>)}
+    </ol>
   );
 }
 
@@ -96,7 +107,7 @@ export default function Screen() {
         setHolding(false);
         const cur = prevView.current;
         sfx.stop('drumroll');
-        if (cur?.phase === 'revealed' && !cur.video) sfx.play('tada', cur.sfx);
+        if (cur?.phase === 'revealed' && !cur.video && cur.roundType !== 'final') sfx.play('tada', cur.sfx);
       }, HOLD_MS);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -125,7 +136,8 @@ export default function Screen() {
   if (!view) return <main className="screen"><p className="muted">Ansluter till {code}…</p></main>;
   const beams = <div className="beams" aria-hidden />;
   const garland = festive(view).garland && <Garland />;
-  if (view.standings) {
+  // Finalen visar sin egen ställning (poängen syns hela rundan); den stora ställningen hör till pausen och slutet.
+  if (view.standings && (view.roundType !== 'final' || view.intermission || view.phase === 'finished')) {
     const onStep = started && standingsSound && !view.video ? (_i: number, last: boolean) => {
       if (last) sfx.stop('drumroll');
       sfx.play(last ? 'applause' : 'drumroll', view.sfx);
@@ -149,11 +161,11 @@ export default function Screen() {
     </div>
   );
   const special = hold || (view.roundType === 'nearYear' ? (view.phase === 'revealed' && view.reveal ? <div className="screen-center reveal"><YearLine view={view} /></div> : null)
-    : view.roundType === 'year' ? null
+    : view.roundType === 'final' && view.phase === 'revealed' ? <FinalReveal view={view} />
     : view.phase === 'revealed' && view.reveal ? ScreenReveal({ view })
     : ScreenPlaying({ view, secondsLeft }));
   const task = taskText(view);
-  // Varje ny scen tonar in; en ny ledtråd i samma rebus är inte en ny scen.
+  // Varje ny scen tonar in; en ny ledtråd i samma resmål är inte en ny scen.
   const scene = `${view.phase}-${view.roundNo}-${view.itemNo}-${hold ? 'hold' : ''}`;
 
   return (
@@ -217,7 +229,7 @@ export default function Screen() {
                     <li key={t.id} className={won ? 'win' : ''}>
                       <TeamDot team={t} /> <span className="guess-name">{t.name}</span> <strong>{guess}</strong>
                       <span className="muted guess-off">{guess === view.reveal!.year ? '' : `${Math.abs(guess - view.reveal!.year)} år fel`}</span>
-                      {won ? <em>{yearWinLabel(view, guess, view.reveal!.year)}</em> : null}
+                      {won ? <em>{yearWinLabel(guess, view.reveal!.year)}</em> : null}
                     </li>
                   );
                 })}

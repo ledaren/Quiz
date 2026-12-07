@@ -1,4 +1,5 @@
 import { cluePointsAt, type HostActionIn, type HostView, type Verdict } from '@julquiz/shared';
+import { CHOICE_SYMBOLS } from './choices';
 
 type Act = (action: HostActionIn) => void;
 const name = (v: HostView, id: string) => v.teams.find(t => t.id === id)?.name ?? '?';
@@ -14,7 +15,37 @@ export function HostJudge({ view, act }: { view: HostView; act: Act }) {
       </section>
     );
   }
-  if ((t === 'questions' || t === 'lyrics' || t === 'film') && view.item?.questions && Object.keys(view.texts).length > 0) {
+  if (t === 'questions' && view.item?.questions && (view.phase === 'answering' || view.phase === 'revealed' || Object.keys(view.texts).length > 0)) {
+    // Flerval rättas automatiskt: quizmastern ser bara vad lagen valt.
+    const answered = Object.keys(view.texts).length;
+    return (
+      <section className="panel">
+        <h2>Svar <span className="muted">{answered} av {view.teams.length} lag har svarat</span></h2>
+        {view.item.questions.map(q => {
+          const choices = view.questions?.find(x => x.id === q.id)?.choices ?? [];
+          return (
+            <div key={q.id} className="judge-q">
+              <p><strong>{q.text}</strong> <span className="muted">Rätt svar: {q.answer}</span></p>
+              <ul className="judge-list">
+                {view.teams.filter(team => view.texts[team.id]?.[q.id] !== undefined).map(team => {
+                  const a = view.texts[team.id][q.id];
+                  const i = choices.indexOf(a);
+                  return (
+                    <li key={team.id}>
+                      <span className="judge-team">{team.name}</span>
+                      <span className="judge-answer">{i >= 0 ? `${CHOICE_SYMBOLS[i]} ` : ''}{a}</span>
+                      <em className={a === q.answer ? 'ok' : 'nok'}>{a === q.answer ? 'Rätt' : 'Fel'}</em>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          );
+        })}
+      </section>
+    );
+  }
+  if ((t === 'lyrics' || t === 'film' || t === 'final') && view.item?.questions && Object.keys(view.texts).length > 0) {
     return (
       <section className="panel">
         <h2>Svar</h2>
@@ -24,9 +55,9 @@ export function HostJudge({ view, act }: { view: HostView; act: Act }) {
             <ul className="judge-list">
               {view.teams.filter(team => view.texts[team.id]?.[q.id] !== undefined).map(team => (
                 <li key={team.id}>
-                  <span className="judge-team">{team.name}</span>
+                  <span className="judge-team">{team.name}{t === 'final' ? <span className="muted"> satsar {view.wagers[team.id] ?? 0}</span> : null}</span>
                   <span className="judge-answer">{view.texts[team.id][q.id] || '–'}</span>
-                  <VerdictButtons value={view.judgments[team.id]?.[q.id]} onPick={verdict => act({ type: 'judgeText', teamId: team.id, questionId: q.id, verdict })} />
+                  <VerdictButtons half={t !== 'final'} value={view.judgments[team.id]?.[q.id]} onPick={verdict => act({ type: 'judgeText', teamId: team.id, questionId: q.id, verdict })} />
                 </li>
               ))}
             </ul>
@@ -35,30 +66,7 @@ export function HostJudge({ view, act }: { view: HostView; act: Act }) {
       </section>
     );
   }
-  if (t === 'thread') {
-    const guesses = view.allThreadGuesses.map((g, i) => ({ ...g, i }));
-    return (
-      <section className="panel">
-        <h2>Röda tråden: <span className="muted">{view.threadAnswer}</span></h2>
-        {guesses.length === 0 && <p className="muted">Inga gissningar än.</p>}
-        <ul className="judge-list">
-          {guesses.slice().reverse().map(g => (
-            <li key={g.i}>
-              <span className="judge-team">{name(view, g.teamId)}</span>
-              <span className="judge-answer">Låt {g.itemIndex + 1}: {g.text}</span>
-              {g.verdict ? <em className={g.verdict === 'right' ? 'ok' : 'nok'}>{g.verdict === 'right' ? 'Rätt' : 'Fel'}</em> : (
-                <span className="row">
-                  <button className="btn-mini btn-right" aria-label="Rätt" onClick={() => act({ type: 'judgeThread', guessIndex: g.i, correct: true })}>✓</button>
-                  <button className="btn-mini btn-wrong" aria-label="Fel" onClick={() => act({ type: 'judgeThread', guessIndex: g.i, correct: false })}>✗</button>
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
-      </section>
-    );
-  }
-  if (t === 'clues' && (view.phase === 'playing' || view.phase === 'revealed')) {
+  if (t === 'journey' && (view.phase === 'playing' || view.phase === 'revealed')) {
     const guesses = view.teams.filter(team => view.allClueGuesses[team.id]);
     return (
       <section className="panel">
@@ -102,8 +110,9 @@ export function HostJudge({ view, act }: { view: HostView; act: Act }) {
   return null;
 }
 
-function VerdictButtons({ value, onPick }: { value?: Verdict; onPick: (v: Verdict) => void }) {
-  const opts: [Verdict, string][] = [['right', 'Rätt'], ['half', 'Halv'], ['wrong', 'Fel']];
+/** Rätt/Halv/Fel; finalen döms bara Rätt eller Fel. */
+function VerdictButtons({ value, onPick, half = true }: { value?: Verdict; onPick: (v: Verdict) => void; half?: boolean }) {
+  const opts: [Verdict, string][] = half ? [['right', 'Rätt'], ['half', 'Halv'], ['wrong', 'Fel']] : [['right', 'Rätt'], ['wrong', 'Fel']];
   return (
     <span className="verdicts" role="group" aria-label="Dom">
       {opts.map(([v, label]) => (
@@ -116,16 +125,15 @@ function VerdictButtons({ value, onPick }: { value?: Verdict; onPick: (v: Verdic
 /** Svaret ett lag gett på aktuell låt, för laglistan. */
 export function teamAnswerText(view: HostView, teamId: string): string {
   switch (view.roundType) {
-    case 'year': return view.answers[teamId] !== undefined ? String(view.answers[teamId]) : view.phase === 'answering' ? '…' : '';
     case 'nearYear': {
       const a = view.answers[teamId];
       if (a === undefined) return view.phase === 'answering' ? '…' : '';
       const p = view.awards?.[teamId];
       return p ? `${a} (+${p})` : String(a);
     }
-    case 'questions': case 'lyrics': case 'film': return view.texts[teamId] ? '✓' : view.phase === 'answering' ? '…' : '';
+    case 'questions': case 'lyrics': case 'film': case 'final': return view.texts[teamId] ? '✓' : view.phase === 'answering' ? '…' : '';
     case 'timeline': return view.placements[teamId] !== undefined ? '✓' : view.phase === 'answering' ? '…' : '';
-    case 'clues': return view.allClueGuesses[teamId] ? '✓' : '';
+    case 'journey': return view.allClueGuesses[teamId] ? '✓' : '';
     case 'intro': return view.lockedOut.includes(teamId) ? 'ute' : view.buzzTeamId === teamId ? 'BUZZ' : '';
     default: return '';
   }

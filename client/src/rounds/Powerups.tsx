@@ -34,7 +34,7 @@ export function PowerupStatus({ view }: { view: TeamView }) {
   if (view.phase === 'lobby' || view.phase === 'finished') return null;
   return (
     <>
-      {blockedBy && <p className="blocked-banner">⛔ Blockerade av {nameOf(view, blockedBy)} – ni får vänta till {view.roundType === 'clues' ? 'nästa ledtråd' : 'nästa låt'}.</p>}
+      {blockedBy && <p className="blocked-banner">⛔ Blockerade av {nameOf(view, blockedBy)} – ni får vänta till {view.roundType === 'journey' ? 'nästa ledtråd' : 'nästa låt'}.</p>}
       {view.jokers.includes(me) && !view.final && <p className="joker-on">🃏 Joker aktiv – dubbla poäng den här rundan</p>}
     </>
   );
@@ -55,13 +55,13 @@ export function PowerupBar({ view, act }: { view: TeamView; act: Act }) {
   const live = view.phase === 'playing' || view.phase === 'answering';
   const blockedBy = view.blocked[me];
   useEffect(() => { setPicking(false); setConfirm(undefined); setError(''); }, [view.phase, view.itemNo, view.clueStep]);
-  const clues = view.roundType === 'clues';
+  const clues = view.roundType === 'journey';
   const lastClue = clues && (view.clueStep ?? 0) >= (view.clueCount ?? 1) - 1;
 
   const can: Record<PowerupKind, boolean> = {
     joker: view.phase === 'roundIntro' && !view.final && !view.jokers.includes(me),
     blocker: live && !blockedBy && !lastClue,
-    fifty: live && !blockedBy && view.roundType !== 'thread' && !clues && !view.myFifty,
+    fifty: live && !blockedBy && !clues && !view.myFifty,
   };
   const use = (kind: PowerupKind, targetId?: string) => {
     setError('');
@@ -69,8 +69,8 @@ export function PowerupBar({ view, act }: { view: TeamView; act: Act }) {
       .then(() => { setPicking(false); setConfirm(undefined); })
       .catch(e => setError((e as Error).message));
   };
-  if (view.phase === 'lobby' || view.phase === 'finished') return null;
-  // I Ledtrådar går det inte att blockera ett lag som redan gissat (de förlorar då inget).
+  if (view.phase === 'lobby' || view.phase === 'finished' || view.roundType === 'final') return null;
+  // I Vart är vi på väg går det inte att blockera ett lag som redan gissat (de förlorar då inget).
   const targets = view.teams.filter(t => t.id !== me && !view.blocked[t.id] && !(clues && view.clueGuessedTeamIds.includes(t.id)));
   const usable = (['joker', 'blocker', 'fifty'] as PowerupKind[]).filter(k => can[k] && left[k] > 0);
 
@@ -121,6 +121,7 @@ function FiftyHint({ view }: { view: TeamView }) {
   if (h.decade !== undefined) return <p className="fifty-hint">50/50: låten är från {h.decade}-talet</p>;
   if (h.initials) return <p className="fifty-hint">50/50: artisten börjar på <strong>{h.initials.artist}</strong>, titeln på <strong>{h.initials.title}</strong></p>;
   if (h.options) return <p className="fifty-hint">50/50: välj ett av alternativen nedan</p>;
+  if (h.hidden) return <p className="fifty-hint">50/50: två fel alternativ är borttagna</p>;
   return null;
 }
 
@@ -129,9 +130,10 @@ export function WagerForm({ view, act }: { view: TeamView; act: Act }) {
   const max = view.myMaxWager ?? 0;
   const [amount, setAmount] = useState(String(view.myWager ?? 0));
   const [error, setError] = useState('');
-  const open = view.phase === 'roundIntro' || (view.phase === 'playing' && !view.answersOpened);
+  // Insatsen läggs på kategorin i rundintrot och låses när frågan visas.
+  const open = view.phase === 'roundIntro';
   if (!view.final || !open) {
-    return view.final && view.phase !== 'revealed' && view.phase !== 'finished' && view.answersOpened
+    return view.final && (view.phase === 'playing' || view.phase === 'answering')
       ? <p className="wager-locked">Ni satsade {view.myWager ?? 0} poäng</p> : null;
   }
   const submit = () => {
@@ -141,7 +143,7 @@ export function WagerForm({ view, act }: { view: TeamView; act: Act }) {
   return (
     <form className="panel wager" onSubmit={e => { e.preventDefault(); submit(); }}>
       <label className="field">
-        <span>Final! Ni kan satsa 0–{max} poäng</span>
+        <span>{view.category ? `Kategori: ${view.category}. ` : ''}Ni kan satsa 0–{max} poäng</span>
         <input inputMode="numeric" value={amount} onChange={e => setAmount(e.target.value.replace(/\D/g, ''))} aria-label="Insats" />
       </label>
       <div className="wager-quick" role="group" aria-label="Snabbval">
@@ -152,7 +154,7 @@ export function WagerForm({ view, act }: { view: TeamView; act: Act }) {
       <button className={`btn btn-big${Number(amount) === view.myWager ? ' btn-done' : ''}`} disabled={amount === '' || Number(amount) > max || Number(amount) === view.myWager}>
         {view.myWager !== undefined && Number(amount) === view.myWager ? `${view.myWager} poäng satsat ✓` : `Satsa ${amount || 0} poäng`}
       </button>
-      <p className="sent">{view.myWager !== undefined ? `Insats: ${view.myWager} poäng. Ni kan ändra tills svaren öppnas.` : 'Ingen insats ännu – utan insats står ni på 0.'}</p>
+      <p className="sent">{view.myWager !== undefined ? `Insats: ${view.myWager} poäng. Ni kan ändra tills frågan visas.` : 'Ingen insats ännu – utan insats står ni på 0.'}</p>
       {error && <p className="error" role="alert">{error}</p>}
     </form>
   );

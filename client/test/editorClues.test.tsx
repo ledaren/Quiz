@@ -29,9 +29,9 @@ describe('editor for Ledtrådar', () => {
 });
 
 describe('quizmaster guesses panel', () => {
-  it('shows only while a rebus is played or revealed', async () => {
+  it('shows only while a destination is played or revealed', async () => {
     const { HostJudge } = await import('../src/rounds/HostRound');
-    const base = { roundType: 'clues', teams: [], allClueGuesses: {}, cluePoints: [10] } as unknown as import('@julquiz/shared').HostView;
+    const base = { roundType: 'journey', teams: [], allClueGuesses: {}, cluePoints: [10] } as unknown as import('@julquiz/shared').HostView;
     const html = (phase: string) => renderToStaticMarkup(<HostJudge view={{ ...base, phase } as typeof base} act={() => {}} />);
     expect(html('playing')).toContain('Gissningar');
     expect(html('revealed')).toContain('Gissningar');

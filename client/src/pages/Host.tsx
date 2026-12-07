@@ -7,17 +7,17 @@ import { Qr, TeamDot, useJoinBase, useSecondsLeft } from '../shared-ui';
 import { fmtPts } from '../rounds/Powerups';
 import { HostJudge, teamAnswerText } from '../rounds/HostRound';
 import { winnersText } from '../podium';
+import { itemWord } from '../taskText';
 
-/** Ledtrådar: quizmastern är på rebusens sista ledtråd. */
+/** Vart är vi på väg: quizmastern är på resmålets sista ledtråd. */
 const onLastClue = (v: HostView) => (v.clueStep ?? 0) >= (v.clueCount ?? 1) - 1;
-const itemWord = (v: HostView) => (v.roundType === 'film' ? 'Bild' : v.roundType === 'clues' ? 'Rebus' : 'Låt');
 
-type Step = { label: string; action: HostActionIn } | undefined;
+type Step = { label: string; action: HostActionIn; disabled?: boolean } | undefined;
 
-/** Svar som väntar på dom (frågor och rebusar). Går att döma även efter facit, men det är lätt att glömma. */
+/** Svar som väntar på dom (fritext och resmål). Går att döma även efter facit, men det är lätt att glömma. */
 export function unjudged(v: HostView): number {
-  if (v.roundType === 'clues') return Object.values(v.allClueGuesses).filter(g => !g.verdict).length;
-  if (v.roundType === 'questions' || v.roundType === 'lyrics' || v.roundType === 'film') {
+  if (v.roundType === 'journey') return Object.values(v.allClueGuesses).filter(g => !g.verdict).length;
+  if (v.roundType === 'questions' || v.roundType === 'lyrics' || v.roundType === 'film' || v.roundType === 'final') {
     return Object.entries(v.texts).reduce((n, [t, qs]) => n + Object.keys(qs).filter(q => !v.judgments[t]?.[q]).length, 0);
   }
   return 0;
@@ -27,21 +27,25 @@ const withUnjudged = (label: string, v: HostView) => (unjudged(v) ? `${label} ($
 function primaryStep(v: HostView): Step {
   switch (v.phase) {
     case 'lobby': return { label: `Starta runda 1`, action: { type: 'startRound' } };
-    case 'roundIntro': return { label: v.roundType === 'film' ? 'Visa första bilden' : v.roundType === 'clues' ? 'Visa första ledtråden' : 'Spela första låten', action: { type: 'play' } };
+    case 'roundIntro': return { label: v.roundType === 'film' ? 'Visa första bilden' : v.roundType === 'journey' ? 'Visa första ledtråden' : v.roundType === 'final' ? 'Visa frågan (låser insatserna)' : 'Spela första låten', action: { type: 'play' } };
     case 'playing':
-      if (v.roundType === 'clues') {
+      if (v.roundType === 'journey') {
         if (onLastClue(v)) return { label: withUnjudged('Visa facit', v), action: { type: 'reveal' } };
         return { label: `Nästa ledtråd (${cluePointsAt(v.cluePoints ?? [0], (v.clueStep ?? 0) + 1)} p)`, action: { type: 'nextClue' } };
       }
-      return v.roundType === 'intro' || v.roundType === 'thread'
-        ? { label: v.roundType === 'intro' ? 'Ingen kunde – visa facit' : 'Visa låttiteln på TV:n', action: { type: 'reveal' } }
+      return v.roundType === 'intro'
+        ? { label: 'Ingen kunde – visa facit', action: { type: 'reveal' } }
         : { label: 'Öppna för svar', action: { type: 'openAnswers' } };
     case 'buzzed': return undefined;
-    case 'answering': return { label: withUnjudged('Visa facit', v), action: { type: 'reveal' } };
+    case 'answering':
+      if (v.roundType === 'final') return unjudged(v) ? { label: 'Döm alla svar först', action: { type: 'reveal' }, disabled: true } : { label: 'Avslöja', action: { type: 'reveal' } };
+      return { label: withUnjudged('Visa facit', v), action: { type: 'reveal' } };
     case 'revealed': {
+      const left = (v.finalOrder?.length ?? 0) - (v.finalShown ?? 0);
+      if (v.roundType === 'final' && left > 0) return { label: `Avslöja nästa lag (${left} kvar)`, action: { type: 'revealFinalTeam' } };
       const lastItem = v.itemNo >= v.itemCount;
       const lastRound = v.roundNo >= v.roundCount;
-      return { label: !lastItem ? `Nästa ${v.roundType === 'clues' ? 'rebus' : 'låt'}` : !lastRound ? 'Nästa runda' : 'Avsluta quizet', action: { type: 'next' } };
+      return { label: !lastItem ? `Nästa ${v.roundType === 'journey' ? 'resmål' : v.roundType === 'film' ? 'bild' : 'låt'}` : !lastRound ? 'Nästa runda' : 'Avsluta quizet', action: { type: 'next' } };
     }
     default: return undefined;
   }
@@ -128,7 +132,7 @@ export default function Host() {
       <header className="host-bar">
         <span className="room-code" title="Rumskod">{code}</span>
         <span className="muted">Runda {view.roundNo} av {view.roundCount}</span>
-        <span className="muted">{itemWord(view)} {view.itemNo} av {view.itemCount}</span>
+        <span className="muted">{itemWord(view.roundType)} {view.itemNo} av {view.itemCount}</span>
         {!connected && <span className="badge badge-warn">Återansluter…</span>}
         <a className="link" href={`/screen/${code}`} target="_blank" rel="noreferrer">Öppna TV-vyn</a>
       </header>
@@ -174,16 +178,22 @@ export default function Host() {
           {view.roundType === 'film' ? <>
             {item.image && <img className="host-still" src={item.image} alt="Bilden från filmen" />}
             <p className="facit-song">{item.title}</p>
-          </> : view.roundType === 'clues' ? <>
+          </> : view.roundType === 'journey' ? <>
             <p className="facit-song">{item.title}</p>
-            {item.artist && <p className="muted">{item.artist}{item.year ? ` (${item.year})` : ''}</p>}
             <ol className="clue-lines clue-lines-host">
-              {(item.clues ?? []).map((c, i) => {
+              {(item.steps ?? []).map((st, i) => {
                 const step = view.phase === 'roundIntro' || view.phase === 'revealed' ? -1 : view.clueStep ?? 0;
-                return <li key={i} className={i === step ? 'clue-now' : i < step || view.phase === 'revealed' ? 'clue-shown' : ''} aria-current={i === step ? 'step' : undefined}>{c}</li>;
+                return (
+                  <li key={i} className={i === step ? 'clue-now' : i < step || view.phase === 'revealed' ? 'clue-shown' : ''} aria-current={i === step ? 'step' : undefined}>
+                    {st.clue}{st.song ? <span className="muted"> · {st.song}</span> : null}
+                  </li>
+                );
               })}
             </ol>
-          </> : view.roundType === 'year' || view.roundType === 'nearYear' || view.roundType === 'timeline' ? <>
+          </> : view.roundType === 'final' ? <>
+            <p className="muted">Kategori: <strong>{view.category}</strong></p>
+            {view.finalOrder && <p className="muted">Avslöjat {view.finalShown ?? 0} av {view.finalOrder.length} lag</p>}
+          </> : view.roundType === 'nearYear' || view.roundType === 'timeline' ? <>
             <p className="facit-year">{item.year}</p>
             <p className="facit-song">{item.artist} – {item.title}</p>
           </> : <>
@@ -195,11 +205,11 @@ export default function Host() {
             <ul className="facit-qs">{item.questions.map(q => <li key={q.id}>{q.text} <strong>{q.answer}</strong> <span className="muted">{q.points} p</span></li>)}</ul>
           )}
           {!view.intermission && <div className="row">
-            {(view.roundType !== 'clues' || (view.phase === 'revealed' && item.spotifyUri)) && (
+            {view.roundType !== 'journey' && (view.roundType !== 'final' || item.spotifyUri) && (
               <button className="btn btn-quiet" onClick={() => act({ type: 'play' })}>{view.roundType === 'film' ? 'Visa bilden' : 'Spela igen'}</button>
             )}
-            {view.roundType !== 'film' && (view.roundType !== 'clues' || item.spotifyUri) && <button className="btn btn-quiet" onClick={() => call('host:pause', { code }).catch(e => setNotice(e.message))}>Pausa musiken</button>}
-            {item.video && !view.video && !view.intermission && (view.roundType === 'clues' ? ['revealed'] : ['roundIntro', 'playing', 'revealed']).includes(view.phase) && (
+            {view.roundType !== 'film' && ((view.roundType !== 'journey' && view.roundType !== 'final') || item.spotifyUri || item.steps?.some(st => st.spotifyUri)) && <button className="btn btn-quiet" onClick={() => call('host:pause', { code }).catch(e => setNotice(e.message))}>Pausa musiken</button>}
+            {item.video && !view.video && !view.intermission && (view.roundType === 'journey' ? ['revealed'] : ['roundIntro', 'playing', 'revealed']).includes(view.phase) && (
               <button className="btn btn-quiet" onClick={() => act({ type: 'showVideo' })}>Visa video</button>
             )}
             {view.video && <button className="btn" onClick={() => act({ type: 'closeVideo' })}>Stäng video</button>}
@@ -208,9 +218,9 @@ export default function Host() {
         </section>
       )}
 
-      {!view.intermission && ((view.phase === 'playing' && view.roundType !== 'intro' && view.roundType !== 'thread' && !(view.roundType === 'clues' && onLastClue(view))) || view.phase === 'answering') && (
+      {!view.intermission && ((view.phase === 'playing' && view.roundType !== 'intro' && !(view.roundType === 'journey' && onLastClue(view))) || view.phase === 'answering') && (
         <div className="row host-secondary">
-          {view.phase === 'playing' && <button className="btn btn-quiet" onClick={() => act({ type: 'reveal' })}>Visa facit direkt</button>}
+          {view.phase === 'playing' && view.roundType !== 'final' && <button className="btn btn-quiet" onClick={() => act({ type: 'reveal' })}>Visa facit direkt</button>}
           {view.phase === 'answering' && <button className="btn btn-quiet" onClick={() => act({ type: 'closeAnswers' })}>Stäng svaren</button>}
         </div>
       )}
@@ -267,7 +277,7 @@ export default function Host() {
               {canPause && <button className="btn btn-quiet" onClick={() => act({ type: 'startIntermission' })}>Paus – visa ställningen</button>}
             </div>
           )}
-          {step && <button className="btn btn-big" onClick={() => act(step.action)}>{step.label}</button>}
+          {step && <button className="btn btn-big" disabled={step.disabled} onClick={() => act(step.action)}>{step.label}</button>}
           {view.phase === 'buzzed' && view.buzzTeamId && (
             <div className="judge-sticky">
               <button className="btn btn-big btn-right" onClick={() => act({ type: 'judgeBuzz', correct: true })}>Rätt</button>

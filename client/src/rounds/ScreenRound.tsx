@@ -3,14 +3,22 @@ import { colorHex, TeamDot } from '../shared-ui';
 import { clueStepPoints, TimelineList } from './TeamRound';
 import { revealLeadsWithYear } from '../revealHead';
 import { taskText } from '../taskText';
+import { ChoiceBoard } from './choices';
 
 const nameOf = (v: PublicView, id: string) => v.teams.find(t => t.id === id);
 const Eq = ({ small }: { small?: boolean }) => <div className={`equalizer${small ? ' equalizer-small' : ''}`} aria-hidden><span /><span /><span /><span /><span /></div>;
 const Clock = ({ secondsLeft, className = 'countdown-mid' }: { secondsLeft?: number; className?: string }) =>
   <p className={`${className}${secondsLeft !== undefined && secondsLeft <= 5 ? ' clock-hot' : ''}`}>{secondsLeft}</p>;
 
-/** Frågorna med poäng, som lagen ska lyssna efter. */
+/** Frågorna med poäng, som lagen ska lyssna efter. Flervalet visar alternativen som brickor. */
 function Questions({ view }: { view: PublicView }) {
+  if (view.roundType === 'questions') {
+    return (
+      <div className="screen-mc">
+        {view.questions?.map(q => <div key={q.id} className="screen-mc-q"><p className="screen-q">{q.text} <small className="q-pts">{q.points} p</small></p><ChoiceBoard view={view} q={q} /></div>)}
+      </div>
+    );
+  }
   return (
     <ol className="screen-questions">
       {view.questions?.map(q => <li key={q.id}><span>{q.text}</span> <small className="q-pts">{q.points} p</small></li>)}
@@ -45,7 +53,7 @@ export function ScreenPlaying({ view, secondsLeft }: { view: PublicView; seconds
   if ((t === 'questions' || t === 'lyrics') && view.phase === 'playing' && !view.final) {
     return t === 'lyrics' ? null : (
       <div className="screen-center task">
-        <p className="task-small">Lyssna och svara på frågorna</p>
+        <p className="task-small">{taskText(view)}</p>
         <Questions view={view} />
         <Eq small />
       </div>
@@ -70,28 +78,17 @@ export function ScreenPlaying({ view, secondsLeft }: { view: PublicView; seconds
       </div>
     );
   }
-  if (t === 'thread' && (view.phase === 'playing' || view.phase === 'answering')) {
-    return (
-      <div className="screen-center task">
-        <h1 className="task-title">{taskText(view)}</h1>
-        <p className="thread-points" key={view.threadPointsNow}>Rätt nu: {view.threadPointsNow} p</p>
-        <Eq small />
-        <ThreadSongs view={view} />
-        <Answered view={view} ids={view.threadGuessedTeamIds} />
-        <p className="screen-sub">{view.threadGuessedTeamIds.length ? 'har gissat på den här låten' : 'En gissning per lag och låt – gissa i mobilen'}</p>
-      </div>
-    );
-  }
-  if (t === 'clues' && view.phase === 'playing') {
+  if (t === 'journey' && view.phase === 'playing') {
     const lines = view.clues ?? [];
     return (
-      <div className="screen-center screen-clues">
+      <div className="screen-center screen-clues screen-journey">
         <div className="clue-head">
           <p className="screen-kicker">Ledtråd {(view.clueStep ?? 0) + 1} av {view.clueCount}</p>
           <p className="clue-points" key={view.clueStep}>★ {view.cluePointsNow} p</p>
         </div>
-        <ol className="clue-lines">
-          {lines.map((c, i) => <li key={`${view.itemNo}-${i}`} className={i === lines.length - 1 ? 'clue-new' : ''}>{c}</li>)}
+        <p className="task-small">{taskText(view)}</p>
+        <ol className="clue-lines clue-lines-journey">
+          {lines.map((c, i) => <li key={`${view.itemNo}-${i}`} className={i === lines.length - 1 ? 'clue-new' : 'clue-old'}>{c}</li>)}
         </ol>
         <Answered view={view} ids={view.clueGuessedTeamIds} />
       </div>
@@ -107,17 +104,6 @@ export function ScreenPlaying({ view, secondsLeft }: { view: PublicView; seconds
     );
   }
   return null;
-}
-
-/** Röda tråden: låtarna som redan spelats, så att lagen kan leta efter det gemensamma. */
-function ThreadSongs({ view, all }: { view: PublicView; all?: boolean }) {
-  const songs = view.threadSongs ?? [];
-  if (!songs.length) return null;
-  return (
-    <ol className={`thread-songs${all ? ' thread-songs-all' : ''}`}>
-      {songs.map((s, i) => <li key={i}><span className="ts-no">{i + 1}</span> {s.title} <span className="muted">– {s.artist}</span></li>)}
-    </ol>
-  );
 }
 
 /** TV-vyns facit för grentyper utöver årtal. */
@@ -140,7 +126,18 @@ export function ScreenReveal({ view }: { view: PublicView }) {
       <p className="reveal-song">{r.artist} – {r.title}</p>
     </>
   );
-  if (t === 'questions' || t === 'lyrics' || t === 'film') {
+  if (t === 'questions') {
+    return (
+      <div className="screen-center reveal">
+        {head}
+        <Rights view={view} />
+        <div className="screen-mc">
+          {(view.questions ?? []).map(q => <div key={q.id} className="screen-mc-q"><p className="screen-q">{q.text}</p><ChoiceBoard view={view} q={q} /></div>)}
+        </div>
+      </div>
+    );
+  }
+  if (t === 'lyrics' || t === 'film') {
     const qs = view.questions ?? [];
     return (
       <div className="screen-center reveal">
@@ -168,42 +165,14 @@ export function ScreenReveal({ view }: { view: PublicView }) {
     );
   }
   if (t === 'timeline') return <div className="screen-center reveal">{head}<Rights view={view} /><Timelines view={view} highlight={r.year} /></div>;
-  if (t === 'thread') {
-    if (!view.thread) {
-      // Mitt i rundan: låten avslöjas, tråden inte. Listan växer så att mönstret kan klicka.
-      return (
-        <div className="screen-center reveal">
-          <h1 className="reveal-title">{r.title}</h1>
-          <p className="reveal-song">{r.artist}</p>
-          <ThreadSongs view={view} />
-          <p className="task-small">Vad har låtarna gemensamt?</p>
-        </div>
-      );
-    }
-    const right = (view.threadGuesses ?? []).filter(g => g.verdict === 'right');
-    return (
-      <div className="screen-center reveal">
-        <p className="screen-kicker">Röda tråden var</p>
-        <h1 className="logo logo-huge thread-answer">{view.thread}</h1>
-        <ThreadSongs view={view} all />
-        {right.length > 0 ? (
-          <ul className="guesses">
-            {right.map((g, i) => {
-              const team = nameOf(view, g.teamId)!;
-              return <li key={i} className="win"><TeamDot team={team} /> <span className="guess-name">{team.name}</span> <span>på låt {g.itemIndex + 1}</span>{g.points ? <em>+{g.points} p</em> : null}</li>;
-            })}
-          </ul>
-        ) : <p className="screen-sub">Ingen knäckte tråden!</p>}
-      </div>
-    );
-  }
-  if (t === 'clues') {
+  if (t === 'journey') {
     const guesses = r.clueGuesses ?? {};
+    const songs = view.journeySongs ?? [];
     return (
       <div className="screen-center reveal">
+        <p className="screen-kicker">Vi var på väg till</p>
         <h1 className="reveal-title">{r.title}</h1>
-        {r.artist && <p className="reveal-song">{r.artist}{r.year ? <span className="muted"> ({r.year})</span> : null}</p>}
-        <ol className="clue-lines clue-lines-done">{(view.clues ?? []).map((c, i) => <li key={i}>{c}</li>)}</ol>
+        <ol className="clue-lines clue-lines-done">{(view.clues ?? []).map((c, i) => <li key={i}>{c}{songs[i] ? <span className="muted clue-song"> ♪ {songs[i]}</span> : null}</li>)}</ol>
         <ul className="guesses">
           {view.teams.filter(team => guesses[team.id]).map(team => {
             const g = guesses[team.id];
@@ -267,6 +236,42 @@ function Timelines({ view, highlight }: { view: PublicView; highlight?: number }
             : view.reveal?.placements?.[t.id] !== undefined ? <p className="missed">Fel plats</p> : null)}
         </div>
       ))}
+    </div>
+  );
+}
+
+/** Finalen: lagen avslöjas ett i taget, från lägst poäng. Ställningen bredvid sorteras om efter varje lag. */
+export function FinalReveal({ view }: { view: PublicView }) {
+  const rows = view.finalReveal ?? [];
+  const board = [...view.teams].sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, 'sv'));
+  const shown = new Set(rows.map(r => r.teamId));
+  return (
+    <div className="screen-center final-reveal">
+      <p className="screen-kicker">{view.finalAnswer ? 'Rätt svar' : 'Finalen avslöjas'}</p>
+      {view.finalAnswer ? <h1 className="reveal-title">{view.finalAnswer}</h1> : <p className="task-small">{taskText(view)}</p>}
+      <div className="final-cols">
+        <ol className="final-cards">
+          {rows.map(row => {
+            const team = nameOf(view, row.teamId);
+            if (!team) return null;
+            return (
+              <li key={row.teamId} className={`final-card ${row.correct ? 'final-right' : 'final-wrong'}`} style={{ ['--team' as string]: colorHex(team.color) }}>
+                <p className="fc-name"><TeamDot team={team} /> {team.name}</p>
+                <p className="fc-answer">{row.answer || '–'}</p>
+                <p className="fc-verdict">{row.correct ? 'Rätt' : 'Fel'} · insats {row.wager}</p>
+                <p className="fc-score">{row.before} → <strong>{row.after}</strong></p>
+              </li>
+            );
+          })}
+        </ol>
+        <ol className="final-board">
+          {board.map(t => (
+            <li key={t.id} className={shown.has(t.id) ? 'fb-shown' : ''} style={{ ['--team' as string]: colorHex(t.color) }}>
+              <span className="fb-name">{t.name}</span> <strong className="fb-score">{t.score}</strong>
+            </li>
+          ))}
+        </ol>
+      </div>
     </div>
   );
 }

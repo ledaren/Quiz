@@ -4,7 +4,7 @@ import type { TeamView } from '@julquiz/shared';
 import { call, useConnected, useOnConnect, useView } from '../socket';
 import { colorHex, TEAM_COLORS, useSecondsLeft } from '../shared-ui';
 import { useCountdownCues } from '../countdown';
-import { ruleText, TeamReveal, TeamRound, TimelineList } from '../rounds/TeamRound';
+import { ruleText, TeamFinalReveal, TeamReveal, TeamRound, TimelineList } from '../rounds/TeamRound';
 import { waitText } from '../waitText';
 import { fmtPts, POWERUP_INTRO, PowerupBar, PowerupStatus, WagerForm } from '../rounds/Powerups';
 import { taskText } from '../taskText';
@@ -133,7 +133,8 @@ export default function Join() {
       {view.phase === 'lobby' && <Lobby view={view} />}
       {view.phase === 'roundIntro' && <RoundIntro view={view} />}
       <WagerForm view={view} act={act} />
-      {view.phase === 'revealed' && view.reveal && (holding ? <Wait title="Och svaret är…" text="Titta på TV:n!" /> : <TeamReveal view={view} />)}
+      {view.phase === 'revealed' && view.roundType === 'final' ? <TeamFinalReveal view={view} />
+        : view.phase === 'revealed' && view.reveal && (holding ? <Wait title="Och svaret är…" text="Titta på TV:n!" /> : <TeamReveal view={view} />)}
       {active ?? (!view.blocked[me.id] && (view.phase === 'playing' || view.phase === 'buzzed' || view.phase === 'answering') && (
         <Listening view={view} />
       ))}
@@ -177,6 +178,7 @@ function RoundIntro({ view }: { view: TeamView }) {
     <section className="wait">
       <p className="muted">{view.final ? 'Finalen' : `Runda ${view.roundNo} av ${view.roundCount}`}</p>
       <h2>{view.roundTitle}</h2>
+      {view.category && <p className="final-category">Kategori: <strong>{view.category}</strong></p>}
       <p>{rule}</p>
       {scoring && <ul className="rule-points rule-points-phone">{scoring.split(' · ').map(p => <li key={p}>{p}</li>)}</ul>}
     </section>

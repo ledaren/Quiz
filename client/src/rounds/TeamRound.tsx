@@ -3,35 +3,33 @@ import { cluePointsAt, type TeamView } from '@julquiz/shared';
 import YearSlider from '../components/YearSlider';
 import { rangeFor } from '../yearSlider';
 import { fmtPts } from './Powerups';
+import { ChoiceAnswers } from './choices';
 
 type Act = (action: Record<string, unknown>) => Promise<unknown>;
 
 export const RULE_TEXT: Record<string, string> = {
-  year: 'Gissa vilket år låten kom ut. Närmast får poäng, exakt rätt ger bonus.',
   intro: 'Buzza så fort ni känner igen låten och ropa svaret.',
-  questions: 'Lyssna på låten och svara på frågorna.',
+  questions: 'Lyssna på låten och välj rätt av fyra alternativ.',
   lyrics: 'Musiken stannar mitt i en rad. Skriv hur texten fortsätter.',
-  thread: 'Alla låtar har något gemensamt. Ju tidigare ni gissar rätt, desto fler poäng.',
   timeline: 'Placera varje låt rätt på er tidslinje för att vinna kortet.',
   film: 'Titta på bilden på TV:n och skriv vilken film den är från.',
   nearYear: 'Gissa vilket år låten kom ut – ju närmare, desto fler poäng.',
-  clues: 'Ledtrådarna kommer en i taget. Gissa tidigt för fler poäng – men ni har bara en gissning per rebus.',
+  journey: 'Ledtrådarna kommer en i taget, med musik. Gissa resmålet tidigt för fler poäng – men ni har bara en gissning.',
+  final: 'Satsa på kategorin innan frågan visas – högst det ni har.',
 };
 
-export const FINAL_TEXT = 'Satsa före varje låt – högst det ni har.';
-/** Regeltext för rundan med rundans poäng på en egen rad; finalen har egna regler. */
-export const ruleText = (v: { roundType: string; final: boolean; scoring?: string }) =>
-  [v.final ? FINAL_TEXT : RULE_TEXT[v.roundType], v.scoring].filter(Boolean).join('\n');
+/** Regeltext för rundan med rundans poäng på en egen rad. */
+export const ruleText = (v: { roundType: string; scoring?: string }) =>
+  [RULE_TEXT[v.roundType], v.scoring].filter(Boolean).join('\n');
 
 /** Den aktiva delen av lagets mobil, beroende på grentyp och fas. */
 export function TeamRound({ view, act, secondsLeft }: { view: TeamView; act: Act; secondsLeft?: number }) {
   const t = view.roundType;
   if (t === 'intro' && (view.phase === 'playing' || view.phase === 'buzzed')) return <Buzz view={view} act={act} />;
-  if (t === 'thread' && view.phase !== 'roundIntro' && view.phase !== 'finished') return <ThreadGuess view={view} act={act} />;
-  if (t === 'clues' && view.phase === 'playing') return <ClueGuessForm view={view} act={act} />;
+  if (t === 'journey' && view.phase === 'playing') return <ClueGuessForm view={view} act={act} />;
   if (view.phase !== 'answering') return null;
-  const head = <p className="answer-head">{t === 'timeline' ? 'Var hör låten hemma?' : t === 'year' ? 'Vilket år?' : t === 'nearYear' ? 'Gissa året' : 'Ert svar'} <span className="countdown-small">{secondsLeft} s</span></p>;
-  if (t === 'year' || t === 'nearYear') {
+  const head = <p className="answer-head">{t === 'timeline' ? 'Var hör låten hemma?' : t === 'nearYear' ? 'Gissa året' : t === 'questions' ? 'Välj svar' : 'Ert svar'} <span className="countdown-small">{secondsLeft} s</span></p>;
+  if (t === 'nearYear') {
     return (
       <section className="answer">
         {head}
@@ -41,7 +39,8 @@ export function TeamRound({ view, act, secondsLeft }: { view: TeamView; act: Act
       </section>
     );
   }
-  if (t === 'questions' || t === 'lyrics' || t === 'film') return <section className="answer">{head}<TextAnswers view={view} act={act} /></section>;
+  if (t === 'questions') return <section className="answer">{head}<ChoiceAnswers view={view} act={act} /></section>;
+  if (t === 'lyrics' || t === 'film' || t === 'final') return <section className="answer">{head}<TextAnswers view={view} act={act} /></section>;
   if (t === 'timeline') return <section className="answer">{head}<TimelinePlacer view={view} act={act} /></section>;
   return null;
 }
@@ -138,44 +137,10 @@ function TimelinePlacer({ view, act }: { view: TeamView; act: Act }) {
   );
 }
 
-function ThreadGuess({ view, act }: { view: TeamView; act: Act }) {
-  const [text, setText] = useState('');
-  const [error, setError] = useState('');
-  const mine = view.myThreadGuesses;
-  const solved = mine.some(g => g.verdict === 'right');
-  const guessedNow = view.threadGuessedTeamIds.includes(view.me.id);
-  useEffect(() => { setText(''); }, [view.itemNo]);
-  const submit = async () => {
-    setError('');
-    try { await act({ type: 'guessThread', text }); setText(''); } catch (e) { setError((e as Error).message); }
-  };
-  return (
-    <section className="answer">
-      <p className="answer-head">Röda tråden <span className="countdown-small">låt {view.itemNo} av {view.itemCount}</span></p>
-      {!solved && !view.thread && view.threadPointsNow !== undefined && <p className="muted">Rätt gissning nu ger {view.threadPointsNow} p.</p>}
-      {solved ? <p className="result">Rätt! Ni har knäckt tråden.</p> : view.thread ? null : guessedNow ? <p className="sent">Gissning skickad. Ni kan gissa igen på nästa låt.</p> : (
-        <form className="row" onSubmit={e => { e.preventDefault(); if (text.trim()) void submit(); }}>
-          <input value={text} onChange={e => setText(e.target.value)} maxLength={120} placeholder="Vad har låtarna gemensamt?" aria-label="Er gissning" autoComplete="off" />
-          <button className="btn" disabled={!text.trim()}>Gissa</button>
-        </form>
-      )}
-      {error && <p className="error" role="alert">{error}</p>}
-      {(view.threadSongs?.length ?? 0) > 0 && !view.thread && (
-        <ol className="phone-songs">{view.threadSongs!.map((x, i) => <li key={i}>{x.title} <span className="muted">– {x.artist}</span></li>)}</ol>
-      )}
-      {mine.length > 0 && (
-        <ul className="guess-list">
-          {mine.map((g, i) => <li key={i}><span>Låt {g.itemIndex + 1}: {g.text}</span> <em>{g.verdict === 'right' ? 'Rätt' : g.verdict === 'wrong' ? 'Fel' : 'Väntar'}</em></li>)}
-        </ul>
-      )}
-    </section>
-  );
-}
-
 /** Poängen en gissning på ett visst steg är värd. */
 export const clueStepPoints = (v: { cluePoints?: number[] }, step: number) => cluePointsAt(v.cluePoints ?? [0], step);
 
-/** Ledtrådar: raderna hittills och en enda gissning, låst vid stegets poäng. */
+/** Vart är vi på väg: ledtrådarna hittills och en enda gissning, låst vid stegets poäng. */
 function ClueGuessForm({ view, act }: { view: TeamView; act: Act }) {
   const [text, setText] = useState('');
   const [error, setError] = useState('');
@@ -189,13 +154,13 @@ function ClueGuessForm({ view, act }: { view: TeamView; act: Act }) {
   };
   return (
     <section className="answer">
-      <p className="answer-head">Rebus {view.itemNo} av {view.itemCount}</p>
+      <p className="answer-head">Resmål {view.itemNo} av {view.itemCount} <span className="countdown-small">{pts} p</span></p>
       <p className="muted">Ledtråd {(view.clueStep ?? 0) + 1} av {view.clueCount}</p>
       <ol className="clue-lines clue-lines-small">{(view.clues ?? []).map((c, i) => <li key={i}>{c}</li>)}</ol>
-      {mine ? <p className="sent">Ni gissade <strong>{mine.text}</strong> för {clueStepPoints(view, mine.step)} p. Vänta på facit.</p> : (
+      {mine ? <p className="sent">Ni gissade <strong>{mine.text}</strong>. Låst på {clueStepPoints(view, mine.step)} poäng – vänta på facit.</p> : (
         <form className="stack" onSubmit={e => { e.preventDefault(); if (text.trim()) void submit(); }}>
           <p className="muted">Gissa nu för {pts} p – ni har bara en gissning.</p>
-          <input value={text} onChange={e => setText(e.target.value)} maxLength={120} placeholder="Vad är svaret?" aria-label="Er gissning" autoComplete="off" />
+          <input value={text} onChange={e => setText(e.target.value)} maxLength={120} placeholder="Vart är vi på väg?" aria-label="Er gissning" autoComplete="off" />
           <button className="btn btn-big" disabled={sending || !text.trim()}>Lås in gissning ({pts} p)</button>
         </form>
       )}
@@ -219,19 +184,19 @@ export function TeamReveal({ view }: { view: TeamView }) {
   const winner = r.winners[0] ? view.teams.find(x => x.id === r.winners[0]) : undefined;
   const off = view.myAnswer !== undefined ? Math.abs(view.myAnswer - r.year) : undefined;
   let line: string;
-  if (t === 'year' || t === 'nearYear') line = view.myAnswer ? `Ni gissade ${view.myAnswer}${off ? ` – ${off} år fel` : ' – exakt rätt!'}.` : 'Ni hann inte svara.';
+  if (t === 'nearYear') line = view.myAnswer ? `Ni gissade ${view.myAnswer}${off ? ` – ${off} år fel` : ' – exakt rätt!'}.` : 'Ni hann inte svara.';
   else if (t === 'intro') line = award ? 'Ni tog den!' : winner ? `${winner.name} tog den.` : 'Ingen kunde den.';
   else if (t === 'timeline') line = r.placements?.[me] === undefined ? 'Ni placerade inte låten.' : award ? 'Rätt placerad – kortet är ert!' : 'Fel plats den här gången.';
-  else if (t === 'thread') line = view.thread ? `Röda tråden var: ${view.thread}` : '';
-  else if (t === 'clues') {
+  else if (t === 'journey') {
     const g = view.myClueGuess;
-    line = !g ? 'Ni gissade inte på den här rebusen.'
+    line = !g ? 'Ni gissade inte på det här resmålet.'
       : `Ni gissade ${g.text} på ledtråd ${g.step + 1} (${clueStepPoints(view, g.step)} p).${g.verdict ? '' : ' Quizmastern dömer snart.'}`;
   }
   else line = (view.questions ?? []).map(q => `${q.text} ${r.questionAnswers?.[q.id] ?? ''}`).join(' · ');
+  const songs = t === 'journey' ? (view.journeySongs ?? []).filter(Boolean) : [];
   // Ordet i guldet: "Rätt!" bara när det verkligen var rätt.
-  const burst = (t === 'year' || t === 'nearYear') && !view.final ? (off === 0 ? 'Exakt!' : t === 'year' ? 'Närmast!' : 'Nära!') : 'Rätt!';
-  const leadsWithYear = t === 'year' || t === 'nearYear' || t === 'timeline';
+  const burst = t === 'nearYear' ? (off === 0 ? 'Exakt!' : 'Nära!') : 'Rätt!';
+  const leadsWithYear = t === 'nearYear' || t === 'timeline';
   return (
     <section className="reveal-mini">
       {right && <p className="right-burst" aria-hidden>{burst}</p>}
@@ -243,9 +208,34 @@ export function TeamReveal({ view }: { view: TeamView }) {
         {r.artist && <p className="result">{r.artist}{r.year ? ` (${r.year})` : ''}</p>}
       </>}
       {line && <p className="result">{line}</p>}
-      {view.final && <p className="result">Insats: {view.myWager ?? 0} poäng</p>}
-      {t !== 'thread' && !(t === 'clues' && view.myClueGuess && !view.myClueGuess.verdict) && <p className="result">{award ? `${fmtPts(award)} poäng${award > 0 ? '!' : ''}` : 'Inga poäng den här gången.'}</p>}
+      {songs.length > 0 && <ol className="phone-songs">{songs.map((x, i) => <li key={i}>{x}</li>)}</ol>}
+      {t === 'final' && <p className="result">Insats: {view.myWager ?? 0} poäng</p>}
+      {!(t === 'journey' && view.myClueGuess && !view.myClueGuess.verdict) && <p className="result">{award ? `${fmtPts(award)} poäng${award > 0 ? '!' : ''}` : 'Inga poäng den här gången.'}</p>}
       {t === 'timeline' && <TimelineList years={view.timelines[me] ?? []} />}
+    </section>
+  );
+}
+
+/** Finalen i mobilen: vänta på TV:n tills det egna laget avslöjats, sedan resultatet. */
+export function TeamFinalReveal({ view }: { view: TeamView }) {
+  const row = view.finalReveal?.find(r => r.teamId === view.me.id);
+  const left = view.teams.length - (view.finalReveal?.length ?? 0);
+  if (!row) {
+    return (
+      <section className="wait">
+        <h2>Finalen</h2>
+        <p>Titta på TV:n – vi avslöjar lag för lag</p>
+        {left > 0 && <p className="muted">{left} lag kvar att avslöja</p>}
+      </section>
+    );
+  }
+  return (
+    <section className="reveal-mini">
+      {row.correct && <p className="right-burst" aria-hidden>Rätt!</p>}
+      <p className="facit-title">{row.correct ? 'Rätt svar!' : 'Fel svar'}</p>
+      <p className="result">Ert svar: {row.answer || '–'}</p>
+      {view.finalAnswer && <p className="result">Rätt svar: <strong>{view.finalAnswer}</strong></p>}
+      <p className="result">Insats {row.wager} · {fmtPts(row.before, false)} → <strong>{fmtPts(row.after, false)}</strong> poäng</p>
     </section>
   );
 }
