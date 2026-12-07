@@ -17,7 +17,7 @@ const years = (a: number, b: number, c?: number): Action[] => [
   { type: 'closeAnswers' },
 ];
 /** Närmast året, tre låtar från 1990; exakt = 5 p enligt standardskalan. */
-const nearGame = (teams = ['a', 'b']) => gameWith({ type: 'nearYear', items: [item('x', 1990), item('y', 1990), item('z', 1990)] }, teams);
+const nearGame = (teams = ['a', 'b']) => gameWith({ type: 'nearYear', settings: { closestBonus: 0 }, items: [item('x', 1990), item('y', 1990), item('z', 1990)] }, teams);
 /** b ligger sist och blir Grinchen; pausen är slut. */
 const withGrinch = (teams = ['a', 'b']) => run(nearGame(teams), adj('a', 10), ...(teams.includes('c') ? [adj('c', 5)] : []), start, grinchIn, end);
 

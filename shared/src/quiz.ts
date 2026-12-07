@@ -24,6 +24,11 @@ const num = (v: unknown, what: string): number => {
   return v;
 };
 const optNum = (v: unknown, what: string, dflt: number) => (v === undefined ? dflt : num(v, what));
+const optBool = (v: unknown, what: string, dflt: boolean) => {
+  if (v === undefined) return dflt;
+  if (typeof v !== 'boolean') throw new Error(`${what} ska vara true eller false`);
+  return v;
+};
 const nonNeg = (v: unknown, what: string, dflt: number) => {
   const n = optNum(v, what, dflt);
   if (n < 0) throw new Error(`${what} får inte vara negativ`);
@@ -253,6 +258,8 @@ function validateRound(v: unknown, idx: number, itemProblems?: string[]): Round 
       wrongPenalty: nonNeg(s.wrongPenalty, `${where}: wrongPenalty`, 1),
       cardPoints: optNum(s.cardPoints, `${where}: cardPoints`, 1),
       nearScale: validateNearScale(s.nearScale, where),
+      closestBonus: nonNeg(s.closestBonus, `${where}: closestBonus`, 1),
+      openOnPlay: optBool(s.openOnPlay, `${where}: openOnPlay`, true),
       sliderMin: 0,
       sliderMax: 0,
       cluePoints: validateCluePoints(s.cluePoints, where),

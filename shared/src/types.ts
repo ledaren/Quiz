@@ -59,6 +59,10 @@ export interface RoundSettings {
   cardPoints: number;
   /** nearYear: poängskala, sorterad på within. */
   nearScale: NearStep[];
+  /** nearYear: extra poäng till laget (eller lagen) som kom närmast (0 = ingen bonus) */
+  closestBonus: number;
+  /** nearYear: svaren öppnas när låten börjar spela */
+  openOnPlay: boolean;
   /** year/nearYear: sliderns intervall i mobilen. */
   sliderMin: number;
   sliderMax: number;
@@ -222,12 +226,12 @@ export type Action =
   | { type: 'join'; teamId: string; name: string; color: string }
   | { type: 'setConnected'; teamId: string; connected: boolean }
   | { type: 'startRound' }
-  | { type: 'play' }
+  | { type: 'play'; now?: number }
   | { type: 'openAnswers'; now: number }
   | { type: 'submitYear'; teamId: string; year: number; now: number }
   | { type: 'closeAnswers'; auto?: true }
   | { type: 'reveal' }
-  | { type: 'next' }
+  | { type: 'next'; now?: number }
   | { type: 'adjustScore'; teamId: string; delta: number }
   | { type: 'buzz'; teamId: string; now: number }
   | { type: 'submitTexts'; teamId: string; texts: Record<string, string>; now: number; done?: boolean }

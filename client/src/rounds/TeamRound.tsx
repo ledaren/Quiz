@@ -14,7 +14,7 @@ export const RULE_TEXT: Record<string, string> = {
   lyrics: 'Musiken stannar mitt i en rad. Skriv hur texten fortsätter.',
   timeline: 'Placera varje låt rätt på er tidslinje för att vinna kortet.',
   film: 'Titta på bilden på TV:n och skriv vilken film den är från.',
-  nearYear: 'Gissa vilket år låten kom ut – ju närmare, desto fler poäng.',
+  nearYear: 'Gissa vilket år den här inspelningen kom ut. Ni kan svara medan låten spelar. Ju närmare, desto fler poäng – och laget som kommer närmast får bonus.',
   journey: 'Ledtrådarna kommer en i taget, med musik. Gissa resmålet tidigt för fler poäng – men ni har bara en gissning.',
   final: 'Ni ser kategorin nu – frågan visas först när alla har satsat.',
 };
@@ -194,7 +194,8 @@ export function TeamReveal({ view }: { view: TeamView }) {
   const winner = r.winners[0] ? view.teams.find(x => x.id === r.winners[0]) : undefined;
   const off = view.myAnswer !== undefined ? Math.abs(view.myAnswer - r.year) : undefined;
   let line: string;
-  if (t === 'nearYear') line = view.myAnswer ? `Ni gissade ${view.myAnswer}${off ? ` – ${off} år fel` : ' – exakt rätt!'}.` : 'Ni hann inte svara.';
+  const closest = t === 'nearYear' && !!r.closest?.includes(me);
+  if (t === 'nearYear') line = view.myAnswer ? `Ni gissade ${view.myAnswer}${off ? ` – ${off} år fel` : ' – exakt rätt!'}.${closest ? ' Närmast av alla!' : ''}` : 'Ni hann inte svara.';
   else if (t === 'intro') {
     const who = right ? (view.buzzArtist ? 'Ni tog den – med artisten!' : 'Ni tog den!') : winner ? `${winner.name} tog den.` : 'Ingen kunde den.';
     line = award && award < 0 ? `${who} Er fel buzz kostade ${-award} p.` : who;
@@ -207,7 +208,7 @@ export function TeamReveal({ view }: { view: TeamView }) {
   }
   else line = (view.questions ?? []).map(q => `${q.text} ${r.questionAnswers?.[q.id] ?? ''}`).join(' · ');
   // Ordet i guldet: "Rätt!" bara när det verkligen var rätt.
-  const burst = t === 'nearYear' ? (off === 0 ? 'Exakt!' : 'Nära!') : 'Rätt!';
+  const burst = t === 'nearYear' ? (off === 0 ? 'Exakt!' : closest ? 'Närmast!' : 'Nära!') : 'Rätt!';
   const leadsWithYear = t === 'nearYear' || t === 'timeline';
   return (
     <section className="reveal-mini">

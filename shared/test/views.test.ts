@@ -5,7 +5,7 @@ import type { Action, GameState, Quiz } from '../src/types';
 
 const quiz: Quiz = {
   id: 'q', title: 'Julquiz', powerups: { joker: 1, blocker: 1, fifty: 1 },
-  rounds: [{ id: 'r1', type: 'nearYear', title: 'Årtal', settings: { answerSeconds: 30, correctPoints: 2, artistBonus: 1, wrongPenalty: 1, cardPoints: 1, nearScale: [{ within: 140, points: 1 }], sliderMin: 1950, sliderMax: 2025, cluePoints: [10, 8, 6, 4, 2] },
+  rounds: [{ id: 'r1', type: 'nearYear', title: 'Årtal', settings: { answerSeconds: 30, correctPoints: 2, artistBonus: 1, wrongPenalty: 1, closestBonus: 1, openOnPlay: true, cardPoints: 1, nearScale: [{ within: 140, points: 1 }], sliderMin: 1950, sliderMax: 2025, cluePoints: [10, 8, 6, 4, 2] },
     items: [{ id: 'i1', spotifyUri: 'spotify:track:x', title: 'Hemligtitel', artist: 'Hemligartist', year: 1777, startMs: 0 }] }],
 };
 const run = (s: GameState, ...as: Action[]) => as.reduce(applyAction, s);

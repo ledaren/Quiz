@@ -2,12 +2,15 @@ import type { ClueGuess, GameState, Item, NearStep, Phase, Powerups, RoundType, 
 import { cluePointsAt, currentItem } from './game';
 import { places } from './places';
 import { scoringText } from './rules';
+import { closestTeams } from './rounds/nearYear';
 import { choicesFor } from './choices';
 import { canSteal, grinchSecret, lastBeforePause, unmaskedHere } from './grinch';
 
 export { places };
 
 export interface RevealInfo {
+  /** nearYear: laget eller lagen som kom närmast */
+  closest?: string[];
   /** intro: vad fel buzzar kostade (negativa poäng) */
   penalties?: Record<string, number>;
   title: string;
@@ -408,6 +411,7 @@ export function publicView(s: GameState): PublicView {
     }
     v.reveal.points = Object.fromEntries(Object.entries(s.lastAwards ?? {}).filter(([, p]) => p > 0));
     if (type === 'timeline') v.reveal.placements = { ...s.placements };
+    if (type === 'nearYear') v.reveal.closest = closestTeams(s);
     if (type === 'intro') {
       const pen = Object.entries(s.lastAwards ?? {}).filter(([, p]) => p < 0);
       if (pen.length) v.reveal.penalties = Object.fromEntries(pen);

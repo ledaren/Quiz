@@ -10,7 +10,11 @@ const SLIDER = [
   { key: 'sliderMax', label: 'Slidern till år (tomt = automatiskt)', dflt: 2025 },
 ];
 const SETTINGS: Record<string, { key: string; label: string; dflt: number }[]> = {
-  nearYear: [{ key: 'answerSeconds', label: 'Svarstid (sekunder)', dflt: 30 }, ...SLIDER],
+  nearYear: [
+    { key: 'answerSeconds', label: 'Svarstid (sekunder)', dflt: 30 },
+    { key: 'closestBonus', label: 'Bonus till laget som kommer närmast (0 = av)', dflt: 1 },
+    ...SLIDER,
+  ],
   intro: [
     { key: 'correctPoints', label: 'Poäng för rätt titel', dflt: 3 },
     { key: 'artistBonus', label: 'Bonus när de också säger artisten (0 = av)', dflt: 1 },
@@ -72,6 +76,13 @@ export function RoundForm({ round, isFirst, isLast, onChange }: { round: DraftRo
           <input type="checkbox" checked={!!round.pauseBefore}
             onChange={e => { const { pauseBefore: _drop, ...rest } = round; onChange(e.target.checked ? { ...rest, pauseBefore: true } : rest); }} />
           <span>Paus före rundan: TV:n visar ställningen och laget som ligger sist blir Grinchen{round.type === 'final' ? ' (ingen Grinch i finalen)' : ''}</span>
+        </label>
+      )}
+      {round.type === 'nearYear' && (
+        <label className="check">
+          <input type="checkbox" checked={round.settings?.openOnPlay !== false}
+            onChange={e => { const { openOnPlay: _drop, ...rest } = round.settings ?? {}; onChange({ ...round, settings: e.target.checked ? rest : { ...rest, openOnPlay: false } }); }} />
+          <span>Svaren öppnas när låten börjar (annars trycker du Öppna för svar)</span>
         </label>
       )}
       <div className="settings">

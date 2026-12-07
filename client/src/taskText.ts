@@ -5,7 +5,7 @@ type V = Pick<PublicView, 'roundType' | 'questions'> & Partial<Pick<PublicView, 
 /** Uppgiften som TV:n visar stort medan låten spelas, så att alla vet vad de ska lyssna efter. */
 export function taskText(v: V): string {
   switch (v.roundType) {
-    case 'nearYear': return 'Vilket år kom låten?';
+    case 'nearYear': return 'Vilket år kom den här inspelningen?';
     case 'intro': return 'Buzza och säg titeln!';
     case 'questions': return 'Lyssna och välj rätt alternativ';
     case 'lyrics': return 'Musiken stannar mitt i en rad';

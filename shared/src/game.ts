@@ -194,6 +194,19 @@ function closeIfEveryoneAnswered(s: GameState) {
   closeWindow(s);
 }
 
+function openAnswers(s: GameState, now: number) {
+  s.phase = 'answering';
+  s.answersOpened = true;
+  s.answersClosesAt = now + currentRound(s)!.settings.answerSeconds * 1000;
+}
+
+/** Närmast året: svaren öppnas när låten börjar, så att lagen kan gissa medan de lyssnar. Kräver serverns klocka (now). */
+function openOnPlay(s: GameState, now: number | undefined) {
+  const round = currentRound(s);
+  if (now === undefined || round?.type !== 'nearYear' || !round.settings.openOnPlay) return;
+  openAnswers(s, now);
+}
+
 /** Paus med ställning: Grinchen väljs (och visas när quizmastern släpper in den). */
 function startPause(s: GameState) {
   s.intermission = true;
@@ -283,15 +296,16 @@ function reduce(prev: GameState, a: Action): GameState {
       return s;
     case 'play':
       requirePhase(s, 'roundIntro', 'playing', 'buzzed', 'answering', 'revealed');
-      if (s.phase === 'roundIntro') s.phase = 'playing';
+      if (s.phase === 'roundIntro') {
+        s.phase = 'playing';
+        openOnPlay(s, a.now);
+      }
       return s;
     case 'openAnswers':
       requirePhase(s, 'playing');
       if (!rules.usesAnswerWindow) throw new GameError('Den här rundtypen har inget svarsfönster');
       if (s.questionShown) throw new GameError('Svaret på frågan visas redan – gå till nästa fråga');
-      s.phase = 'answering';
-      s.answersOpened = true;
-      s.answersClosesAt = a.now + currentRound(s)!.settings.answerSeconds * 1000;
+      openAnswers(s, a.now);
       return s;
     case 'closeAnswers':
       requirePhase(s, 'answering');
@@ -313,9 +327,7 @@ function reduce(prev: GameState, a: Action): GameState {
       s.questionNo = (s.questionNo ?? 0) + 1;
       s.questionShown = false;
       s.fifty = [];
-      s.phase = 'answering';
-      s.answersOpened = true;
-      s.answersClosesAt = a.now + currentRound(s)!.settings.answerSeconds * 1000;
+      openAnswers(s, a.now);
       return s;
     case 'reveal':
       // Introt: en buzz som väntar på dom avgörs med Rätt eller Fel, inte med facit.
@@ -336,6 +348,7 @@ function reduce(prev: GameState, a: Action): GameState {
       if (s.itemIndex + 1 < round.items.length) {
         s.itemIndex++;
         s.phase = 'playing';
+        openOnPlay(s, a.now);
       } else if (s.roundIndex + 1 < s.quiz.rounds.length) {
         s.roundIndex++;
         beginRound(s);

@@ -16,7 +16,7 @@ function multi(rounds: Record<string, unknown>[], powerups?: Record<string, numb
   for (const t of ['a', 'b']) s = applyAction(s, { type: 'join', teamId: t, name: t, color: 'lingon' });
   return applyAction(s, { type: 'startRound' });
 }
-const yearRound = { type: 'nearYear', items: [item('y1', 1984), item('y2', 1990)] };
+const yearRound = { type: 'nearYear', settings: { closestBonus: 0 }, items: [item('y1', 1984), item('y2', 1990)] };
 const toNextRound = (s: GameState) => {
   while (s.phase !== 'roundIntro' || s.itemIndex !== 0 || s.roundIndex === 0) {
     s = s.phase === 'roundIntro' ? applyAction(s, { type: 'play' }) : s.phase === 'revealed' ? applyAction(s, { type: 'next' }) : applyAction(s, { type: 'reveal' });

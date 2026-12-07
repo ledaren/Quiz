@@ -7,7 +7,7 @@ const round = (r: Record<string, unknown>) => validateQuiz({ id: 'q', title: 'Q'
 
 describe('scoringText', () => {
   it('near year: the scale', () => {
-    expect(scoringText(round({ id: 'r', type: 'nearYear', title: 'Å', items: [song('a')] }))).toBe('Exakt: 5 p · ±2 år: 3 p · ±5 år: 1 p');
+    expect(scoringText(round({ id: 'r', type: 'nearYear', title: 'Å', items: [song('a')] }))).toBe('Exakt: 5 p · ±2 år: 3 p · ±5 år: 1 p · Närmast av alla: +1 p');
   });
   it('intro: points and lock-out', () => {
     expect(scoringText(round({ id: 'r', type: 'intro', title: 'I', items: [song('a')] }))).toBe('Rätt titel: 3 p · Artisten också: +1 p · Fel buzz: −1 p och utelåsta resten av låten');

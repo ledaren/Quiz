@@ -8,6 +8,7 @@ export function YearLine({ view }: { view: PublicView }) {
   const r = view.reveal!;
   const range = view.yearRange ?? { min: 1950, max: 2025 };
   const points = r.points ?? {};
+  const closest = new Set(r.closest ?? []);
   const decades: number[] = [];
   for (let d = Math.ceil(range.min / 10) * 10; d <= range.max; d += 10) decades.push(d);
   const guesses = view.teams
@@ -15,7 +16,7 @@ export function YearLine({ view }: { view: PublicView }) {
     .sort((a, b) => r.answers[a.id] - r.answers[b.id]);
   // Etiketterna får egna rader så att de inte krockar med varandra eller med den gula stapeln.
   // Etikettens bredd i procent av linjen, uppskattad från antalet tecken ("Pepparkakorna 1978 +3").
-  const widths = guesses.map(t => (t.name.length + 5 + (points[t.id] ? 3 : 0)) * 1.1 + 2);
+  const widths = guesses.map(t => (t.name.length + 5 + (points[t.id] ? 3 : 0) + (r.closest?.includes(t.id) ? 9 : 0)) * 1.1 + 2);
   const lanes = labelLanes(guesses.map(t => linePos(r.answers[t.id], range)), linePos(r.year, range), 9, widths);
   return (
     <div className="yl">
@@ -27,9 +28,9 @@ export function YearLine({ view }: { view: PublicView }) {
         {guesses.map((t, i) => {
           const p = points[t.id];
           return (
-            <span key={t.id} className={`yl-dot ${lanes[i] % 2 ? 'yl-below' : 'yl-above'}${p ? ' yl-hit' : ''}`}
+            <span key={t.id} className={`yl-dot ${lanes[i] % 2 ? 'yl-below' : 'yl-above'}${p ? ' yl-hit' : ''}${closest.has(t.id) ? ' yl-closest' : ''}`}
               style={{ left: `${linePos(r.answers[t.id], range)}%`, ['--team' as string]: colorHex(t.color), ['--lv' as string]: Math.floor(lanes[i] / 2), animationDelay: `${i * 120}ms` }}>
-              <span className="yl-label"><strong>{t.name}</strong> {r.answers[t.id]}{p ? <em> +{p}</em> : null}</span>
+              <span className="yl-label">{closest.has(t.id) && <b className="yl-best">{r.answers[t.id] === r.year ? 'Exakt!' : 'Närmast!'}</b>}<strong>{t.name}</strong> {r.answers[t.id]}{p ? <em> +{p}</em> : null}</span>
             </span>
           );
         })}

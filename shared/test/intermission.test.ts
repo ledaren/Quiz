@@ -5,7 +5,7 @@ import type { Action, GameState } from '../src/types';
 import { gameWith, item, run } from './helpers';
 
 const adj = (teamId: string, delta: number): Action => ({ type: 'adjustScore', teamId, delta });
-const yearGame = () => gameWith({ type: 'nearYear', items: [item('x', 1990), item('y', 2000)] });
+const yearGame = () => gameWith({ type: 'nearYear', settings: { closestBonus: 0 }, items: [item('x', 1990), item('y', 2000)] });
 const start: Action = { type: 'startIntermission' };
 const end: Action = { type: 'endIntermission' };
 /** Låt x: a gissar exakt (5 p), b gissar långt fel. */

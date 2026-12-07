@@ -77,16 +77,18 @@ describe('rooms over sockets', () => {
     expect((await call(screen, 'screen:watch', { code })).ok).toBe(true);
     const ta = connect(srv.port);
     const a = await call(ta, 'team:join', { code, name: 'Tomtarna', color: 'red' });
-    for (const type of ['startRound', 'play', 'openAnswers']) {
+    // Närmast året: svaren öppnas när låten börjar (serverns klocka).
+    for (const type of ['startRound', 'play']) {
       expect((await call(host, 'host:action', { code, action: { type } })).ok).toBe(true);
     }
+    expect(srv.rooms.get(code).state.phase).toBe('answering');
     expect((await call(ta, 'team:action', { code, token: a.token, action: { type: 'submitYear', year: 1984 } })).ok).toBe(true);
     const revealed = nextView(screen, v => v.phase === 'revealed');
     await call(host, 'host:action', { code, action: { type: 'reveal' } });
     const v = await revealed;
     expect(v.teams[0].score).toBe(0);
     expect(v.reveal.winners).toEqual([a.teamId]);
-    expect(srv.rooms.get(code).state.teams[0].score).toBe(5);
+    expect(srv.rooms.get(code).state.teams[0].score).toBe(6); // 5 p + närmast
     expect(v.reveal.year).toBe(1984);
   });
 
@@ -96,9 +98,11 @@ describe('rooms over sockets', () => {
     const fast = { ...quiz, rounds: [{ ...quiz.rounds[0], settings: { answerSeconds: 1 } }] };
     const { code } = await call(host, 'host:create', { quiz: fast, pin: '1234' });
     await call(host, 'host:auth', { code, pin: '1234' });
-    for (const type of ['startRound', 'play', 'openAnswers']) {
+    // Närmast året: svaren öppnas när låten börjar (serverns klocka).
+    for (const type of ['startRound', 'play']) {
       expect((await call(host, 'host:action', { code, action: { type } })).ok).toBe(true);
     }
+    expect(srv.rooms.get(code).state.phase).toBe('answering');
     // Årtal rättas av sig självt: när tiden är ute kommer facit utan att quizmastern behöver trycka.
     await nextView(host, v => v.phase === 'revealed');
     expect((await call(host, 'host:action', { code, action: { type: 'undo' } })).ok).toBe(true);

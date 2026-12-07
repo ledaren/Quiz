@@ -208,7 +208,8 @@ export function ItemForm({ item, type, onChange }: { item: DraftItem; type: stri
         <label className="field">
           <span>År</span>
           <input type="number" value={item.year ?? ''} onChange={e => set({ year: e.target.value === '' ? undefined : Number(e.target.value) })} />
-          {item.album && <small className="muted">Från albumet "{item.album}". Är det en samlingsskiva, rätta till låtens eget år.</small>}
+          <small className="muted">Året då just den här inspelningen kom ut – för en cover alltså coverns år, inte sångens.</small>
+          {item.album && <small className="muted">Från albumet "{item.album}". Är det en samlingsskiva, rätta till inspelningens eget år.</small>}
         </label>
       </div>
 

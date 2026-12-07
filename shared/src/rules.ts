@@ -7,7 +7,10 @@ const WAGER = 'Rätt: ni vinner insatsen · Fel: ni förlorar den';
 export function scoringText(r: Round): string {
   const s = r.settings;
   switch (r.type) {
-    case 'nearYear': return s.nearScale.map(x => (x.within === 0 ? `Exakt: ${x.points} p` : `±${x.within} år: ${x.points} p`)).join(' · ');
+    case 'nearYear': return [
+      ...s.nearScale.map(x => (x.within === 0 ? `Exakt: ${x.points} p` : `±${x.within} år: ${x.points} p`)),
+      s.closestBonus > 0 ? `Närmast av alla: +${s.closestBonus} p` : '',
+    ].filter(Boolean).join(' · ');
     case 'intro': return [
       `Rätt titel: ${s.correctPoints} p`,
       s.artistBonus > 0 ? `Artisten också: +${s.artistBonus} p` : '',

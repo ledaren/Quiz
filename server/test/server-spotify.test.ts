@@ -57,7 +57,8 @@ describe('server spotify integration', () => {
     const n = await notice;
     expect(n.level).toBe('error');
     expect(n.text).toMatch(/Ingen aktiv Spotify-enhet/);
-    expect((await call(sock!, 'host:action', { code, action: { type: 'openAnswers' } })).ok).toBe(true);
+    // Spelet går vidare trots felet: svaren är öppna.
+    expect(srv!.rooms.get(code).state.phase).toBe('answering');
   });
 
   describe('checks that the song really started', () => {
@@ -115,7 +116,7 @@ describe('server spotify integration', () => {
     sock = ioc(`http://127.0.0.1:${srv.port}`, { transports: ['websocket'], forceNew: true });
     const { code } = await call(sock, 'host:create', { quiz: vquiz, pin: '1234' });
     await call(sock, 'host:auth', { code, pin: '1234' });
-    for (const type of ['startRound', 'play', 'showVideo']) await call(sock, 'host:action', { code, action: { type } });
+    for (const type of ['startRound', 'play', 'reveal', 'showVideo']) await call(sock, 'host:action', { code, action: { type } });
     const videoId = srv.rooms.get(code).state.video!.id;
     const notice = new Promise<any>(r => sock!.once('notice', r));
     const screen = ioc(`http://127.0.0.1:${srv.port}`, { transports: ['websocket'], forceNew: true });
@@ -300,13 +301,13 @@ describe('background music', () => {
   it('the pause plays the playlist at a lower volume, and the next song gets the volume back', async () => {
     const { urls, fetchFn } = recorder(80);
     const code = await start(fetchFn);
-    for (const type of ['startRound', 'play', 'startIntermission']) await call(sock!, 'host:action', { code, action: { type } });
+    for (const type of ['startRound', 'play', 'reveal', 'startIntermission']) await call(sock!, 'host:action', { code, action: { type } });
     await wait();
     expect(urls).toContain('PUT https://api.spotify.com/v1/me/player/play {"context_uri":"spotify:playlist:JUL123"}');
     expect(urls).toContain('PUT https://api.spotify.com/v1/me/player/volume?volume_percent=36');
     expect(srv!.rooms.get(code).musicVolume).toBe(80);
     urls.length = 0;
-    for (const type of ['endIntermission', 'reveal', 'next']) await call(sock!, 'host:action', { code, action: { type } });
+    for (const type of ['endIntermission', 'next']) await call(sock!, 'host:action', { code, action: { type } });
     await wait();
     const restore = urls.indexOf('PUT https://api.spotify.com/v1/me/player/volume?volume_percent=80');
     const song = urls.findIndex(u => u.includes('"uris":["spotify:track:b"]'));

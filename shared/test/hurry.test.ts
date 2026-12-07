@@ -89,7 +89,7 @@ describe('när svaren stängs går flödet vidare', () => {
     const near = gameWith({ type: 'nearYear', items: [item('x', 1990)] });
     const s = run(near, ...open, { type: 'submitYear', teamId: 'a', year: 1990, now: 1000 }, { type: 'closeAnswers', auto: true });
     expect(s.phase).toBe('revealed');
-    expect(publicView(s).reveal!.points).toEqual({ a: 5 });
+    expect(publicView(s).reveal!.points).toEqual({ a: 6 }); // exakt + närmast
     const tl = gameWith({ type: 'timeline', items: [item('s', 1970), item('x', 1990)] });
     expect(run(tl, ...open, { type: 'closeAnswers' }).phase).toBe('revealed');
   });

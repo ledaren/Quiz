@@ -208,7 +208,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     }
     if (action?.type === 'next') {
       clearTimeout(clipTimers.get(code));
-      if (state.phase === 'playing') void onPlay(code, state); // nästa låt i rundan startar direkt
+      if (state.phase === 'playing' || state.phase === 'answering') void onPlay(code, state); // nästa låt i rundan startar direkt
     }
     if (action && opts.onAction) opts.onAction(code, state, action, io);
   });
@@ -257,7 +257,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     s.on('host:action', safe(({ code, action }) => {
       const c = requireHost(s, code);
       if (!action || !HOST_ACTIONS.includes(action.type as any)) throw new Error('Okänd action');
-      const a = (action.type === 'openAnswers' || action.type === 'undo' || action.type === 'nextQuestion' ? { type: action.type, now: Date.now() } : action) as Action;
+      const a = (['openAnswers', 'undo', 'nextQuestion', 'play', 'next'].includes(action.type) ? { type: action.type, now: Date.now() } : action) as Action;
       rooms.dispatch(c, a);
       return {};
     }));

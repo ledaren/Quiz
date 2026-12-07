@@ -25,7 +25,9 @@ Ett quiz är en JSON-fil som laddas in på startsidan. Exempel med en runda av v
 ## Rundtyper
 
 ### `nearYear` – Närmast året
-Alla lag gissar årtal med en slider och får poäng efter hur nära de själva kommer, enligt `nearScale`. Förval: exakt 5 p, inom 2 år 3 p, inom 5 år 1 p. 50/50 låser slidern till rätt decennium. TV:n visar lagens gissningar på en tidslinje vid facit.
+Alla lag gissar vilket år **den här inspelningen** kom ut (för en cover alltså coverns år) med en slider. Svaren öppnas när låten börjar spela, så lagen kan gissa medan de lyssnar; med `"openOnPlay": false` trycker quizmastern **Öppna för svar** som förr.
+
+Varje lag får poäng efter hur nära det själv kom, enligt `nearScale`. Förval: exakt 5 p, inom 2 år 3 p, inom 5 år 1 p. Laget som kom närmast av alla får dessutom `closestBonus` (1), även om det hamnade utanför skalan; vid delad förstaplats får alla de lagen bonusen. 50/50 låser slidern till rätt decennium. TV:n visar lagens gissningar på en tidslinje vid facit, och det eller de lag som kom närmast märks med "Närmast!" (eller "Exakt!").
 
 ### `intro` – Introtävling
 Lagen buzzar. Första buzz pausar musiken, och laget säger låtens **titel** (titeln räcker). Du dömer det muntliga svaret:
@@ -100,7 +102,7 @@ En Spotify-spellista som spelas blandat på sänkt volym (cirka 45 %) i pausen o
 
 ## När alla har svarat
 - Flerval: frågan stängs direkt (svaren är låsta).
-- Närmast året och Tidslinjen: när alla anslutna lag som får svara har svarat blir det 5 sekunder kvar att ändra sig.
+- Närmast året och Tidslinjen: när alla anslutna lag som får svara har svarat blir det 5 sekunder kvar att ändra sig. I Närmast året räknas svarstiden från att låten börjar.
 - Fortsätt texten, Gissa julfilmen och finalen: svaren sparas medan lagen skriver, så där räknas bara knappen **Vi är klara!** i mobilen. När alla är klara blir det 5 sekunder kvar. Ett lag som ändrar sitt svar efteråt är inte klart längre.
 
 När svaren stängs (tiden ute, alla har svarat eller quizmastern stänger) går spelet vidare av sig självt:
@@ -147,6 +149,8 @@ Antal av varje per lag, standard 1: `"powerups": { "joker": 1, "blocker": 1, "fi
 | `wrongPenalty` | 1 | intro: avdrag för fel buzz, dras vid facit och aldrig under 0 (0 = av) |
 | `cardPoints` | 1 | timeline |
 | `cluePoints` | `[10, 8, 6, 4, 2]` | journey: 1–6 positiva heltal, poäng per ledtrådssteg |
+| `closestBonus` | 1 | nearYear: extra till laget som kom närmast (0 = av) |
+| `openOnPlay` | true | nearYear: svaren öppnas när låten börjar spela |
 | `nearScale` | `[{"within":0,"points":5},{"within":2,"points":3},{"within":5,"points":1}]` | nearYear: 1–5 rader, första raden vars `within` ≥ avståndet ger `points` |
 | `sliderMin`, `sliderMax` | 1950, 2025 (vidgas automatiskt så att rundans låtar ryms) | nearYear: sliderns intervall, inom 1900–2030; anger du egna måste låtarnas år rymmas |
 

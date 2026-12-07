@@ -1,4 +1,5 @@
 import { scoreNearYear } from '../score';
+import type { GameState } from '../types';
 import { currentItem, currentRound, GameError, hurryWhenEveryoneAnswered, requireOpenAnswers, requireTeam, type RoundRules } from './common';
 
 export const MIN_YEAR = 1900;
@@ -17,11 +18,24 @@ export const handleSubmitYear: RoundRules['handle'] = (s, a) => {
   return true;
 };
 
+/** Laget eller lagen vars gissning ligger närmast rätt år (tomt om ingen har svarat). */
+export function closestTeams(s: GameState): string[] {
+  const year = currentItem(s)!.year;
+  const entries = Object.entries(s.answers);
+  if (!entries.length) return [];
+  const best = Math.min(...entries.map(([, y]) => Math.abs(y - year)));
+  return entries.filter(([, y]) => Math.abs(y - year) === best).map(([t]) => t);
+}
 
-const awards = (s: Parameters<RoundRules['score']>[0]) =>
-  scoreNearYear(s.answers, currentItem(s)!.year, currentRound(s)!.settings.nearScale);
+/** Skalan för hur nära laget själv kom, plus bonus till den eller de som kom närmast. */
+function awards(s: GameState) {
+  const set = currentRound(s)!.settings;
+  const out = scoreNearYear(s.answers, currentItem(s)!.year, set.nearScale);
+  if (set.closestBonus > 0) for (const t of closestTeams(s)) out[t] = (out[t] ?? 0) + set.closestBonus;
+  return out;
+}
 
-/** Närmast året: alla lag får poäng efter hur nära de själva kommer. */
+/** Närmast året: alla lag får poäng efter hur nära de själva kommer, och den som kom närmast får bonus. */
 export const nearYearRules: RoundRules = {
   usesAnswerWindow: true,
   handle: handleSubmitYear,

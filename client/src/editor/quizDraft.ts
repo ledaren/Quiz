@@ -15,7 +15,7 @@ export interface DraftItem {
   /** Vart är vi på väg: 2–5 steg */
   steps?: DraftStep[];
 }
-export type DraftSettings = Record<string, number | number[] | NearStep[]>;
+export type DraftSettings = Record<string, number | boolean | number[] | NearStep[]>;
 export interface DraftRound {
   id: string; type: string; title: string; items: DraftItem[];
   settings?: DraftSettings;
