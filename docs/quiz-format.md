@@ -16,43 +16,69 @@ Ett quiz är en JSON-fil som laddas in på startsidan. Exempel med en runda av v
 | Fält | Krävs | Betydelse |
 |------|-------|-----------|
 | `id` | ja | Unikt inom rundan. |
-| `spotifyUri` | ja | `spotify:track:…`. Från länken `https://open.spotify.com/track/ABC?si=…` blir det `spotify:track:ABC`. |
-| `title`, `artist` | ja | Visas som facit. |
-| `year` | ja | Originalåret (Spotify visar ofta samlingsskivans år). |
+| `spotifyUri` | ja (frivillig i finalen; i Vart är vi på väg ligger den per steg) | `spotify:track:…`. Från länken `https://open.spotify.com/track/ABC?si=…` blir det `spotify:track:ABC`. |
+| `title`, `artist` | ja | Visas som facit. Vart är vi på väg behöver bara `title`; i finalen är båda frivilliga. |
+| `year` | ja (inte i Vart är vi på väg och finalen) | Originalåret (Spotify visar ofta samlingsskivans år). |
 | `startMs` | nej | Var låten börjar spela, i millisekunder (standard 0). |
 | `clipMs` | nej | Pausa automatiskt efter så många millisekunder. |
 
 ## Rundtyper
 
-### `year` – Gissa året (final)
-Används som final: lagen gissar årtalet med slidern, och svar inom `yearTolerance` år räknas som rätt (se Final). Som vanlig runda är den ersatt av `nearYear`: editorn erbjuder den bara för sista rundan. Äldre quiz med en vanlig `year`-runda går fortfarande att spela; där får närmast `closestPoints` (1) och exakt rätt dessutom `exactBonus` (2).
-
 ### `nearYear` – Närmast året
-Alla lag gissar årtal med en slider och får poäng efter hur nära de själva kommer, enligt `nearScale`. Förval: exakt 5 p, inom 2 år 3 p, inom 5 år 1 p. Kan inte vara final. 50/50 låser slidern till rätt decennium. TV:n visar lagens gissningar på en tidslinje vid facit.
+Alla lag gissar årtal med en slider och får poäng efter hur nära de själva kommer, enligt `nearScale`. Förval: exakt 5 p, inom 2 år 3 p, inom 5 år 1 p. 50/50 låser slidern till rätt decennium. TV:n visar lagens gissningar på en tidslinje vid facit.
 
 ### `intro` – Introtävling
 Lagen buzzar. Första buzz pausar musiken. Du dömer det muntliga svaret: **Rätt** ger `correctPoints` (2), **Fel** låser ute laget för låten och musiken fortsätter.
 
-### `questions` – Låt + följdfrågor
-Varje låt har `questions`: `[{ "id": "film", "text": "Vilken film?", "answer": "Love Actually", "wrong": "Titanic", "points": 1 }]` (`id`, `wrong` och `points` är frivilliga; `wrong` är det felaktiga alternativet som visas vid 50/50). Lagen skriver svar, du dömer Rätt / Halv / Fel. Svarstid 60 s.
+### `questions` – Låt + följdfrågor (flerval)
+Varje låt har `questions` med rätt svar och exakt tre felaktiga alternativ:
+
+```json
+"questions": [{ "id": "film", "text": "Vilken film?", "answer": "Love Actually", "wrongs": ["Titanic", "Grease", "Notting Hill"], "points": 1 }]
+```
+
+`id` och `points` är frivilliga. De fyra alternativen måste vara olika. De blandas i en fast ordning (samma i mobilen, på TV:n och hos dig, även efter omladdning) och visas som fyra färgknappar med ▲ ◆ ● ■. Svaren rättas automatiskt: rätt alternativ ger frågans poäng, inget dömande behövs. Laget kan byta svar tills tiden är ute. Svarstid 30 s.
 
 ### `lyrics` – Fortsätt texten
-Som `questions` med exakt en fråga: `"questions": [{ "answer": "på jordens mörka rund" }]` (frågetexten blir "Hur fortsätter texten?" om du inte anger `text`). `pauseMs` krävs: positionen i låten där musiken stannar, efter `startMs`. Efter facit spelar "Spela igen" låten vidare utan paus, så alla hör fortsättningen.
+En fråga med fritt svar: `"questions": [{ "answer": "på jordens mörka rund", "wrong": "i stugan varm och god" }]` (frågetexten blir "Hur fortsätter texten?" om du inte anger `text`; `wrong` är alternativet som visas vid 50/50). `pauseMs` krävs: positionen i låten där musiken stannar, efter `startMs`. Lagen skriver svar, du dömer Rätt / Halv / Fel. Efter facit spelar "Spela igen" låten vidare utan paus, så alla hör fortsättningen. Svarstid 60 s.
 
-### `thread` – Röda tråden
-`"thread": "Snö"` är svaret, och rundan har 2–8 låtar. Varje lag gissar en gång per låt. Rätt under låt 1 ger `maxPoints` (standard = antal låtar), sedan en poäng mindre per låt, minst 1. Tråden visas vid sista låtens facit.
+### `film` – Gissa julfilmen
+Varje film har en bild (`image`, uppladdad i editorn) och en fråga med fritt svar och valfritt `wrong` för 50/50. Du dömer Rätt / Halv / Fel. Svarstid 30 s.
 
 ### `timeline` – Tidslinje
 Minst 2 låtar. Den första är startkortet och dess år visas för alla. Varje följande låt placerar alla lag samtidigt på sin tidslinje. Rätt placering ger kortet och `cardPoints` (1).
 
-### `clues` – Ledtrådar (rebus)
-1–8 rebusar. Varje rebus har `title` (svaret) och `clues`: 2–6 rader text eller emoji, högst 120 tecken var, den lättaste sist. `spotifyUri` är valfri: finns den spelas låten från `startMs` när du visar facit (inget klipp). `artist` och `year` är valfria och visas bara vid facit. Ingen musik spelas medan ledtrådarna visas.
+### `journey` – Vart är vi på väg?
+1–8 resmål. Varje resmål har `title` (svaret) och `steps`: 2–5 steg, det svåraste först. Varje steg har en ledtråd `clue` (högst 160 tecken) och kan ha en egen låt (`spotifyUri`, `startMs`) som spelas när steget visas. `song` är låtens namn och visas först vid facit, eftersom låtarna själva är ledtrådar.
 
 ```json
-{ "id": "tomten", "title": "Tomten är far till alla barnen", "clues": ["🎅 ❤️ 👨‍👧‍👦", "🎬 1999", "Tomten är …"] }
+{ "id": "new-york", "title": "New York", "steps": [
+  { "clue": "En kopparkvinna med fackla hälsar alla båtar välkomna.", "spotifyUri": "spotify:track:…", "startMs": 30000, "song": "Eartha Kitt – Santa Baby" },
+  { "clue": "Gula taxibilar och Times Square.", "spotifyUri": "spotify:track:…", "startMs": 30000, "song": "The Pogues – Fairytale of New York" }
+] }
 ```
 
-Ledtrådarna kommer en i taget när du trycker Nästa ledtråd. Varje lag har **en** gissning per rebus, och den låses vid stegets poäng: `cluePoints` (standard `[10, 8, 6, 4, 2]`), där steg bortom listan får det sista värdet. Du dömer Rätt eller Fel, före eller efter facit. TV:n visar vilka lag som gissat men inte vad, förrän vid facit. En video kan bara visas efter facit. Kan inte vara final.
+Stegen kommer ett i taget när du trycker Nästa ledtråd. Varje lag har **en** gissning per resmål, och den låses vid stegets poäng: `cluePoints` (standard `[10, 8, 6, 4, 2]`), där steg bortom listan får det sista värdet. Du dömer Rätt eller Fel, före eller efter facit. TV:n visar vilka lag som gissat men inte vad, förrän vid facit. En video kan bara visas efter facit. 50/50 går inte att använda.
+
+### `final` – Finalen
+Sista rundan, och högst en. Den har `category` (krävs, högst 80 tecken) och exakt ett item med en fråga. Låten är valfri:
+
+```json
+{ "id": "final", "type": "final", "title": "Finalen", "category": "Julfilmer",
+  "items": [{ "id": "f1", "questions": [{ "text": "Vilken film …?", "answer": "Ensam hemma" }] }] }
+```
+
+Som finalfrågan i Jeopardy:
+1. Rundintrot visar kategorin och ställningen. Varje lag satsar 0 till sin poäng. Insatsen kan ändras tills du visar frågan.
+2. Frågan visas och lagen skriver ett svar (svarstid 45 s).
+3. Du dömer varje svar Rätt eller Fel. Avslöjandet går inte att starta förrän allt är dömt.
+4. Lagen avslöjas ett i taget, från lägst poäng (vid lika poäng i bokstavsordning). TV:n visar lagets svar, Rätt eller Fel, insatsen och den nya poängen. Rätt ger insatsen, fel eller inget svar tar den.
+5. När alla lag är avslöjade visas rätt svar och sedan slutställningen.
+
+Inga power-ups i finalen.
+
+## Borttagna rundtyper
+`year` (Vilket år), `thread` (Röda tråden), `clues` (Ledtrådar) och flaggan `"final": true` finns inte längre. Ett quiz som använder dem laddas inte; felet säger vad du ska använda i stället: Närmast året eller Tidslinjen för `year`, Vart är vi på väg för `thread` och `clues`, och en runda av typen `final` sist i stället för flaggan.
 
 Tips: flaggemoji (🇸🇪) visas som bokstäver i Windows, så undvik dem om TV-vyn körs på en Windows-dator.
 
@@ -60,24 +86,18 @@ Tips: flaggemoji (🇸🇪) visas som bokstäver i Windows, så undvik dem om TV
 Antal av varje per lag, standard 1: `"powerups": { "joker": 1, "blocker": 1, "fifty": 1 }`. Sätt 0 för att stänga av en.
 
 - **Joker** – används när rundans intro visas, före första låten. Dubbla poäng för laget hela rundan, även poäng du delar ut direkt och dömning efter facit. Inte i finalen.
-- **Blockera** – används medan låten spelas eller svaren är öppna, men inte när någon har buzzat. Laget väljer ett annat lag: det lagets svar på låten tas bort (en redan dömd trådgissning blir Fel och poängen dras av), och laget kan inte svara, buzza eller gissa förrän nästa låt. I Ledtrådar gäller spärren bara den aktuella ledtråden: blockeraren går inte att använda på sista ledtråden eller mot ett lag som redan gissat, och en lämnad gissning påverkas aldrig.
-- **50/50** – används medan låten spelas eller svaren är öppna. Bara laget självt ser ledtråden: följdfrågor och fortsätt texten visar rätt svar och `wrong` (frågor utan `wrong` får ingen ledtråd, och utan någon `wrong` på låten går 50/50 inte att använda); årtal och tidslinje visar rätt decennium; intro visar första bokstaven i artist och titel. Går inte i röda tråden eller Ledtrådar.
-
-## Final (`"final": true`)
-Sista rundan kan vara en final av typen `year`, `questions`, `lyrics` eller `timeline`. Före varje låt satsar lagen 0 till sin poäng (insatsen kan ändras tills du öppnar svaren). Insatsen ersätter rundans vanliga poäng: rätt ger insatsen, fel eller inget svar tar den. Följdfrågor ger en andel av insatsen efter hur många frågepoäng som dömts rätt (halv dom ger halva). För `year` räknas svar inom `yearTolerance` år som rätt. TV:n visar vilka lag som har satsat men inte hur mycket (beloppen skulle avslöja poängen); insatserna visas i slutställningen.
+- **Blockera** – används medan låten spelas eller svaren är öppna, men inte när någon har buzzat. Laget väljer ett annat lag: det lagets svar på låten tas bort, och laget kan inte svara, buzza eller gissa förrän nästa låt. I Vart är vi på väg gäller spärren bara den aktuella ledtråden: blockeraren går inte att använda på sista ledtråden eller mot ett lag som redan gissat, och en lämnad gissning påverkas aldrig.
+- **50/50** – används medan låten spelas eller svaren är öppna. Bara laget självt ser ledtråden: flerval döljer två av de felaktiga alternativen; fortsätt texten och Gissa julfilmen visar rätt svar och `wrong` (utan `wrong` går 50/50 inte att använda); årtal och tidslinje visar rätt decennium; intro visar första bokstaven i artist och titel. Går inte i Vart är vi på väg.
 
 ## Inställningar (`settings`, alla frivilliga)
 
 | Fält | Standard | Gäller |
 |------|----------|--------|
-| `answerSeconds` | 30 (60 för questions/lyrics) | year, questions, lyrics, timeline |
-| `closestPoints`, `exactBonus` | 1, 2 | year |
+| `answerSeconds` | 30 (60 för lyrics, 45 för final) | nearYear, questions, lyrics, film, timeline, final |
 | `correctPoints` | 2 | intro |
-| `maxPoints` | antal låtar | thread |
 | `cardPoints` | 1 | timeline |
-| `cluePoints` | `[10, 8, 6, 4, 2]` | clues: 1–6 positiva heltal, poäng per ledtrådssteg |
-| `yearTolerance` | 0 | final av typen year |
+| `cluePoints` | `[10, 8, 6, 4, 2]` | journey: 1–6 positiva heltal, poäng per ledtrådssteg |
 | `nearScale` | `[{"within":0,"points":5},{"within":2,"points":3},{"within":5,"points":1}]` | nearYear: 1–5 rader, första raden vars `within` ≥ avståndet ger `points` |
-| `sliderMin`, `sliderMax` | 1950, 2025 (vidgas automatiskt så att rundans låtar ryms) | year, nearYear: sliderns intervall, inom 1900–2030; anger du egna måste låtarnas år rymmas |
+| `sliderMin`, `sliderMax` | 1950, 2025 (vidgas automatiskt så att rundans låtar ryms) | nearYear: sliderns intervall, inom 1900–2030; anger du egna måste låtarnas år rymmas |
 
 Du kan alltid justera poäng med + och − i quizmastervyn.

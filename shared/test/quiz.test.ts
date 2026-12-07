@@ -45,6 +45,19 @@ describe('example quiz file', () => {
   });
 });
 
+describe('bundled quiz files', () => {
+  it('exempel.json and testkvall.json validate and use only the new round types', async () => {
+    const { readFileSync } = await import('node:fs');
+    for (const name of ['exempel', 'testkvall']) {
+      const q = validateQuiz(JSON.parse(readFileSync(new URL(`../../quizzes/${name}.json`, import.meta.url), 'utf8')));
+      const types = q.rounds.map(r => r.type);
+      expect(types, name).toContain('journey');
+      expect(types.at(-1), name).toBe('final');
+      expect(q.rounds.filter(r => r.type === 'questions').flatMap(r => r.items).flatMap(i => i.questions ?? []).every(x => x.wrongs?.length === 3), name).toBe(true);
+    }
+  });
+});
+
 describe('phase 2 round types', () => {
   const it2 = (id: string, extra: Record<string, unknown> = {}) => ({ id, spotifyUri: `spotify:track:${id}`, title: 'T', artist: 'A', year: 1990, ...extra });
   const q = (round: Record<string, unknown>) => ({ id: 'q', title: 'Q', rounds: [{ id: 'r', title: 'R', ...round }] });

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { itemLabel, taskText, yearWinLabel } from '../src/taskText';
+import { itemLabel, pointsLabel, taskText, yearWinLabel } from '../src/taskText';
 
 describe('taskText', () => {
   it('says what to listen for in each round type', () => {
@@ -12,6 +12,10 @@ describe('taskText', () => {
   it('the final shows the category at the round intro and the question after', () => {
     expect(taskText({ roundType: 'final', phase: 'roundIntro', category: 'Julfilmer' })).toBe('Kategori: Julfilmer');
     expect(taskText({ roundType: 'final', phase: 'playing', category: 'Julfilmer', questions: [{ id: 'q', text: 'Vilken film?', points: 1 }] })).toBe('Vilken film?');
+  });
+  it('the final question shows no points – the wager decides', () => {
+    expect(pointsLabel('final', 1)).toBe('');
+    expect(pointsLabel('film', 2)).toBe('2 p');
   });
   it('film uses the question text of the picture', () => {
     expect(taskText({ roundType: 'film', questions: [{ id: 'f', text: 'Vilken julfilm?', points: 1 }] })).toBe('Vilken julfilm?');

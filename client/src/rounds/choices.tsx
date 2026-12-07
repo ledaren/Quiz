@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { PublicView, TeamView } from '@julquiz/shared';
 import { colorHex } from '../shared-ui';
+import { pointsLabel } from '../taskText';
 
 /** Flervalets fyra symboler, i alternativens ordning. */
 export const CHOICE_SYMBOLS = ['▲', '◆', '●', '■'] as const;
@@ -25,7 +26,7 @@ export function ChoiceAnswers({ view, act }: { view: TeamView; act: Act }) {
         const hidden = view.myFifty?.hidden?.[q.id] ?? [];
         return (
           <fieldset key={q.id} className="choice-q">
-            <legend>{q.text} <small className="q-pts-phone">{q.points} p</small></legend>
+            <legend>{q.text} <small className="q-pts-phone">{pointsLabel(view.roundType, q.points)}</small></legend>
             <div className="choices">
               {(q.choices ?? []).map((c, i) => {
                 const on = mine[q.id] === c;

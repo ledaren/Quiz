@@ -143,7 +143,7 @@ export function WagerForm({ view, act }: { view: TeamView; act: Act }) {
   return (
     <form className="panel wager" onSubmit={e => { e.preventDefault(); submit(); }}>
       <label className="field">
-        <span>{view.category ? `Kategori: ${view.category}. ` : ''}Ni kan satsa 0–{max} poäng</span>
+        <span>Ni kan satsa 0–{max} poäng</span>
         <input inputMode="numeric" value={amount} onChange={e => setAmount(e.target.value.replace(/\D/g, ''))} aria-label="Insats" />
       </label>
       <div className="wager-quick" role="group" aria-label="Snabbval">

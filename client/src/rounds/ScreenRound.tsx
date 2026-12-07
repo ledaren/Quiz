@@ -2,7 +2,7 @@ import type { PublicView } from '@julquiz/shared';
 import { colorHex, TeamDot } from '../shared-ui';
 import { clueStepPoints, TimelineList } from './TeamRound';
 import { revealLeadsWithYear } from '../revealHead';
-import { taskText } from '../taskText';
+import { pointsLabel, taskText } from '../taskText';
 import { ChoiceBoard } from './choices';
 
 const nameOf = (v: PublicView, id: string) => v.teams.find(t => t.id === id);
@@ -21,7 +21,7 @@ function Questions({ view }: { view: PublicView }) {
   }
   return (
     <ol className="screen-questions">
-      {view.questions?.map(q => <li key={q.id}><span>{q.text}</span> <small className="q-pts">{q.points} p</small></li>)}
+      {view.questions?.map(q => <li key={q.id}><span>{q.text}</span> <small className="q-pts">{pointsLabel(view.roundType, q.points)}</small></li>)}
     </ol>
   );
 }

@@ -22,6 +22,11 @@ export function itemWord(t: PublicView['roundType']): string {
   return t === 'film' ? 'Bild' : t === 'journey' ? 'Resmål' : 'Låt';
 }
 
+/** Poängen bredvid en fråga; tom i finalen, där insatsen avgör. */
+export function pointsLabel(t: PublicView['roundType'], points: number): string {
+  return t === 'final' ? '' : `${points} p`;
+}
+
 /** "Låt 2 av 5", "Bild 1 av 3" eller "Resmål 1 av 2". */
 export function itemLabel(v: Pick<PublicView, 'roundType' | 'itemNo' | 'itemCount'>): string {
   return `${itemWord(v.roundType)} ${v.itemNo} av ${v.itemCount}`;

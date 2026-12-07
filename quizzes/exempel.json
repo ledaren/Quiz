@@ -89,13 +89,21 @@
               "id": "artist",
               "text": "Vilket band?",
               "answer": "Coldplay",
-              "wrongs": ["Keane", "Travis", "Snow Patrol"]
+              "wrongs": [
+                "Keane",
+                "Travis",
+                "Snow Patrol"
+              ]
             },
             {
               "id": "stad",
               "text": "I vilken stad spelades musikvideon in?",
               "answer": "London",
-              "wrongs": ["Manchester", "Dublin", "Glasgow"],
+              "wrongs": [
+                "Manchester",
+                "Dublin",
+                "Glasgow"
+              ],
               "points": 2
             }
           ]
@@ -168,13 +176,11 @@
       ]
     },
     {
-      "id": "ledtradar",
+      "id": "resan",
       "type": "journey",
-      "title": "Ledtrådar",
+      "title": "Vart är vi på väg?",
       "settings": {
         "cluePoints": [
-          10,
-          8,
           6,
           4,
           2
@@ -182,38 +188,50 @@
       },
       "items": [
         {
-          "id": "tomten-far",
-          "title": "Tomten är far till alla barnen",
+          "id": "new-york",
+          "title": "New York",
           "steps": [
             {
-              "clue": "🎅 ❤️ 👨‍👧‍👦"
+              "clue": "Vi landar i en stad där en kopparkvinna med fackla hälsar alla båtar välkomna.",
+              "spotifyUri": "spotify:track:1foCxQtxBweJtZmdxhEHVO",
+              "startMs": 30000,
+              "song": "Eartha Kitt – Santa Baby"
             },
             {
-              "clue": "🎬 1999"
+              "clue": "Här åker man skridskor under en jättegran vid Rockefeller Center.",
+              "spotifyUri": "spotify:track:2uFaJJtFpPDc5Pa95XzTvg",
+              "startMs": 30000,
+              "song": "Dean Martin – Let It Snow! Let It Snow! Let It Snow!"
             },
             {
-              "clue": "🏠 🎄 💔 🍷"
-            },
-            {
-              "clue": "Tomten är …"
+              "clue": "Gula taxibilar, Times Square – och NYPD:s kör sjunger \"Galway Bay\".",
+              "spotifyUri": "spotify:track:3VTNVsTTu05dmTsVFrmGpK",
+              "startMs": 30000,
+              "song": "The Pogues feat. Kirsty MacColl – Fairytale of New York"
             }
           ]
         },
         {
-          "id": "ensam-hemma",
-          "title": "Ensam hemma",
+          "id": "lappland",
+          "title": "Lappland",
           "steps": [
             {
-              "clue": "🏠 👦"
+              "clue": "Här står solen inte upp alls på några veckor runt jul.",
+              "spotifyUri": "spotify:track:30EQtLJ83pTvFVlYUtiZVb",
+              "startMs": 30000,
+              "song": "Aled Jones – Walking in the Air"
             },
             {
-              "clue": "✈️ 👨‍👩‍👧‍👦 ❌"
+              "clue": "Himlen lyser grönt och renar drar slädar över snön.",
+              "spotifyUri": "spotify:track:4so0Wek9Ig1p6CRCHuINwW",
+              "startMs": 30000,
+              "song": "Bing Crosby – White Christmas"
             },
             {
-              "clue": "🪤 🦹 🦹"
-            },
-            {
-              "clue": "Macaulay Culkin"
+              "clue": "Jokkmokks marknad, Kiruna och Ishotellet i Jukkasjärvi.",
+              "spotifyUri": "spotify:track:2uFaJJtFpPDc5Pa95XzTvg",
+              "startMs": 30000,
+              "song": "Dean Martin – Let It Snow! Let It Snow! Let It Snow!"
             }
           ]
         }
@@ -226,10 +244,16 @@
       "category": "Julfilmer",
       "items": [
         {
-          "id": "feliz",
+          "id": "finalfraga",
+          "spotifyUri": "spotify:track:0oPdaY4dXtc3ZsaG17V972",
+          "title": "Feliz Navidad",
+          "artist": "José Feliciano",
+          "year": 1970,
+          "startMs": 0,
           "questions": [
             {
-              "text": "Vilken film från 1990 utspelar sig i en villa i Chicago där en åttaåring blivit lämnad hemma över julen?",
+              "id": "q1",
+              "text": "Vilken film från 1990 handlar om en åttaåring som blir lämnad hemma över julen i Chicago?",
               "answer": "Ensam hemma"
             }
           ]

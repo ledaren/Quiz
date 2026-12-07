@@ -4,6 +4,7 @@ import YearSlider from '../components/YearSlider';
 import { rangeFor } from '../yearSlider';
 import { fmtPts } from './Powerups';
 import { ChoiceAnswers } from './choices';
+import { pointsLabel } from '../taskText';
 
 type Act = (action: Record<string, unknown>) => Promise<unknown>;
 
@@ -15,7 +16,7 @@ export const RULE_TEXT: Record<string, string> = {
   film: 'Titta på bilden på TV:n och skriv vilken film den är från.',
   nearYear: 'Gissa vilket år låten kom ut – ju närmare, desto fler poäng.',
   journey: 'Ledtrådarna kommer en i taget, med musik. Gissa resmålet tidigt för fler poäng – men ni har bara en gissning.',
-  final: 'Satsa på kategorin innan frågan visas – högst det ni har.',
+  final: 'Ni ser kategorin nu – frågan visas först när alla har satsat.',
 };
 
 /** Regeltext för rundan med rundans poäng på en egen rad. */
@@ -86,7 +87,7 @@ function TextAnswers({ view, act }: { view: TeamView; act: Act }) {
     <form className="stack" onSubmit={e => { e.preventDefault(); void submit(); }}>
       {qs.map(q => (
         <label key={q.id} className="field">
-          <span>{q.text} <small className="q-pts-phone">{q.points} p</small></span>
+          <span>{q.text} <small className="q-pts-phone">{pointsLabel(view.roundType, q.points)}</small></span>
           {view.myFifty?.options?.[q.id] && (
             <span className="fifty-options" role="group" aria-label="50/50-alternativ">
               {view.myFifty.options[q.id].map(o => (

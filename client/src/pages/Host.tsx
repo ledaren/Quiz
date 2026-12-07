@@ -7,7 +7,7 @@ import { Qr, TeamDot, useJoinBase, useSecondsLeft } from '../shared-ui';
 import { fmtPts } from '../rounds/Powerups';
 import { HostJudge, teamAnswerText } from '../rounds/HostRound';
 import { winnersText } from '../podium';
-import { itemWord } from '../taskText';
+import { itemWord, pointsLabel } from '../taskText';
 
 /** Vart är vi på väg: quizmastern är på resmålets sista ledtråd. */
 const onLastClue = (v: HostView) => (v.clueStep ?? 0) >= (v.clueCount ?? 1) - 1;
@@ -202,7 +202,7 @@ export default function Host() {
             {view.roundType === 'lyrics' && item.pauseMs !== undefined && <p className="muted">Pausar vid {Math.round(item.pauseMs / 1000)} s</p>}
           </>}
           {item.questions && view.roundType !== 'film' && (
-            <ul className="facit-qs">{item.questions.map(q => <li key={q.id}>{q.text} <strong>{q.answer}</strong> <span className="muted">{q.points} p</span></li>)}</ul>
+            <ul className="facit-qs">{item.questions.map(q => <li key={q.id}>{q.text} <strong>{q.answer}</strong> <span className="muted">{pointsLabel(view.roundType, q.points)}</span></li>)}</ul>
           )}
           {!view.intermission && <div className="row">
             {view.roundType !== 'journey' && (view.roundType !== 'final' || item.spotifyUri) && (
