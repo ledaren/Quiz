@@ -37,7 +37,15 @@ Varje låt har `questions` med rätt svar och exakt tre felaktiga alternativ:
 "questions": [{ "id": "film", "text": "Vilken film?", "answer": "Love Actually", "wrongs": ["Titanic", "Grease", "Notting Hill"], "points": 1 }]
 ```
 
-`id` och `points` är frivilliga. De fyra alternativen måste vara olika. De blandas i en fast ordning (samma i mobilen, på TV:n och hos dig, även efter omladdning) och visas som fyra färgknappar med ▲ ◆ ● ■. Svaren rättas automatiskt: rätt alternativ ger frågans poäng, inget dömande behövs. Laget kan byta svar tills tiden är ute. Svarstid 30 s.
+`id` och `points` är frivilliga. De fyra alternativen måste vara olika. De blandas i en fast ordning (samma i mobilen, på TV:n och hos dig, även efter omladdning) och visas som fyra färgknappar med ▲ ◆ ● ■. Svaren rättas automatiskt: rätt alternativ ger frågans poäng, inget dömande behövs.
+
+Frågorna visas en i taget medan låten spelar vidare:
+1. **Öppna fråga 1.** Frågan visas på TV:n och i mobilerna. Svarstid 30 s.
+2. Lagets svar låses vid första trycket. När alla anslutna lag som inte är blockerade har svarat stängs frågan direkt.
+3. **Visa svar.** TV:n visar rätt alternativ och vilka lag som valde vad. Mobilen visar Rätt eller Fel.
+4. **Nästa fråga** öppnar nästa fråga direkt. Efter sista frågan visar **Visa facit** låtens titel, en sammanfattning av frågorna och poängen.
+
+Poängen räknas vid låtens facit.
 
 ### `lyrics` – Fortsätt texten
 En fråga med fritt svar: `"questions": [{ "answer": "på jordens mörka rund", "wrong": "i stugan varm och god" }]` (frågetexten blir "Hur fortsätter texten?" om du inte anger `text`; `wrong` är alternativet som visas vid 50/50). `pauseMs` krävs: positionen i låten där musiken stannar, efter `startMs`. Lagen skriver svar, du dömer Rätt / Halv / Fel. Efter facit spelar "Spela igen" låten vidare utan paus, så alla hör fortsättningen. Svarstid 60 s.
@@ -87,7 +95,7 @@ Antal av varje per lag, standard 1: `"powerups": { "joker": 1, "blocker": 1, "fi
 
 - **Joker** – används när rundans intro visas, före första låten. Dubbla poäng för laget hela rundan, även poäng du delar ut direkt och dömning efter facit. Inte i finalen.
 - **Blockera** – används medan låten spelas eller svaren är öppna, men inte när någon har buzzat. Laget väljer ett annat lag: det lagets svar på låten tas bort, och laget kan inte svara, buzza eller gissa förrän nästa låt. I Vart är vi på väg gäller spärren bara den aktuella ledtråden: blockeraren går inte att använda på sista ledtråden eller mot ett lag som redan gissat, och en lämnad gissning påverkas aldrig.
-- **50/50** – används medan låten spelas eller svaren är öppna. Bara laget självt ser ledtråden: flerval döljer två av de felaktiga alternativen; fortsätt texten och Gissa julfilmen visar rätt svar och `wrong` (utan `wrong` går 50/50 inte att använda); årtal och tidslinje visar rätt decennium; intro visar första bokstaven i artist och titel. Går inte i Vart är vi på väg.
+- **50/50** – används medan låten spelas eller svaren är öppna. Bara laget självt ser ledtråden: flerval döljer två av de felaktiga alternativen på frågan som visas (50/50 kan tas igen på nästa fråga); fortsätt texten och Gissa julfilmen visar rätt svar och `wrong` (utan `wrong` går 50/50 inte att använda); årtal och tidslinje visar rätt decennium; intro visar första bokstaven i artist och titel. Går inte i Vart är vi på väg.
 
 ## Inställningar (`settings`, alla frivilliga)
 
