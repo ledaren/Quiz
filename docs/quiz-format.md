@@ -55,21 +55,21 @@ Frågorna visas en i taget medan låten spelar vidare:
 Poängen räknas vid låtens facit. Ett lag som har alla frågor rätt på en låt med minst två frågor får dessutom `fullHouseBonus` (1 p, 0 = av), och TV:n visar "Fullt hus". Jokern dubblar även bonusen.
 
 ### `lyrics` – Fortsätt texten
-En fråga med fritt svar: `"questions": [{ "answer": "på jordens mörka rund", "wrong": "i stugan varm och god" }]` (frågetexten blir "Hur fortsätter texten?" om du inte anger `text`; `wrong` är alternativet som visas vid 50/50). `pauseMs` krävs: positionen i låten där musiken stannar, efter `startMs`. Frågan ger 3 p om inget annat anges (halvrätt ger hälften). Svarstid 40 s.
+En fråga med fritt svar: `"questions": [{ "answer": "på jordens mörka rund", "wrong": "i stugan varm och god" }]` (frågetexten blir "Hur fortsätter texten?" om du inte anger `text`; `wrong` är alternativet som visas vid 50/50). `pauseMs` krävs: positionen i låten där musiken stannar, efter `startMs`. Frågan ger 4 p om inget annat anges (halvrätt ger hälften). Svarstid 40 s.
 
 Rundintrot säger åt lagen att ha mobilen redo, och medan låten spelar står det i mobilen och på TV:n att svarsrutan öppnas när musiken tystnar. När musiken stannar vid `pauseMs` öppnas svaren av sig själva (utan Spotify trycker du **Öppna för svar**). Lagen skriver raden och trycker **Vi är klara!**.
 
 Du ser ett förslag på dom för varje svar, markerat med guldkant. Förslaget jämför orden med facit och godtar små stavfel: nästan hela raden ger Rätt, ungefär halva ger Halv, annars Fel. **Godkänn förslagen** dömer alla på en gång; ändra sedan det som inte stämmer. Vid facit visas raden stort på TV:n och musiken spelar från 3 s före pausen, så att alla hör upptakten och sedan rätt rad. "Spela igen" gör samma sak.
 
 ### `film` – Gissa filmen
-Vilken film som helst, inte bara julfilmer – gärna en skärmdump där det inte är självklart vilken film det är. Varje film har en bild (`image`, uppladdad i editorn) och en fråga med fritt svar och valfritt `wrong` för 50/50. Rätt film ger 2 p. Svaren öppnas när bilden visas (med `openOnPlay: false` trycker du **Öppna för svar**). Svarstid 60 s, så att laget hinner prata ihop sig; **Vi är klara!** kortar tiden som vanligt.
+Vilken film som helst, inte bara julfilmer – gärna en skärmdump där det inte är självklart vilken film det är. Varje film har en bild (`image`, uppladdad i editorn) och en fråga med fritt svar och valfritt `wrong` för 50/50. Rätt film ger 3 p. Svaren öppnas när bilden visas (med `openOnPlay: false` trycker du **Öppna för svar**). Svarstid 45 s, så att laget hinner prata ihop sig; **Vi är klara!** kortar tiden som vanligt.
 
 Svaren rättas automatiskt mot filmens namn (`title`) och titlarna i `accept` (t.ex. `["The Lion King"]` för Lejonkungen). Stora och små bokstäver, skiljetecken och små stavfel spelar ingen roll. Du kan ändra domen före och efter facit.
 
 Medan bilden visas spelar quizets bakgrundsmusik (`backgroundMusic`) på sänkt volym, så att lagen kan diskutera utan att grannlaget hör. Har filmen en egen låt (`spotifyUri`, `startMs`, `song` som etikett i editorn) spelas den i stället, också sänkt. Musiken tystnar vid facit. Utan spellista och låt är det tyst.
 
 ### `timeline` – Tidslinje
-Minst 2 låtar. Den första är startkortet och dess år visas för alla. Varje följande låt placerar alla lag samtidigt på sin tidslinje, medan låten spelar: lagen kan välja plats när låten börjar (stängs av med `openOnPlay: false`, då trycker du **Öppna för svar**). Svarstid 45 s. Rätt placering ger kortet och `cardPoints` (2).
+Minst 2 låtar. Den första är startkortet och dess år visas för alla. Varje följande låt placerar alla lag samtidigt på sin tidslinje, medan låten spelar: lagen kan välja plats när låten börjar (stängs av med `openOnPlay: false`, då trycker du **Öppna för svar**). Svarstid 45 s. Rätt placering ger kortet och `cardPoints` (3).
 
 Vid facit glider det vunna kortet in på sin plats på TV:n och i mobilen. Hos lag som placerade fel ligger kortet överstruket där de lade det, så att alla ser hur nära de var.
 
@@ -107,7 +107,7 @@ Låtar som i introt (`spotifyUri`, `startMs`, `title`, `artist`, `year`). `accep
 { "id": "s1", "spotifyUri": "spotify:track:…", "startMs": 0, "title": "Last Christmas", "artist": "Wham!", "year": 1984, "accept": ["Sista julen"] }
 ```
 
-Låten spelas i allt längre klipp från `startMs`: `snippetSteps` (standard `[1000, 3000, 6000, 12000]` ms). Quizmastern trycker **Nästa klipp** för nästa steg, och **Spela igen** spelar om det aktuella klippet. Varje lag har **en** gissning per låt och skriver titeln i mobilen. Gissningen låses vid stegets poäng: `snippetPoints` (standard `[4, 3, 2, 1]`; steg bortom listan får det sista värdet).
+Låten spelas i allt längre klipp från `startMs`: `snippetSteps` (standard `[1000, 3000, 6000, 12000]` ms). Quizmastern trycker **Nästa klipp** för nästa steg, och **Spela igen** spelar om det aktuella klippet. Varje lag har **en** gissning per låt och skriver titeln i mobilen. Gissningen låses vid stegets poäng: `snippetPoints` (standard `[3, 2, 1, 1]`; steg bortom listan får det sista värdet).
 
 Gissningen rättas direkt mot `title` och `accept`. Stora och små bokstäver, accenter, skiljetecken, "the" i början, parenteser och tillägg efter " - " (t.ex. "Remastered") spelar ingen roll. Små stavfel godtas: 1 fel i titlar upp till 7 tecken, 2 upp till 13 och 3 i längre. Hela titeln inbäddad i en längre gissning ("Last Christmas med Wham") räknas också. Quizmastern ser domen direkt och kan ändra den, före och efter facit; lagen ser den först vid facit. När alla anslutna lag har gissat kommer facit direkt, annars trycker quizmastern **Visa facit**. Vid facit spelas låten från `startMs` utan stopp.
 
@@ -182,16 +182,16 @@ Antal av varje per lag, standard 1: `"powerups": { "joker": 1, "blocker": 1, "fi
 
 | Fält | Standard | Gäller |
 |------|----------|--------|
-| `answerSeconds` | 30 (20 för questions, 40 för lyrics, 45 för timeline och final, 60 för film) | nearYear, questions, sack, lyrics, film, timeline, final |
+| `answerSeconds` | 30 (20 för questions, 40 för lyrics, 45 för timeline, film och final) | nearYear, questions, sack, lyrics, film, timeline, final |
 | `correctPoints` | 3 | intro: rätt titel |
 | `artistBonus` | 1 | intro: extra när laget också säger artisten (0 = av) |
 | `wrongPenalty` | 1 | intro: avdrag för fel buzz, dras vid facit och aldrig under 0 (0 = av) |
-| `cardPoints` | 2 | timeline |
+| `cardPoints` | 3 | timeline |
 | `wagerFloor` | 5 | final: alla får satsa minst så här många poäng, även med färre (0 = högst sin poäng) |
 | `cluePoints` | `[10, 8, 6, 4, 2]` | journey: 1–6 positiva heltal, poäng per ledtrådssteg |
 | `sackPoints` | `[1, 2, 3, 4, 5]` | sack: 1–10 positiva heltal, vad varje fråga lägger i säcken |
 | `snippetSteps` | `[1000, 3000, 6000, 12000]` | snippet: 2–6 allt längre klipplängder i ms, 500–60000 |
-| `snippetPoints` | `[4, 3, 2, 1]` | snippet: 1–6 positiva heltal, poäng per steg |
+| `snippetPoints` | `[3, 2, 1, 1]` | snippet: 1–6 positiva heltal, poäng per steg |
 | `closestBonus` | 1 | nearYear: extra till laget som kom närmast (0 = av) |
 | `openOnPlay` | true | nearYear, timeline, questions och film: svaren (första frågan) öppnas när låten börjar spela eller bilden visas |
 | `fullHouseBonus` | 1 | questions: extra för alla rätt på en låt med minst två frågor (0 = av) |

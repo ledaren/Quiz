@@ -6,10 +6,18 @@ const CATEGORY_MAX_LEN = 80;
 export const DEFAULT_CLUE_POINTS = [10, 8, 6, 4, 2];
 export const DEFAULT_SACK_POINTS = [1, 2, 3, 4, 5];
 export const DEFAULT_SNIPPET_STEPS = [1000, 3000, 6000, 12000];
-export const DEFAULT_SNIPPET_POINTS = [4, 3, 2, 1];
+// Snabb runda: lite lägre poäng per låt, så att den inte ger mer per minut än de andra.
+export const DEFAULT_SNIPPET_POINTS = [3, 2, 1, 1];
 const CLUE_MAX_LEN = 160;
 export const DEFAULT_NEAR_SCALE: NearStep[] = [{ within: 0, points: 5 }, { within: 2, points: 3 }, { within: 5, points: 1 }];
 const YEAR_MIN = 1900, YEAR_MAX = 2030;
+/** Svarstiden en runda får om quizet inte anger någon. */
+export const defaultAnswerSeconds = (type: string) =>
+  type === 'lyrics' ? 40 : type === 'final' || type === 'timeline' || type === 'film' ? 45 : type === 'questions' ? 20 : 30;
+/** Poängen en fråga ger om den inte anger någon: flerval 2, film 3, fortsätt texten 4, finalen 1 (den spelar om insatsen). */
+export const defaultQuestionPoints = (type: string) => (type === 'questions' ? 2 : type === 'film' ? 3 : type === 'lyrics' ? 4 : 1);
+export const DEFAULT_CARD_POINTS = 3;
+
 export const LYRICS_DEFAULT_QUESTION = 'Hur fortsätter texten?';
 export const FILM_DEFAULT_QUESTION = 'Vilken film?';
 /** Bild sparad på servern. */
@@ -59,7 +67,7 @@ function validateQuestion(v: unknown, idx: number, where: string, defaultText?: 
       text: str(v.text, `${w}: frågetext (text)`),
       answer: answer.trim(),
       // Flervalet ger 2 p per fråga som standard, så att rundan väger lika tungt som de andra.
-      points: optNum(v.points, `${w}: points`, 2),
+      points: optNum(v.points, `${w}: points`, defaultQuestionPoints('questions')),
       wrongs: validateWrongs(v.wrongs, answer, w),
     };
   }
@@ -148,7 +156,7 @@ function validateSong(v: Record<string, unknown>, where: string, type: RoundType
   if (type === 'questions' || type === 'lyrics') {
     if (!Array.isArray(v.questions) || v.questions.length === 0) throw new Error(`${where}: frågor (questions) saknas`);
     if (type === 'lyrics' && v.questions.length !== 1) throw new Error(`${where}: fortsätt texten ska ha exakt en fråga`);
-    item.questions = v.questions.map((q, i) => validateQuestion(q, i, where, type === 'lyrics' ? LYRICS_DEFAULT_QUESTION : undefined, type === 'questions', type === 'lyrics' ? 3 : 1));
+    item.questions = v.questions.map((q, i) => validateQuestion(q, i, where, type === 'lyrics' ? LYRICS_DEFAULT_QUESTION : undefined, type === 'questions', defaultQuestionPoints(type)));
     const ids = new Set(item.questions.map(q => q.id));
     if (ids.size !== item.questions.length) throw new Error(`${where}: två frågor har samma id`);
   }
@@ -258,7 +266,7 @@ function validateSnippetSteps(v: unknown, where: string): number[] {
 function validateSnippetPoints(v: unknown, where: string): number[] {
   if (v === undefined) return [...DEFAULT_SNIPPET_POINTS];
   const ok = Array.isArray(v) && v.length >= 1 && v.length <= 6 && v.every(p => typeof p === 'number' && Number.isInteger(p) && p > 0);
-  if (!ok) throw new Error(`${where}: stegens poäng (snippetPoints) ska vara 1–6 positiva heltal, t.ex. 4, 3, 2, 1`);
+  if (!ok) throw new Error(`${where}: stegens poäng (snippetPoints) ska vara 1–6 positiva heltal, t.ex. 3, 2, 1, 1`);
   return [...(v as number[])];
 }
 
@@ -281,8 +289,8 @@ function validateFilm(v: Record<string, unknown>, where: string): Item {
     artist: '',
     year: 0,
     startMs: optNum(v.startMs, `${where}: startMs`, 0),
-    // Filmen ger 2 p som standard.
-    questions: v.questions.map((q, i) => validateQuestion(q, i, where, FILM_DEFAULT_QUESTION, false, 2)),
+    // Filmen ger 3 p som standard (ungefär 2 p per minut, som de andra rundorna).
+    questions: v.questions.map((q, i) => validateQuestion(q, i, where, FILM_DEFAULT_QUESTION, false, defaultQuestionPoints('film'))),
   };
   // Valfri låt från filmen, som spelas (på sänkt volym) medan lagen diskuterar.
   const uri = optUri(v.spotifyUri, where);
@@ -316,11 +324,11 @@ function validateRound(v: unknown, idx: number, itemProblems?: string[]): Round 
       try { return [validateItem(it, `${where}, ${itemWord} ${i + 1}`, type)]; } catch (e) { itemProblems.push((e as Error).message); return []; }
     }),
     settings: {
-      answerSeconds: optNum(s.answerSeconds, `${where}: answerSeconds`, type === 'lyrics' ? 40 : type === 'film' ? 60 : type === 'final' || type === 'timeline' ? 45 : type === 'questions' ? 20 : 30),
+      answerSeconds: optNum(s.answerSeconds, `${where}: answerSeconds`, defaultAnswerSeconds(type)),
       correctPoints: optNum(s.correctPoints, `${where}: correctPoints`, 3),
       artistBonus: nonNeg(s.artistBonus, `${where}: artistBonus`, 1),
       wrongPenalty: nonNeg(s.wrongPenalty, `${where}: wrongPenalty`, 1),
-      cardPoints: optNum(s.cardPoints, `${where}: cardPoints`, 2),
+      cardPoints: optNum(s.cardPoints, `${where}: cardPoints`, DEFAULT_CARD_POINTS),
       nearScale: validateNearScale(s.nearScale, where),
       closestBonus: nonNeg(s.closestBonus, `${where}: closestBonus`, 1),
       fullHouseBonus: nonNeg(s.fullHouseBonus, `${where}: fullHouseBonus`, 1),

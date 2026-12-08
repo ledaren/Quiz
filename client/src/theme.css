@@ -348,6 +348,11 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .tree-node:hover { background: var(--spruce-3); }
 .tree-node.on { border-color: var(--saffron); background: var(--spruce-3); }
 .tree-quiz { font-size: 1.0625rem; font-weight: 800; }
+.time-warn { color: #FFB38A; font-weight: 700; }
+.balance table { width: 100%; border-collapse: collapse; font-size: .9375rem; }
+.balance th, .balance td { text-align: left; padding: .3rem .5rem; border-bottom: 1px solid var(--spruce-3); }
+.balance th:not(:first-child), .balance td:not(:first-child) { text-align: right; white-space: nowrap; }
+.balance .pace-off td:last-child { color: #FFB38A; font-weight: 700; }
 .tree-item { font-weight: 500; }
 .tree-tools { display: flex; gap: .15rem; opacity: .55; }
 .tree-line:hover .tree-tools, .tree-tools:focus-within { opacity: 1; }

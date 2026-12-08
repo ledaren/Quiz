@@ -1,3 +1,4 @@
+import { estimateQuiz, estimateRound, TARGET_MINUTES, type RoundEstimate } from '@julquiz/shared';
 import type { DraftQuiz } from './quizDraft';
 
 export type Selection = { kind: 'quiz' } | { kind: 'round'; round: number } | { kind: 'item'; round: number; item: number };
@@ -12,6 +13,16 @@ export const itemNoun = (type: string, n: number) =>
   type === 'film' ? (n === 1 ? 'film' : 'filmer') : type === 'journey' ? (n === 1 ? 'resmål' : 'resmål') : type === 'final' ? 'fråga'
     : type === 'sack' ? (n === 1 ? 'fråga' : 'frågor') : n === 1 ? 'låt' : 'låtar';
 
+/** "≈ 4 min · max 18 p": rundans ungefärliga tid och mesta poäng, för att se balansen. */
+export const estimateText = (e: RoundEstimate) =>
+  `≈ ${Math.max(1, Math.round(e.seconds / 60))} min${e.maxPoints !== undefined ? ` · max ${e.maxPoints.toLocaleString('sv-SE')} p` : ' · insats'}`;
+
+/** Hela quizets tid, med en varning när den hamnar utanför målet. */
+export function quizTimeText(quiz: DraftQuiz): { text: string; warn: boolean } {
+  const { minutes, inTarget } = estimateQuiz(quiz.rounds);
+  return { text: `≈ ${minutes} min${inTarget ? '' : ` – målet är ${TARGET_MINUTES.min}–${TARGET_MINUTES.max}`}`, warn: !inTarget };
+}
+
 const same = (a: Selection, b: Selection) => JSON.stringify(a) === JSON.stringify(b);
 
 /** Vänsterspalten: quizet, rundorna och deras låtar. */
@@ -20,11 +31,12 @@ export function RoundList({ quiz, selected, onSelect, onAddRound, onMoveRound, o
   onMoveRound: (r: number, d: -1 | 1) => void; onDeleteRound: (r: number) => void;
   onMoveItem: (r: number, i: number, d: -1 | 1) => void; onDeleteItem: (r: number, i: number) => void;
 }) {
+  const time = quizTimeText(quiz);
   return (
     <nav className="tree" aria-label="Rundor och låtar">
       <button className={`tree-node tree-quiz${same(selected, { kind: 'quiz' }) ? ' on' : ''}`} onClick={() => onSelect({ kind: 'quiz' })}>
         {quiz.title || 'Namnlöst quiz'}
-        <small className="muted">Quizinställningar</small>
+        <small className="muted">Quizinställningar · <span className={time.warn ? 'time-warn' : undefined}>{time.text}</span></small>
       </button>
       <ol className="tree-rounds">
         {quiz.rounds.map((r, ri) => (
@@ -34,6 +46,7 @@ export function RoundList({ quiz, selected, onSelect, onAddRound, onMoveRound, o
               <button className={`tree-node${same(selected, { kind: 'round', round: ri }) ? ' on' : ''}`} onClick={() => onSelect({ kind: 'round', round: ri })}>
                 <span>{ri + 1}. {r.title || 'Namnlös runda'}</span>
                 <small className="muted">{TYPE_NAMES[r.type] ?? r.type} · {r.items.length} {itemNoun(r.type, r.items.length)}</small>
+                <small className="muted">{estimateText(estimateRound(r))}</small>
               </button>
               <span className="tree-tools">
                 <button className="tool" aria-label={`Flytta runda ${ri + 1} upp`} disabled={ri === 0} onClick={() => onMoveRound(ri, -1)}>↑</button>

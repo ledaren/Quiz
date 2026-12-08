@@ -9,6 +9,7 @@ import { lineVerdict } from './titleMatch';
 import { sackValueAt } from './rounds/sack';
 import { choicesFor } from './choices';
 import { canSteal, grinchSecret, lastBeforePause, unmaskedHere } from './grinch';
+import { estimateRound } from './estimate';
 
 export { places };
 
@@ -239,6 +240,8 @@ export interface HostView extends PublicView {
   /** finalen: avslöjandeordningen och hur många som visats */
   finalOrder?: string[];
   finalShown?: number;
+  /** När quizet är slut: varje rundas uppmätta speltid (utan pauser) bredvid editorns uppskattning, i sekunder. */
+  roundTimes?: { title: string; seconds?: number; estimate: number }[];
 }
 
 const inJeopardy = (s: GameState) => s.quiz.rounds[s.roundIndex]?.type === 'final' && s.phase !== 'lobby' && s.phase !== 'finished';
@@ -552,5 +555,6 @@ export function hostView(s: GameState): HostView {
     canUndo: !!s.undo,
     hasMusic: !!s.quiz.backgroundMusic,
     ...(s.finalOrder ? { finalOrder: [...s.finalOrder], finalShown: s.finalShown ?? 0 } : {}),
+    ...(s.phase === 'finished' ? { roundTimes: s.quiz.rounds.map((r, i) => ({ title: r.title, seconds: s.roundSeconds?.[i] ?? undefined, estimate: estimateRound(r).seconds })) } : {}),
   };
 }

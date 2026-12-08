@@ -71,8 +71,8 @@ describe('lyrics round', () => {
       { type: 'submitTexts', teamId: 'a', texts: { q1: 'och sen' }, now: 1 },
       { type: 'judgeText', teamId: 'a', questionId: 'q1', verdict: 'right' },
       { type: 'reveal' });
-    // 3 p för en rätt rad och 40 s svarstid som standard.
-    expect(s.lastAwards).toEqual({ a: 3 });
+    // 4 p för en rätt rad och 40 s svarstid som standard.
+    expect(s.lastAwards).toEqual({ a: 4 });
     expect(s.quiz.rounds[0].settings.answerSeconds).toBe(40);
   });
 

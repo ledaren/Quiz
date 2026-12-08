@@ -303,6 +303,7 @@ export default function Host() {
       </section>
 
       {view.phase === 'finished' && <section className="panel"><h2>Quizet är slut</h2><p>Vinnare: {winnersText(view.standings?.teams ?? []) || '–'}</p></section>}
+      {view.phase === 'finished' && view.roundTimes && <RoundTimes times={view.roundTimes} />}
 
       {view.hasMusic && (
         <section className="panel music-panel" aria-label="Bakgrundsmusik">
@@ -361,5 +362,26 @@ export default function Host() {
         </div>
       )}
     </main>
+  );
+}
+
+const clock = (secs: number) => `${Math.floor(secs / 60)}:${String(Math.round(secs % 60)).padStart(2, '0')}`;
+
+/** Efter quizet: hur lång tid varje runda tog (utan pauser), bredvid editorns uppskattning – för att kalibrera balansen. */
+function RoundTimes({ times }: { times: NonNullable<HostView['roundTimes']> }) {
+  const played = times.reduce((t, r) => t + (r.seconds ?? 0), 0);
+  return (
+    <section className="panel balance" aria-label="Rundornas tid">
+      <h2>Så lång tid tog rundorna</h2>
+      <table>
+        <thead><tr><th>Runda</th><th>Tog</th><th>Uppskattat</th></tr></thead>
+        <tbody>
+          {times.map((r, i) => (
+            <tr key={i}><td>{i + 1}. {r.title}</td><td>{r.seconds === undefined ? '–' : clock(r.seconds)}</td><td>{clock(r.estimate)}</td></tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="muted">Sammanlagt {clock(played)} utan pauser. Tiderna räknas från att rundan startar tills nästa runda börjar.</p>
+    </section>
   );
 }

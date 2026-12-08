@@ -7,6 +7,7 @@ import { RoundList, type Selection } from '../editor/RoundList';
 import { selectionFor } from '../editor/problemTarget';
 import { RoundForm } from '../editor/RoundForm';
 import { ItemForm } from '../editor/ItemForm';
+import { Balance } from '../editor/Balance';
 import { downloadQuiz, SpotifyPanel, startQuiz } from './EditorHome';
 import { playlistUri } from '@julquiz/shared';
 
@@ -184,6 +185,7 @@ export default function Editor() {
                   <button className="btn btn-quiet" onClick={() => void downloadQuiz(id).catch(e => setStartError(e.message))}>Exportera JSON</button>
                 </div>
               </section>
+              <Balance quiz={quiz} />
               <section className="panel">
                 <h2>Starta quizet</h2>
                 <form className="row" onSubmit={e => { e.preventDefault(); void start(); }}>

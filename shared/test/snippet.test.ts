@@ -54,10 +54,10 @@ describe('lineVerdict', () => {
 });
 
 describe('Steg-intro', () => {
-  it('validates steps and points, with 1/3/6/12 s and 4/3/2/1 p as defaults', () => {
+  it('validates steps and points, with 1/3/6/12 s and 3/2/1/1 p as defaults', () => {
     const quiz = validateQuiz({ id: 'x', title: 'X', rounds: [{ id: 'r', type: 'snippet', title: 'S', items: [song('1', 'A', { accept: [' B ', ''] })] }] });
     expect(quiz.rounds[0].settings.snippetSteps).toEqual([1000, 3000, 6000, 12000]);
-    expect(quiz.rounds[0].settings.snippetPoints).toEqual([4, 3, 2, 1]);
+    expect(quiz.rounds[0].settings.snippetPoints).toEqual([3, 2, 1, 1]);
     expect(quiz.rounds[0].items[0].accept).toEqual(['B']);
     const bad = (settings: Record<string, unknown>) => () => validateQuiz({ id: 'x', title: 'X', rounds: [{ id: 'r', type: 'snippet', title: 'S', settings, items: [song('1', 'A')] }] });
     expect(bad({ snippetSteps: [3000, 1000] })).toThrow(/allt längre/);
@@ -72,9 +72,9 @@ describe('Steg-intro', () => {
     expect(() => applyAction(s, guess('a', 'Igen'))).toThrow(/redan gissat/);
     s = run(s, guess('b', 'Wham'));
     expect(s.phase).toBe('revealed');
-    expect(score(s, 'a')).toBe(4);
+    expect(score(s, 'a')).toBe(3);
     expect(score(s, 'b')).toBe(0);
-    expect(s.lastAwards).toEqual({ a: 4 });
+    expect(s.lastAwards).toEqual({ a: 3 });
   });
 
   it('keeps the verdict hidden from teams until the reveal, but shows it to the quizmaster', () => {
@@ -86,8 +86,8 @@ describe('Steg-intro', () => {
 
   it('lets the quizmaster overrule the automatic verdict, before and after the reveal', () => {
     let s = run(snippet(), play, guess('a', 'Last Xmas'), judge('a', true), step, guess('b', 'Last Christmas'));
-    expect(score(s, 'a')).toBe(4);
-    expect(score(s, 'b')).toBe(3);
+    expect(score(s, 'a')).toBe(3);
+    expect(score(s, 'b')).toBe(2);
     s = run(s, judge('b', false));
     expect(score(s, 'b')).toBe(0);
     expect(s.clueGuesses.b.auto).toBeUndefined();
@@ -113,17 +113,17 @@ describe('Steg-intro', () => {
     let s = run(snippet(), { type: 'usePowerup', teamId: 'a', kind: 'joker' }, play, { type: 'usePowerup', teamId: 'a', kind: 'fifty' });
     expect(teamView(s, 'a').myFifty).toEqual({ initials: { title: 'L', words: 2 } });
     s = run(s, guess('a', 'last christmas'), guess('b', 'nej'));
-    expect(score(s, 'a')).toBe(8);
+    expect(score(s, 'a')).toBe(6);
   });
 
   it('shows steps, points and clip lengths, and every guess at the reveal', () => {
     let s = run(snippet(), play, step);
     const v = publicView(s);
-    expect(v).toMatchObject({ clueStep: 1, clueCount: 4, cluePointsNow: 3, cluePoints: [4, 3, 2, 1], snippetSteps: [1000, 3000, 6000, 12000] });
+    expect(v).toMatchObject({ clueStep: 1, clueCount: 4, cluePointsNow: 2, cluePoints: [3, 2, 1, 1], snippetSteps: [1000, 3000, 6000, 12000] });
     s = run(s, guess('a', 'Last Christmas'), guess('b', 'Nej'));
     expect(publicView(s).reveal?.clueGuesses).toMatchObject({ a: { verdict: 'right', step: 1 }, b: { verdict: 'wrong' } });
-    expect(publicView(s).reveal?.points).toEqual({ a: 3 });
-    expect(scoringText(s.quiz.rounds[0])).toBe('1 s: 4 p · 3 s: 3 p · 6 s: 2 p · 12 s: 1 p · En gissning per låt');
+    expect(publicView(s).reveal?.points).toEqual({ a: 2 });
+    expect(scoringText(s.quiz.rounds[0])).toBe('1 s: 3 p · 3 s: 2 p · 6 s: 1 p · 12 s: 1 p · En gissning per låt');
   });
 
   it('starts the next song at step one with fresh guesses', () => {

@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Server, type Socket } from 'socket.io';
 import {
-  HOST_ACTIONS, MAX_TEAMS, POWERUP_KINDS, TEAM_ACTIONS, hostView, publicView, teamView, type PowerupKind,
+  HOST_ACTIONS, SERVER_CLOCK, MAX_TEAMS, POWERUP_KINDS, TEAM_ACTIONS, hostView, publicView, teamView, type PowerupKind,
   type Action, type Ack, type ClientToServer, type GameState, type ServerToClient,
 } from '@julquiz/shared';
 import { Store } from './store';
@@ -321,7 +321,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     s.on('host:action', safe(({ code, action }) => {
       const c = requireHost(s, code);
       if (!action || !HOST_ACTIONS.includes(action.type as any)) throw new Error('Okänd action');
-      const a = (['openAnswers', 'undo', 'nextQuestion', 'play', 'next', 'presentTeams'].includes(action.type) ? { type: action.type, now: Date.now() } : action) as Action;
+      const a = (SERVER_CLOCK.includes(action.type) ? { type: action.type, now: Date.now() } : action) as Action;
       rooms.dispatch(c, a);
       return {};
     }));

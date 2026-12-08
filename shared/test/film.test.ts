@@ -25,23 +25,23 @@ describe('film round', () => {
     expect(validateQuiz(quiz({ items: [film('a')] })).rounds[0].items[0].questions![0].text).toBe('Vilken film?');
   });
 
-  it('judges the title automatically, with accepted titles and small typos, and 60 s to discuss', () => {
+  it('judges the title automatically, with accepted titles and small typos, and 45 s to discuss', () => {
     const s = run(gameWith({ type: 'film', items: [film('a', { title: 'Lejonkungen', accept: ['The Lion King'], questions: [{ answer: 'Lejonkungen' }] })] }, ['a', 'b', 'c']),
       { type: 'play' }, { type: 'openAnswers', now: 0 },
       { type: 'submitTexts', teamId: 'a', texts: { q1: 'lion king' }, now: 1 },
       { type: 'submitTexts', teamId: 'b', texts: { q1: 'Lejonkugen' }, now: 1 },
       { type: 'submitTexts', teamId: 'c', texts: { q1: 'Djungelboken' }, now: 1 });
     expect(s.judgments).toEqual({ a: { q1: 'right' }, b: { q1: 'right' }, c: { q1: 'wrong' } });
-    expect(s.quiz.rounds[0].settings.answerSeconds).toBe(60);
+    expect(s.quiz.rounds[0].settings.answerSeconds).toBe(45);
     // Quizmasterns dom står sig tills laget ändrar sitt svar.
     const over = run(s, { type: 'judgeText', teamId: 'c', questionId: 'q1', verdict: 'half' }, { type: 'submitTexts', teamId: 'c', texts: { q1: 'Djungelboken' }, now: 2 }, { type: 'reveal' });
-    expect(over.lastAwards).toEqual({ a: 2, b: 2, c: 1 });
+    expect(over.lastAwards).toEqual({ a: 3, b: 3, c: 1.5 });
   });
 
   it('opens the answers when the image is shown, unless openOnPlay is off', () => {
     const s = run(gameWith({ type: 'film', items: [film('a')] }), { type: 'play', now: 1000 });
     expect(s.phase).toBe('answering');
-    expect(s.answersClosesAt).toBe(61_000);
+    expect(s.answersClosesAt).toBe(46_000);
     const off = run(gameWith({ type: 'film', items: [film('a')], settings: { openOnPlay: false } }), { type: 'play', now: 1000 });
     expect(off.phase).toBe('playing');
   });
@@ -66,7 +66,7 @@ describe('film round', () => {
     s = run(s, { type: 'play' }, { type: 'openAnswers', now: 0 },
       { type: 'submitTexts', teamId: 'a', texts: { q1: 'Film a' }, now: 1 },
       { type: 'judgeText', teamId: 'a', questionId: 'q1', verdict: 'right' }, { type: 'reveal' });
-    expect(score(s, 'a')).toBe(2);
+    expect(score(s, 'a')).toBe(3);
     expect(publicView(s).reveal!.title).toBe('Film a');
   });
 

@@ -236,6 +236,10 @@ export interface GameState {
   grinchResult?: { teamId: string; heart?: number; targetId?: string; stolen?: number };
   /** paus med ställning pågår */
   intermission?: true;
+  /** Rundans klocka (serverns tid): när rundan började och, under en paus, när pausen började. */
+  roundClock?: { startedAt: number; pausedAt?: number };
+  /** Uppmätt speltid per avslutad runda i sekunder, utan pauser (index = runda). */
+  roundSeconds?: (number | null | undefined)[];
   /** Lagpresentationen på TV:n startade (serverns klocka); bara i lobbyn. */
   presentAt?: number;
   /** placeringar vid förra pausen (för pilarna) */
@@ -264,7 +268,7 @@ export type Action =
   | { type: 'join'; teamId: string; name: string; color: string; mascot?: string; motto?: string }
   | { type: 'presentTeams'; now: number }
   | { type: 'setConnected'; teamId: string; connected: boolean }
-  | { type: 'startRound' }
+  | { type: 'startRound'; now?: number }
   | { type: 'play'; now?: number }
   | { type: 'openAnswers'; now: number }
   | { type: 'submitYear'; teamId: string; year: number; now: number }
@@ -286,8 +290,8 @@ export type Action =
   | { type: 'judgeClue'; teamId: string; correct: boolean }
   | { type: 'usePowerup'; teamId: string; kind: PowerupKind; targetId?: string }
   | { type: 'placeWager'; teamId: string; amount: number }
-  | { type: 'startIntermission' }
-  | { type: 'endIntermission' }
+  | { type: 'startIntermission'; now?: number }
+  | { type: 'endIntermission'; now?: number }
   | { type: 'revealGrinch' }
   | { type: 'grinchSteal'; teamId: string; targetId: string }
   | { type: 'showVideo' }

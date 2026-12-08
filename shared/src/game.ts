@@ -210,9 +210,23 @@ function openOnPlay(s: GameState, now: number | undefined) {
 }
 
 /** Paus med ställning: Grinchen väljs (och visas när quizmastern släpper in den). */
-function startPause(s: GameState) {
+function startPause(s: GameState, now?: number) {
   s.intermission = true;
+  if (s.roundClock && now !== undefined) s.roundClock.pausedAt = now;
   pickGrinch(s);
+}
+
+/** Rundans klocka: pausen räknas inte. Utan tid (t.ex. i tester) mäts ingenting. */
+function startClock(s: GameState, now?: number) {
+  if (now === undefined) { delete s.roundClock; return; }
+  s.roundClock = { startedAt: now };
+}
+function stopClock(s: GameState, now?: number) {
+  if (s.roundClock && now !== undefined) {
+    const secs = Math.round((now - s.roundClock.startedAt) / 1000);
+    (s.roundSeconds ??= [])[s.roundIndex] = Math.max(secs, 0);
+  }
+  delete s.roundClock;
 }
 
 /** Ren reducer: returnerar nytt state, kastar GameError vid otillåten action. */
@@ -264,7 +278,7 @@ function reduce(prev: GameState, a: Action): GameState {
     case 'startIntermission':
       requirePhase(s, 'roundIntro', 'playing', 'revealed');
       if (s.intermission) throw new GameError('Pausen pågår redan');
-      startPause(s);
+      startPause(s, a.now);
       return s;
     case 'revealGrinch':
       if (!s.intermission) throw new GameError('Grinchen kommer bara i pausen');
@@ -279,6 +293,10 @@ function reduce(prev: GameState, a: Action): GameState {
       if (!s.intermission) throw new GameError('Ingen paus pågår');
       s.lastPausePlaces = places(s.teams);
       delete s.intermission;
+      if (s.roundClock?.pausedAt !== undefined && a.now !== undefined) {
+        s.roundClock.startedAt += a.now - s.roundClock.pausedAt;
+      }
+      if (s.roundClock) delete s.roundClock.pausedAt;
       // Quizmastern hoppade över entrén: Grinchen gäller ändå.
       showGrinch(s);
       return s;
@@ -302,6 +320,7 @@ function reduce(prev: GameState, a: Action): GameState {
       return s;
     case 'startRound':
       requirePhase(s, 'lobby', 'roundIntro');
+      if (s.phase === 'lobby') startClock(s, a.now);
       beginRound(s);
       return s;
     case 'play':
@@ -361,11 +380,14 @@ function reduce(prev: GameState, a: Action): GameState {
         s.phase = 'playing';
         openOnPlay(s, a.now);
       } else if (s.roundIndex + 1 < s.quiz.rounds.length) {
+        stopClock(s, a.now);
         s.roundIndex++;
         beginRound(s);
+        startClock(s, a.now);
         // Körschemat: pausen före rundan kommer av sig själv.
-        if (currentRound(s)?.pauseBefore) startPause(s);
+        if (currentRound(s)?.pauseBefore) startPause(s, a.now);
       } else {
+        stopClock(s, a.now);
         s.phase = 'finished';
       }
       return s;

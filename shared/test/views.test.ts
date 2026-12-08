@@ -69,7 +69,7 @@ describe('phase 2 views', () => {
     const s = questionsAnswering();
     const pub = publicView(s);
     expect(pub.roundType).toBe('film');
-    expect(pub.questions).toEqual([{ id: 'film', text: 'Vilken film?', points: 2 }]);
+    expect(pub.questions).toEqual([{ id: 'film', text: 'Vilken film?', points: 3 }]);
     expect(leaks(pub, 'Hemligfilm', 'Svar-A', 'Svar-B', 'Hemligtitel')).toEqual([]);
     const ta = teamView(s, 'a');
     expect(ta.myTexts).toEqual({ film: 'Svar-A' });
