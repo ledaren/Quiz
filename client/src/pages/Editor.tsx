@@ -199,7 +199,7 @@ export default function Editor() {
               <SpotifyPanel connected={spotify} />
             </>
           ) : item ? (
-            <ItemForm key={`${selected.kind}-${round.id}-${item.id}`} item={item} type={round.type} snippetSteps={round.settings?.snippetSteps as number[] | undefined}
+            <ItemForm key={`${selected.kind}-${round.id}-${item.id}`} item={item} type={round.type} snippetSteps={round.settings?.snippetSteps as number[] | undefined} cluePoints={round.settings?.cluePoints as number[] | undefined}
               onChange={it => setRound(selected.round, { ...round, items: round.items.map((x, i) => (i === (selected as { item: number }).item ? it : x)) })} />
           ) : (
             <RoundForm key={round.id} round={round} isFirst={selected.round === 0} isLast={selected.round === quiz.rounds.length - 1} onChange={r => setRound(selected.round, r)} />

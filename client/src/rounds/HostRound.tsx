@@ -85,32 +85,7 @@ export function HostJudge({ view, act }: { view: HostView; act: Act }) {
     );
   }
   if (t === 'snippet' && (view.phase === 'playing' || view.phase === 'revealed')) return <SnippetHost view={view} act={act} />;
-  if (t === 'journey' && (view.phase === 'playing' || view.phase === 'revealed')) {
-    const guesses = view.teams.filter(team => view.allClueGuesses[team.id]);
-    return (
-      <section className="panel">
-        <h2>Gissningar</h2>
-        {guesses.length === 0 && <p className="muted">Inga gissningar än.</p>}
-        <ul className="judge-list">
-          {guesses.map(team => {
-            const g = view.allClueGuesses[team.id];
-            return (
-              <li key={team.id}>
-                <span className="judge-team">{team.name}</span>
-                <span className="judge-answer">{g.text} <span className="muted">ledtråd {g.step + 1} · {cluePointsAt(view.cluePoints ?? [0], g.step)} p</span></span>
-                {g.verdict ? <em className={g.verdict === 'right' ? 'ok' : 'nok'}>{g.verdict === 'right' ? 'Rätt' : 'Fel'}</em> : (
-                  <span className="row">
-                    <button className="btn-mini btn-right" aria-label={`Rätt för ${team.name}`} onClick={() => act({ type: 'judgeClue', teamId: team.id, correct: true })}>✓</button>
-                    <button className="btn-mini btn-wrong" aria-label={`Fel för ${team.name}`} onClick={() => act({ type: 'judgeClue', teamId: team.id, correct: false })}>✗</button>
-                  </span>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-    );
-  }
+  if (t === 'journey' && (view.phase === 'playing' || view.phase === 'revealed')) return <SnippetHost view={view} act={act} />;
   if (t === 'timeline' && (view.phase === 'answering' || view.phase === 'revealed' || Object.keys(view.placements).length)) {
     return (
       <section className="panel">

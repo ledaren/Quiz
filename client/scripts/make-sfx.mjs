@@ -390,6 +390,32 @@ const sounds = {
     mix(b, hum, 0, 0.5);
     return mix(b, giggle().subarray(0, Math.floor(0.62 * RATE)), 0.75, 0.9);
   },
+
+  // Nödbromsen i Vart är vi på väg: tryckluft som pyser och hjul som gnisslar mot rälsen. Sist, så att ljuden före inte ändras.
+  brake: () => {
+    const b = buf(1.5);
+    // Gnisslet: två höga toner som darrar och sjunker lite, som stål mot stål.
+    const squeal = buf(1.1);
+    for (const [f0, amp] of [[2900, 0.5], [4150, 0.25]]) {
+      let ph = 0;
+      for (let i = 0; i < squeal.length; i++) {
+        const t = i / RATE;
+        const f = f0 * (1 - 0.08 * t) * (1 + 0.012 * Math.sin(TAU * 13 * t));
+        ph += TAU * f / RATE;
+        squeal[i] += amp * Math.sin(ph) * Math.min(1, t / 0.05) * Math.min(1, (1.1 - t) / 0.35) * (0.75 + 0.25 * Math.sin(TAU * 7 * t));
+      }
+    }
+    mix(b, squeal, 0.02, 0.8);
+    // Tryckluften: brus som pyser ut och klingar av.
+    mix(b, noise(1.4, 0.45, 0.97), 0, 0.5);
+    // En duns när tåget tar emot.
+    const thud = buf(0.4);
+    for (let i = 0; i < thud.length; i++) {
+      const t = i / RATE;
+      thud[i] = Math.sin(TAU * (60 + 40 * Math.exp(-t / 0.04)) * t) * Math.exp(-t / 0.12);
+    }
+    return mix(b, thud, 0, 0.9);
+  },
 };
 
 /**

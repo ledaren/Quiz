@@ -97,14 +97,15 @@ export function SnippetGuess({ view, act }: { view: TeamView; act: Act }) {
   );
 }
 
-/** Quizmastern: gissningarna med autorättningens dom, som går att ändra. */
+/** Quizmastern: gissningarna med autorättningens dom, som går att ändra (Steg-intro och Vart är vi på väg). */
 export function SnippetHost({ view, act }: { view: HostView; act: HostAct }) {
   const guesses = view.teams.filter(team => view.allClueGuesses[team.id]);
   const accept = view.item?.accept ?? [];
+  const journey = view.roundType === 'journey';
   return (
     <section className="panel">
       <h2>Gissningar <span className="muted">{guesses.length} av {view.teams.length} lag</span></h2>
-      <p className="muted">Rättas automatiskt mot titeln{accept.length ? ` (och ${accept.join(', ')})` : ''}; småfel och "the" går bra. Tryck för att ändra domen.</p>
+      <p className="muted">Rättas automatiskt mot {journey ? 'resmålet' : 'titeln'}{accept.length ? ` (och ${accept.join(', ')})` : ''}; småfel{journey ? '' : ' och "the"'} går bra. Tryck för att ändra domen.{journey ? ' Lagen ser domen först vid facit.' : ''}</p>
       {guesses.length === 0 && <p className="muted">Inga gissningar än.</p>}
       <ul className="judge-list">
         {guesses.map(team => {
@@ -113,7 +114,7 @@ export function SnippetHost({ view, act }: { view: HostView; act: HostAct }) {
           return (
             <li key={team.id}>
               <span className="judge-team">{team.name}</span>
-              <span className="judge-answer">{g.text} <span className="muted">steg {g.step + 1} · {clueStepPoints(view, g.step)} p</span></span>
+              <span className="judge-answer">{g.text} <span className="muted">{journey ? 'ledtråd' : 'steg'} {g.step + 1} · {clueStepPoints(view, g.step)} p</span></span>
               <span className="verdicts" role="group" aria-label={`Dom för ${team.name}`}>
                 <button type="button" className={`verdict verdict-right${right ? ' on' : ''}`} aria-pressed={right} onClick={() => !right && act({ type: 'judgeClue', teamId: team.id, correct: true })}>Rätt</button>
                 <button type="button" className={`verdict verdict-wrong${!right ? ' on' : ''}`} aria-pressed={!right} onClick={() => right && act({ type: 'judgeClue', teamId: team.id, correct: false })}>Fel</button>

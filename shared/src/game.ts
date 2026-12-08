@@ -385,7 +385,7 @@ function reduce(prev: GameState, a: Action): GameState {
         throw new GameError(type === 'journey' ? 'Ni är blockerade på den här ledtråden' : type === 'snippet' ? 'Ni är blockerade på det här steget' : 'Ni är blockerade på den här låten');
       }
       if (!currentItem(s) || !rules.handle(s, a)) throw new GameError('Går inte i den här rundan');
-      if ((a.type === 'judgeText' || (a.type === 'judgeClue' && currentRound(s)?.type === 'snippet')) && s.phase === 'revealed') rescore(s);
+      if ((a.type === 'judgeText' || (a.type === 'judgeClue' && (currentRound(s)?.type === 'snippet' || currentRound(s)?.type === 'journey'))) && s.phase === 'revealed') rescore(s);
       // Steg-intro: när alla lag har låst en gissning kommer facit direkt.
       if (a.type === 'guessClue' && currentRound(s)?.type === 'snippet' && everyoneGuessed(s)) doReveal(s);
       // Introt: rätt dom på en buzz är facit.

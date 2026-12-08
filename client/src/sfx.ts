@@ -3,7 +3,7 @@ import type { PublicView, SfxSetting } from '@julquiz/shared';
 /** TV:ns ljudeffekter. Filerna ligger i public/sfx/. */
 export const CUES = [
   'join', 'jingle', 'buzzer', 'bonk', 'swoosh', 'tick', 'gong', 'drumroll', 'cymbal', 'tada', 'nobody', 'lockin',
-  'joker', 'blocker', 'fifty', 'applause', 'fanfare', 'grinch', 'grinchLurk', 'steal', 'heart', 'omen',
+  'joker', 'blocker', 'fifty', 'applause', 'fanfare', 'grinch', 'grinchLurk', 'steal', 'heart', 'omen', 'brake',
 ] as const;
 export type Cue = typeof CUES[number];
 
@@ -16,6 +16,7 @@ export const FILES: Record<Cue, string> = {
   gong: 'gong.wav', drumroll: 'drumroll.mp3', cymbal: 'cymbal.wav', tada: 'tada.wav', nobody: 'nobody.wav', lockin: 'lockin.wav',
   joker: 'joker.wav', blocker: 'blocker.wav', fifty: 'fifty.wav', applause: 'applause.mp3', fanfare: 'fanfare.wav',
   grinch: 'grinch.wav', grinchLurk: 'grinch-lurk.wav', steal: 'steal.wav', heart: 'heart.wav', omen: 'omen.wav',
+  brake: 'brake.wav',
 };
 
 /** Volymstegen gäller bara effekterna; musiken sänks aldrig. */
@@ -30,6 +31,7 @@ export const GAIN: Record<Cue, number> = {
   grinch: 0.82, grinchLurk: 0.7, steal: 0.83, heart: 0.69,
   // Förebudet ska knappt höras: man ska undra om man hörde rätt.
   omen: 0.3,
+  brake: 0.6,
 };
 
 /** Ljuden som väntar tills trumvirveln är slut (facit vänds fram). */
@@ -58,7 +60,8 @@ export function sfxCues(prev: PublicView | undefined, next: PublicView): Cue[] {
   if (next.roundType === 'journey' && next.itemNo === prev.itemNo && (next.clueStep ?? 0) > (prev.clueStep ?? 0)) out.push('swoosh');
   // Ett lag har svarat (samma låt och fråga): en liten klocka, så att rummet hör att det händer något.
   const before = inIds(prev);
-  if (next.phase !== 'revealed' && next.itemNo === prev.itemNo && next.questionNo === prev.questionNo && [...inIds(next)].some(id => !before.has(id))) out.push('lockin');
+  // Vart är vi på väg: ett lag drar i nödbromsen.
+  if (next.phase !== 'revealed' && next.itemNo === prev.itemNo && next.questionNo === prev.questionNo && [...inIds(next)].some(id => !before.has(id))) out.push(next.roundType === 'journey' ? 'brake' : 'lockin');
   if (prev.phase === 'answering' && next.phase === 'playing') out.push('gong');
   if (next.roundType === 'final' && next.phase === 'revealed' && prev.phase === 'revealed') {
     // Finalen avslöjas lag för lag: jubel för rätt svar, bonk för fel.

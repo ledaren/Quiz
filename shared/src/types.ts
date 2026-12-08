@@ -32,7 +32,7 @@ export interface Item {
   pauseMs?: number;
   /** Låt + följdfrågor / fortsätt texten. */
   questions?: Question[];
-  /** Steg-intro och Gissa filmen: andra titlar som också godkänns (t.ex. svensk titel eller förkortning). */
+  /** Steg-intro, Gissa filmen och Vart är vi på väg: andra svar som också godkänns (t.ex. svensk titel eller förkortning). */
   accept?: string[];
   /** Gissa filmen: den valda låtens namn, bara som etikett i editorn. */
   song?: string;

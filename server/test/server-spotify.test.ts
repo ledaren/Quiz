@@ -430,6 +430,30 @@ describe('background music', () => {
     expect(urls).toContain('PUT https://api.spotify.com/v1/me/player/volume?volume_percent=32');
   });
 
+  it('Vart är vi på väg plays the playlist lowered all the way, switches to a step song and back without restarting', async () => {
+    const { urls, fetchFn } = recorder(80);
+    const trip = { id: 'rv', title: 'Rovaniemi', steps: [{ clue: 'Kallt' }, { clue: 'Snö' }, { clue: 'Skägg', spotifyUri: 'spotify:track:s' }, { clue: 'Tomten' }] };
+    const code = await start(fetchFn, { ...musicQuiz, rounds: [{ id: 'r', type: 'journey', title: 'Resan', items: [trip] }] });
+    const playlist = 'PUT https://api.spotify.com/v1/me/player/play {"context_uri":"spotify:playlist:JUL123"}';
+    for (const type of ['startRound', 'play']) await call(sock!, 'host:action', { code, action: { type } });
+    await wait();
+    expect(urls.filter(u => u === playlist)).toHaveLength(1);
+    expect(urls).toContain('PUT https://api.spotify.com/v1/me/player/volume?volume_percent=36');
+    await call(sock!, 'host:action', { code, action: { type: 'nextClue' } });
+    await wait();
+    expect(urls.filter(u => u === playlist)).toHaveLength(1); // spelar vidare
+    urls.length = 0;
+    await call(sock!, 'host:action', { code, action: { type: 'nextClue' } });
+    await wait();
+    const restore = urls.indexOf('PUT https://api.spotify.com/v1/me/player/volume?volume_percent=80');
+    expect(restore).toBeGreaterThanOrEqual(0);
+    expect(urls.findIndex(u => u.includes('"uris":["spotify:track:s"]'))).toBeGreaterThan(restore);
+    urls.length = 0;
+    await call(sock!, 'host:action', { code, action: { type: 'nextClue' } });
+    await wait();
+    expect(urls).toContain(playlist);
+  });
+
   it('starting the music twice does not save the lowered volume as the real one', async () => {
     const { fetchFn } = recorder(36);
     const code = await start(fetchFn);

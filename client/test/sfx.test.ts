@@ -83,7 +83,9 @@ describe('sfxCues', () => {
   });
   it('a small bell when a team hands something in, not on a new song or question', () => {
     expect(sfxCues(view({ phase: 'answering' }), view({ phase: 'answering', answeredTeamIds: ['a'] }))).toEqual(['lockin']);
-    expect(sfxCues(view({ roundType: 'journey' }), view({ roundType: 'journey', clueGuessedTeamIds: ['b'] }))).toEqual(['lockin']);
+    expect(sfxCues(view({ roundType: 'snippet' }), view({ roundType: 'snippet', clueGuessedTeamIds: ['b'] }))).toEqual(['lockin']);
+    // Vart är vi på väg: nödbromsen i stället för klockan.
+    expect(sfxCues(view({ roundType: 'journey' }), view({ roundType: 'journey', clueGuessedTeamIds: ['b'] }))).toEqual(['brake']);
     expect(sfxCues(view({ phase: 'roundIntro', final: true }), view({ phase: 'roundIntro', final: true, wageredTeamIds: ['a'] }))).toEqual(['lockin']);
     expect(sfxCues(view({ answeredTeamIds: ['a'] }), view({ answeredTeamIds: ['a'] }))).toEqual([]);
     expect(sfxCues(view({ roundType: 'questions', questionNo: 1 }), view({ roundType: 'questions', questionNo: 2, answeredTeamIds: ['a'] }))).toEqual([]);

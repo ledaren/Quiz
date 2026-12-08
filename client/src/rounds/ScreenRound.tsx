@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import type { PublicView } from '@julquiz/shared';
 import { colorHex, fitName, TeamDot } from '../shared-ui';
 import { clueStepPoints, revealMarks, TimelineList } from './TeamRound';
@@ -101,7 +102,7 @@ export function ScreenPlaying({ view, secondsLeft }: { view: PublicView; seconds
           </ol>
           {image && <div className="monitor journey-still" key={`${view.itemNo}-${view.clueStep}`}><img className="film-still" src={image} alt={`Bild till ledtråd ${(view.clueStep ?? 0) + 1}`} /></div>}
         </div>
-        <Answered view={view} ids={view.clueGuessedTeamIds} />
+        <Brakes view={view} />
       </div>
     );
   }
@@ -255,6 +256,47 @@ export function Answered({ view, ids = view.answeredTeamIds }: { view: PublicVie
         <span key={t.id} className={`chip${ids.includes(t.id) ? ' chip-on' : ''}`} style={{ ['--team' as string]: colorHex(t.color) }}>{t.name}</span>
       ))}
     </div>
+  );
+}
+
+/** Vart är vi på väg: vilka lag som har dragit i bromsen och på hur många poäng – men inte vad de gissade. */
+function Brakes({ view }: { view: PublicView }) {
+  const steps = view.clueGuessSteps ?? {};
+  const seen = useRef<Set<string> | null>(null);
+  const [banner, setBanner] = useState<{ id: string; n: number } | null>(null);
+  const key = `${view.roundNo}-${view.itemNo}`;
+  const lastKey = useRef(key);
+  useEffect(() => {
+    const ids = Object.keys(steps);
+    // Första visningen (eller nytt resmål): ingen skylt för lag som redan har bromsat.
+    if (!seen.current || lastKey.current !== key) { seen.current = new Set(ids); lastKey.current = key; return; }
+    const fresh = ids.filter(id => !seen.current!.has(id));
+    fresh.forEach(id => seen.current!.add(id));
+    if (!fresh.length) return;
+    setBanner(b => ({ id: fresh[fresh.length - 1], n: (b?.n ?? 0) + 1 }));
+  }, [steps, key]);
+  useEffect(() => {
+    if (!banner) return;
+    const t = setTimeout(() => setBanner(null), 3000);
+    return () => clearTimeout(t);
+  }, [banner]);
+  const who = banner && view.teams.find(t => t.id === banner.id);
+  return (
+    <>
+      {who && <p key={banner!.n} className="brake-banner" role="status" style={{ ['--team' as string]: colorHex(who.color) }}>
+        {who.name} drog i bromsen på {clueStepPoints(view, steps[who.id])} p!
+      </p>}
+      <div className="answered">
+        {view.teams.map(t => {
+          const step = steps[t.id];
+          return (
+            <span key={t.id} className={`chip${step !== undefined ? ' chip-on chip-brake' : ''}`} style={{ ['--team' as string]: colorHex(t.color) }}>
+              {t.name}{step !== undefined && <> · {clueStepPoints(view, step)} p</>}
+            </span>
+          );
+        })}
+      </div>
+    </>
   );
 }
 

@@ -17,7 +17,7 @@ export const RULE_TEXT: Record<string, string> = {
   timeline: 'Lyssna och placera kortet på er tidslinje medan låten spelar – före, mellan eller efter korten ni redan har. Rätt plats ger kortet.',
   film: 'Titta på bilden på TV:n och skriv vilken film den är från. Prata ihop er i laget – musiken spelar så att ingen hör er.',
   nearYear: 'Gissa vilket år den här inspelningen kom ut. Ni kan svara medan låten spelar. Ju närmare, desto fler poäng – och laget som kommer närmast får bonus.',
-  journey: 'Ledtrådarna kommer en i taget, med musik. Gissa resmålet tidigt för fler poäng – men ni har bara en gissning.',
+  journey: 'Ledtrådarna kommer en i taget, från riktigt svår till nästan självklar. Dra i bromsen när ni tror att ni vet resmålet – ju tidigare, desto fler poäng. Ni har bara en gissning, och svaret avslöjas när resan är slut.',
   final: 'Ni ser kategorin nu – frågan visas först när alla har satsat.',
   snippet: 'Låten spelas i allt längre klipp. Skriv titeln så tidigt ni vågar – ju kortare klipp, desto fler poäng. Ni har bara en gissning per låt.',
   sack: 'Frågorna blir svårare och potten i säcken växer. Efter varje rätt svar väljer ni: stanna och ta hem potten, eller fortsätta. Ett fel svar tömmer säcken.',
@@ -188,11 +188,11 @@ function ClueGuessForm({ view, act }: { view: TeamView; act: Act }) {
       <p className="answer-head">Resmål {view.itemNo} av {view.itemCount} <span className="countdown-small">{pts} p</span></p>
       <p className="muted">Ledtråd {(view.clueStep ?? 0) + 1} av {view.clueCount}</p>
       <ol className="clue-lines clue-lines-small">{(view.clues ?? []).map((c, i) => <li key={i}>{c}</li>)}</ol>
-      {mine ? <p className="sent">Ni gissade <strong>{mine.text}</strong>. Låst på {clueStepPoints(view, mine.step)} poäng – vänta på facit.</p> : (
+      {mine ? <p className="sent">Ni drog i bromsen på {clueStepPoints(view, mine.step)} p och gissade <strong>{mine.text}</strong>. Svaret avslöjas när resan är slut.</p> : (
         <form className="stack" onSubmit={e => { e.preventDefault(); if (text.trim()) void submit(); }}>
-          <p className="muted">Gissa nu för {pts} p – ni har bara en gissning.</p>
+          <p className="muted">Skriv resmålet och dra i bromsen för {pts} p – ni har bara en gissning.</p>
           <input value={text} onChange={e => setText(e.target.value)} maxLength={120} placeholder="Vart är vi på väg?" aria-label="Er gissning" autoComplete="off" />
-          <button className="btn btn-big" disabled={sending || !text.trim()}>Lås in gissning ({pts} p)</button>
+          <button className="btn btn-big btn-brake" disabled={sending || !text.trim()}>Dra i bromsen! ({pts} p)</button>
         </form>
       )}
       {error && <p className="error" role="alert">{error}</p>}
@@ -230,7 +230,7 @@ export function TeamReveal({ view, act }: { view: TeamView; act?: Act }) {
   else if (t === 'journey') {
     const g = view.myClueGuess;
     line = !g ? 'Ni gissade inte på det här resmålet.'
-      : `Ni gissade ${g.text} på ledtråd ${g.step + 1} (${clueStepPoints(view, g.step)} p).${g.verdict ? '' : ' Quizmastern dömer snart.'}`;
+      : `Ni drog i bromsen på ledtråd ${g.step + 1} (${clueStepPoints(view, g.step)} p) och gissade ${g.text}.`;
   }
   else line = (view.questions ?? []).map(q => `${q.text} ${r.questionAnswers?.[q.id] ?? ''}`).join(' · ');
   // Ordet i guldet: "Rätt!" bara när det verkligen var rätt.

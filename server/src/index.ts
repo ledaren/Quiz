@@ -114,6 +114,8 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
   // Bakgrundsmusik (quizets spellista) i lobbyn, pausen och efter slutet, på sänkt volym.
   const MUSIC_LEVEL = 0.45;
   const musicTimers = new Map<string, NodeJS.Timeout>();
+  /** Rum där spellistan spelar just nu (så att Vart är vi på väg inte börjar om den på varje steg). */
+  const playlistOn = new Set<string>();
   /** Startar bakgrundsmusiken. Returnerar false om quizet inte har någon (eller Spotify saknas). */
   const startMusic = async (code: string): Promise<boolean> => {
     clearTimeout(musicTimers.get(code));
@@ -124,6 +126,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     if (!uri || !sp) return false;
     try {
       await sp.playContext(uri, deviceFor(code));
+      playlistOn.add(code);
       // Sänk bara en gång: är volymen redan sänkt sparas inte den sänkta som "riktig".
       if (rooms.get(code).musicVolume === undefined) {
         const v = await sp.volume().catch(() => undefined);
@@ -171,16 +174,21 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     // Fortsätt texten: vid facit börjar musiken strax före pausen, så att alla hör upptakten och sedan rätt rad.
     const lyricsReveal = round?.type === 'lyrics' && state.phase === 'revealed' && item.pauseMs !== undefined;
     const startMs = lyricsReveal ? Math.max(from, item.pauseMs! - LYRICS_LEAD_MS) : from;
-    // Gissa filmen: mysig musik på låg volym medan lagen diskuterar, så att ingen hör grannlaget.
+    // Gissa filmen och Vart är vi på väg: mysig musik på låg volym medan lagen diskuterar, så att ingen hör grannlaget.
     const filmMusic = round?.type === 'film' && state.phase !== 'revealed';
+    const travelMusic = round?.type === 'journey' && state.phase === 'playing';
     if (!uri) {
-      if (filmMusic && state.quiz.backgroundMusic && await startMusic(code)) return;
+      // Resmusiken spelar vidare från steg till steg utan att börja om.
+      if (travelMusic && state.quiz.backgroundMusic && playlistOn.has(code)) return;
+      if ((filmMusic || travelMusic) && state.quiz.backgroundMusic && await startMusic(code)) return;
+      playlistOn.delete(code);
       // Annars tystnad, och låten från förra facit ska tystna.
       sp?.pause().catch(e => notifyHost(code, 'error', errText(e)));
       return;
     }
     if (!sp) return notifyHost(code, 'error', 'Koppla Spotify först för att spela låtar');
     try {
+      playlistOn.delete(code);
       await restoreVolume(code, sp);
       await sp.play(uri, startMs, deviceFor(code));
       checkPlaying(code, sp, { ...item, spotifyUri: uri });
@@ -219,6 +227,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     // Gissa filmen: musiken tystnar vid facit.
     if (action?.type === 'reveal' && state.quiz.rounds[state.roundIndex]?.type === 'film') {
       const sp = spotifyFor(code);
+      playlistOn.delete(code);
       if (sp) void sp.pause().then(() => restoreVolume(code, sp)).catch(e => notifyHost(code, 'error', errText(e)));
     }
     // Pausen börjar av quizmastern eller av körschemat (Nästa runda med paus före).
@@ -227,6 +236,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
       // Pausen får bakgrundsmusik i stället för tystnad.
       void startMusic(code);
     } else if (action?.type === 'buzz' || pauseStarted || action?.type === 'showVideo') {
+      playlistOn.delete(code);
       clearTimeout(clipTimers.get(code));
       clearTimeout(musicTimers.get(code));
       spotifyFor(code)?.pause().catch(e => notifyHost(code, 'error', errText(e)));
@@ -240,6 +250,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     if (action?.type === 'endIntermission' && state.quiz.backgroundMusic && state.phase !== 'roundIntro') {
       // Pausen mitt i en runda: musiken tystnar när spelet fortsätter (inför en ny runda får den spela under introt).
       const sp = spotifyFor(code);
+      playlistOn.delete(code);
       if (sp) void sp.pause().then(() => restoreVolume(code, sp)).catch(e => notifyHost(code, 'error', errText(e)));
     }
     if (action?.type === 'judgeBuzz' && !action.correct) {
@@ -332,6 +343,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
       const c = requireHost(s, code);
       clearTimeout(clipTimers.get(c));
       clearTimeout(musicTimers.get(c));
+      playlistOn.delete(c);
       await spotifyFor(c)?.pause();
       return {};
     }));

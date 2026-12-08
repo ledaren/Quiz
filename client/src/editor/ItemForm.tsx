@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { DEFAULT_SNIPPET_STEPS, youtubeId } from '@julquiz/shared';
+import { cluePointsAt, DEFAULT_CLUE_POINTS, DEFAULT_SNIPPET_STEPS, youtubeId } from '@julquiz/shared';
 import { api, uploadImage, type ImportedTrack } from '../editorApi';
 import { addStep, formatTime, MAX_STEPS, MIN_STEPS, newQuestion, removeStep, type DraftItem, type DraftQuestion, type DraftStep } from './quizDraft';
 import { TimeField } from './TimeField';
@@ -77,7 +77,7 @@ function JourneyStepBox({ legend, clue, image, n, run, setInfo, setError, onImag
   );
 }
 
-export function ItemForm({ item, type, onChange, snippetSteps }: { item: DraftItem; type: string; onChange: (i: DraftItem) => void; snippetSteps?: number[] }) {
+export function ItemForm({ item, type, onChange, snippetSteps, cluePoints }: { item: DraftItem; type: string; onChange: (i: DraftItem) => void; snippetSteps?: number[]; cluePoints?: number[] }) {
   const player = usePlayer();
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
@@ -162,7 +162,7 @@ export function ItemForm({ item, type, onChange, snippetSteps }: { item: DraftIt
   const status = <>{error && <p className="error" role="alert">{error}</p>}{info && <p className="muted" role="status">{info}</p>}</>;
 
   if (type === 'journey') {
-    return <JourneyForm item={item} set={set} run={run} playAt={playAt} pause={pause} setInfo={setInfo} setError={setError} videoField={videoField} status={status} />;
+    return <JourneyForm item={item} set={set} run={run} playAt={playAt} pause={pause} setInfo={setInfo} setError={setError} videoField={videoField} status={status} cluePoints={cluePoints ?? DEFAULT_CLUE_POINTS} />;
   }
 
   if (type === 'final') {
@@ -302,7 +302,9 @@ export function ItemForm({ item, type, onChange, snippetSteps }: { item: DraftIt
 }
 
 /** Steg-intro och Gissa filmen: andra titlar som också räknas som rätt, en per rad. Texten hålls lokalt så att man kan skriva klart. */
-function AcceptField({ item, set }: { item: DraftItem; set: (p: Partial<DraftItem>) => void }) {
+function AcceptField({ item, set, placeholder = 'T.ex. en svensk titel eller en vanlig förkortning', what = 'titeln' }: {
+  item: DraftItem; set: (p: Partial<DraftItem>) => void; placeholder?: string; what?: string;
+}) {
   const [text, setText] = useState((item.accept ?? []).join('\n'));
   const change = (raw: string) => {
     setText(raw);
@@ -311,9 +313,9 @@ function AcceptField({ item, set }: { item: DraftItem; set: (p: Partial<DraftIte
   };
   return (
     <label className="field">
-      <span>Godkänn också (en titel per rad, frivilligt)</span>
-      <textarea rows={2} value={text} onChange={e => change(e.target.value)} placeholder="T.ex. en svensk titel eller en vanlig förkortning" />
-      <small className="muted">Gissningar rättas automatiskt mot titeln och raderna här. Stora och små bokstäver, skiljetecken, "the" och små stavfel spelar ingen roll. Du kan alltid ändra domen under quizet.</small>
+      <span>Godkänn också (ett svar per rad, frivilligt)</span>
+      <textarea rows={2} value={text} onChange={e => change(e.target.value)} placeholder={placeholder} />
+      <small className="muted">Gissningar rättas automatiskt mot {what} och raderna här. Stora och små bokstäver, skiljetecken, "the" och små stavfel spelar ingen roll. Du kan alltid ändra domen under quizet.</small>
     </label>
   );
 }
@@ -353,10 +355,17 @@ function SongPicker({ uri, label, run, setInfo, onPick, onClear, play, pause }: 
 }
 
 /** Vart är vi på väg: resmålet och 2–5 steg, vart och ett med ledtråd, valfri bild, valfri låt och starttid. */
-function JourneyForm({ item, set, run, playAt, pause, setInfo, setError, videoField, status }: {
+/** Hur svår en ledtråd ska vara, efter dess plats i trappan (första = svårast). */
+export function clueHint(i: number, count: number): string {
+  const HINTS = ['riktigt svår – bara experten kan', 'svår', 'lagom', 'lätt', 'nästan självklar'];
+  if (count <= 1) return HINTS[0];
+  return HINTS[Math.round((i / (count - 1)) * (HINTS.length - 1))];
+}
+
+function JourneyForm({ item, set, run, playAt, pause, setInfo, setError, videoField, status, cluePoints }: {
   item: DraftItem; set: (p: Partial<DraftItem>) => void; run: (fn: () => Promise<void>) => Promise<void>;
   playAt: (uri: string, ms: number) => void; pause: () => void; setInfo: (s: string) => void; setError: (s: string) => void;
-  videoField: React.ReactNode; status: React.ReactNode;
+  videoField: React.ReactNode; status: React.ReactNode; cluePoints: number[];
 }) {
   const steps = item.steps ?? [];
   const setStep = (i: number, patch: Partial<DraftStep>) => {
@@ -371,12 +380,15 @@ function JourneyForm({ item, set, run, playAt, pause, setInfo, setError, videoFi
     <section className="panel form-grid">
       <h2>Resmål</h2>
       <label className="field"><span>Resmålet (svaret, visas vid facit)</span><input value={item.title} onChange={e => set({ title: e.target.value })} placeholder="Rom" /></label>
+      <AcceptField item={item} set={set} placeholder="T.ex. NYC eller ett annat namn på platsen" what="resmålet" />
+      <p className="muted">Den första ledtråden ska vara riktigt svår – 10 poäng ska bara den som verkligen kan ta. Sedan blir det lättare steg för steg, och den sista är nästan självklar. Musiken spelar hela vägen: stegets egen låt om det har en, annars quizets bakgrundsmusik lågt.</p>
       {steps.map((st, i) => (
         <JourneyStepBox key={i} n={i + 1} image={st.image} run={run} setInfo={setInfo} setError={setError} onImage={image => setStep(i, { image })}
-          legend={`Ledtråd ${i + 1} av ${steps.length}${i === 0 ? ' (svårast)' : i === steps.length - 1 ? ' (lättast)' : ''}`}
+          legend={`Ledtråd ${i + 1} av ${steps.length} · ${cluePointsAt(cluePoints, i)} p – ${clueHint(i, steps.length)}`}
           clue={<label className="field"><span>Ledtråd (högst 160 tecken)</span>
             <input value={st.clue} maxLength={160} onChange={e => setStep(i, { clue: e.target.value })} aria-invalid={!st.clue.trim()} />
           </label>}>
+          <p className="muted">Låt under steget (valfri, behöver inte ha med resmålet att göra)</p>
           <SongPicker uri={st.spotifyUri} label={st.song ?? ''} run={run} setInfo={setInfo}
             onPick={t => setStep(i, { spotifyUri: t.spotifyUri, song: `${t.artist} – ${t.title}`, startMs: 0 })}
             onClear={() => setStep(i, { spotifyUri: undefined, song: undefined, startMs: 0 })}

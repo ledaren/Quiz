@@ -27,7 +27,7 @@ describe('Vart är vi på väg', () => {
 
   it('takes one guess per team, locked at the current step', () => {
     const s = run(playing(), next, guess('a', '  Tomten  '));
-    expect(s.clueGuesses.a).toEqual({ text: 'Tomten', step: 1 });
+    expect(s.clueGuesses.a).toMatchObject({ text: 'Tomten', step: 1 });
     expect(() => applyAction(s, guess('a', 'Annat'))).toThrow(/redan gissat/);
     expect(() => applyAction(s, guess('b', '   '))).toThrow(/Skriv en gissning/);
     expect(run(s, guess('b', 'x'.repeat(130))).clueGuesses.b.text).toHaveLength(120);
@@ -38,16 +38,31 @@ describe('Vart är vi på väg', () => {
     expect(() => applyAction(run(playing(), { type: 'reveal' }), guess('a'))).toThrow();
   });
 
-  it('gives the step points for a right guess, with the joker', () => {
-    const s = run(playing(), next, guess('a'), guess('b'), judge('a', true), judge('b', false));
-    expect(score(s, 'a')).toBe(8);
-    expect(s.clueGuesses.a).toMatchObject({ verdict: 'right', points: 8 });
-    expect(score(s, 'b')).toBe(0);
-    expect(s.clueGuesses.b.verdict).toBe('wrong');
-    expect(() => applyAction(s, judge('a', false))).toThrow(/redan dömd/);
+  it('judges the guess automatically and gives the step points at the reveal, with the joker', () => {
+    const s = run(playing(), next, guess('a', 'svar  C1'), guess('b'));
+    expect(s.clueGuesses.a).toMatchObject({ verdict: 'right', auto: true });
+    expect(s.clueGuesses.b).toMatchObject({ verdict: 'wrong', auto: true });
+    expect(score(s, 'a')).toBe(0); // inga poäng (och ingen ledtråd om domen) förrän facit
+    const shown = run(s, { type: 'reveal' });
+    expect(score(shown, 'a')).toBe(8);
+    expect(score(shown, 'b')).toBe(0);
     expect(() => applyAction(playing(), judge('a', true))).toThrow(/inte gissat/);
-    const joker = run(game(), { type: 'usePowerup', teamId: 'a', kind: 'joker' }, { type: 'play' }, next, guess('a'), judge('a', true));
+    const joker = run(game(), { type: 'usePowerup', teamId: 'a', kind: 'joker' }, { type: 'play' }, next, guess('a', 'Svar c1'), { type: 'reveal' });
     expect(score(joker, 'a')).toBe(16);
+  });
+
+  it('accepts other names for the destination and small typos, and the host can change the verdict', () => {
+    const s = run(playing(game([{ ...rebus('ny'), title: 'New York', accept: ['NYC'] }])), guess('a', 'nyc'), guess('b', 'New Yrok'), { type: 'join', teamId: 'c', name: 'C', color: 'gran' }, guess('c', 'Boston'));
+    expect([s.clueGuesses.a.verdict, s.clueGuesses.b.verdict, s.clueGuesses.c.verdict]).toEqual(['right', 'right', 'wrong']);
+    const judged = run(s, judge('b', false), { type: 'reveal' }, judge('c', true));
+    expect(judged.clueGuesses.c).toEqual({ text: 'Boston', step: 0, verdict: 'right' });
+    expect(judged.lastAwards).toEqual({ a: 10, c: 10 });
+  });
+
+  it('shows every clue even when all teams have guessed', () => {
+    const s = run(playing(), guess('a'), guess('b'));
+    expect(s.phase).toBe('playing');
+    expect(run(s, next).clueStep).toBe(1);
   });
 
   it('can judge after the reveal', () => {
@@ -59,21 +74,21 @@ describe('Vart är vi på väg', () => {
     expect(cluePointsAt([10, 5], 0)).toBe(10);
     expect(cluePointsAt([10, 5], 4)).toBe(5);
     const s = run(playing(game([rebus('c', ['1', '2', '3', '4', '5'])], { cluePoints: [10, 5] })),
-      next, next, next, guess('a'), judge('a', true));
+      next, next, next, guess('a'), judge('a', true), { type: 'reveal' });
     expect(score(s, 'a')).toBe(5);
   });
 
   it('blocks a team for the current clue only', () => {
     const s = run(playing(), block('a', 'b'));
     expect(() => applyAction(s, guess('b'))).toThrow(/blockerade/);
-    expect(run(s, next, guess('b')).clueGuesses.b).toEqual({ text: 'Tomten', step: 1 });
+    expect(run(s, next, guess('b')).clueGuesses.b).toMatchObject({ text: 'Tomten', step: 1 });
   });
 
   it('refuses a blocker on the last clue and against a team that has guessed', () => {
     expect(() => applyAction(run(playing(), next, next), block('a', 'b'))).toThrow(/sista ledtråden/);
     const s = run(playing(), guess('b'));
     expect(() => applyAction(s, block('a', 'b'))).toThrow(/redan gissat/);
-    expect(s.clueGuesses.b).toEqual({ text: 'Tomten', step: 0 });
+    expect(s.clueGuesses.b).toMatchObject({ text: 'Tomten', step: 0 });
     expect(s.powerups.a.blocker).toBe(1);
   });
 
@@ -103,8 +118,8 @@ describe('Vart är vi på väg', () => {
   it('undoes a clue step but keeps a guess made after it, and brings back the block', () => {
     const s = run(playing(), block('a', 'b'), next, guess('a'), guess('b'), undo);
     expect(s.clueStep).toBe(0);
-    expect(s.clueGuesses.a).toEqual({ text: 'Tomten', step: 1 });
-    expect(s.clueGuesses.b).toEqual({ text: 'Tomten', step: 1 });
+    expect(s.clueGuesses.a).toMatchObject({ text: 'Tomten', step: 1 });
+    expect(s.clueGuesses.b).toMatchObject({ text: 'Tomten', step: 1 });
     expect(s.blocked.b).toBe('a');
   });
 
@@ -119,13 +134,13 @@ describe('Vart är vi på väg', () => {
     const before = run(playing(), guess('a'), { type: 'reveal' });
     const s = run(before, judge('a', true), undo);
     expect(score(s, 'a')).toBe(0);
-    expect(s.clueGuesses.a).toEqual({ text: 'Tomten', step: 0 });
+    expect(s.clueGuesses.a).toEqual({ text: 'Tomten', step: 0, verdict: 'wrong', auto: true });
     expect(s.phase).toBe('revealed');
   });
 
   it('lets a team that joins mid-rebus guess', () => {
     const s = run(playing(), next, { type: 'join', teamId: 'c', name: 'C', color: 'gran' }, guess('c'));
-    expect(s.clueGuesses.c).toEqual({ text: 'Tomten', step: 1 });
+    expect(s.clueGuesses.c).toMatchObject({ text: 'Tomten', step: 1 });
   });
 
   it('fills in the clue state for a room saved by an older version', () => {
@@ -148,10 +163,11 @@ describe('Vart är vi på väg – vyer', () => {
     expect(v.cluePointsNow).toBe(8);
     expect(v.cluePoints).toEqual([10, 8, 6, 4, 2]);
     expect(v.clueGuessedTeamIds).toEqual(['a']);
+    expect(v.clueGuessSteps).toEqual({ a: 1 });
     expect(JSON.stringify(v)).not.toContain('Tomten');
     expect(JSON.stringify(teamView(s, 'b'))).not.toContain('Tomten');
     expect(teamView(s, 'a').myClueGuess).toEqual({ text: 'Tomten', step: 1 });
-    expect(hostView(s).allClueGuesses.a).toEqual({ text: 'Tomten', step: 1 });
+    expect(hostView(s).allClueGuesses.a).toEqual({ text: 'Tomten', step: 1, verdict: 'wrong', auto: true });
     expect(hostView(s).item?.steps).toHaveLength(3);
   });
 
@@ -160,16 +176,16 @@ describe('Vart är vi på väg – vyer', () => {
     const v = publicView(s);
     expect(v.clues).toEqual(['🎅', '🎄', '⭐']);
     expect(v.reveal?.title).toBe('Svar c1');
-    expect(v.reveal?.clueGuesses?.b).toEqual({ text: 'Rudolf', step: 0, verdict: 'wrong' });
+    expect(v.reveal?.clueGuesses?.b).toMatchObject({ text: 'Rudolf', step: 0, verdict: 'wrong' });
     expect(v.reveal?.winners).toEqual(['a']);
     expect(teamView(s, 'a').myAward).toBe(10);
-    expect(teamView(s, 'b').myAward).toBe(0);
+    expect(teamView(s, 'b').myAward).toBeUndefined();
   });
 
   it('keeps the verdict from the phone until the reveal', () => {
     const s = run(playing(), guess('a', 'Tomten'), judge('a', true));
     expect(teamView(s, 'a').myClueGuess).toEqual({ text: 'Tomten', step: 0 });
-    expect(teamView(run(s, { type: 'reveal' }), 'a').myClueGuess).toEqual({ text: 'Tomten', step: 0, verdict: 'right', points: 10 });
+    expect(teamView(run(s, { type: 'reveal' }), 'a').myClueGuess).toEqual({ text: 'Tomten', step: 0, verdict: 'right' });
   });
 
   it('has no clue fields in other round types', () => {

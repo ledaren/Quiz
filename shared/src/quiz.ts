@@ -217,7 +217,7 @@ function validateJourney(v: Record<string, unknown>, where: string): Item {
     }
     return step;
   });
-  return {
+  const item: Item = {
     id: str(v.id, `${where}: id`),
     title: str(v.title, `${where}: resmålet (title)`),
     artist: typeof v.artist === 'string' ? v.artist : '',
@@ -225,6 +225,9 @@ function validateJourney(v: Record<string, unknown>, where: string): Item {
     startMs: 0,
     steps,
   };
+  // Andra namn på resmålet som också räknas som rätt (t.ex. NYC).
+  addAccept(item, v.accept, where);
+  return item;
 }
 
 function validateCluePoints(v: unknown, where: string): number[] {

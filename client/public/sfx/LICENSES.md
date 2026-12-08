@@ -25,6 +25,7 @@ Räknas fram av [`client/scripts/make-sfx.mjs`](../../scripts/make-sfx.mjs) (`no
 | omen | omen.wav | förebud före Grinchens första entré: julslingan surrar med glappkontakt, och ett kort, tyst fniss |
 | fifty | fifty.wav | två mjuka celestatoner |
 | fanfare | fanfare.wav | mässingsfanfar med rörklocka och bjällror (quizet slut) |
+| brake | brake.wav | nödbromsen: gnissel, tryckluft och en duns (ett lag gissar i Vart är vi på väg) |
 
 ## Hämtade 2026-12-06, efter användarens godkännande av varje fil
 

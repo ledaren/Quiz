@@ -76,6 +76,10 @@ Vid facit glider det vunna kortet in på sin plats på TV:n och i mobilen. Hos l
 ### `journey` – Vart är vi på väg?
 1–8 resmål. Varje resmål har `title` (svaret) och `steps`: 2–5 steg, det svåraste först. Varje steg har en ledtråd `clue` (högst 160 tecken) och kan ha en egen låt (`spotifyUri`, `startMs`) som spelas när steget visas. `song` är låtens namn och används bara som etikett i editorn – spelarna ser det aldrig. Ett steg kan också ha en bild (`image`, samma format som i Gissa filmen: `/media/…` eller en inbäddad data-URL) som visas på TV:n bredvid ledtråden. På TV:n kör en bil längs en påhittad karta: ett stopp per ledtråd med stegets poäng på skylten, och in i målet vid facit.
 
+Upplägget följer resan i På spåret: ledtrådarna går från riktigt svår (10 p) till nästan självklar (2 p), och alla ledtrådar visas även när alla lag har gissat. Varje lag har en gissning per resmål. Laget skriver resmålet och trycker **Dra i bromsen!** – då hörs en nödbroms och TV:n visar vilket lag som bromsade och på hur många poäng, men inte vad de gissade. Gissningen rättas automatiskt mot `title` och svaren i `accept` (t.ex. `["NYC"]` för New York), med samma tolerans för stavfel som Steg-intro. Quizmastern ser domen direkt och kan ändra den före och efter facit; lagen får veta den, och poängen, först vid facit.
+
+Musiken spelar hela vägen: ett steg med egen låt spelar den låten (som inte behöver ha med resmålet att göra), och ett steg utan låt spelar quizets bakgrundsmusik (`backgroundMusic`) på sänkt volym. Spellistan fortsätter från steg till steg i stället för att börja om. Utan spellista är steg utan låt tysta.
+
 ```json
 { "id": "new-york", "title": "New York", "steps": [
   { "clue": "En kopparkvinna med fackla hälsar alla båtar välkomna.", "spotifyUri": "spotify:track:…", "startMs": 30000, "song": "Eartha Kitt – Santa Baby" },
@@ -83,7 +87,7 @@ Vid facit glider det vunna kortet in på sin plats på TV:n och i mobilen. Hos l
 ] }
 ```
 
-Stegen kommer ett i taget när du trycker Nästa ledtråd. Varje lag har **en** gissning per resmål, och den låses vid stegets poäng: `cluePoints` (standard `[10, 8, 6, 4, 2]`), där steg bortom listan får det sista värdet. Du dömer Rätt eller Fel, före eller efter facit. TV:n visar vilka lag som gissat men inte vad, förrän vid facit. En video kan bara visas efter facit. 50/50 går inte att använda.
+Stegen kommer ett i taget när du trycker Nästa ledtråd. Varje lag har **en** gissning per resmål, och den låses vid stegets poäng: `cluePoints` (standard `[10, 8, 6, 4, 2]`), där steg bortom listan får det sista värdet. Gissningen rättas automatiskt; du kan ändra domen till Rätt eller Fel, före eller efter facit. Poängen delas ut vid facit. TV:n visar vilka lag som bromsat och på hur många poäng, men inte vad de gissat, förrän vid facit. En video kan bara visas efter facit. 50/50 går inte att använda.
 
 ### `sack` – Tomtesäcken
 Minst två frågor, gärna allt svårare. Varje fråga är en flervalsfråga: `questions` med exakt en fråga som har `text`, `answer` och tre `wrongs`. En låt (`spotifyUri`, `startMs`, `title`, `artist`) är frivillig och spelas när frågan visas.

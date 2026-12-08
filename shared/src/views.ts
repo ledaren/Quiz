@@ -154,6 +154,8 @@ export interface PublicView {
   snippetSteps?: number[];
   /** clues: lag som gissat på rebusen (inte vad, förrän vid facit) */
   clueGuessedTeamIds: string[];
+  /** Steg-intro och Vart är vi på väg: steget där varje lag låste sin gissning (nödbromsen), utan gissningen. */
+  clueGuessSteps: Record<string, number>;
   reveal?: RevealInfo;
   /** power-ups kvar per lag, lag med joker i rundan, blockerade lag på låten (mål -> blockerare) */
   powerups: Record<string, Powerups>;
@@ -349,6 +351,7 @@ export function publicView(s: GameState): PublicView {
     lockedOut: [...s.buzz.lockedOut],
     timelines: structuredClone(s.timelines),
     clueGuessedTeamIds: Object.keys(s.clueGuesses ?? {}),
+    clueGuessSteps: Object.fromEntries(Object.entries(s.clueGuesses ?? {}).map(([t, g]) => [t, g.step])),
     powerups: structuredClone(s.powerups),
     jokers: [...s.jokers],
     blocked: { ...s.blocked },
@@ -455,7 +458,6 @@ export function publicView(s: GameState): PublicView {
     if (type === 'journey') {
       v.reveal.clueGuesses = structuredClone(s.clueGuesses);
       v.reveal.winners = Object.entries(s.clueGuesses).filter(([, g]) => g.verdict === 'right').map(([t]) => t);
-      v.reveal.points = Object.fromEntries(Object.entries(s.clueGuesses).filter(([, g]) => g.verdict === 'right' && (g.points ?? 0) > 0).map(([t, g]) => [t, g.points!]));
     }
   }
   return v;
@@ -490,10 +492,9 @@ function fiftyHint(s: GameState): FiftyHint | undefined {
 export function teamView(s: GameState, teamId: string): TeamView {
   const me = s.teams.find(t => t.id === teamId);
   if (!me) throw new Error('Okänt lag');
-  const isClues = s.quiz.rounds[s.roundIndex]?.type === 'journey';
   const myClue = s.clueGuesses?.[teamId];
   const finalHidden = s.quiz.rounds[s.roundIndex]?.type === 'final' && !(s.finalOrder ?? []).slice(0, s.finalShown ?? 0).includes(teamId);
-  const award = s.phase !== 'revealed' || finalHidden ? undefined : isClues ? (myClue ? myClue.points ?? 0 : undefined) : s.lastAwards?.[teamId];
+  const award = s.phase !== 'revealed' || finalHidden ? undefined : s.lastAwards?.[teamId];
   return {
     ...publicView(s),
     ...(s.grinch?.teamId === teamId ? grinchInTheKnow(s) : {}),

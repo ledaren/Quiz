@@ -646,6 +646,11 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 /* Tidslinjen vid facit */
 .screen-timeline .missed { color: #FFB3AA; font-weight: 800; }
 /* Tidslinjens facit: det vunna kortet glider in, ett felplacerat ligger överstruket där laget lade det. */
+/* Vart är vi på väg: skylten när ett lag drar i nödbromsen. */
+.brake-banner { margin: .4em auto 0; padding: .3em .9em; border-radius: 999px; font: 1.6em var(--display); color: var(--spruce); background: var(--saffron); border: .15em solid var(--team); width: fit-content; animation: brake-in .5s cubic-bezier(.2, 1.4, .4, 1) both, brake-jolt .35s .05s; }
+.screen .chip-on.chip-brake::before { content: '🛑 '; }
+@keyframes brake-in { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes brake-jolt { 30% { translate: .4em 0; } 60% { translate: -.25em 0; } }
 .card-year.card-fresh { background: var(--saffron); box-shadow: 0 3px 0 var(--snow); animation: card-in .7s cubic-bezier(.2, 1.4, .4, 1) both; }
 .card-year.card-miss { background: transparent; color: #FFB3AA; box-shadow: none; border: 2px dashed #FFB3AA; animation: card-shake .5s .2s both; }
 .card-year.card-miss s { text-decoration-thickness: .12em; }
