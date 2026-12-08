@@ -89,7 +89,7 @@ describe('hidden scores', () => {
     const fin = { type: 'final', category: 'Jul', items: [item('f', 1984, { questions: [{ id: 'q', text: 'Vem?', answer: 'Tomten' }] })] };
     let s: GameState = run(gameWith(fin), adj('a', 6), adj('b', 2));
     expect(teamView(s, 'a').myMaxWager).toBe(6);
-    expect(teamView(s, 'b').myMaxWager).toBe(2);
+    expect(teamView(s, 'b').myMaxWager).toBe(5); // alla får satsa minst 5
     s = run(s, { type: 'placeWager', teamId: 'a', amount: 4 }, { type: 'play' }, { type: 'openAnswers', now: 0 },
       { type: 'submitTexts', teamId: 'a', texts: { q: 'Tomten' }, now: 1 },
       { type: 'judgeText', teamId: 'a', questionId: 'q', verdict: 'right' }, { type: 'reveal' });

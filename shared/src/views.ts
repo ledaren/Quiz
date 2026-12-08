@@ -4,6 +4,7 @@ import { places } from './places';
 import { scoringText } from './rules';
 import { closestTeams } from './rounds/nearYear';
 import { fullHouseTeams } from './rounds/questions';
+import { maxWager } from './rounds/final';
 import { lineVerdict } from './titleMatch';
 import { sackValueAt } from './rounds/sack';
 import { choicesFor } from './choices';
@@ -500,7 +501,7 @@ export function teamView(s: GameState, teamId: string): TeamView {
     ...(s.grinch?.teamId === teamId ? grinchInTheKnow(s) : {}),
     me: { ...me, score: scoresVisible(s) ? shownScore(s, teamId) : 0 },
     ...(award !== undefined ? { myAward: award } : {}),
-    ...(s.quiz.rounds[s.roundIndex]?.final ? { myMaxWager: Math.max(Math.floor(me.score), 0) } : {}),
+    ...(s.quiz.rounds[s.roundIndex]?.final ? { myMaxWager: maxWager(s, me.score) } : {}),
     myAnswer: s.answers[teamId],
     myTexts: s.texts[teamId] && { ...s.texts[teamId] },
     myPlacement: s.placements[teamId],

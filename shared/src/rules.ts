@@ -39,7 +39,7 @@ export function scoringText(r: Round): string {
       const steps = s.snippetSteps.map((ms, i) => `${(ms / 1000).toLocaleString('sv-SE')} s: ${cluePointsAt(s.snippetPoints, i)} p`);
       return [...steps, 'En gissning per låt'].join(' · ');
     }
-    case 'final': return `Satsa på kategorin innan frågan visas · ${WAGER}`;
+    case 'final': return `Satsa på kategorin innan frågan visas${s.wagerFloor > 0 ? ` · Alla får satsa minst ${s.wagerFloor} p` : ''} · ${WAGER}`;
     default: return '';
   }
 }

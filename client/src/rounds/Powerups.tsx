@@ -150,10 +150,12 @@ export function WagerForm({ view, act }: { view: TeamView; act: Act }) {
     setError('');
     act({ type: 'placeWager', amount: Number(amount) }).catch(e => setError((e as Error).message));
   };
+  const score = view.teams.find(t => t.id === view.me.id)?.score ?? 0;
+  const bet = Math.min(Number(amount) || 0, max);
   return (
     <form className="panel wager" onSubmit={e => { e.preventDefault(); submit(); }}>
       <label className="field">
-        <span>Ni kan satsa 0–{max} poäng</span>
+        <span>Ni kan satsa 0–{max} poäng{max > Math.max(Math.floor(score), 0) ? ' (alla får satsa minst så mycket)' : ''}</span>
         <input inputMode="numeric" value={amount} onChange={e => setAmount(e.target.value.replace(/\D/g, ''))} aria-label="Insats" />
       </label>
       <div className="wager-quick" role="group" aria-label="Snabbval">
@@ -161,6 +163,11 @@ export function WagerForm({ view, act }: { view: TeamView; act: Act }) {
           <button key={label} type="button" className={`verdict${amount === String(n) ? ' on' : ''}`} aria-pressed={amount === String(n)} onClick={() => setAmount(String(n))}>{label} ({n})</button>
         ))}
       </div>
+      <p className="wager-outcome" aria-live="polite">
+        <span className="ok">Rätt: {fmtPts(score, false)} → {fmtPts(score + bet, false)}</span>
+        <span className="nok">Fel: {fmtPts(score, false)} → {fmtPts(score - bet, false)}</span>
+      </p>
+      <p className="muted wager-standing">{standingText(view)}</p>
       <button className={`btn btn-big${Number(amount) === view.myWager ? ' btn-done' : ''}`} disabled={amount === '' || Number(amount) > max || Number(amount) === view.myWager}>
         {view.myWager !== undefined && Number(amount) === view.myWager ? `${view.myWager} poäng satsat ✓` : `Satsa ${amount || 0} poäng`}
       </button>
@@ -168,6 +175,17 @@ export function WagerForm({ view, act }: { view: TeamView; act: Act }) {
       {error && <p className="error" role="alert">{error}</p>}
     </form>
   );
+}
+
+/** Lagets läge inför finalen: "Ni leder med 4 p före Tomtarna" eller "Ni ligger 3:a, 6 p efter Tomtarna". */
+export function standingText(view: Pick<TeamView, 'teams' | 'me'>): string {
+  const me = view.teams.find(t => t.id === view.me.id);
+  const best = view.teams.filter(t => t.id !== view.me.id).sort((a, b) => b.score - a.score)[0];
+  if (!me || !best) return '';
+  if (me.score > best.score) return `Ni leder med ${fmtPts(me.score - best.score, false)} p före ${best.name}.`;
+  if (me.score === best.score) return `Ni delar ledningen med ${best.name}.`;
+  const place = view.teams.filter(t => t.score > me.score).length + 1;
+  return `Ni ligger ${place}:a, ${fmtPts(best.score - me.score, false)} p efter ${best.name}.`;
 }
 
 /** TV: kort effekt när en power-up används. Visar inte effekter som hänt innan sidan öppnades. */

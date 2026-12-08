@@ -177,10 +177,12 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     // Gissa filmen och Vart är vi på väg: mysig musik på låg volym medan lagen diskuterar, så att ingen hör grannlaget.
     const filmMusic = round?.type === 'film' && state.phase !== 'revealed';
     const travelMusic = round?.type === 'journey' && state.phase === 'playing';
+    // Finalen: musiken spelar medan lagen funderar, och tystnar när svaren stängs.
+    const finalMusic = round?.type === 'final' && (state.phase === 'answering' || (state.phase === 'playing' && !state.answersOpened));
     if (!uri) {
       // Resmusiken spelar vidare från steg till steg utan att börja om.
       if (travelMusic && state.quiz.backgroundMusic && playlistOn.has(code)) return;
-      if ((filmMusic || travelMusic) && state.quiz.backgroundMusic && await startMusic(code)) return;
+      if ((filmMusic || travelMusic || finalMusic) && state.quiz.backgroundMusic && await startMusic(code)) return;
       playlistOn.delete(code);
       // Annars tystnad, och låten från förra facit ska tystna.
       sp?.pause().catch(e => notifyHost(code, 'error', errText(e)));
@@ -224,6 +226,12 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     if (action?.type === 'reveal' && state.quiz.rounds[state.roundIndex]?.type === 'lyrics') void onPlay(code, state);
     // Steg-intro: vid facit spelas låten från början, utan stopp (av quizmastern eller när alla har gissat).
     if (state.quiz.rounds[state.roundIndex]?.type === 'snippet' && state.phase === 'revealed' && (action?.type === 'reveal' || action?.type === 'guessClue')) void onPlay(code, state);
+    // Finalen: bakgrundsmusiken tystnar när svaren stängs (av tiden eller quizmastern), så att trumvirveln får ta plats.
+    if (state.quiz.rounds[state.roundIndex]?.type === 'final' && state.answersOpened && state.phase !== 'answering' && playlistOn.has(code)) {
+      const sp = spotifyFor(code);
+      playlistOn.delete(code);
+      if (sp) void sp.pause().then(() => restoreVolume(code, sp)).catch(e => notifyHost(code, 'error', errText(e)));
+    }
     // Gissa filmen: musiken tystnar vid facit.
     if (action?.type === 'reveal' && state.quiz.rounds[state.roundIndex]?.type === 'film') {
       const sp = spotifyFor(code);

@@ -1,7 +1,8 @@
-import { currentItem, GameError, requirePhase, type RoundRules } from './common';
+import type { GameState } from '../types';
+import { currentItem, currentRound, GameError, requirePhase, type RoundRules } from './common';
 import { questionRules } from './questions';
 
-/** Finalen: en fråga med fritt svar. Quizmastern dömer Rätt eller Fel; insatsen vinns eller förloras (game.ts). */
+/** Finalen: en fråga med fritt svar. Svaren rättas automatiskt (questions.ts) och quizmastern kan ändra till Rätt eller Fel; insatsen vinns eller förloras (game.ts). */
 export const finalRules: RoundRules = {
   usesAnswerWindow: true,
   handle(s, a) {
@@ -18,6 +19,11 @@ export const finalRules: RoundRules = {
   },
   score: () => ({}),
 };
+
+/** Högsta insatsen: lagets poäng, men alltid minst rundans wagerFloor (så att även sista laget har något att spela för). */
+export function maxWager(s: GameState, score: number): number {
+  return Math.max(Math.floor(score), 0, currentRound(s)?.settings.wagerFloor ?? 0);
+}
 
 /** Alla lämnade svar har en dom. */
 export function allJudged(s: Parameters<RoundRules['score']>[0]): boolean {

@@ -122,9 +122,9 @@ Sista rundan, och högst en. Den har `category` (krävs, högst 80 tecken) och e
 ```
 
 Som finalfrågan i Jeopardy:
-1. Rundintrot visar kategorin och ställningen. Varje lag satsar 0 till sin poäng. Insatsen kan ändras tills du visar frågan.
-2. Frågan visas och lagen skriver ett svar (svarstid 45 s).
-3. Du dömer varje svar Rätt eller Fel. Avslöjandet går inte att starta förrän allt är dömt.
+1. Rundintrot visar kategorin och ställningen. Varje lag satsar 0 till sin poäng – men alla får satsa minst `wagerFloor` (5), så att även sista laget har något att spela för (fel svar kan då ge minuspoäng; `0` = som i Jeopardy). Mobilen visar vad insatsen betyder ("Rätt: 12 → 17 · Fel: 12 → 7") och lagets läge ("Ni ligger 2:a, 4 p efter Tomtarna"). Insatsen kan ändras tills du visar frågan.
+2. Frågan visas och lagen skriver ett svar (svarstid 45 s). Har finalen ingen egen låt spelar quizets bakgrundsmusik på sänkt volym medan lagen funderar; den tystnar när svaren stängs.
+3. Svaren rättas automatiskt mot facit och svaren i `accept` (små stavfel går bra). Du ser domarna och kan ändra till Rätt eller Fel innan du avslöjar.
 4. Lagen avslöjas ett i taget, från lägst poäng (vid lika poäng i bokstavsordning). TV:n visar lagets svar, Rätt eller Fel, insatsen och den nya poängen. Rätt ger insatsen, fel eller inget svar tar den.
 5. När alla lag är avslöjade visas rätt svar och sedan slutställningen.
 
@@ -187,6 +187,7 @@ Antal av varje per lag, standard 1: `"powerups": { "joker": 1, "blocker": 1, "fi
 | `artistBonus` | 1 | intro: extra när laget också säger artisten (0 = av) |
 | `wrongPenalty` | 1 | intro: avdrag för fel buzz, dras vid facit och aldrig under 0 (0 = av) |
 | `cardPoints` | 2 | timeline |
+| `wagerFloor` | 5 | final: alla får satsa minst så här många poäng, även med färre (0 = högst sin poäng) |
 | `cluePoints` | `[10, 8, 6, 4, 2]` | journey: 1–6 positiva heltal, poäng per ledtrådssteg |
 | `sackPoints` | `[1, 2, 3, 4, 5]` | sack: 1–10 positiva heltal, vad varje fråga lägger i säcken |
 | `snippetSteps` | `[1000, 3000, 6000, 12000]` | snippet: 2–6 allt längre klipplängder i ms, 500–60000 |

@@ -2,6 +2,7 @@ import type { Action, GameState, Quiz } from './types';
 import { validateQuiz } from './quiz';
 import { allJudged, currentItem, currentRound, everyoneGuessed, GameError, jokerFactor, requirePhase, requireTeam, resetItemState, RULES } from './rounds';
 import { everyoneAnswered } from './rounds/questions';
+import { maxWager } from './rounds/final';
 import { handlePowerup } from './powerups';
 import { places } from './places';
 import { youtubeId } from './youtube';
@@ -370,7 +371,7 @@ function reduce(prev: GameState, a: Action): GameState {
       requirePhase(s, 'roundIntro', 'playing');
       if (!currentRound(s)?.final) throw new GameError('Satsning finns bara i finalen');
       if (s.answersOpened) throw new GameError('Insatsen är låst – svaren har redan öppnats');
-      const max = Math.max(Math.floor(requireTeam(s, a.teamId).score), 0);
+      const max = maxWager(s, requireTeam(s, a.teamId).score);
       if (!Number.isInteger(a.amount) || a.amount < 0 || a.amount > max) throw new GameError(`Satsa mellan 0 och ${max}`);
       s.wagers[a.teamId] = a.amount;
       return s;

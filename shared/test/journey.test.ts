@@ -52,7 +52,7 @@ describe('Vart är vi på väg', () => {
   });
 
   it('accepts other names for the destination and small typos, and the host can change the verdict', () => {
-    const s = run(playing(game([{ ...rebus('ny'), title: 'New York', accept: ['NYC'] }])), guess('a', 'nyc'), guess('b', 'New Yrok'), { type: 'join', teamId: 'c', name: 'C', color: 'gran' }, guess('c', 'Boston'));
+    const s = run(playing(game([Object.assign(rebus('ny'), { title: 'New York', accept: ['NYC'] })])), guess('a', 'nyc'), guess('b', 'New Yrok'), { type: 'join', teamId: 'c', name: 'C', color: 'gran' }, guess('c', 'Boston'));
     expect([s.clueGuesses.a.verdict, s.clueGuesses.b.verdict, s.clueGuesses.c.verdict]).toEqual(['right', 'right', 'wrong']);
     const judged = run(s, judge('b', false), { type: 'reveal' }, judge('c', true));
     expect(judged.clueGuesses.c).toEqual({ text: 'Boston', step: 0, verdict: 'right' });

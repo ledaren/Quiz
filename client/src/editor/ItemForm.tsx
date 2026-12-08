@@ -172,8 +172,9 @@ export function ItemForm({ item, type, onChange, snippetSteps, cluePoints }: { i
         <h2>Finalfrågan</h2>
         <label className="field"><span>Fråga</span><input value={q.text ?? ''} onChange={e => set({ questions: [{ ...q, text: e.target.value }] })} placeholder="Vilken film…?" /></label>
         <label className="field"><span>Rätt svar</span><input value={q.answer ?? ''} onChange={e => set({ questions: [{ ...q, answer: e.target.value }] })} /></label>
+        <AcceptField item={item} set={set} placeholder="T.ex. ett annat namn eller en vanlig förkortning" what="svaret" />
         <fieldset className="question">
-          <legend>Låt medan lagen svarar (valfri)</legend>
+          <legend>Låt medan lagen svarar (valfri – annars spelar bakgrundsmusiken lågt)</legend>
           <SongPicker uri={item.spotifyUri} label={item.spotifyUri ? `${item.artist} – ${item.title}` : ''} run={run} setInfo={setInfo}
             onPick={t => set({ spotifyUri: t.spotifyUri, title: t.title, artist: t.artist, year: t.year, album: t.album, startMs: 0 })}
             onClear={() => set({ spotifyUri: undefined, title: '', artist: '', year: undefined, album: undefined, startMs: undefined })}

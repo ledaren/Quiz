@@ -180,6 +180,8 @@ function validateFinal(v: Record<string, unknown>, where: string): Item {
   };
   const uri = optUri(v.spotifyUri, where);
   if (uri) item.spotifyUri = uri;
+  // Andra svar som också räknas som rätt.
+  addAccept(item, v.accept, where);
   return item;
 }
 
@@ -322,6 +324,7 @@ function validateRound(v: unknown, idx: number, itemProblems?: string[]): Round 
       nearScale: validateNearScale(s.nearScale, where),
       closestBonus: nonNeg(s.closestBonus, `${where}: closestBonus`, 1),
       fullHouseBonus: nonNeg(s.fullHouseBonus, `${where}: fullHouseBonus`, 1),
+      wagerFloor: nonNeg(s.wagerFloor, `${where}: wagerFloor`, 5),
       openOnPlay: optBool(s.openOnPlay, `${where}: openOnPlay`, true),
       sliderMin: 0,
       sliderMax: 0,

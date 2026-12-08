@@ -454,6 +454,21 @@ describe('background music', () => {
     expect(urls).toContain(playlist);
   });
 
+  it('the final plays the playlist lowered while teams answer and stops when the answers close', async () => {
+    const { urls, fetchFn } = recorder(80);
+    const fin = { id: 'f', type: 'final', title: 'Finalen', category: 'Jul', items: [{ id: 'fi', questions: [{ id: 'q', text: 'Vem?', answer: 'Tomten' }] }] };
+    const code = await start(fetchFn, { ...musicQuiz, rounds: [fin] });
+    for (const type of ['startRound', 'play', 'openAnswers']) await call(sock!, 'host:action', { code, action: { type } });
+    await wait();
+    expect(urls).toContain('PUT https://api.spotify.com/v1/me/player/play {"context_uri":"spotify:playlist:JUL123"}');
+    expect(urls).toContain('PUT https://api.spotify.com/v1/me/player/volume?volume_percent=36');
+    urls.length = 0;
+    await call(sock!, 'host:action', { code, action: { type: 'closeAnswers' } });
+    await wait();
+    expect(urls.some(u => u.includes('/me/player/pause'))).toBe(true);
+    expect(urls).toContain('PUT https://api.spotify.com/v1/me/player/volume?volume_percent=80');
+  });
+
   it('starting the music twice does not save the lowered volume as the real one', async () => {
     const { fetchFn } = recorder(36);
     const code = await start(fetchFn);

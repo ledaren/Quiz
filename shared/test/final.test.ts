@@ -36,9 +36,26 @@ describe('Finalen', () => {
     expect(() => applyAction(applyAction(s, { type: 'play' }), wager('a', 1))).toThrow(/Insatsen är låst/);
   });
 
-  it('needs every answer judged before the reveal', () => {
-    const s = run(open(run(game(), wager('a', 3))), answer('a', 'Ensam hemma'));
-    expect(() => applyAction(s, { type: 'reveal' })).toThrow('Döm alla svar först');
+  it('judges the answers automatically, with accepted answers, so the reveal can start at once', () => {
+    const quiz = validateQuiz({ id: 'q', title: 'Q', rounds: [finalRound({ items: [{ id: 'fi', questions: [{ id: 'q', text: 'Vilken film?', answer: 'Ensam hemma' }], accept: ['Home Alone'] }] })] });
+    let s = createGame('ABCD', quiz);
+    for (const id of ['a', 'b', 'c']) s = applyAction(s, { type: 'join', teamId: id, name: id, color: id });
+    s = run(s, { type: 'startRound' }, { type: 'play' }, { type: 'openAnswers', now: 0 }, answer('a', 'home alone'), answer('b', 'Ensam hema'), answer('c', 'Grinchen'));
+    expect(s.judgments).toEqual({ a: { q: 'right' }, b: { q: 'right' }, c: { q: 'wrong' } });
+    // Quizmastern kan ändra innan avslöjandet.
+    expect(run(s, judge('b', 'wrong'), { type: 'reveal' }).judgments.b).toEqual({ q: 'wrong' });
+  });
+
+  it('lets every team wager at least the floor, also with fewer points (and lose below zero)', () => {
+    // Beta har 2 p men får satsa upp till 5.
+    const s = run(open(run(game(), wager('b', 5))), answer('b', 'Fel film'), { type: 'reveal' });
+    expect(score(s, 'b')).toBe(-3);
+    expect(() => applyAction(game(), wager('b', 6))).toThrow(/mellan 0 och 5/);
+    expect(() => applyAction(game(), wager('a', 6))).toThrow(/mellan 0 och 5/);
+    const strict = validateQuiz({ id: 'q', title: 'Q', rounds: [finalRound({ settings: { wagerFloor: 0 } })] });
+    let j = createGame('ABCD', strict);
+    j = run(j, { type: 'join', teamId: 'b', name: 'B', color: 'b' }, { type: 'adjustScore', teamId: 'b', delta: 2 }, { type: 'startRound' });
+    expect(() => applyAction(j, wager('b', 3))).toThrow(/mellan 0 och 2/);
   });
 
   it('judges right or wrong, never half', () => {

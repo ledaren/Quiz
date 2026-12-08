@@ -26,7 +26,10 @@ const SETTINGS: Record<string, { key: string; label: string; dflt: number }[]> =
   ],
   lyrics: [{ key: 'answerSeconds', label: 'Svarstid (sekunder)', dflt: 40 }],
   film: [{ key: 'answerSeconds', label: 'Svarstid (sekunder)', dflt: 60 }],
-  final: [{ key: 'answerSeconds', label: 'Svarstid (sekunder)', dflt: 45 }],
+  final: [
+    { key: 'answerSeconds', label: 'Svarstid (sekunder)', dflt: 45 },
+    { key: 'wagerFloor', label: 'Alla får satsa minst (poäng, 0 = högst sin poäng)', dflt: 5 },
+  ],
   timeline: [
     { key: 'answerSeconds', label: 'Svarstid (sekunder)', dflt: 45 },
     { key: 'cardPoints', label: 'Poäng per rätt placerat kort', dflt: 2 },

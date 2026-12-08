@@ -67,6 +67,8 @@ export interface RoundSettings {
   closestBonus: number;
   /** questions: extra poäng när laget har alla frågor rätt på en låt med minst två frågor (0 = av) */
   fullHouseBonus: number;
+  /** final: alla lag får satsa minst upp till så här många poäng, även med färre poäng (0 = högst sin poäng, som i Jeopardy) */
+  wagerFloor: number;
   /** nearYear och questions: svaren (första frågan) öppnas när låten börjar spela */
   openOnPlay: boolean;
   /** year/nearYear: sliderns intervall i mobilen. */

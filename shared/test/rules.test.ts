@@ -37,6 +37,6 @@ describe('scoringText', () => {
   });
   it('final: wager on the category', () => {
     const r = round({ id: 'r', type: 'final', title: 'F', category: 'Jul', items: [{ id: 'a', questions: [{ text: 'X?', answer: 'x' }] }] });
-    expect(scoringText(r)).toBe('Satsa på kategorin innan frågan visas · Rätt: ni vinner insatsen · Fel: ni förlorar den');
+    expect(scoringText(r)).toBe('Satsa på kategorin innan frågan visas · Alla får satsa minst 5 p · Rätt: ni vinner insatsen · Fel: ni förlorar den');
   });
 });
