@@ -61,14 +61,18 @@ Rundintrot säger åt lagen att ha mobilen redo, och medan låten spelar står d
 
 Du ser ett förslag på dom för varje svar, markerat med guldkant. Förslaget jämför orden med facit och godtar små stavfel: nästan hela raden ger Rätt, ungefär halva ger Halv, annars Fel. **Godkänn förslagen** dömer alla på en gång; ändra sedan det som inte stämmer. Vid facit visas raden stort på TV:n och musiken spelar från 3 s före pausen, så att alla hör upptakten och sedan rätt rad. "Spela igen" gör samma sak.
 
-### `film` – Gissa julfilmen
-Varje film har en bild (`image`, uppladdad i editorn) och en fråga med fritt svar och valfritt `wrong` för 50/50. Du dömer Rätt / Halv / Fel. Svarstid 30 s.
+### `film` – Gissa filmen
+Vilken film som helst, inte bara julfilmer – gärna en skärmdump där det inte är självklart vilken film det är. Varje film har en bild (`image`, uppladdad i editorn) och en fråga med fritt svar och valfritt `wrong` för 50/50. Rätt film ger 2 p. Svarstid 60 s, så att laget hinner prata ihop sig; **Vi är klara!** kortar tiden som vanligt.
+
+Svaren rättas automatiskt mot filmens namn (`title`) och titlarna i `accept` (t.ex. `["The Lion King"]` för Lejonkungen). Stora och små bokstäver, skiljetecken och små stavfel spelar ingen roll. Du kan ändra domen före och efter facit.
+
+Medan bilden visas spelar quizets bakgrundsmusik (`backgroundMusic`) på sänkt volym, så att lagen kan diskutera utan att grannlaget hör. Har filmen en egen låt (`spotifyUri`, `startMs`, `song` som etikett i editorn) spelas den i stället, också sänkt. Musiken tystnar vid facit. Utan spellista och låt är det tyst.
 
 ### `timeline` – Tidslinje
 Minst 2 låtar. Den första är startkortet och dess år visas för alla. Varje följande låt placerar alla lag samtidigt på sin tidslinje. Rätt placering ger kortet och `cardPoints` (1).
 
 ### `journey` – Vart är vi på väg?
-1–8 resmål. Varje resmål har `title` (svaret) och `steps`: 2–5 steg, det svåraste först. Varje steg har en ledtråd `clue` (högst 160 tecken) och kan ha en egen låt (`spotifyUri`, `startMs`) som spelas när steget visas. `song` är låtens namn och används bara som etikett i editorn – spelarna ser det aldrig. Ett steg kan också ha en bild (`image`, samma format som i Gissa julfilmen: `/media/…` eller en inbäddad data-URL) som visas på TV:n bredvid ledtråden. På TV:n kör en bil längs en påhittad karta: ett stopp per ledtråd med stegets poäng på skylten, och in i målet vid facit.
+1–8 resmål. Varje resmål har `title` (svaret) och `steps`: 2–5 steg, det svåraste först. Varje steg har en ledtråd `clue` (högst 160 tecken) och kan ha en egen låt (`spotifyUri`, `startMs`) som spelas när steget visas. `song` är låtens namn och används bara som etikett i editorn – spelarna ser det aldrig. Ett steg kan också ha en bild (`image`, samma format som i Gissa filmen: `/media/…` eller en inbäddad data-URL) som visas på TV:n bredvid ledtråden. På TV:n kör en bil längs en påhittad karta: ett stopp per ledtråd med stegets poäng på skylten, och in i målet vid facit.
 
 ```json
 { "id": "new-york", "title": "New York", "steps": [
@@ -131,7 +135,7 @@ En Spotify-spellista som spelas blandat på sänkt volym (cirka 45 %) i pausen o
 ## När alla har svarat
 - Flerval och Tomtesäcken: frågan stängs direkt (svaren är låsta). I Tomtesäcken räknas bara lagen som är kvar i säcken.
 - Närmast året och Tidslinjen: när alla anslutna lag som får svara har svarat blir det 5 sekunder kvar att ändra sig. I Närmast året räknas svarstiden från att låten börjar.
-- Fortsätt texten, Gissa julfilmen och finalen: svaren sparas medan lagen skriver, så där räknas bara knappen **Vi är klara!** i mobilen. När alla är klara blir det 5 sekunder kvar. Ett lag som ändrar sitt svar efteråt är inte klart längre.
+- Fortsätt texten, Gissa filmen och finalen: svaren sparas medan lagen skriver, så där räknas bara knappen **Vi är klara!** i mobilen. När alla är klara blir det 5 sekunder kvar. Ett lag som ändrar sitt svar efteråt är inte klart längre.
 
 När svaren stängs (tiden ute, alla har svarat eller quizmastern stänger) går spelet vidare av sig självt:
 - Flerval: svaret och vilka lag som valde vad visas direkt. Quizmastern trycker sedan Nästa fråga eller Visa facit.
@@ -166,7 +170,7 @@ Antal av varje per lag, standard 1: `"powerups": { "joker": 1, "blocker": 1, "fi
 
 - **Joker** – används när rundans intro visas, före första låten. Dubbla poäng för laget hela rundan, även poäng du delar ut direkt och dömning efter facit. Inte i finalen.
 - **Blockera** – används medan låten spelas eller svaren är öppna, men inte när någon har buzzat. Laget väljer ett annat lag: det lagets svar på låten tas bort, och laget kan inte svara, buzza eller gissa förrän nästa låt. I Vart är vi på väg gäller spärren bara den aktuella ledtråden: blockeraren går inte att använda på sista ledtråden eller mot ett lag som redan gissat, och en lämnad gissning påverkas aldrig.
-- **50/50** – används medan låten spelas eller svaren är öppna. Bara laget självt ser ledtråden: flerval och Tomtesäcken döljer två av de felaktiga alternativen på frågan som visas (50/50 kan tas igen på nästa fråga); fortsätt texten och Gissa julfilmen visar rätt svar och `wrong` (utan `wrong` går 50/50 inte att använda); årtal och tidslinje visar rätt decennium; intro och Steg-intro visar titelns första bokstav och hur många ord den har. Går inte i Vart är vi på väg.
+- **50/50** – används medan låten spelas eller svaren är öppna. Bara laget självt ser ledtråden: flerval och Tomtesäcken döljer två av de felaktiga alternativen på frågan som visas (50/50 kan tas igen på nästa fråga); fortsätt texten och Gissa filmen visar rätt svar och `wrong` (utan `wrong` går 50/50 inte att använda); årtal och tidslinje visar rätt decennium; intro och Steg-intro visar titelns första bokstav och hur många ord den har. Går inte i Vart är vi på väg.
 
 ## Inställningar (`settings`, alla frivilliga)
 

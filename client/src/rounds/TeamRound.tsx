@@ -15,7 +15,7 @@ export const RULE_TEXT: Record<string, string> = {
   questions: 'Frågorna kommer en i taget medan låten spelar. Välj rätt av fyra alternativ – svaret låses direkt.',
   lyrics: 'Musiken stannar mitt i en rad. Ha mobilen redo – svarsrutan öppnas i samma stund som musiken tystnar, och då skriver ni hur raden fortsätter.',
   timeline: 'Placera varje låt rätt på er tidslinje för att vinna kortet.',
-  film: 'Titta på bilden på TV:n och skriv vilken film den är från.',
+  film: 'Titta på bilden på TV:n och skriv vilken film den är från. Prata ihop er i laget – musiken spelar så att ingen hör er.',
   nearYear: 'Gissa vilket år den här inspelningen kom ut. Ni kan svara medan låten spelar. Ju närmare, desto fler poäng – och laget som kommer närmast får bonus.',
   journey: 'Ledtrådarna kommer en i taget, med musik. Gissa resmålet tidigt för fler poäng – men ni har bara en gissning.',
   final: 'Ni ser kategorin nu – frågan visas först när alla har satsat.',

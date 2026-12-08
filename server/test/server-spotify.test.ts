@@ -401,6 +401,35 @@ describe('background music', () => {
     expect(urls).toContain('PUT https://api.spotify.com/v1/me/player/volume?volume_percent=32');
   });
 
+  const filmItem = (id: string, extra = {}) => ({ id, title: 'Lejonkungen', image: `/media/${'a'.repeat(64)}.png`, questions: [{ answer: 'Lejonkungen' }], ...extra });
+  it('Gissa filmen plays the playlist at a lower volume while the image shows and stops at the answer', async () => {
+    const { urls, fetchFn } = recorder(80);
+    const code = await start(fetchFn, { ...musicQuiz, rounds: [{ id: 'r', type: 'film', title: 'Film', items: [filmItem('a'), filmItem('b')] }] });
+    for (const type of ['startRound', 'play']) await call(sock!, 'host:action', { code, action: { type } });
+    await wait();
+    expect(urls).toContain('PUT https://api.spotify.com/v1/me/player/play {"context_uri":"spotify:playlist:JUL123"}');
+    expect(urls).toContain('PUT https://api.spotify.com/v1/me/player/volume?volume_percent=36');
+    urls.length = 0;
+    expect((await call(sock!, 'host:action', { code, action: { type: 'reveal' } })).ok).toBe(true);
+    await wait();
+    expect(urls.some(u => u.includes('/me/player/pause'))).toBe(true);
+    expect(urls).toContain('PUT https://api.spotify.com/v1/me/player/volume?volume_percent=80');
+    urls.length = 0;
+    await call(sock!, 'host:action', { code, action: { type: 'next' } });
+    await wait();
+    expect(urls).toContain('PUT https://api.spotify.com/v1/me/player/play {"context_uri":"spotify:playlist:JUL123"}');
+  });
+
+  it('a film with its own song plays that song, lowered', async () => {
+    const { urls, fetchFn } = recorder(80);
+    const code = await start(fetchFn, { ...musicQuiz, rounds: [{ id: 'r', type: 'film', title: 'Film', items: [filmItem('a', { spotifyUri: 'spotify:track:hakuna', startMs: 3000 })] }] });
+    for (const type of ['startRound', 'play']) await call(sock!, 'host:action', { code, action: { type } });
+    await wait();
+    expect(urls).toContain('PUT https://api.spotify.com/v1/me/player/play {"uris":["spotify:track:hakuna"],"position_ms":3000}');
+    expect(urls.some(u => u.includes('context_uri'))).toBe(false);
+    expect(urls).toContain('PUT https://api.spotify.com/v1/me/player/volume?volume_percent=32');
+  });
+
   it('starting the music twice does not save the lowered volume as the real one', async () => {
     const { fetchFn } = recorder(36);
     const code = await start(fetchFn);

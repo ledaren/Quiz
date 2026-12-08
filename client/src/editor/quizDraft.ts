@@ -14,8 +14,10 @@ export interface DraftItem {
   video?: string;
   /** Vart är vi på väg: 2–5 steg */
   steps?: DraftStep[];
-  /** Steg-intro: andra titlar som också godkänns */
+  /** Steg-intro och Gissa filmen: andra titlar som också godkänns */
   accept?: string[];
+  /** Gissa filmen: den valda låtens namn (etikett i editorn) */
+  song?: string;
 }
 export type DraftSettings = Record<string, number | boolean | number[] | NearStep[]>;
 export interface DraftRound {

@@ -152,11 +152,7 @@ function validateSong(v: Record<string, unknown>, where: string, type: RoundType
     const ids = new Set(item.questions.map(q => q.id));
     if (ids.size !== item.questions.length) throw new Error(`${where}: två frågor har samma id`);
   }
-  if (type === 'snippet' && v.accept !== undefined) {
-    if (!Array.isArray(v.accept) || !v.accept.every(a => typeof a === 'string')) throw new Error(`${where}: accept ska vara en lista med titlar`);
-    const accept = v.accept.map(a => (a as string).trim()).filter(Boolean);
-    if (accept.length) item.accept = accept;
-  }
+  if (type === 'snippet') addAccept(item, v.accept, where);
   if (type === 'lyrics') {
     item.pauseMs = num(v.pauseMs, `${where}: paustid (pauseMs)`);
     if (item.pauseMs <= item.startMs) throw new Error(`${where}: pauseMs måste vara efter startMs`);
@@ -261,6 +257,14 @@ function validateSnippetPoints(v: unknown, where: string): number[] {
   return [...(v as number[])];
 }
 
+/** Steg-intro och filmrundan: andra titlar som också godkänns. */
+function addAccept(item: Item, v: unknown, where: string) {
+  if (v === undefined) return;
+  if (!Array.isArray(v) || !v.every(a => typeof a === 'string')) throw new Error(`${where}: accept ska vara en lista med titlar`);
+  const accept = v.map(a => (a as string).trim()).filter(Boolean);
+  if (accept.length) item.accept = accept;
+}
+
 function validateFilm(v: Record<string, unknown>, where: string): Item {
   const image = v.image;
   if (typeof image !== 'string' || !(IMAGE_PATH.test(image) || DATA_IMAGE.test(image))) throw new Error(`${where}: bild (image) saknas eller är ogiltig`);
@@ -271,9 +275,15 @@ function validateFilm(v: Record<string, unknown>, where: string): Item {
     title: str(v.title, `${where}: filmens namn (title)`),
     artist: '',
     year: 0,
-    startMs: 0,
-    questions: v.questions.map((q, i) => validateQuestion(q, i, where, FILM_DEFAULT_QUESTION)),
+    startMs: optNum(v.startMs, `${where}: startMs`, 0),
+    // Filmen ger 2 p som standard.
+    questions: v.questions.map((q, i) => validateQuestion(q, i, where, FILM_DEFAULT_QUESTION, false, 2)),
   };
+  // Valfri låt från filmen, som spelas (på sänkt volym) medan lagen diskuterar.
+  const uri = optUri(v.spotifyUri, where);
+  if (uri) item.spotifyUri = uri;
+  if (uri && typeof v.song === 'string' && v.song.trim()) item.song = v.song.trim();
+  addAccept(item, v.accept, where);
   if (new Set(item.questions!.map(q => q.id)).size !== item.questions!.length) throw new Error(`${where}: två frågor har samma id`);
   return item;
 }
@@ -301,7 +311,7 @@ function validateRound(v: unknown, idx: number, itemProblems?: string[]): Round 
       try { return [validateItem(it, `${where}, ${itemWord} ${i + 1}`, type)]; } catch (e) { itemProblems.push((e as Error).message); return []; }
     }),
     settings: {
-      answerSeconds: optNum(s.answerSeconds, `${where}: answerSeconds`, type === 'lyrics' ? 40 : type === 'final' ? 45 : type === 'questions' ? 20 : 30),
+      answerSeconds: optNum(s.answerSeconds, `${where}: answerSeconds`, type === 'lyrics' ? 40 : type === 'film' ? 60 : type === 'final' ? 45 : type === 'questions' ? 20 : 30),
       correctPoints: optNum(s.correctPoints, `${where}: correctPoints`, 3),
       artistBonus: nonNeg(s.artistBonus, `${where}: artistBonus`, 1),
       wrongPenalty: nonNeg(s.wrongPenalty, `${where}: wrongPenalty`, 1),

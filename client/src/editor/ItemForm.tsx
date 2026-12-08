@@ -146,7 +146,7 @@ export function ItemForm({ item, type, onChange, snippetSteps }: { item: DraftIt
                   <label key={k} className="field"><span>Fel alternativ {k + 1}</span><input value={q.wrongs?.[k] ?? ''} onChange={e => setWrong(i, k, e.target.value)} /></label>
                 )) : <label className="field"><span>Fel alternativ (för 50/50)</span><input value={q.wrong ?? ''} onChange={e => setQuestion(i, { wrong: e.target.value })} /></label>}
                 <label className="field"><span>Poäng</span>
-                  <input type="number" min={0} step={0.5} value={q.points ?? ''} placeholder={choice ? '2' : lyrics ? '3' : '1'}
+                  <input type="number" min={0} step={0.5} value={q.points ?? ''} placeholder={choice || film ? '2' : lyrics ? '3' : '1'}
                     onChange={e => setQuestion(i, { points: e.target.value === '' ? undefined : Number(e.target.value) })} />
                 </label>
               </div>
@@ -222,6 +222,15 @@ export function ItemForm({ item, type, onChange, snippetSteps }: { item: DraftIt
         <h2>Film</h2>
         <ImageField image={item.image} alt="Bilden från filmen" empty="Ingen bild ännu. Klistra in en skärmdump (Ctrl+V) eller välj en fil." upload={filmUpload} />
         <label className="field"><span>Filmens namn (visas i facit)</span><input value={item.title} onChange={e => set({ title: e.target.value })} /></label>
+        <AcceptField item={item} set={set} />
+        <fieldset className="question">
+          <legend>Låt från filmen (valfri) – spelas lågt i stället för bakgrundsmusiken</legend>
+          <SongPicker uri={item.spotifyUri} label={item.song ?? ''} run={run} setInfo={setInfo}
+            onPick={t => set({ spotifyUri: t.spotifyUri, song: `${t.artist} – ${t.title}`, startMs: 0 })}
+            onClear={() => set({ spotifyUri: undefined, song: undefined, startMs: undefined })}
+            play={() => playAt(item.spotifyUri ?? '', start)} pause={pause} />
+          {item.spotifyUri && <TimeField label="Start" value={start} onChange={ms => set({ startMs: ms ?? 0 })} />}
+        </fieldset>
         {videoField}
         {error && <p className="error" role="alert">{error}</p>}
         {info && <p className="muted" role="status">{info}</p>}
@@ -292,7 +301,7 @@ export function ItemForm({ item, type, onChange, snippetSteps }: { item: DraftIt
   );
 }
 
-/** Steg-intro: andra titlar som också räknas som rätt, en per rad. Texten hålls lokalt så att man kan skriva klart. */
+/** Steg-intro och Gissa filmen: andra titlar som också räknas som rätt, en per rad. Texten hålls lokalt så att man kan skriva klart. */
 function AcceptField({ item, set }: { item: DraftItem; set: (p: Partial<DraftItem>) => void }) {
   const [text, setText] = useState((item.accept ?? []).join('\n'));
   const change = (raw: string) => {

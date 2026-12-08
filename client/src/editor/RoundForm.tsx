@@ -25,7 +25,7 @@ const SETTINGS: Record<string, { key: string; label: string; dflt: number }[]> =
     { key: 'fullHouseBonus', label: 'Bonus för alla rätt på en låt (0 = av)', dflt: 1 },
   ],
   lyrics: [{ key: 'answerSeconds', label: 'Svarstid (sekunder)', dflt: 40 }],
-  film: [{ key: 'answerSeconds', label: 'Svarstid (sekunder)', dflt: 30 }],
+  film: [{ key: 'answerSeconds', label: 'Svarstid (sekunder)', dflt: 60 }],
   final: [{ key: 'answerSeconds', label: 'Svarstid (sekunder)', dflt: 45 }],
   timeline: [
     { key: 'answerSeconds', label: 'Svarstid (sekunder)', dflt: 30 },
@@ -118,7 +118,7 @@ export function RoundForm({ round, isFirst, isLast, onChange }: { round: DraftRo
         <p className="muted">Finalen har en fråga. Välj den i listan till vänster för att skriva frågan, svaret och en valfri låt.</p>
       ) : round.type === 'film' ? (
         <div className="import">
-          <p className="muted">Lägg till en film i taget och klistra in en skärmdump från filmen.</p>
+          <p className="muted">Lägg till en film i taget och klistra in en skärmdump från filmen. Medan bilden visas spelar quizets bakgrundsmusik lågt, så att lagen kan prata utan att grannlaget hör.</p>
           <button className="btn" onClick={() => onChange(addFilm(round))}>+ Lägg till film</button>
         </div>
       ) : <form className="import" onSubmit={e => { e.preventDefault(); void importLink(); }}>

@@ -6,7 +6,7 @@ import { gameWith, item, run, score } from './helpers';
 
 // Fritt svar med dömning finns kvar i Gissa julfilmen och Fortsätt texten.
 const IMG = `/media/${'a'.repeat(64)}.png`;
-const questions = [{ id: 'film', text: 'Vilken film?', answer: 'Love Actually' }, { id: 'ar', text: 'Vilket år?', answer: '2003', points: 2 }];
+const questions = [{ id: 'film', text: 'Vilken film?', answer: 'Love Actually', points: 1 }, { id: 'ar', text: 'Vilket år?', answer: '2003', points: 2 }];
 const answering = () => run(gameWith({ type: 'film', items: [{ id: 'a', title: 'Love Actually', image: IMG, questions }] }), { type: 'play' }, { type: 'openAnswers', now: 0 });
 
 describe('free-text answers (film)', () => {
@@ -93,7 +93,8 @@ describe('lyrics round', () => {
       { type: 'submitTexts', teamId: 'a', texts: { film: 'Love Actually' }, now: 1 },
       { type: 'judgeText', teamId: 'a', questionId: 'film', verdict: 'right' },
       { type: 'submitTexts', teamId: 'a', texts: { film: 'Titanic' }, now: 2 });
-    expect(s.judgments.a?.film).toBeUndefined();
+    // Filmrundan rättar det nya svaret automatiskt.
+    expect(s.judgments.a?.film).toBe('wrong');
   });
 
   it('resending the same answer keeps its judgment', () => {

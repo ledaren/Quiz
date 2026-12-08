@@ -171,8 +171,11 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     // Fortsätt texten: vid facit börjar musiken strax före pausen, så att alla hör upptakten och sedan rätt rad.
     const lyricsReveal = round?.type === 'lyrics' && state.phase === 'revealed' && item.pauseMs !== undefined;
     const startMs = lyricsReveal ? Math.max(from, item.pauseMs! - LYRICS_LEAD_MS) : from;
+    // Gissa filmen: mysig musik på låg volym medan lagen diskuterar, så att ingen hör grannlaget.
+    const filmMusic = round?.type === 'film' && state.phase !== 'revealed';
     if (!uri) {
-      // Gissa filmen: ingen musik, och låten från förra facit ska tystna.
+      if (filmMusic && state.quiz.backgroundMusic && await startMusic(code)) return;
+      // Annars tystnad, och låten från förra facit ska tystna.
       sp?.pause().catch(e => notifyHost(code, 'error', errText(e)));
       return;
     }
@@ -182,7 +185,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
       await sp.play(uri, startMs, deviceFor(code));
       checkPlaying(code, sp, { ...item, spotifyUri: uri });
       // Första frågan öppnades när låten startade.
-      if (questionOpen(state)) await duck(code, sp);
+      if (questionOpen(state) || filmMusic) await duck(code, sp);
       // Fortsätt texten pausar vid pauseMs; annars ev. klipplängd.
       // Efter facit spelas låten vidare så att alla får höra fortsättningen.
       // Steg-intro: varje steg spelar ett allt längre klipp från samma ställe.
@@ -213,6 +216,11 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     if (action?.type === 'reveal' && state.quiz.rounds[state.roundIndex]?.type === 'lyrics') void onPlay(code, state);
     // Steg-intro: vid facit spelas låten från början, utan stopp (av quizmastern eller när alla har gissat).
     if (state.quiz.rounds[state.roundIndex]?.type === 'snippet' && state.phase === 'revealed' && (action?.type === 'reveal' || action?.type === 'guessClue')) void onPlay(code, state);
+    // Gissa filmen: musiken tystnar vid facit.
+    if (action?.type === 'reveal' && state.quiz.rounds[state.roundIndex]?.type === 'film') {
+      const sp = spotifyFor(code);
+      if (sp) void sp.pause().then(() => restoreVolume(code, sp)).catch(e => notifyHost(code, 'error', errText(e)));
+    }
     // Pausen börjar av quizmastern eller av körschemat (Nästa runda med paus före).
     const pauseStarted = action?.type === 'startIntermission' || (action?.type === 'next' && !!state.intermission);
     if (pauseStarted && state.quiz.backgroundMusic) {

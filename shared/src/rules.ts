@@ -22,6 +22,7 @@ export function scoringText(r: Round): string {
       const right = pts.size === 1 ? `Rätt svar: ${[...pts][0]} p${each}` : 'Rätt svar: poängen står vid frågan';
       // Flervalet rättas själv och har ingen halv dom.
       const full = r.type === 'questions' && s.fullHouseBonus > 0 && r.items.some(i => (i.questions?.length ?? 0) >= 2) ? ` · Alla rätt på en låt: +${s.fullHouseBonus} p` : '';
+      if (r.type === 'film') return pts.size === 1 ? `Rätt film: ${[...pts][0]} p` : 'Rätt film: poängen står vid bilden';
       return r.type === 'questions' ? `Välj rätt av fyra alternativ · ${right}${full}` : `${right} · Halvrätt: halva poängen`;
     }
     case 'timeline': return `Rätt placerad: ${s.cardPoints} p och kortet`;

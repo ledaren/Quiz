@@ -1,5 +1,6 @@
 import type { GameState, Verdict } from '../types';
 import { choicesFor } from '../choices';
+import { titleMatches } from '../titleMatch';
 import { currentItem, currentRound, GameError, hurryWhenEveryoneAnswered, requireOpenAnswers, requirePhase, requireTeam, type RoundRules } from './common';
 
 const FACTOR: Record<Verdict, number> = { right: 1, half: 0.5, wrong: 0 };
@@ -79,6 +80,10 @@ export const questionRules: RoundRules = {
         }
         if (t !== mine[qid]) changed = true;
         mine[qid] = t;
+        // Filmrundan rättas automatiskt mot titeln och de godkända titlarna; quizmastern kan ändra domen.
+        if (currentRound(s)?.type === 'film' && !s.judgments[a.teamId]?.[qid]) {
+          s.judgments[a.teamId] = { ...(s.judgments[a.teamId] ?? {}), [qid]: t && titleMatches(t, q.answer, item.accept) ? 'right' : 'wrong' };
+        }
       }
       s.texts[a.teamId] = mine;
       if (mc) {

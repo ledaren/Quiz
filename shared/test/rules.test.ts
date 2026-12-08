@@ -25,7 +25,7 @@ describe('scoringText', () => {
   });
   it('film: free text, half counts half', () => {
     const r = round({ id: 'r', type: 'film', title: 'F', items: [{ id: 'a', title: 'Film', image: `/media/${'a'.repeat(64)}.png`, questions: [{ answer: 'Film' }] }] });
-    expect(scoringText(r)).toBe('Rätt svar: 1 p · Halvrätt: halva poängen');
+    expect(scoringText(r)).toBe('Rätt film: 2 p');
   });
   it('timeline: card points', () => {
     const r = round({ id: 'r', type: 'timeline', title: 'T', items: [song('a'), song('b')] });

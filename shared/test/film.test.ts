@@ -25,12 +25,30 @@ describe('film round', () => {
     expect(validateQuiz(quiz({ items: [film('a')] })).rounds[0].items[0].questions![0].text).toBe('Vilken film?');
   });
 
+  it('judges the title automatically, with accepted titles and small typos, and 60 s to discuss', () => {
+    const s = run(gameWith({ type: 'film', items: [film('a', { title: 'Lejonkungen', accept: ['The Lion King'], questions: [{ answer: 'Lejonkungen' }] })] }, ['a', 'b', 'c']),
+      { type: 'play' }, { type: 'openAnswers', now: 0 },
+      { type: 'submitTexts', teamId: 'a', texts: { q1: 'lion king' }, now: 1 },
+      { type: 'submitTexts', teamId: 'b', texts: { q1: 'Lejonkugen' }, now: 1 },
+      { type: 'submitTexts', teamId: 'c', texts: { q1: 'Djungelboken' }, now: 1 });
+    expect(s.judgments).toEqual({ a: { q1: 'right' }, b: { q1: 'right' }, c: { q1: 'wrong' } });
+    expect(s.quiz.rounds[0].settings.answerSeconds).toBe(60);
+    // Quizmasterns dom står sig tills laget ändrar sitt svar.
+    const over = run(s, { type: 'judgeText', teamId: 'c', questionId: 'q1', verdict: 'half' }, { type: 'submitTexts', teamId: 'c', texts: { q1: 'Djungelboken' }, now: 2 }, { type: 'reveal' });
+    expect(over.lastAwards).toEqual({ a: 2, b: 2, c: 1 });
+  });
+
+  it('can have a song from the film', () => {
+    const it = validateQuiz(quiz({ items: [film('a', { spotifyUri: 'spotify:track:x', startMs: 5000 })] })).rounds[0].items[0];
+    expect([it.spotifyUri, it.startMs]).toEqual(['spotify:track:x', 5000]);
+  });
+
   it('film plays like questions', () => {
     let s = gameWith({ type: 'film', items: [film('a')] });
     s = run(s, { type: 'play' }, { type: 'openAnswers', now: 0 },
       { type: 'submitTexts', teamId: 'a', texts: { q1: 'Film a' }, now: 1 },
       { type: 'judgeText', teamId: 'a', questionId: 'q1', verdict: 'right' }, { type: 'reveal' });
-    expect(score(s, 'a')).toBe(1);
+    expect(score(s, 'a')).toBe(2);
     expect(publicView(s).reveal!.title).toBe('Film a');
   });
 

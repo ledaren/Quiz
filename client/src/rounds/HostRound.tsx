@@ -60,6 +60,7 @@ export function HostJudge({ view, act }: { view: HostView; act: Act }) {
     return (
       <section className="panel">
         <h2>Svar</h2>
+        {t === 'film' && judgingOpen(t, view.phase) && <p className="muted">Svaren rättas automatiskt mot filmens namn{view.item.accept?.length ? ` (och ${view.item.accept.join(', ')})` : ''}; småfel i stavningen räknas som rätt. Ändra det som inte stämmer.</p>}
         {suggested.length > 0 && judgingOpen(t, view.phase) && <>
           <p className="muted">Förslagen jämför orden med facit; småfel i stavningen räknas som rätt. Ändra det som inte stämmer.</p>
           <button type="button" className="btn" onClick={() => suggested.forEach(x => act({ type: 'judgeText', ...x }))}>Godkänn förslagen ({suggested.length})</button>

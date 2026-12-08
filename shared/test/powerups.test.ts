@@ -62,7 +62,7 @@ describe('powerup inventory and joker', () => {
   });
 
   it('joker: judgeText after reveal adjusts by the doubled difference', () => {
-    let s = run(gameWith({ type: 'film', items: [film('q', [{ text: 'F?', answer: 'X' }])] }),
+    let s = run(gameWith({ type: 'film', items: [film('q', [{ text: 'F?', answer: 'X', points: 1 }])] }),
       joker(), { type: 'play' }, { type: 'openAnswers', now: 0 }, { type: 'submitTexts', teamId: 'a', texts: { q1: 'x' }, now: 1 },
       { type: 'judgeText', teamId: 'a', questionId: 'q1', verdict: 'half' }, { type: 'reveal' });
     expect(score(s, 'a')).toBe(1);

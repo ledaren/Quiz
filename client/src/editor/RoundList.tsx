@@ -3,7 +3,7 @@ import type { DraftQuiz } from './quizDraft';
 export type Selection = { kind: 'quiz' } | { kind: 'round'; round: number } | { kind: 'item'; round: number; item: number };
 
 export const TYPE_NAMES: Record<string, string> = {
-  intro: 'Introtävling', nearYear: 'Närmast året', questions: 'Låt + följdfrågor', lyrics: 'Fortsätt texten', film: 'Gissa julfilmen',
+  intro: 'Introtävling', nearYear: 'Närmast året', questions: 'Låt + följdfrågor', lyrics: 'Fortsätt texten', film: 'Gissa filmen',
   timeline: 'Tidslinjen', journey: 'Vart är vi på väg?', sack: 'Tomtesäcken', snippet: 'Steg-intro', final: 'Finalen',
 };
 
