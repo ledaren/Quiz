@@ -56,9 +56,14 @@ export function HostJudge({ view, act }: { view: HostView; act: Act }) {
     );
   }
   if ((t === 'lyrics' || t === 'film' || t === 'final') && view.item?.questions && Object.keys(view.texts).length > 0) {
+    const suggested = Object.entries(view.suggestions ?? {}).flatMap(([teamId, qs]) => Object.entries(qs).map(([questionId, verdict]) => ({ teamId, questionId, verdict })));
     return (
       <section className="panel">
         <h2>Svar</h2>
+        {suggested.length > 0 && judgingOpen(t, view.phase) && <>
+          <p className="muted">Förslagen jämför orden med facit; småfel i stavningen räknas som rätt. Ändra det som inte stämmer.</p>
+          <button type="button" className="btn" onClick={() => suggested.forEach(x => act({ type: 'judgeText', ...x }))}>Godkänn förslagen ({suggested.length})</button>
+        </>}
         {view.item.questions.map(q => (
           <div key={q.id} className="judge-q">
             <p><strong>{q.text}</strong> <span className="muted">Facit: {q.answer}</span></p>
@@ -68,7 +73,7 @@ export function HostJudge({ view, act }: { view: HostView; act: Act }) {
                   <span className="judge-team">{team.name}{t === 'final' ? <span className="muted"> satsar {view.wagers[team.id] ?? 0}</span> : null}</span>
                   <span className="judge-answer">{view.texts[team.id][q.id] || '–'}</span>
                   {judgingOpen(t, view.phase)
-                    ? <VerdictButtons half={t !== 'final'} value={view.judgments[team.id]?.[q.id]} onPick={verdict => act({ type: 'judgeText', teamId: team.id, questionId: q.id, verdict })} />
+                    ? <VerdictButtons half={t !== 'final'} value={view.judgments[team.id]?.[q.id]} suggested={view.suggestions?.[team.id]?.[q.id]} onPick={verdict => act({ type: 'judgeText', teamId: team.id, questionId: q.id, verdict })} />
                     : <span className={`verdict verdict-${view.judgments[team.id]?.[q.id] ?? 'wrong'} on`}>{view.judgments[team.id]?.[q.id] === 'right' ? 'Rätt' : 'Fel'}</span>}
                 </li>
               ))}
@@ -124,12 +129,13 @@ export function HostJudge({ view, act }: { view: HostView; act: Act }) {
 }
 
 /** Rätt/Halv/Fel; finalen döms bara Rätt eller Fel. */
-function VerdictButtons({ value, onPick, half = true }: { value?: Verdict; onPick: (v: Verdict) => void; half?: boolean }) {
+function VerdictButtons({ value, onPick, half = true, suggested }: { value?: Verdict; onPick: (v: Verdict) => void; half?: boolean; suggested?: Verdict }) {
   const opts: [Verdict, string][] = half ? [['right', 'Rätt'], ['half', 'Halv'], ['wrong', 'Fel']] : [['right', 'Rätt'], ['wrong', 'Fel']];
   return (
     <span className="verdicts" role="group" aria-label="Dom">
       {opts.map(([v, label]) => (
-        <button key={v} type="button" className={`verdict verdict-${v}${value === v ? ' on' : ''}`} aria-pressed={value === v} onClick={() => onPick(v)}>{label}</button>
+        <button key={v} type="button" className={`verdict verdict-${v}${value === v ? ' on' : ''}${!value && suggested === v ? ' suggested' : ''}`} aria-pressed={value === v}
+          aria-label={!value && suggested === v ? `${label} (förslag)` : undefined} onClick={() => onPick(v)}>{label}</button>
       ))}
     </span>
   );

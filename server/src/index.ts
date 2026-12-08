@@ -157,6 +157,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
   };
   const questionOpen = (state: GameState) => state.quiz.rounds[state.roundIndex]?.type === 'questions' && state.phase === 'answering' && !state.intermission;
 
+  const LYRICS_LEAD_MS = 3000;
   const onPlay = async (code: string, state: GameState) => {
     clearTimeout(clipTimers.get(code));
     clearTimeout(playChecks.get(code));
@@ -165,7 +166,11 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     const sp = spotifyFor(code);
     if (!item) return;
     // Vart är vi på väg: varje steg har sin egen låt (eller ingen).
-    const { uri, startMs } = playbackFor(state);
+    const { uri, startMs: from } = playbackFor(state);
+    const round = state.quiz.rounds[state.roundIndex];
+    // Fortsätt texten: vid facit börjar musiken strax före pausen, så att alla hör upptakten och sedan rätt rad.
+    const lyricsReveal = round?.type === 'lyrics' && state.phase === 'revealed' && item.pauseMs !== undefined;
+    const startMs = lyricsReveal ? Math.max(from, item.pauseMs! - LYRICS_LEAD_MS) : from;
     if (!uri) {
       // Gissa filmen: ingen musik, och låten från förra facit ska tystna.
       sp?.pause().catch(e => notifyHost(code, 'error', errText(e)));
@@ -181,13 +186,18 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
       // Fortsätt texten pausar vid pauseMs; annars ev. klipplängd.
       // Efter facit spelas låten vidare så att alla får höra fortsättningen.
       // Steg-intro: varje steg spelar ett allt längre klipp från samma ställe.
-      const round = state.quiz.rounds[state.roundIndex];
       const stopAfter = state.phase === 'revealed' ? undefined
         : round?.type === 'snippet' ? round.settings.snippetSteps[state.clueStep]
         : item.pauseMs !== undefined ? item.pauseMs - item.startMs : item.clipMs;
       if (stopAfter) {
+        const at = { round: state.roundIndex, item: state.itemIndex };
         clipTimers.set(code, setTimeout(() => {
           sp.pause().catch(e => notifyHost(code, 'error', errText(e)));
+          // Fortsätt texten: svaren öppnas i samma stund som musiken tystnar (första gången).
+          const now = rooms.get(code).state;
+          if (round?.type === 'lyrics' && now.phase === 'playing' && !now.answersOpened && now.roundIndex === at.round && now.itemIndex === at.item) {
+            try { rooms.dispatch(code, { type: 'openAnswers', now: Date.now() }); } catch (e) { notifyHost(code, 'error', errText(e)); }
+          }
         }, stopAfter));
       }
     } catch (e) {
@@ -199,6 +209,8 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     if (action?.type === 'play') void onPlay(code, state);
     // Vart är vi på väg: nästa ledtråd byter till stegets låt.
     if (action?.type === 'nextClue') void onPlay(code, state);
+    // Fortsätt texten: facit spelar fortsättningen direkt.
+    if (action?.type === 'reveal' && state.quiz.rounds[state.roundIndex]?.type === 'lyrics') void onPlay(code, state);
     // Steg-intro: vid facit spelas låten från början, utan stopp (av quizmastern eller när alla har gissat).
     if (state.quiz.rounds[state.roundIndex]?.type === 'snippet' && state.phase === 'revealed' && (action?.type === 'reveal' || action?.type === 'guessClue')) void onPlay(code, state);
     // Pausen börjar av quizmastern eller av körschemat (Nästa runda med paus före).

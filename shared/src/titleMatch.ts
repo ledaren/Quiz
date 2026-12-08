@@ -10,7 +10,7 @@ export function normalizeTitle(raw: string): string {
     .replace(/\s+[-–—]\s+.*$/, '') // "Last Christmas - Remastered" → "Last Christmas"
     .replace(/[([{][^)\]}]*[)\]}]/g, ' ')
     .replace(/&/g, ' and ')
-    .normalize('NFKD').replace(/[̀-ͯ]/g, '')
+    .normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9 ]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
@@ -50,4 +50,28 @@ export function titleMatches(guess: string, title: string, accept: string[] = []
   const g = normalizeTitle(guess);
   if (!g) return false;
   return [title, ...accept].some(a => matchesOne(g, normalizeTitle(a)));
+}
+
+/** Orden i en textrad: gemener, utan accenter och skiljetecken. */
+function words(raw: string): string[] {
+  return raw.toLowerCase().replace(/&/g, ' and ').normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9 ]+/g, ' ').split(' ').filter(Boolean);
+}
+
+/**
+ * Fortsätt texten: förslag på dom för en skriven rad. Varje ord i facit som finns i svaret (små stavfel godtas)
+ * räknas; extra ord i svaret drar ner. Nästan hela raden blir Rätt, minst ungefär halva blir Halv.
+ */
+export function lineVerdict(guess: string, answer: string): 'right' | 'half' | 'wrong' {
+  const want = words(answer);
+  const left = words(guess);
+  if (!want.length || !left.length) return 'wrong';
+  let hit = 0;
+  for (const w of want) {
+    const tol = w.length <= 3 ? 0 : w.length <= 7 ? 1 : 2;
+    const i = left.findIndex(g => g === w || (tol > 0 && distance(g, w, tol) <= tol));
+    if (i >= 0) { hit++; left.splice(i, 1); }
+  }
+  const share = hit / Math.max(want.length, hit + left.length);
+  return share >= 0.75 ? 'right' : share >= 0.4 ? 'half' : 'wrong';
 }

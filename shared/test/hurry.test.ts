@@ -43,7 +43,7 @@ describe('när alla har svarat blir det HURRY_MS kvar', () => {
 
     it('autosparade svar kortar inte tiden', () => {
       const s = run(lyrics(), ...open, text('a', 'så'), text('b', 'nå'));
-      expect(s.answersClosesAt).toBe(60_000);
+      expect(s.answersClosesAt).toBe(40_000);
       expect(publicView(s).readyTeamIds).toEqual([]);
     });
 

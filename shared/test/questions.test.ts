@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { applyAction, GameError, normalizeState } from '../src/game';
-import { choicesFor, publicView, teamView } from '../src';
+import { choicesFor, hostView, publicView, teamView } from '../src';
 import { validateQuiz } from '../src/quiz';
 import { gameWith, item, run, score } from './helpers';
 
@@ -71,7 +71,21 @@ describe('lyrics round', () => {
       { type: 'submitTexts', teamId: 'a', texts: { q1: 'och sen' }, now: 1 },
       { type: 'judgeText', teamId: 'a', questionId: 'q1', verdict: 'right' },
       { type: 'reveal' });
-    expect(s.lastAwards).toEqual({ a: 1 });
+    // 3 p för en rätt rad och 40 s svarstid som standard.
+    expect(s.lastAwards).toEqual({ a: 3 });
+    expect(s.quiz.rounds[0].settings.answerSeconds).toBe(40);
+  });
+
+  it('suggests a verdict for every unjudged line to the quizmaster', () => {
+    const s = run(gameWith({ type: 'lyrics', items: [item('a', 1990, { startMs: 1000, pauseMs: 5000, questions: [{ answer: 'på jordens mörka rund' }] })] }, ['a', 'b', 'c']),
+      { type: 'play' }, { type: 'openAnswers', now: 0 },
+      { type: 'submitTexts', teamId: 'a', texts: { q1: 'Pa jordens morka runt' }, now: 1 },
+      { type: 'submitTexts', teamId: 'b', texts: { q1: 'jordens rund' }, now: 1 },
+      { type: 'submitTexts', teamId: 'c', texts: { q1: 'i stugan varm' }, now: 1 });
+    expect(hostView(s).suggestions).toEqual({ a: { q1: 'right' }, b: { q1: 'half' }, c: { q1: 'wrong' } });
+    const judged = run(s, { type: 'judgeText', teamId: 'a', questionId: 'q1', verdict: 'half' });
+    expect(hostView(judged).suggestions?.a).toBeUndefined();
+    expect(publicView(s)).not.toHaveProperty('suggestions');
   });
 
   it('changing an answer clears its earlier judgment', () => {

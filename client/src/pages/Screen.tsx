@@ -261,7 +261,7 @@ export default function Screen() {
             <h1 className="task-title">{task}</h1>
             <div className="equalizer" aria-hidden><span /><span /><span /><span /><span /></div>
             {view.final ? <Wagered view={view} />
-              : view.roundType === 'lyrics' ? <p className="screen-sub">Lyssna noga – sen skriver ni fortsättningen i mobilen.</p>
+              : view.roundType === 'lyrics' ? <p className="screen-sub">Ha mobilen redo – ni skriver fortsättningen när musiken tystnar.</p>
               : <p className="task-hint">{view.scoring}</p>}
           </div>
         )}

@@ -49,7 +49,7 @@ function validateWrongs(v: unknown, answer: string, w: string): string[] {
   return wrongs;
 }
 
-function validateQuestion(v: unknown, idx: number, where: string, defaultText?: string, multipleChoice = false): Question {
+function validateQuestion(v: unknown, idx: number, where: string, defaultText?: string, multipleChoice = false, defaultPoints = 1): Question {
   const w = `${where}, fråga ${idx + 1}`;
   if (!isObj(v)) throw new Error(`${w} är inte ett objekt`);
   if (multipleChoice) {
@@ -67,7 +67,7 @@ function validateQuestion(v: unknown, idx: number, where: string, defaultText?: 
     id: v.id === undefined ? `q${idx + 1}` : str(v.id, `${w}: id`),
     text: v.text === undefined && defaultText ? defaultText : str(v.text, `${w}: frågetext (text)`),
     answer: str(v.answer, `${w}: rätt svar (answer)`),
-    points: optNum(v.points, `${w}: points`, 1),
+    points: optNum(v.points, `${w}: points`, defaultPoints),
     ...(v.wrong === undefined ? {} : { wrong: str(v.wrong, `${w}: fel alternativ (wrong)`) }),
   };
 }
@@ -148,7 +148,7 @@ function validateSong(v: Record<string, unknown>, where: string, type: RoundType
   if (type === 'questions' || type === 'lyrics') {
     if (!Array.isArray(v.questions) || v.questions.length === 0) throw new Error(`${where}: frågor (questions) saknas`);
     if (type === 'lyrics' && v.questions.length !== 1) throw new Error(`${where}: fortsätt texten ska ha exakt en fråga`);
-    item.questions = v.questions.map((q, i) => validateQuestion(q, i, where, type === 'lyrics' ? LYRICS_DEFAULT_QUESTION : undefined, type === 'questions'));
+    item.questions = v.questions.map((q, i) => validateQuestion(q, i, where, type === 'lyrics' ? LYRICS_DEFAULT_QUESTION : undefined, type === 'questions', type === 'lyrics' ? 3 : 1));
     const ids = new Set(item.questions.map(q => q.id));
     if (ids.size !== item.questions.length) throw new Error(`${where}: två frågor har samma id`);
   }
@@ -301,7 +301,7 @@ function validateRound(v: unknown, idx: number, itemProblems?: string[]): Round 
       try { return [validateItem(it, `${where}, ${itemWord} ${i + 1}`, type)]; } catch (e) { itemProblems.push((e as Error).message); return []; }
     }),
     settings: {
-      answerSeconds: optNum(s.answerSeconds, `${where}: answerSeconds`, type === 'lyrics' ? 60 : type === 'final' ? 45 : type === 'questions' ? 20 : 30),
+      answerSeconds: optNum(s.answerSeconds, `${where}: answerSeconds`, type === 'lyrics' ? 40 : type === 'final' ? 45 : type === 'questions' ? 20 : 30),
       correctPoints: optNum(s.correctPoints, `${where}: correctPoints`, 3),
       artistBonus: nonNeg(s.artistBonus, `${where}: artistBonus`, 1),
       wrongPenalty: nonNeg(s.wrongPenalty, `${where}: wrongPenalty`, 1),

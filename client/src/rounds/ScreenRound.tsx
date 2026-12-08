@@ -151,8 +151,10 @@ export function ScreenReveal({ view }: { view: PublicView }) {
   }
   if (t === 'lyrics' || t === 'film') {
     const qs = view.questions ?? [];
+    const line = t === 'lyrics' && qs[0] ? r.questionAnswers?.[qs[0].id] : undefined;
     return (
       <div className="screen-center reveal">
+        {line && <p className="lyric-line">♪ {line} ♪</p>}
         {head}
         <Rights view={view} />
         <div className={`screen-qas${qs.length > 1 ? ' screen-qas-cols' : ''}`}>

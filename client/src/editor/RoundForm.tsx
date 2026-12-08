@@ -24,7 +24,7 @@ const SETTINGS: Record<string, { key: string; label: string; dflt: number }[]> =
     { key: 'answerSeconds', label: 'Svarstid per fråga (sekunder)', dflt: 20 },
     { key: 'fullHouseBonus', label: 'Bonus för alla rätt på en låt (0 = av)', dflt: 1 },
   ],
-  lyrics: [{ key: 'answerSeconds', label: 'Svarstid (sekunder)', dflt: 60 }],
+  lyrics: [{ key: 'answerSeconds', label: 'Svarstid (sekunder)', dflt: 40 }],
   film: [{ key: 'answerSeconds', label: 'Svarstid (sekunder)', dflt: 30 }],
   final: [{ key: 'answerSeconds', label: 'Svarstid (sekunder)', dflt: 45 }],
   timeline: [

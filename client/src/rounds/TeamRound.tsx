@@ -13,7 +13,7 @@ type Act = (action: Record<string, unknown>) => Promise<unknown>;
 export const RULE_TEXT: Record<string, string> = {
   intro: 'Buzza så fort ni känner igen låten och säg titeln. Säger ni artisten också blir det bonus.',
   questions: 'Frågorna kommer en i taget medan låten spelar. Välj rätt av fyra alternativ – svaret låses direkt.',
-  lyrics: 'Musiken stannar mitt i en rad. Skriv hur texten fortsätter.',
+  lyrics: 'Musiken stannar mitt i en rad. Ha mobilen redo – svarsrutan öppnas i samma stund som musiken tystnar, och då skriver ni hur raden fortsätter.',
   timeline: 'Placera varje låt rätt på er tidslinje för att vinna kortet.',
   film: 'Titta på bilden på TV:n och skriv vilken film den är från.',
   nearYear: 'Gissa vilket år den här inspelningen kom ut. Ni kan svara medan låten spelar. Ju närmare, desto fler poäng – och laget som kommer närmast får bonus.',

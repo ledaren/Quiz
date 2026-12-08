@@ -14,6 +14,7 @@ export function waitText(v: Pick<PublicView, 'phase' | 'roundType' | 'itemNo' | 
   if (v.phase === 'answering') return { title, text: 'Väntar på de andra lagen.' };
   if (closed) return { title, text: 'Tiden är ute – quizmastern rättar. Titta på TV:n!' };
   const text = v.roundType === 'journey' ? 'Titta på TV:n – gissa när ni vet.'
+    : v.roundType === 'lyrics' ? 'Ha mobilen redo! Svarsrutan öppnas här i samma stund som musiken tystnar.'
     : v.roundType === 'film' ? 'Titta på TV:n – snart får ni svara.'
     : ANSWER_LATER.has(v.roundType) ? 'Lyssna – snart får ni svara.'
     : 'Lyssna noga.';

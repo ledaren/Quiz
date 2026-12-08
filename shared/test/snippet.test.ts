@@ -3,7 +3,7 @@ import { applyAction } from '../src/game';
 import { validateQuiz } from '../src/quiz';
 import { publicView, teamView, hostView } from '../src/views';
 import { scoringText } from '../src/rules';
-import { titleMatches } from '../src/titleMatch';
+import { lineVerdict, titleMatches } from '../src/titleMatch';
 import type { Action, GameState } from '../src/types';
 import { gameWith, item, run, score } from './helpers';
 
@@ -38,6 +38,18 @@ describe('titleMatches', () => {
     expect(titleMatches('Christmas', 'Last Christmas')).toBe(false);
     expect(titleMatches('Sista julen', 'Last Christmas', ['Sista julen'])).toBe(true);
     expect(titleMatches('', 'Last Christmas')).toBe(false);
+  });
+});
+
+describe('lineVerdict', () => {
+  it('suggests right for the whole line despite spelling, half for about half, wrong otherwise', () => {
+    expect(lineVerdict('på jordens mörka rund', 'på jordens mörka rund')).toBe('right');
+    expect(lineVerdict('PA JORDENS MÖRKA RUNT!', 'på jordens mörka rund')).toBe('right');
+    expect(lineVerdict('jordens mörka rund', 'på jordens mörka rund')).toBe('right');
+    expect(lineVerdict('jordens rund', 'på jordens mörka rund')).toBe('half');
+    expect(lineVerdict('i stugan varm och god', 'på jordens mörka rund')).toBe('wrong');
+    expect(lineVerdict('på jordens mörka rund och lite till här också', 'på jordens mörka rund')).toBe('half');
+    expect(lineVerdict('', 'på jordens mörka rund')).toBe('wrong');
   });
 });
 

@@ -4,6 +4,7 @@ import { places } from './places';
 import { scoringText } from './rules';
 import { closestTeams } from './rounds/nearYear';
 import { fullHouseTeams } from './rounds/questions';
+import { lineVerdict } from './titleMatch';
 import { sackValueAt } from './rounds/sack';
 import { choicesFor } from './choices';
 import { canSteal, grinchSecret, lastBeforePause, unmaskedHere } from './grinch';
@@ -216,6 +217,8 @@ export interface HostView extends PublicView {
   answers: Record<string, number>;
   texts: Record<string, Record<string, string>>;
   judgments: Record<string, Record<string, Verdict>>;
+  /** lyrics: förslag på dom för svar som inte är dömda än (ordjämförelse mot facit) */
+  suggestions?: Record<string, Record<string, Verdict>>;
   placements: Record<string, number>;
   /** clues: alla lags gissningar på rebusen */
   allClueGuesses: Record<string, ClueGuess>;
@@ -508,6 +511,19 @@ export function teamView(s: GameState, teamId: string): TeamView {
   };
 }
 
+/** Fortsätt texten: förslag på dom för varje skrivet svar som inte är dömt. */
+function lyricSuggestions(s: GameState): Record<string, Record<string, Verdict>> {
+  const qs = currentItem(s)?.questions ?? [];
+  const out: Record<string, Record<string, Verdict>> = {};
+  for (const [teamId, texts] of Object.entries(s.texts)) {
+    for (const q of qs) {
+      if (texts[q.id] === undefined || s.judgments[teamId]?.[q.id]) continue;
+      (out[teamId] ??= {})[q.id] = lineVerdict(texts[q.id], q.answer);
+    }
+  }
+  return out;
+}
+
 export function hostView(s: GameState): HostView {
   const item = currentItem(s);
   return {
@@ -520,6 +536,7 @@ export function hostView(s: GameState): HostView {
     answers: { ...s.answers },
     texts: structuredClone(s.texts),
     judgments: structuredClone(s.judgments),
+    ...(s.quiz.rounds[s.roundIndex]?.type === 'lyrics' ? { suggestions: lyricSuggestions(s) } : {}),
     placements: { ...s.placements },
     allClueGuesses: structuredClone(s.clueGuesses ?? {}),
     wagers: { ...s.wagers },

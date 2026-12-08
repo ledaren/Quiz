@@ -55,7 +55,11 @@ Frågorna visas en i taget medan låten spelar vidare:
 Poängen räknas vid låtens facit. Ett lag som har alla frågor rätt på en låt med minst två frågor får dessutom `fullHouseBonus` (1 p, 0 = av), och TV:n visar "Fullt hus". Jokern dubblar även bonusen.
 
 ### `lyrics` – Fortsätt texten
-En fråga med fritt svar: `"questions": [{ "answer": "på jordens mörka rund", "wrong": "i stugan varm och god" }]` (frågetexten blir "Hur fortsätter texten?" om du inte anger `text`; `wrong` är alternativet som visas vid 50/50). `pauseMs` krävs: positionen i låten där musiken stannar, efter `startMs`. Lagen skriver svar, du dömer Rätt / Halv / Fel. Efter facit spelar "Spela igen" låten vidare utan paus, så alla hör fortsättningen. Svarstid 60 s.
+En fråga med fritt svar: `"questions": [{ "answer": "på jordens mörka rund", "wrong": "i stugan varm och god" }]` (frågetexten blir "Hur fortsätter texten?" om du inte anger `text`; `wrong` är alternativet som visas vid 50/50). `pauseMs` krävs: positionen i låten där musiken stannar, efter `startMs`. Frågan ger 3 p om inget annat anges (halvrätt ger hälften). Svarstid 40 s.
+
+Rundintrot säger åt lagen att ha mobilen redo, och medan låten spelar står det i mobilen och på TV:n att svarsrutan öppnas när musiken tystnar. När musiken stannar vid `pauseMs` öppnas svaren av sig själva (utan Spotify trycker du **Öppna för svar**). Lagen skriver raden och trycker **Vi är klara!**.
+
+Du ser ett förslag på dom för varje svar, markerat med guldkant. Förslaget jämför orden med facit och godtar små stavfel: nästan hela raden ger Rätt, ungefär halva ger Halv, annars Fel. **Godkänn förslagen** dömer alla på en gång; ändra sedan det som inte stämmer. Vid facit visas raden stort på TV:n och musiken spelar från 3 s före pausen, så att alla hör upptakten och sedan rätt rad. "Spela igen" gör samma sak.
 
 ### `film` – Gissa julfilmen
 Varje film har en bild (`image`, uppladdad i editorn) och en fråga med fritt svar och valfritt `wrong` för 50/50. Du dömer Rätt / Halv / Fel. Svarstid 30 s.
@@ -168,7 +172,7 @@ Antal av varje per lag, standard 1: `"powerups": { "joker": 1, "blocker": 1, "fi
 
 | Fält | Standard | Gäller |
 |------|----------|--------|
-| `answerSeconds` | 30 (20 för questions, 60 för lyrics, 45 för final) | nearYear, questions, sack, lyrics, film, timeline, final |
+| `answerSeconds` | 30 (20 för questions, 40 för lyrics, 45 för final) | nearYear, questions, sack, lyrics, film, timeline, final |
 | `correctPoints` | 3 | intro: rätt titel |
 | `artistBonus` | 1 | intro: extra när laget också säger artisten (0 = av) |
 | `wrongPenalty` | 1 | intro: avdrag för fel buzz, dras vid facit och aldrig under 0 (0 = av) |
