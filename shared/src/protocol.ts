@@ -2,10 +2,10 @@ import type { Action, PowerupKind } from './types';
 
 export type Ack<T = {}> = (res: ({ ok: true } & T) | { ok: false; error: string }) => void;
 
-export type HostAction = Extract<Action, { type: 'startRound' | 'play' | 'openAnswers' | 'closeAnswers' | 'reveal' | 'next' | 'adjustScore' | 'judgeBuzz' | 'judgeText' | 'nextClue' | 'showAnswer' | 'nextQuestion' | 'judgeClue' | 'revealFinalTeam' | 'startIntermission' | 'endIntermission' | 'revealGrinch' | 'showVideo' | 'closeVideo' | 'setSfx' | 'undo' }>;
+export type HostAction = Extract<Action, { type: 'startRound' | 'play' | 'openAnswers' | 'closeAnswers' | 'reveal' | 'next' | 'adjustScore' | 'judgeBuzz' | 'judgeText' | 'nextClue' | 'showAnswer' | 'nextQuestion' | 'judgeClue' | 'revealFinalTeam' | 'startIntermission' | 'endIntermission' | 'revealGrinch' | 'showVideo' | 'closeVideo' | 'setSfx' | 'undo' | 'presentTeams' }>;
 /** openAnswers.now och undo.now sätts av servern, så klienten skickar dem utan now. */
-export type HostActionIn = Exclude<HostAction, { type: 'openAnswers' | 'undo' | 'nextQuestion' }> | { type: 'openAnswers' } | { type: 'undo' } | { type: 'nextQuestion' };
-export const HOST_ACTIONS = ['startRound', 'play', 'openAnswers', 'closeAnswers', 'reveal', 'next', 'adjustScore', 'judgeBuzz', 'judgeText', 'nextClue', 'showAnswer', 'nextQuestion', 'judgeClue', 'revealFinalTeam', 'startIntermission', 'endIntermission', 'revealGrinch', 'showVideo', 'closeVideo', 'setSfx', 'undo'] as const;
+export type HostActionIn = Exclude<HostAction, { type: 'openAnswers' | 'undo' | 'nextQuestion' | 'presentTeams' }> | { type: 'openAnswers' } | { type: 'undo' } | { type: 'nextQuestion' } | { type: 'presentTeams' };
+export const HOST_ACTIONS = ['startRound', 'play', 'openAnswers', 'closeAnswers', 'reveal', 'next', 'adjustScore', 'judgeBuzz', 'judgeText', 'nextClue', 'showAnswer', 'nextQuestion', 'judgeClue', 'revealFinalTeam', 'startIntermission', 'endIntermission', 'revealGrinch', 'showVideo', 'closeVideo', 'setSfx', 'undo', 'presentTeams'] as const;
 
 /** Lag-actions som klienten skickar; servern lägger till teamId och now. */
 export type TeamActionIn =
@@ -33,8 +33,8 @@ export interface ClientToServer {
   'host:setDevice': (p: { code: string; deviceId: string }, ack: Ack) => void;
   'host:pause': (p: { code: string }, ack: Ack) => void;
   'host:music': (p: { code: string; on: boolean }, ack: Ack) => void;
-  'room:peek': (p: { code: string }, ack: Ack<{ title: string; teams: { name: string; color: string }[]; full: boolean }>) => void;
-  'team:join': (p: { code: string; name: string; color: string; token?: string }, ack: Ack<{ token: string; teamId: string }>) => void;
+  'room:peek': (p: { code: string }, ack: Ack<{ title: string; teams: { name: string; color: string; mascot?: string }[]; full: boolean }>) => void;
+  'team:join': (p: { code: string; name: string; color: string; mascot?: string; motto?: string; token?: string }, ack: Ack<{ token: string; teamId: string }>) => void;
   'team:action': (p: { code: string; token: string; action: TeamActionIn }, ack: Ack) => void;
   'screen:watch': (p: { code: string }, ack: Ack) => void;
   /** TV:n säger att videon har spelats klart, eller att den inte gick att spela (error: YouTubes felkod, 0 = okänt). */

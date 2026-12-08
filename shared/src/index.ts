@@ -7,3 +7,4 @@ export * from './protocol';
 export * from './youtube';
 export * from './rules';
 export * from './choices';
+export * from './mascots';

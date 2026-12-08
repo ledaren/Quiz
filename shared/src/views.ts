@@ -76,6 +76,7 @@ export interface FinalRevealRow {
 
 export interface StandingRow {
   id: string; name: string; color: string; score: number; place: number;
+  mascot?: string; motto?: string;
   /** placering vid förra pausen */
   prevPlace?: number;
   /** slutställningen: finalens insats */
@@ -100,6 +101,8 @@ export interface PublicView {
   itemNo: number;
   itemCount: number;
   teams: Team[];
+  /** Lagpresentationen (lobbyn): när den startade, på serverns klocka. */
+  presentAt?: number;
   answeredTeamIds: string[];
   /** fritext: lag som tryckt "Vi är klara" */
   readyTeamIds?: string[];
@@ -282,6 +285,7 @@ function standings(s: GameState): Standings {
   const next = s.phase === 'roundIntro' ? s.quiz.rounds[s.roundIndex] : s.quiz.rounds[s.roundIndex + 1];
   const teams: StandingRow[] = scored.map(t => ({
     id: t.id, name: t.name, color: t.color, score: t.score, place: now[t.id],
+    ...(t.mascot ? { mascot: t.mascot } : {}), ...(t.motto ? { motto: t.motto } : {}),
     ...(s.lastPausePlaces?.[t.id] !== undefined ? { prevPlace: s.lastPausePlaces[t.id] } : {}),
     ...(final && s.finalWagers?.[t.id] !== undefined ? { wager: s.finalWagers[t.id] } : {}),
   }));
@@ -296,6 +300,8 @@ function answered(s: GameState): string[] {
     const qid = currentItem(s)?.questions?.[s.questionNo ?? 0]?.id;
     return Object.keys(s.texts).filter(t => qid !== undefined && s.texts[t][qid] !== undefined);
   }
+  // Fritext sparas medan laget skriver: laget är klart först när det trycker Vi är klara (eller när svaren har stängts).
+  if ((rtype === 'lyrics' || rtype === 'film' || rtype === 'final') && s.phase === 'answering') return [...(s.ready ?? [])].filter(t => s.texts[t]);
   return [...new Set([...Object.keys(s.answers), ...Object.keys(s.texts), ...Object.keys(s.placements)])];
 }
 
@@ -346,6 +352,7 @@ export function publicView(s: GameState): PublicView {
     teams: s.teams.map(t => ({ ...t, score: scoresVisible(s) ? shownScore(s, t.id) : 0 })),
     answeredTeamIds: answered(s),
     readyTeamIds: [...(s.ready ?? [])],
+    ...(s.phase === 'lobby' && s.presentAt !== undefined ? { presentAt: s.presentAt } : {}),
     answersClosesAt: s.answersClosesAt,
     buzzTeamId: s.buzz.teamId,
     buzzArtist: s.buzz.artist || undefined,

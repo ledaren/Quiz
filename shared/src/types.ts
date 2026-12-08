@@ -136,6 +136,10 @@ export interface Team {
   id: string;
   name: string;
   color: string;
+  /** Lagets maskot (id i MASCOTS). Saknas i rum från äldre versioner. */
+  mascot?: string;
+  /** Lagets stridsrop, visas i lagpresentationen och om laget vinner. */
+  motto?: string;
   score: number;
   connected: boolean;
 }
@@ -232,6 +236,8 @@ export interface GameState {
   grinchResult?: { teamId: string; heart?: number; targetId?: string; stolen?: number };
   /** paus med ställning pågår */
   intermission?: true;
+  /** Lagpresentationen på TV:n startade (serverns klocka); bara i lobbyn. */
+  presentAt?: number;
   /** placeringar vid förra pausen (för pilarna) */
   lastPausePlaces?: Record<string, number>;
   /** finalens insatser, summerade över finalens låtar (visas först i slutställningen) */
@@ -255,7 +261,8 @@ export interface GameState {
 }
 
 export type Action =
-  | { type: 'join'; teamId: string; name: string; color: string }
+  | { type: 'join'; teamId: string; name: string; color: string; mascot?: string; motto?: string }
+  | { type: 'presentTeams'; now: number }
   | { type: 'setConnected'; teamId: string; connected: boolean }
   | { type: 'startRound' }
   | { type: 'play'; now?: number }

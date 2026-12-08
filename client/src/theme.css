@@ -66,6 +66,30 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 
 .dot { width: .9rem; height: .9rem; border-radius: 50%; display: inline-block; flex: none; box-shadow: 0 0 0 2px rgba(255,255,255,.25); }
 .dot-off { opacity: .3; }
+.dot-mascot { width: 1.5em; height: 1.5em; display: inline-grid; place-items: center; font-size: .85em; line-height: 1; vertical-align: middle; }
+/* Gå med: maskotar och stridsrop. */
+.mascots { border: 0; padding: 0; margin: 0 0 1rem; display: grid; grid-template-columns: repeat(6, 1fr); gap: .4rem; }
+.mascots legend { color: var(--muted); font-size: .9375rem; margin-bottom: .35rem; }
+.mascot { position: relative; display: grid; place-items: center; height: 3rem; border-radius: 10px; background: rgba(255,255,255,.08); font-size: 1.7rem; cursor: pointer; }
+.mascot input { position: absolute; opacity: 0; }
+.mascot.picked { background: rgba(255,255,255,.22); box-shadow: 0 0 0 3px var(--snow); }
+.mascot.taken { opacity: .25; cursor: not-allowed; }
+.mascot:has(input:focus-visible) { outline: 3px solid var(--saffron); outline-offset: 2px; }
+/* Lagpresentationen på TV:n. */
+.present-title { font: 6vw var(--display); color: var(--saffron); margin: 0; animation: pop .6s cubic-bezier(.2, 1.4, .4, 1) both; }
+.present-team { background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--team) 45%, transparent), transparent 70%); }
+.present-mascot { font-size: 14vw; line-height: 1; margin: .1em 0 0; animation: present-drop .8s cubic-bezier(.2, 1.4, .4, 1) both; }
+.present-name { font-family: var(--display); color: var(--snow); margin: .1em 0; text-shadow: 0 .06em 0 var(--team); animation: pop .6s .5s cubic-bezier(.2, 1.4, .4, 1) both; }
+.present-motto { font-size: 3.4vw; font-weight: 600; font-style: italic; color: var(--saffron); text-shadow: 0 2px 12px rgba(0,0,0,.6); margin: .3em 0 0; animation: yl-fade .8s 1.3s both; }
+.present-row { list-style: none; padding: 0; margin: 2vw 0; display: flex; gap: 2.5vw; justify-content: center; flex-wrap: wrap; }
+.present-row li { display: grid; justify-items: center; gap: .3em; padding: 1vw 1.5vw; border-radius: 16px; border-top: .3em solid var(--team); background: var(--spruce-2); animation: pop .5s both; }
+.present-row li:nth-child(2) { animation-delay: .12s; } .present-row li:nth-child(3) { animation-delay: .24s; } .present-row li:nth-child(4) { animation-delay: .36s; } .present-row li:nth-child(5) { animation-delay: .48s; }
+.present-row-mascot { font-size: 6vw; line-height: 1; }
+.present-row-name { font: 1.8vw var(--display); }
+@keyframes present-drop { from { transform: translateY(-40vh) rotate(-20deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.winner-mascot { font-size: 10vw; line-height: 1; margin: 0; }
+.winner-motto { font-size: 3.2vw; font-weight: 600; font-style: italic; text-shadow: 0 2px 12px rgba(0,0,0,.5); margin: .2em 0 .5em; }
+.team-mascot { font-size: 1.1em; }
 .qr { border-radius: 12px; display: block; background: var(--snow); }
 
 /* Host */

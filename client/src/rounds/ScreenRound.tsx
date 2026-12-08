@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { PublicView } from '@julquiz/shared';
-import { colorHex, fitName, TeamDot } from '../shared-ui';
+import { colorHex, fitName, TeamDot, teamLabel } from '../shared-ui';
 import { clueStepPoints, revealMarks, TimelineList } from './TeamRound';
 import { revealLeadsWithYear } from '../revealHead';
 import { pointsLabel, taskText } from '../taskText';
@@ -253,7 +253,7 @@ export function Answered({ view, ids = view.answeredTeamIds }: { view: PublicVie
   return (
     <div className="answered">
       {view.teams.map(t => (
-        <span key={t.id} className={`chip${ids.includes(t.id) ? ' chip-on' : ''}`} style={{ ['--team' as string]: colorHex(t.color) }}>{t.name}</span>
+        <span key={t.id} className={`chip${ids.includes(t.id) ? ' chip-on' : ''}`} style={{ ['--team' as string]: colorHex(t.color) }}>{teamLabel(t)}</span>
       ))}
     </div>
   );
@@ -291,7 +291,7 @@ function Brakes({ view }: { view: PublicView }) {
           const step = steps[t.id];
           return (
             <span key={t.id} className={`chip${step !== undefined ? ' chip-on chip-brake' : ''}`} style={{ ['--team' as string]: colorHex(t.color) }}>
-              {t.name}{step !== undefined && <> · {clueStepPoints(view, step)} p</>}
+              {teamLabel(t)}{step !== undefined && <> · {clueStepPoints(view, step)} p</>}
             </span>
           );
         })}

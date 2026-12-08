@@ -368,7 +368,7 @@ describe('background music', () => {
     for (const type of ['startRound', 'play', 'reveal', 'startIntermission']) await call(sock!, 'host:action', { code, action: { type } });
     await wait();
     expect(urls).toContain('PUT https://api.spotify.com/v1/me/player/play {"context_uri":"spotify:playlist:JUL123"}');
-    expect(urls).toContain('PUT https://api.spotify.com/v1/me/player/volume?volume_percent=36');
+    expect(urls).toContain('PUT https://api.spotify.com/v1/me/player/volume?volume_percent=52');
     expect(srv!.rooms.get(code).musicVolume).toBe(80);
     urls.length = 0;
     for (const type of ['endIntermission', 'next']) await call(sock!, 'host:action', { code, action: { type } });
@@ -388,7 +388,7 @@ describe('background music', () => {
     for (const type of ['startRound', 'play']) await call(sock!, 'host:action', { code, action: { type } });
     await wait();
     expect(srv!.rooms.get(code).state.phase).toBe('answering');
-    expect(urls).toContain('PUT https://api.spotify.com/v1/me/player/volume?volume_percent=32');
+    expect(urls).toContain('PUT https://api.spotify.com/v1/me/player/volume?volume_percent=48');
     expect(srv!.rooms.get(code).musicVolume).toBe(80);
     urls.length = 0;
     await call(sock!, 'host:action', { code, action: { type: 'showAnswer' } });
@@ -398,7 +398,7 @@ describe('background music', () => {
     urls.length = 0;
     await call(sock!, 'host:action', { code, action: { type: 'nextQuestion' } });
     await wait();
-    expect(urls).toContain('PUT https://api.spotify.com/v1/me/player/volume?volume_percent=32');
+    expect(urls).toContain('PUT https://api.spotify.com/v1/me/player/volume?volume_percent=48');
   });
 
   const filmItem = (id: string, extra = {}) => ({ id, title: 'Lejonkungen', image: `/media/${'a'.repeat(64)}.png`, questions: [{ answer: 'Lejonkungen' }], ...extra });
@@ -408,7 +408,7 @@ describe('background music', () => {
     for (const type of ['startRound', 'play']) await call(sock!, 'host:action', { code, action: { type } });
     await wait();
     expect(urls).toContain('PUT https://api.spotify.com/v1/me/player/play {"context_uri":"spotify:playlist:JUL123"}');
-    expect(urls).toContain('PUT https://api.spotify.com/v1/me/player/volume?volume_percent=36');
+    expect(urls).toContain('PUT https://api.spotify.com/v1/me/player/volume?volume_percent=52');
     urls.length = 0;
     expect((await call(sock!, 'host:action', { code, action: { type: 'reveal' } })).ok).toBe(true);
     await wait();
@@ -427,7 +427,7 @@ describe('background music', () => {
     await wait();
     expect(urls).toContain('PUT https://api.spotify.com/v1/me/player/play {"uris":["spotify:track:hakuna"],"position_ms":3000}');
     expect(urls.some(u => u.includes('context_uri'))).toBe(false);
-    expect(urls).toContain('PUT https://api.spotify.com/v1/me/player/volume?volume_percent=32');
+    expect(urls).toContain('PUT https://api.spotify.com/v1/me/player/volume?volume_percent=48');
   });
 
   it('Vart är vi på väg plays the playlist lowered all the way, switches to a step song and back without restarting', async () => {
@@ -438,7 +438,7 @@ describe('background music', () => {
     for (const type of ['startRound', 'play']) await call(sock!, 'host:action', { code, action: { type } });
     await wait();
     expect(urls.filter(u => u === playlist)).toHaveLength(1);
-    expect(urls).toContain('PUT https://api.spotify.com/v1/me/player/volume?volume_percent=36');
+    expect(urls).toContain('PUT https://api.spotify.com/v1/me/player/volume?volume_percent=52');
     await call(sock!, 'host:action', { code, action: { type: 'nextClue' } });
     await wait();
     expect(urls.filter(u => u === playlist)).toHaveLength(1); // spelar vidare
@@ -461,7 +461,7 @@ describe('background music', () => {
     for (const type of ['startRound', 'play', 'openAnswers']) await call(sock!, 'host:action', { code, action: { type } });
     await wait();
     expect(urls).toContain('PUT https://api.spotify.com/v1/me/player/play {"context_uri":"spotify:playlist:JUL123"}');
-    expect(urls).toContain('PUT https://api.spotify.com/v1/me/player/volume?volume_percent=36');
+    expect(urls).toContain('PUT https://api.spotify.com/v1/me/player/volume?volume_percent=52');
     urls.length = 0;
     await call(sock!, 'host:action', { code, action: { type: 'closeAnswers' } });
     await wait();

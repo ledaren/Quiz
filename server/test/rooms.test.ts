@@ -70,6 +70,23 @@ describe('rooms over sockets', () => {
     expect(peek).toMatchObject({ ok: true, title: 'Testquiz', teams: [{ name: 'Tomtarna', color: 'red' }], full: false });
   });
 
+  it('a mascot another team has is refused, an unknown one is ignored and the motto is trimmed', async () => {
+    const { srv } = await boot();
+    const { host, code } = await setup(srv.port);
+    expect((await call(connect(srv.port), 'team:join', { code, name: 'Tomtarna', color: 'red', mascot: 'tomte', motto: '  Vi   kör!  ' })).ok).toBe(true);
+    const clash = await call(connect(srv.port), 'team:join', { code, name: 'Renarna', color: 'green', mascot: 'tomte' });
+    expect(clash.ok).toBe(false);
+    expect(clash.error).toContain('Tomtarna');
+    const seen = nextView(host, v => v.teams.length === 2);
+    expect((await call(connect(srv.port), 'team:join', { code, name: 'Renarna', color: 'green', mascot: 'drake', motto: 'x'.repeat(100) })).ok).toBe(true);
+    const [a, b] = (await seen).teams;
+    expect(a).toMatchObject({ mascot: 'tomte', motto: 'Vi kör!' });
+    expect(b.mascot).toBeUndefined();
+    expect(b.motto).toHaveLength(60);
+    const peek = await call(connect(srv.port), 'room:peek', { code });
+    expect(peek.teams[0]).toMatchObject({ name: 'Tomtarna', mascot: 'tomte' });
+  });
+
   it('plays a full item and the screen shows who scored, not the score', async () => {
     const { srv } = await boot();
     const { host, code } = await setup(srv.port);

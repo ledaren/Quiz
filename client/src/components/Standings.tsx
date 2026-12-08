@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { PublicView, StandingRow, Standings as StandingsData } from '@julquiz/shared';
-import { colorHex, fitName, reducedMotion } from '../shared-ui';
+import { colorHex, fitName, reducedMotion, teamLabel } from '../shared-ui';
+import { mascotEmoji } from '@julquiz/shared';
 import { fmtPts } from '../rounds/Powerups';
 import { podium, winnersText } from '../podium';
 
@@ -57,7 +58,9 @@ function WinnerScreen({ teams }: { teams: StandingRow[] }) {
   return createPortal(
     <div className="winner-screen" role="status" style={{ ['--team' as string]: colorHex(winners[0].color) }}>
       <p className="winner-kicker">{winners.length > 1 ? 'Vinnarna är' : 'Och vinnaren är'}</p>
+      {winners.some(w => w.mascot) && <p className="winner-mascot" aria-hidden>{winners.map(w => mascotEmoji(w.mascot)).join(' ')}</p>}
       <p className="winner-name" style={{ fontSize: fitName(names, 13) }}>{names}</p>
+      {winners.length === 1 && winners[0].motto && <p className="winner-motto">”{winners[0].motto}”</p>}
       <p className="winner-score">{fmtPts(winners[0].score, false)} poäng</p>
       <Confetti count={110} />
     </div>,
@@ -105,7 +108,7 @@ export function Standings({ data, view, onStep }: { data: StandingsData; view: P
   const order = steps.length >= 2 ? [1, 0, ...steps.slice(2).map((_, i) => i + 2)] : steps.map((_, i) => i);
   const tag = (t: StandingRow) => (
     <span key={t.id} data-team={t.id} className="tag" style={{ ['--team' as string]: colorHex(t.color) }}>
-      {!data.final && <Arrow place={t.place} prev={t.prevPlace} />}{t.name}
+      {!data.final && <Arrow place={t.place} prev={t.prevPlace} />}{teamLabel(t)}
       {data.final && t.wager !== undefined && <small> satsade {t.wager}</small>}
     </span>
   );

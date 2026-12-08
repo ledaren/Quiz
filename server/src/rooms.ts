@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { applyAction, createGame, normalizeState, validateQuiz, type Action, type GameState } from '@julquiz/shared';
+import { applyAction, createGame, isMascot, MASCOTS, MOTTO_MAX, normalizeState, validateQuiz, type Action, type GameState } from '@julquiz/shared';
 import type { RoomRecord, Store } from './store';
 
 const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // utan I och O
@@ -63,7 +63,7 @@ export class RoomManager {
     return rec.state;
   }
 
-  joinTeam(code: string, name: string, color: string, token?: string): { token: string; teamId: string } {
+  joinTeam(code: string, name: string, color: string, token?: string, mascot?: unknown, motto?: unknown): { token: string; teamId: string } {
     const rec = this.get(code);
     const cleanName = String(name ?? '').trim().slice(0, 24);
     if (!cleanName) throw new Error('Lagnamn saknas');
@@ -74,10 +74,16 @@ export class RoomManager {
     // Två lag med samma färg går inte att skilja åt på TV:n.
     const clash = rec.state.teams.find(t => t.id !== teamId && t.color === String(color ?? ''));
     if (clash) throw new Error(`${clash.name} har redan den färgen – välj en annan`);
+    // Maskoten är valfri (äldre mobiler skickar ingen) men måste finnas i listan och vara ledig.
+    const pet = isMascot(mascot) ? mascot : undefined;
+    const petClash = pet && rec.state.teams.find(t => t.id !== teamId && t.mascot === pet);
+    if (petClash) throw new Error(`${petClash.name} har redan ${MASCOTS.find(m => m.id === pet)!.name.toLowerCase()} – välj en annan maskot`);
+    const cleanMotto = String(motto ?? '').replace(/\s+/g, ' ').trim().slice(0, MOTTO_MAX);
     const newToken = known ? token! : randomBytes(18).toString('base64url');
-    rec.state = applyAction(rec.state, { type: 'join', teamId, name: cleanName, color: String(color ?? '') });
+    const action = { type: 'join' as const, teamId, name: cleanName, color: String(color ?? ''), ...(pet ? { mascot: pet } : {}), ...(cleanMotto ? { motto: cleanMotto } : {}) };
+    rec.state = applyAction(rec.state, action);
     rec.tokens[newToken] = teamId;
-    this.persist(rec.state.code, rec, { type: 'join', teamId, name: cleanName, color });
+    this.persist(rec.state.code, rec, action);
     return { token: newToken, teamId };
   }
 

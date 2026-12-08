@@ -1,0 +1,424 @@
+{
+  "id": "genrep",
+  "title": "Genrepet",
+  "backgroundMusic": "https://open.spotify.com/playlist/37i9dQZF1DX0Yxoavh5qJV",
+  "powerups": {
+    "joker": 1,
+    "blocker": 1,
+    "fifty": 1
+  },
+  "rounds": [
+    {
+      "id": "r-intro",
+      "type": "intro",
+      "title": "Introtävlingen",
+      "items": [
+        {
+          "id": "last-christmas",
+          "spotifyUri": "spotify:track:2FRnf9qhLbvw8fu4IBXx78",
+          "title": "Last Christmas",
+          "artist": "Wham!",
+          "year": 1984,
+          "startMs": 0,
+          "clipMs": 15000
+        },
+        {
+          "id": "all-i-want",
+          "spotifyUri": "spotify:track:0bYg9bo50gSsH3LtXe2SQn",
+          "title": "All I Want for Christmas Is You",
+          "artist": "Mariah Carey",
+          "year": 1994,
+          "startMs": 0,
+          "clipMs": 15000
+        }
+      ]
+    },
+    {
+      "id": "r-near",
+      "type": "nearYear",
+      "title": "Närmast året",
+      "items": [
+        {
+          "id": "rockin",
+          "spotifyUri": "spotify:track:2EjXfH91m7f8HiJN1yQg97",
+          "title": "Rockin' Around the Christmas Tree",
+          "artist": "Brenda Lee",
+          "year": 1958,
+          "startMs": 0,
+          "clipMs": 15000
+        },
+        {
+          "id": "santa-baby",
+          "spotifyUri": "spotify:track:1foCxQtxBweJtZmdxhEHVO",
+          "title": "Santa Baby",
+          "artist": "Eartha Kitt",
+          "year": 1953,
+          "startMs": 0,
+          "clipMs": 15000
+        }
+      ]
+    },
+    {
+      "id": "r-sack",
+      "type": "sack",
+      "title": "Tomtesäcken",
+      "items": [
+        {
+          "id": "s1",
+          "questions": [
+            {
+              "id": "q",
+              "text": "Vad heter Tomtens ren med röd mule?",
+              "answer": "Rudolf",
+              "wrongs": [
+                "Blixten",
+                "Komet",
+                "Dansare"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "s2",
+          "questions": [
+            {
+              "id": "q",
+              "text": "Vilket land kommer julgranen ursprungligen från?",
+              "answer": "Tyskland",
+              "wrongs": [
+                "Sverige",
+                "England",
+                "Finland"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "s3",
+          "spotifyUri": "spotify:track:2FRnf9qhLbvw8fu4IBXx78",
+          "title": "Last Christmas",
+          "artist": "Wham!",
+          "year": 1984,
+          "startMs": 0,
+          "questions": [
+            {
+              "id": "q",
+              "text": "Vem sjunger i Wham!?",
+              "answer": "George Michael",
+              "wrongs": [
+                "Elton John",
+                "Boy George",
+                "Simon Le Bon"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "s4",
+          "questions": [
+            {
+              "id": "q",
+              "text": "Hur många spöken besöker Ebenezer Scrooge i En julsaga?",
+              "answer": "Fyra (Marley och tre till)",
+              "wrongs": [
+                "Två",
+                "Tre",
+                "Sju"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "s5",
+          "questions": [
+            {
+              "id": "q",
+              "text": "Vilket år visades Kalle Anka första gången på julafton i svensk tv?",
+              "answer": "1960",
+              "wrongs": [
+                "1955",
+                "1965",
+                "1972"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r-snippet",
+      "type": "snippet",
+      "title": "Steg-intro",
+      "pauseBefore": true,
+      "items": [
+        {
+          "id": "sn1",
+          "spotifyUri": "spotify:track:0bYg9bo50gSsH3LtXe2SQn",
+          "title": "All I Want for Christmas Is You",
+          "artist": "Mariah Carey",
+          "year": 1994,
+          "startMs": 0,
+          "accept": [
+            "All I Want for Christmas"
+          ]
+        },
+        {
+          "id": "sn2",
+          "spotifyUri": "spotify:track:7vQbuQcyTflfCIOu3Uzzya",
+          "title": "Jingle Bell Rock",
+          "artist": "Bobby Helms",
+          "year": 1957,
+          "startMs": 0
+        }
+      ]
+    },
+    {
+      "id": "r-questions",
+      "type": "questions",
+      "title": "Låt + följdfrågor",
+      "items": [
+        {
+          "id": "feliz",
+          "spotifyUri": "spotify:track:0oPdaY4dXtc3ZsaG17V972",
+          "title": "Feliz Navidad",
+          "artist": "José Feliciano",
+          "year": 1970,
+          "startMs": 0,
+          "questions": [
+            {
+              "id": "land",
+              "text": "Var är José Feliciano född?",
+              "answer": "Puerto Rico",
+              "wrongs": [
+                "Mexiko",
+                "Kuba",
+                "Spanien"
+              ]
+            },
+            {
+              "id": "sprak",
+              "text": "Vilket språk sjungs resten av låten på?",
+              "answer": "Engelska",
+              "wrongs": [
+                "Portugisiska",
+                "Italienska",
+                "Franska"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "christmas-lights",
+          "spotifyUri": "spotify:track:4fzyvSu73BhGvi96p2zwjL",
+          "title": "Christmas Lights",
+          "artist": "Coldplay",
+          "year": 2010,
+          "startMs": 0,
+          "questions": [
+            {
+              "id": "sangare",
+              "text": "Vem sjunger i bandet?",
+              "answer": "Chris Martin",
+              "wrongs": [
+                "Thom Yorke",
+                "Brandon Flowers",
+                "Bono"
+              ]
+            },
+            {
+              "id": "debut",
+              "text": "Vad heter bandets debutalbum?",
+              "answer": "Parachutes",
+              "points": 2,
+              "wrongs": [
+                "A Rush of Blood to the Head",
+                "X&Y",
+                "Viva la Vida"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r-lyrics",
+      "type": "lyrics",
+      "title": "Fortsätt texten",
+      "items": [
+        {
+          "id": "nu-tandas",
+          "spotifyUri": "spotify:track:47Qq3GEGAI509XXslxAbJ2",
+          "title": "Nu tändas tusen juleljus",
+          "artist": "Agnetha Fältskog & Linda Ulvaeus",
+          "year": 1981,
+          "startMs": 0,
+          "pauseMs": 14000,
+          "questions": [
+            {
+              "answer": "på jordens mörka rund",
+              "wrong": "i stugan varm och god"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r-film",
+      "type": "film",
+      "title": "Gissa filmen",
+      "items": [
+        {
+          "id": "hemma",
+          "image": "data:image/png;base64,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",
+          "title": "Ensam hemma",
+          "questions": [
+            {
+              "id": "film",
+              "answer": "Ensam hemma",
+              "wrong": "Tomten är far till alla barnen"
+            }
+          ],
+          "accept": [
+            "Home Alone"
+          ]
+        },
+        {
+          "id": "notter",
+          "image": "data:image/png;base64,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",
+          "title": "Tre nötter till Askungen",
+          "questions": [
+            {
+              "id": "film",
+              "answer": "Tre nötter till Askungen",
+              "wrong": "Karl-Bertil Jonssons julafton"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r-timeline",
+      "type": "timeline",
+      "title": "Tidslinjen",
+      "pauseBefore": true,
+      "items": [
+        {
+          "id": "start-jingle",
+          "spotifyUri": "spotify:track:7vQbuQcyTflfCIOu3Uzzya",
+          "title": "Jingle Bell Rock",
+          "artist": "Bobby Helms",
+          "year": 1957,
+          "startMs": 0,
+          "clipMs": 15000
+        },
+        {
+          "id": "mistletoe",
+          "spotifyUri": "spotify:track:7xapw9Oy21WpfEcib2ErSA",
+          "title": "Mistletoe",
+          "artist": "Justin Bieber",
+          "year": 2011,
+          "startMs": 0,
+          "clipMs": 15000
+        },
+        {
+          "id": "wonderful",
+          "spotifyUri": "spotify:track:4gavOCQdZ2g86gkvi17FM7",
+          "title": "Wonderful Christmastime",
+          "artist": "Paul McCartney",
+          "year": 1979,
+          "startMs": 0,
+          "clipMs": 15000
+        },
+        {
+          "id": "fairytale",
+          "spotifyUri": "spotify:track:3VTNVsTTu05dmTsVFrmGpK",
+          "title": "Fairytale of New York",
+          "artist": "The Pogues feat. Kirsty MacColl",
+          "year": 1987,
+          "startMs": 0,
+          "clipMs": 15000
+        }
+      ]
+    },
+    {
+      "id": "r-journey",
+      "type": "journey",
+      "title": "Vart är vi på väg?",
+      "items": [
+        {
+          "id": "new-york",
+          "title": "New York",
+          "accept": [
+            "NYC",
+            "New York City"
+          ],
+          "steps": [
+            {
+              "clue": "Vi reser till en plats som en gång hette Nya Amsterdam."
+            },
+            {
+              "clue": "Här finns en park som är större än hela Monaco, mitt bland skyskraporna.",
+              "spotifyUri": "spotify:track:1foCxQtxBweJtZmdxhEHVO",
+              "startMs": 30000,
+              "song": "Eartha Kitt – Santa Baby"
+            },
+            {
+              "clue": "Varje jul tänds en jättegran vid Rockefeller Center."
+            },
+            {
+              "clue": "En kopparkvinna med fackla hälsar alla båtar välkomna.",
+              "spotifyUri": "spotify:track:3VTNVsTTu05dmTsVFrmGpK",
+              "startMs": 30000,
+              "song": "The Pogues feat. Kirsty MacColl – Fairytale of New York"
+            },
+            {
+              "clue": "Gula taxibilar, Times Square och Broadway."
+            }
+          ]
+        },
+        {
+          "id": "rovaniemi",
+          "title": "Rovaniemi",
+          "steps": [
+            {
+              "clue": "Staden byggdes nästan helt upp på nytt efter andra världskriget, efter ritningar av Alvar Aalto."
+            },
+            {
+              "clue": "Polcirkeln går precis genom stadens utkant."
+            },
+            {
+              "clue": "Här flyter Kemi älv och Ounasjoki ihop.",
+              "spotifyUri": "spotify:track:30EQtLJ83pTvFVlYUtiZVb",
+              "startMs": 30000,
+              "song": "Aled Jones – Walking in the Air"
+            },
+            {
+              "clue": "Huvudstad i Finska Lappland."
+            },
+            {
+              "clue": "Jultomtens officiella by – hit skickar barn från hela världen sina önskelistor."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r-final",
+      "type": "final",
+      "title": "Finalen",
+      "category": "Jul runt jorden",
+      "items": [
+        {
+          "id": "kfc",
+          "questions": [
+            {
+              "id": "q1",
+              "text": "I vilket land är det tradition att äta friterad kyckling från KFC på julafton?",
+              "answer": "Japan"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

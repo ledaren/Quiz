@@ -1,7 +1,7 @@
 import { useParams } from 'react-router-dom';
 import type { PublicView } from '@julquiz/shared';
 import { call, useOnConnect, useView } from '../socket';
-import { colorHex, Qr, reducedMotion, TeamDot, useJoinBase, useSecondsLeft } from '../shared-ui';
+import { colorHex, Qr, reducedMotion, TeamDot, teamLabel, useJoinBase, useSecondsLeft } from '../shared-ui';
 import { Answered, FinalReveal, Rights, ScreenPlaying, ScreenReveal } from '../rounds/ScreenRound';
 import { RULE_TEXT } from '../rounds/TeamRound';
 import { ScreenEffect } from '../rounds/Powerups';
@@ -14,6 +14,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { AFTER_DRUMROLL, createSfx, holdCancelled, sfxCues, standingsStart, tickCue } from '../sfx';
 import { itemLabel, taskText, yearWinLabel } from '../taskText';
 import { festive } from '../festive';
+import { TeamPresentation } from '../components/TeamPresentation';
 
 /** Så länge trumvirveln får spela innan facit vänds fram. */
 const HOLD_MS = 1500;
@@ -217,7 +218,7 @@ export default function Screen() {
     : ScreenPlaying({ view, secondsLeft }));
   const task = taskText(view);
   // Varje ny scen tonar in; en ny ledtråd i samma resmål är inte en ny scen.
-  const scene = `${view.phase}-${view.roundNo}-${view.itemNo}-${hold ? 'hold' : ''}`;
+  const scene = `${view.phase}-${view.roundNo}-${view.itemNo}-${hold ? 'hold' : ''}-${view.presentAt ?? ''}`;
 
   return (
     <main className="screen">
@@ -226,7 +227,10 @@ export default function Screen() {
       {garland}
       {IN_PLAY.has(view.phase) && <StageHead view={view} />}
       <Stage key={scene}>
-        {view.phase === 'lobby' && (
+        {view.phase === 'lobby' && view.presentAt !== undefined && (
+          <TeamPresentation view={view} onCue={c => { if (started) sfx.play(c, view.sfx); }} />
+        )}
+        {view.phase === 'lobby' && view.presentAt === undefined && (
           <div className="screen-lobby">
             <div className="marquee"><h1 className="logo logo-huge">{view.quizTitle}</h1></div>
             <div className="join-box">
@@ -240,7 +244,7 @@ export default function Screen() {
             </div>
             {view.teams.length > 0 ? (
               <ul className="lobby-teams">
-                {view.teams.map(t => <li key={t.id} className="tag" style={{ ['--team' as string]: colorHex(t.color) }}>{t.name}</li>)}
+                {view.teams.map(t => <li key={t.id} className="tag" style={{ ['--team' as string]: colorHex(t.color) }}>{teamLabel(t)}</li>)}
               </ul>
             ) : <p className="screen-sub">Väntar på lagen… (högst 5 lag)</p>}
           </div>

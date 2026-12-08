@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import type { Team } from '@julquiz/shared';
+import { mascotEmoji, type Team } from '@julquiz/shared';
 import { clockOffset } from './socket';
 
 export const TEAM_COLORS = [
@@ -37,9 +37,13 @@ export function Qr({ text, size = 240 }: { text: string; size?: number }) {
   return src ? <img className="qr" src={src} width={size} height={size} alt={`QR-kod till ${text}`} /> : null;
 }
 
-export function TeamDot({ team }: { team: Pick<Team, 'color' | 'connected'> }) {
-  return <span className={`dot${team.connected ? '' : ' dot-off'}`} style={{ background: colorHex(team.color) }} aria-hidden />;
+export function TeamDot({ team }: { team: Pick<Team, 'color' | 'connected'> & { mascot?: string } }) {
+  const pet = mascotEmoji(team.mascot);
+  return <span className={`dot${pet ? ' dot-mascot' : ''}${team.connected ? '' : ' dot-off'}`} style={{ background: colorHex(team.color) }} aria-hidden>{pet}</span>;
 }
+
+/** Lagets namn med maskoten framför, för chippar och taggar. */
+export const teamLabel = (t: { name: string; mascot?: string }) => (t.mascot ? `${mascotEmoji(t.mascot)} ${t.name}` : t.name);
 
 const LOOPBACK = ['127.0.0.1', 'localhost', '[::1]'];
 

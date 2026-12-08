@@ -84,11 +84,11 @@ export function RoundForm({ round, isFirst, isLast, onChange }: { round: DraftRo
           <span>Paus före rundan: TV:n visar ställningen och laget som ligger sist blir Grinchen{round.type === 'final' ? ' (ingen Grinch i finalen)' : ''}</span>
         </label>
       )}
-      {(round.type === 'nearYear' || round.type === 'timeline' || round.type === 'questions') && (
+      {(round.type === 'nearYear' || round.type === 'timeline' || round.type === 'questions' || round.type === 'film') && (
         <label className="check">
           <input type="checkbox" checked={round.settings?.openOnPlay !== false}
             onChange={e => { const { openOnPlay: _drop, ...rest } = round.settings ?? {}; onChange({ ...round, settings: e.target.checked ? rest : { ...rest, openOnPlay: false } }); }} />
-          <span>{round.type === 'questions' ? 'Första frågan öppnas när låten börjar (annars trycker du Öppna fråga 1)' : `${round.type === 'timeline' ? 'Lagen kan placera kortet' : 'Svaren öppnas'} när låten börjar (annars trycker du Öppna för svar)`}</span>
+          <span>{round.type === 'questions' ? 'Första frågan öppnas när låten börjar (annars trycker du Öppna fråga 1)' : round.type === 'film' ? 'Svaren öppnas när bilden visas (annars trycker du Öppna för svar)' : `${round.type === 'timeline' ? 'Lagen kan placera kortet' : 'Svaren öppnas'} när låten börjar (annars trycker du Öppna för svar)`}</span>
         </label>
       )}
       <div className="settings">

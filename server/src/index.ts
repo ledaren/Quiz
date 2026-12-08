@@ -112,7 +112,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     }, opts.playCheckMs ?? 2500));
   };
   // Bakgrundsmusik (quizets spellista) i lobbyn, pausen och efter slutet, på sänkt volym.
-  const MUSIC_LEVEL = 0.45;
+  const MUSIC_LEVEL = 0.65;
   const musicTimers = new Map<string, NodeJS.Timeout>();
   /** Rum där spellistan spelar just nu (så att Vart är vi på väg inte börjar om den på varje steg). */
   const playlistOn = new Set<string>();
@@ -150,7 +150,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
   };
 
   // Låt + följdfrågor: musiken sänks medan en fråga är öppen, så att lagen kan läsa och prata.
-  const DUCK_LEVEL = 0.4;
+  const DUCK_LEVEL = 0.6;
   const duck = async (code: string, sp: SpotifyClient) => {
     if (rooms.get(code).musicVolume !== undefined) return;
     const v = await sp.volume().catch(() => undefined);
@@ -321,7 +321,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     s.on('host:action', safe(({ code, action }) => {
       const c = requireHost(s, code);
       if (!action || !HOST_ACTIONS.includes(action.type as any)) throw new Error('Okänd action');
-      const a = (['openAnswers', 'undo', 'nextQuestion', 'play', 'next'].includes(action.type) ? { type: action.type, now: Date.now() } : action) as Action;
+      const a = (['openAnswers', 'undo', 'nextQuestion', 'play', 'next', 'presentTeams'].includes(action.type) ? { type: action.type, now: Date.now() } : action) as Action;
       rooms.dispatch(c, a);
       return {};
     }));
@@ -393,12 +393,12 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     // Gå med-sidan: quizets namn och lagen som redan är med, så att tagna färger kan visas innan man går med.
     s.on('room:peek', safe(({ code }) => {
       const st = rooms.get(code).state;
-      return { title: st.quiz.title, teams: st.teams.map(t => ({ name: t.name, color: t.color })), full: st.teams.length >= MAX_TEAMS };
+      return { title: st.quiz.title, teams: st.teams.map(t => ({ name: t.name, color: t.color, ...(t.mascot ? { mascot: t.mascot } : {}) })), full: st.teams.length >= MAX_TEAMS };
     }));
 
-    s.on('team:join', safe(({ code, name, color, token }) => {
+    s.on('team:join', safe(({ code, name, color, token, mascot, motto }) => {
       const c = rooms.get(code).state.code;
-      const res = rooms.joinTeam(c, name, color, token);
+      const res = rooms.joinTeam(c, name, color, token, mascot, motto);
       if (s.data.team) s.leave(`team:${s.data.team.code}:${s.data.team.teamId}`);
       s.data.team = { code: c, teamId: res.teamId };
       s.join(`team:${c}:${res.teamId}`);

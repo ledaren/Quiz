@@ -201,11 +201,11 @@ function openAnswers(s: GameState, now: number) {
   s.answersClosesAt = now + currentRound(s)!.settings.answerSeconds * 1000;
 }
 
-/** Närmast året, Tidslinjen, Låt + följdfrågor och Tomtesäcken: svaren (första frågan) öppnas när låten (frågan) börjar, så att lagen kan gissa medan de lyssnar. Kräver serverns klocka (now). */
+/** Närmast året, Tidslinjen, Låt + följdfrågor, Gissa filmen och Tomtesäcken: svaren (första frågan) öppnas när låten (frågan, bilden) börjar, så att lagen kan gissa medan de lyssnar. Kräver serverns klocka (now). */
 function openOnPlay(s: GameState, now: number | undefined) {
   const round = currentRound(s);
   if (now === undefined) return;
-  if (round?.type !== 'sack' && !((round?.type === 'nearYear' || round?.type === 'timeline' || round?.type === 'questions') && round.settings.openOnPlay)) return;
+  if (round?.type !== 'sack' && !((round?.type === 'nearYear' || round?.type === 'timeline' || round?.type === 'questions' || round?.type === 'film') && round.settings.openOnPlay)) return;
   openAnswers(s, now);
 }
 
@@ -248,6 +248,12 @@ function reduce(prev: GameState, a: Action): GameState {
     }
     case 'undo':
       return undoLast(s, a.now);
+    case 'presentTeams':
+      // Lagpresentationen: TV:n visar lagen ett i taget, räknat från presentAt.
+      requirePhase(s, 'lobby');
+      if (!s.teams.length) throw new GameError('Inga lag att presentera än');
+      s.presentAt = a.now;
+      return s;
     case 'setSfx':
       if (typeof a.on !== 'boolean' || ![1, 2, 3].includes(a.volume)) throw new GameError('Ogiltig ljudinställning');
       s.sfx = { on: a.on, volume: a.volume };
@@ -278,11 +284,13 @@ function reduce(prev: GameState, a: Action): GameState {
       return s;
     case 'join': {
       const existing = s.teams.find(t => t.id === a.teamId);
+      const looks = { ...(a.mascot ? { mascot: a.mascot } : {}), ...(a.motto ? { motto: a.motto } : {}) };
       if (existing) {
-        Object.assign(existing, { name: a.name, color: a.color, connected: true });
+        Object.assign(existing, { name: a.name, color: a.color, connected: true }, looks);
+        if (!a.motto) delete existing.motto;
       } else {
         if (s.teams.length >= MAX_TEAMS) throw new GameError(`Max ${MAX_TEAMS} lag`);
-        s.teams.push({ id: a.teamId, name: a.name, color: a.color, score: 0, connected: true });
+        s.teams.push({ id: a.teamId, name: a.name, color: a.color, ...looks, score: 0, connected: true });
         s.powerups[a.teamId] = { ...s.quiz.powerups };
         if (s.phase !== 'lobby' && s.phase !== 'finished') rules.onJoin?.(s, a.teamId);
       }

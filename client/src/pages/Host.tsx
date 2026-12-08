@@ -29,7 +29,8 @@ const withUnjudged = (label: string, v: HostView) => (unjudged(v) ? `${label} ($
 
 function primaryStep(v: HostView): Step {
   switch (v.phase) {
-    case 'lobby': return { label: `Starta runda 1`, action: { type: 'startRound' } };
+    // Lagen presenteras på TV:n först (när det finns lag), sedan börjar runda 1.
+    case 'lobby': return v.teams.length && v.presentAt === undefined ? { label: 'Presentera lagen', action: { type: 'presentTeams' } } : { label: 'Starta runda 1', action: { type: 'startRound' } };
     case 'roundIntro': return { label: v.roundType === 'film' ? 'Visa första bilden' : v.roundType === 'journey' ? 'Visa första ledtråden' : v.roundType === 'final' ? 'Visa frågan (låser insatserna)' : v.roundType === 'sack' ? 'Visa första frågan' : v.roundType === 'snippet' ? 'Spela första klippet' : 'Spela första låten', action: { type: 'play' } };
     case 'playing':
       if (v.roundType === 'questions') return questionStep(v);
@@ -219,6 +220,9 @@ export default function Host() {
         <section className="panel lobby-qr">
           <Qr text={`${joinBase}/join/${code}`} size={180} />
           <p>Lagen scannar koden eller går till <strong>{joinBase.replace(/^https?:\/\//, '')}/join</strong> och skriver <strong>{code}</strong>.</p>
+          {view.teams.length > 0 && (view.presentAt === undefined
+            ? <button className="btn btn-quiet" onClick={() => act({ type: 'startRound' })}>Hoppa över presentationen – starta runda 1</button>
+            : <button className="btn btn-quiet" onClick={() => act({ type: 'presentTeams' })}>Visa presentationen igen</button>)}
         </section>
       )}
 

@@ -47,7 +47,7 @@ Varje låt har `questions` med rätt svar och exakt tre felaktiga alternativ:
 `id` och `points` är frivilliga; `points` är 2 om inget anges. De fyra alternativen måste vara olika. De blandas i en fast ordning (samma i mobilen, på TV:n och hos dig, även efter omladdning) och visas som fyra färgknappar med ▲ ◆ ● ■. Svaren rättas automatiskt: rätt alternativ ger frågans poäng, inget dömande behövs.
 
 Frågorna visas en i taget medan låten spelar vidare:
-1. Första frågan öppnas när låten börjar spela (`openOnPlay`, standard på; annars trycker du **Öppna fråga 1**). Frågan visas på TV:n och i mobilerna. Svarstid 20 s. Medan en fråga är öppen sänks musiken till 40 % så att lagen kan läsa och prata; vid svaret går den upp igen (enheter som inte låter Spotify ändra volymen spelar på som vanligt).
+1. Första frågan öppnas när låten börjar spela (`openOnPlay`, standard på; annars trycker du **Öppna fråga 1**). Frågan visas på TV:n och i mobilerna. Svarstid 20 s. Medan en fråga är öppen sänks musiken till 60 % så att lagen kan läsa och prata; vid svaret går den upp igen (enheter som inte låter Spotify ändra volymen spelar på som vanligt).
 2. Lagets svar låses vid första trycket. När alla anslutna lag som inte är blockerade har svarat stängs frågan direkt.
 3. **Visa svar.** TV:n visar rätt alternativ och vilka lag som valde vad. Mobilen visar Rätt eller Fel.
 4. **Nästa fråga** öppnar nästa fråga direkt. Efter sista frågan visar **Visa facit** låtens titel, en sammanfattning av frågorna och poängen.
@@ -62,7 +62,7 @@ Rundintrot säger åt lagen att ha mobilen redo, och medan låten spelar står d
 Du ser ett förslag på dom för varje svar, markerat med guldkant. Förslaget jämför orden med facit och godtar små stavfel: nästan hela raden ger Rätt, ungefär halva ger Halv, annars Fel. **Godkänn förslagen** dömer alla på en gång; ändra sedan det som inte stämmer. Vid facit visas raden stort på TV:n och musiken spelar från 3 s före pausen, så att alla hör upptakten och sedan rätt rad. "Spela igen" gör samma sak.
 
 ### `film` – Gissa filmen
-Vilken film som helst, inte bara julfilmer – gärna en skärmdump där det inte är självklart vilken film det är. Varje film har en bild (`image`, uppladdad i editorn) och en fråga med fritt svar och valfritt `wrong` för 50/50. Rätt film ger 2 p. Svarstid 60 s, så att laget hinner prata ihop sig; **Vi är klara!** kortar tiden som vanligt.
+Vilken film som helst, inte bara julfilmer – gärna en skärmdump där det inte är självklart vilken film det är. Varje film har en bild (`image`, uppladdad i editorn) och en fråga med fritt svar och valfritt `wrong` för 50/50. Rätt film ger 2 p. Svaren öppnas när bilden visas (med `openOnPlay: false` trycker du **Öppna för svar**). Svarstid 60 s, så att laget hinner prata ihop sig; **Vi är klara!** kortar tiden som vanligt.
 
 Svaren rättas automatiskt mot filmens namn (`title`) och titlarna i `accept` (t.ex. `["The Lion King"]` för Lejonkungen). Stora och små bokstäver, skiljetecken och små stavfel spelar ingen roll. Du kan ändra domen före och efter facit.
 
@@ -136,7 +136,7 @@ Inga power-ups i finalen.
 Tips: flaggemoji (🇸🇪) visas som bokstäver i Windows, så undvik dem om TV-vyn körs på en Windows-dator.
 
 ## Bakgrundsmusik (`backgroundMusic`, frivilligt)
-En Spotify-spellista som spelas blandat på sänkt volym (cirka 45 %) i pausen och en stund efter att quizet är slut, efter fanfaren. I lobbyn startar och tystar quizmastern den med **Spela** och **Tysta**. Volymen återställs innan nästa quizlåt startar, och en paus mitt i en runda tystnar när quizmastern trycker Fortsätt. I editorn klistrar du in länken (`https://open.spotify.com/playlist/…`); i JSON sparas den som `"backgroundMusic": "spotify:playlist:…"`.
+En Spotify-spellista som spelas blandat på sänkt volym (cirka 65 %) i pausen och en stund efter att quizet är slut, efter fanfaren. I lobbyn startar och tystar quizmastern den med **Spela** och **Tysta**. Volymen återställs innan nästa quizlåt startar, och en paus mitt i en runda tystnar när quizmastern trycker Fortsätt. I editorn klistrar du in länken (`https://open.spotify.com/playlist/…`); i JSON sparas den som `"backgroundMusic": "spotify:playlist:…"`.
 
 ## När alla har svarat
 - Flerval och Tomtesäcken: frågan stängs direkt (svaren är låsta). I Tomtesäcken räknas bara lagen som är kvar i säcken.
@@ -193,7 +193,7 @@ Antal av varje per lag, standard 1: `"powerups": { "joker": 1, "blocker": 1, "fi
 | `snippetSteps` | `[1000, 3000, 6000, 12000]` | snippet: 2–6 allt längre klipplängder i ms, 500–60000 |
 | `snippetPoints` | `[4, 3, 2, 1]` | snippet: 1–6 positiva heltal, poäng per steg |
 | `closestBonus` | 1 | nearYear: extra till laget som kom närmast (0 = av) |
-| `openOnPlay` | true | nearYear, timeline och questions: svaren (första frågan) öppnas när låten börjar spela |
+| `openOnPlay` | true | nearYear, timeline, questions och film: svaren (första frågan) öppnas när låten börjar spela eller bilden visas |
 | `fullHouseBonus` | 1 | questions: extra för alla rätt på en låt med minst två frågor (0 = av) |
 | `nearScale` | `[{"within":0,"points":5},{"within":2,"points":3},{"within":5,"points":1}]` | nearYear: 1–5 rader, första raden vars `within` ≥ avståndet ger `points` |
 | `sliderMin`, `sliderMax` | 1950, 2025 (vidgas automatiskt så att rundans låtar ryms) | nearYear: sliderns intervall, inom 1900–2030; anger du egna måste låtarnas år rymmas |

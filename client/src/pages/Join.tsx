@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import type { TeamView } from '@julquiz/shared';
+import { MASCOTS, mascotEmoji, MOTTO_MAX, type TeamView } from '@julquiz/shared';
 import { call, useConnected, useOnConnect, useView } from '../socket';
 import { colorHex, TEAM_COLORS, useSecondsLeft } from '../shared-ui';
 import { useCountdownCues } from '../countdown';
@@ -15,7 +15,7 @@ import { reducedMotion } from '../shared-ui';
 /** Lika länge som TV:ns trumvirvel, så att mobilen inte avslöjar svaret före TV:n. */
 const HOLD_MS = 1500;
 
-interface Saved { token: string; name: string; color: string }
+interface Saved { token: string; name: string; color: string; mascot?: string; motto?: string }
 const key = (code: string) => `julquiz:${code}`;
 const loadSaved = (code: string): Saved | undefined => {
   try { return JSON.parse(localStorage.getItem(key(code)) ?? 'null') ?? undefined; } catch { return undefined; }
@@ -29,31 +29,37 @@ export default function Join() {
   const [saved, setSaved] = useState(() => (code ? loadSaved(code) : undefined));
   const [name, setName] = useState(saved?.name ?? '');
   const [color, setColor] = useState(saved?.color ?? TEAM_COLORS[0].id);
+  const [mascot, setMascot] = useState<string>(saved?.mascot ?? MASCOTS[0].id);
+  const [motto, setMotto] = useState(saved?.motto ?? '');
   const [error, setError] = useState('');
   const [codeInput, setCodeInput] = useState('');
   const [joining, setJoining] = useState(false);
   // Lagen som redan är med, så att tagna färger kan visas innan man går med.
-  const [peek, setPeek] = useState<{ title: string; teams: { name: string; color: string }[]; full: boolean }>();
+  const [peek, setPeek] = useState<{ title: string; teams: { name: string; color: string; mascot?: string }[]; full: boolean }>();
   useEffect(() => {
     if (!code || saved) return;
-    call<{ title: string; teams: { name: string; color: string }[]; full: boolean }>('room:peek', { code }).then(p => {
+    call<{ title: string; teams: { name: string; color: string; mascot?: string }[]; full: boolean }>('room:peek', { code }).then(p => {
       setPeek(p);
       const taken = new Set(p.teams.map(t => t.color));
       setColor(c => (taken.has(c) ? TEAM_COLORS.find(x => !taken.has(x.id))?.id ?? c : c));
+      // En slumpad ledig maskot, så att lagen inte alla börjar på tomten.
+      const pets = new Set(p.teams.map(t => t.mascot));
+      const free = MASCOTS.filter(m => !pets.has(m.id));
+      if (free.length) setMascot(free[Math.floor(Math.random() * free.length)].id);
     }).catch(e => setError((e as Error).message));
   }, [code, saved]);
 
-  const join = useCallback(async (n: string, c: string, token?: string) => {
+  const join = useCallback(async (n: string, c: string, token?: string, pet?: string, cry?: string) => {
     setJoining(true);
     try {
-      const r = await call<{ token: string }>('team:join', { code, name: n, color: c, token });
-      const s = { token: r.token, name: n, color: c };
+      const r = await call<{ token: string }>('team:join', { code, name: n, color: c, token, mascot: pet, motto: cry });
+      const s: Saved = { token: r.token, name: n, color: c, ...(pet ? { mascot: pet } : {}), ...(cry ? { motto: cry } : {}) };
       localStorage.setItem(key(code), JSON.stringify(s));
       setSaved(s); setError('');
     } catch (e) { setError((e as Error).message); } finally { setJoining(false); }
   }, [code]);
 
-  useOnConnect(() => { const s = loadSaved(code); if (code && s) void join(s.name, s.color, s.token); }, [code]);
+  useOnConnect(() => { const s = loadSaved(code); if (code && s) void join(s.name, s.color, s.token, s.mascot, s.motto); }, [code]);
 
   // Facit väntar medan TV:n trummar (samma regel som TV:ns ljud: bara framåt, inte efter en redan dömd buzz).
   const prevView = useRef<TeamView>(undefined);
@@ -96,7 +102,7 @@ export default function Join() {
         <h1 className="logo">{peek?.title ?? 'Julquiz'}</h1>
         <p className="muted">Rum <span className="room-code">{code}</span>{peek?.teams.length ? ` · Med: ${peek.teams.map(t => t.name).join(', ')}` : ''}</p>
         {peek?.full && !saved && <p className="error">Quizet har redan 5 lag. Är ni ett av dem? Skriv ert lagnamn exakt som förut.</p>}
-        <form className="panel" onSubmit={e => { e.preventDefault(); if (name.trim()) void join(name.trim(), color, saved?.token); }}>
+        <form className="panel" onSubmit={e => { e.preventDefault(); if (name.trim()) void join(name.trim(), color, saved?.token, mascot, motto.trim()); }}>
           <label className="field"><span>Lagnamn</span>
             <input value={name} onChange={e => setName(e.target.value.slice(0, 24))} maxLength={24} autoFocus />
           </label>
@@ -112,6 +118,22 @@ export default function Join() {
               );
             })}
           </fieldset>
+          <fieldset className="mascots">
+            <legend>Lagmaskot</legend>
+            {MASCOTS.map(m => {
+              const takenBy = peek?.teams.find(t => t.mascot === m.id)?.name;
+              return (
+                <label key={m.id} className={`mascot${mascot === m.id ? ' picked' : ''}${takenBy ? ' taken' : ''}`} title={takenBy ? `${m.name} – tagen av ${takenBy}` : m.name}>
+                  <input type="radio" name="mascot" value={m.id} checked={mascot === m.id} disabled={!!takenBy} onChange={() => setMascot(m.id)} aria-label={takenBy ? `${m.name} (tagen)` : m.name} />
+                  <span aria-hidden>{m.emoji}</span>
+                </label>
+              );
+            })}
+          </fieldset>
+          <label className="field"><span>Stridsrop (valfritt)</span>
+            <input value={motto} onChange={e => setMotto(e.target.value.slice(0, MOTTO_MAX))} maxLength={MOTTO_MAX} placeholder="Vi kör tills granen faller!" />
+            <small className="muted">Visas på TV:n när lagen presenteras – och om ni vinner.</small>
+          </label>
           {error && <p className="error" role="alert">{error}</p>}
           <button className="btn btn-big" disabled={!name.trim() || joining}>{joining ? 'Går med…' : 'Gå med i quizet'}</button>
         </form>
@@ -125,7 +147,7 @@ export default function Join() {
   return (
     <main className={`page team${pulse ? ' countdown-pulse' : ''}`} style={{ ['--team' as string]: colorHex(me.color) }}>
       <header className="team-bar">
-        <span className="team-name">{me.name}</span>
+        <span className="team-name">{me.mascot && <span className="team-mascot" aria-hidden>{mascotEmoji(me.mascot)} </span>}{me.name}</span>
         {!connected && <span className="badge badge-warn">Återansluter…</span>}
       </header>
 

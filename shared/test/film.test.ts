@@ -38,6 +38,24 @@ describe('film round', () => {
     expect(over.lastAwards).toEqual({ a: 2, b: 2, c: 1 });
   });
 
+  it('opens the answers when the image is shown, unless openOnPlay is off', () => {
+    const s = run(gameWith({ type: 'film', items: [film('a')] }), { type: 'play', now: 1000 });
+    expect(s.phase).toBe('answering');
+    expect(s.answersClosesAt).toBe(61_000);
+    const off = run(gameWith({ type: 'film', items: [film('a')], settings: { openOnPlay: false } }), { type: 'play', now: 1000 });
+    expect(off.phase).toBe('playing');
+  });
+
+  it('shows a team as done on the TV only after Vi är klara, not while it types', () => {
+    let s = run(gameWith({ type: 'film', items: [film('a')] }), { type: 'play', now: 0 }, { type: 'submitTexts', teamId: 'a', texts: { q1: 'Ens' }, now: 1 });
+    expect(publicView(s).answeredTeamIds).toEqual([]);
+    s = run(s, { type: 'submitTexts', teamId: 'a', texts: { q1: 'Ensam hemma' }, done: true, now: 2 });
+    expect(publicView(s).answeredTeamIds).toEqual(['a']);
+    // Ändrar laget svaret efteråt är det inte klart längre.
+    s = run(s, { type: 'submitTexts', teamId: 'a', texts: { q1: 'Ensam hemma 2' }, now: 3 });
+    expect(publicView(s).answeredTeamIds).toEqual([]);
+  });
+
   it('can have a song from the film', () => {
     const it = validateQuiz(quiz({ items: [film('a', { spotifyUri: 'spotify:track:x', startMs: 5000 })] })).rounds[0].items[0];
     expect([it.spotifyUri, it.startMs]).toEqual(['spotify:track:x', 5000]);

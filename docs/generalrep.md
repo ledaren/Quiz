@@ -12,6 +12,8 @@ Efter generalrepet rättas bara fel.
 ## Under repet
 - [ ] **3–4 riktiga mobiler går med**, minst en på 4G och minst en på wifi.
   *Vad som ska hända:* QR-koden öppnar den publika adressen, och lagen syns hos quizmastern och på TV:n.
+- [ ] **Lagen presenteras** ("Presentera lagen").
+  *Vad som ska hända:* TV:n visar varje lag med maskot och stridsrop, och ljudet hörs.
 - [ ] **En runda av varje typ spelas** som finns i quizet.
   *Vad som ska hända:* musiken startar på rätt ställe och pausar vid buzz, klipp och "Fortsätt texten".
 - [ ] **En mobil tappar anslutningen** (flygplansläge i 30 sekunder och sedan tillbaka).
