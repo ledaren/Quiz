@@ -14,6 +14,8 @@ export interface DraftItem {
   video?: string;
   /** Vart är vi på väg: 2–5 steg */
   steps?: DraftStep[];
+  /** Steg-intro: andra titlar som också godkänns */
+  accept?: string[];
 }
 export type DraftSettings = Record<string, number | boolean | number[] | NearStep[]>;
 export interface DraftRound {
@@ -72,7 +74,7 @@ export function addSackQuestion<R extends { items: DraftItem[] }>(round: R): R {
 }
 
 /** Rundtyperna i editorns ordning. */
-export const TYPE_ORDER = ['intro', 'nearYear', 'questions', 'lyrics', 'film', 'timeline', 'journey', 'sack', 'final'] as const;
+export const TYPE_ORDER = ['intro', 'nearYear', 'questions', 'lyrics', 'film', 'timeline', 'journey', 'sack', 'snippet', 'final'] as const;
 
 /** Typerna en runda kan få: finalen bara för sista rundan (eller om den redan är final). */
 export function typeOptions(isLast: boolean, current: string): string[] {

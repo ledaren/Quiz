@@ -2,6 +2,7 @@ import { cluePointsAt, type HostActionIn, type HostView, type Verdict } from '@j
 import { CHOICE_SYMBOLS } from './choices';
 import { judgingOpen } from '../judging';
 import { SackHost } from './Sack';
+import { SnippetHost } from './Snippet';
 
 type Act = (action: HostActionIn) => void;
 const name = (v: HostView, id: string) => v.teams.find(t => t.id === id)?.name ?? '?';
@@ -77,6 +78,7 @@ export function HostJudge({ view, act }: { view: HostView; act: Act }) {
       </section>
     );
   }
+  if (t === 'snippet' && (view.phase === 'playing' || view.phase === 'revealed')) return <SnippetHost view={view} act={act} />;
   if (t === 'journey' && (view.phase === 'playing' || view.phase === 'revealed')) {
     const guesses = view.teams.filter(team => view.allClueGuesses[team.id]);
     return (
@@ -144,7 +146,7 @@ export function teamAnswerText(view: HostView, teamId: string): string {
     }
     case 'questions': case 'lyrics': case 'film': case 'final': case 'sack': return view.texts[teamId] ? '✓' : view.phase === 'answering' ? '…' : '';
     case 'timeline': return view.placements[teamId] !== undefined ? '✓' : view.phase === 'answering' ? '…' : '';
-    case 'journey': return view.allClueGuesses[teamId] ? '✓' : '';
+    case 'journey': case 'snippet': return view.allClueGuesses[teamId] ? '✓' : '';
     case 'intro': return view.lockedOut.includes(teamId) ? 'ute' : view.buzzTeamId === teamId ? 'BUZZ' : '';
     default: return '';
   }

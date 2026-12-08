@@ -1,4 +1,4 @@
-export type RoundType = 'intro' | 'questions' | 'lyrics' | 'timeline' | 'film' | 'nearYear' | 'journey' | 'final' | 'sack';
+export type RoundType = 'intro' | 'questions' | 'lyrics' | 'timeline' | 'film' | 'nearYear' | 'journey' | 'final' | 'sack' | 'snippet';
 
 export interface Question {
   id: string;
@@ -32,6 +32,8 @@ export interface Item {
   pauseMs?: number;
   /** Låt + följdfrågor / fortsätt texten. */
   questions?: Question[];
+  /** Steg-intro: andra titlar som också godkänns (t.ex. svensk titel eller förkortning). */
+  accept?: string[];
   /** Vart är vi på väg: stegen som visas en i taget (title är resmålet). */
   steps?: JourneyStep[];
 }
@@ -70,6 +72,10 @@ export interface RoundSettings {
   cluePoints: number[];
   /** sack: vad varje fråga lägger i säcken; fråga n ger sackPoints[min(n, längd-1)]. */
   sackPoints: number[];
+  /** snippet: klippens längd i ms, ett per steg, allt längre. */
+  snippetSteps: number[];
+  /** snippet: poäng per steg; steg n ger snippetPoints[min(n, längd-1)]. */
+  snippetPoints: number[];
 }
 
 /** Inom `within` år från rätt år ger `points` poäng. */
@@ -139,6 +145,8 @@ export interface ClueGuess {
   text: string;
   step: number;
   verdict?: 'right' | 'wrong';
+  /** Steg-intro: domen kom från autorättningen (quizmastern har inte ändrat den). */
+  auto?: boolean;
   /** Poäng som faktiskt delades ut (med joker). */
   points?: number;
 }

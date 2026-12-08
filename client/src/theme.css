@@ -1130,3 +1130,17 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .sack-buttons .btn { margin: 0; }
 .sack-buttons .btn.on { outline: 3px solid var(--saffron); outline-offset: 2px; }
 .sack-mine { text-align: center; }
+
+/* Steg-intro: klippen som en stege, bredare ju längre klipp */
+.snippet-ladder { display: flex; gap: .6vw; list-style: none; padding: 0; margin: 2vw auto; width: min(70rem, 92vw); }
+.snippet-ladder li { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; padding: 1vw .5vw; border-radius: 1vw; background: rgba(255, 255, 255, .08); border: 2px solid rgba(255, 255, 255, .15); transition: background .3s, transform .3s, opacity .3s; }
+.snippet-ladder li.now { background: var(--saffron); border-color: var(--saffron); color: #2a1408; transform: scale(1.06); }
+.snippet-ladder li.past { opacity: .35; }
+.snippet-len { font: clamp(1.2rem, 2.6vw, 2.4rem) var(--display); }
+.snippet-pts { font-size: clamp(.9rem, 1.6vw, 1.4rem); opacity: .85; }
+.snippet-ladder-small { width: 100%; gap: .35rem; margin: .5rem 0 .8rem; }
+.snippet-ladder-small li { padding: .4rem .2rem; border-radius: .6rem; }
+.snippet-ladder-small .snippet-len { font-size: 1rem; }
+.snippet-ladder-small .snippet-pts { font-size: .8rem; }
+.snippet-auto { font-size: .75rem; margin-left: .4rem; }
+@media (prefers-reduced-motion: reduce) { .snippet-ladder li { transition: none; } }

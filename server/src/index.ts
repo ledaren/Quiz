@@ -167,7 +167,11 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
       checkPlaying(code, sp, { ...item, spotifyUri: uri });
       // Fortsätt texten pausar vid pauseMs; annars ev. klipplängd.
       // Efter facit spelas låten vidare så att alla får höra fortsättningen.
-      const stopAfter = state.phase === 'revealed' ? undefined : item.pauseMs !== undefined ? item.pauseMs - item.startMs : item.clipMs;
+      // Steg-intro: varje steg spelar ett allt längre klipp från samma ställe.
+      const round = state.quiz.rounds[state.roundIndex];
+      const stopAfter = state.phase === 'revealed' ? undefined
+        : round?.type === 'snippet' ? round.settings.snippetSteps[state.clueStep]
+        : item.pauseMs !== undefined ? item.pauseMs - item.startMs : item.clipMs;
       if (stopAfter) {
         clipTimers.set(code, setTimeout(() => {
           sp.pause().catch(e => notifyHost(code, 'error', errText(e)));
@@ -182,6 +186,8 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     if (action?.type === 'play') void onPlay(code, state);
     // Vart är vi på väg: nästa ledtråd byter till stegets låt.
     if (action?.type === 'nextClue') void onPlay(code, state);
+    // Steg-intro: vid facit spelas låten från början, utan stopp (av quizmastern eller när alla har gissat).
+    if (state.quiz.rounds[state.roundIndex]?.type === 'snippet' && state.phase === 'revealed' && (action?.type === 'reveal' || action?.type === 'guessClue')) void onPlay(code, state);
     // Pausen börjar av quizmastern eller av körschemat (Nästa runda med paus före).
     const pauseStarted = action?.type === 'startIntermission' || (action?.type === 'next' && !!state.intermission);
     if (pauseStarted && state.quiz.backgroundMusic) {

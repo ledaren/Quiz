@@ -7,6 +7,7 @@ import { ChoiceBoard, ChoiceSummary, questionOf } from './choices';
 import { fmtPts } from './Powerups';
 import { JourneyMap } from './JourneyMap';
 import { SackScreen } from './Sack';
+import { SnippetReveal, SnippetScreen } from './Snippet';
 
 const nameOf = (v: PublicView, id: string) => v.teams.find(t => t.id === id);
 const Eq = ({ small }: { small?: boolean }) => <div className={`equalizer${small ? ' equalizer-small' : ''}`} aria-hidden><span /><span /><span /><span /><span /></div>;
@@ -83,6 +84,7 @@ export function ScreenPlaying({ view, secondsLeft }: { view: PublicView; seconds
       </div>
     );
   }
+  if (t === 'snippet' && view.phase === 'playing') return <SnippetScreen view={view} eq={<Eq small />} answered={<Answered view={view} ids={view.clueGuessedTeamIds} />} />;
   if (t === 'journey' && view.phase === 'playing') {
     const lines = view.clues ?? [];
     const image = view.clueImages?.[lines.length - 1] ?? undefined;
@@ -136,6 +138,7 @@ export function ScreenReveal({ view }: { view: PublicView }) {
     </>
   );
   if (t === 'sack') return <SackScreen view={view} />;
+  if (t === 'snippet') return <SnippetReveal view={view} head={head} burst={id => <PointsBurst view={view} teamId={id} delay={400} />} />;
   if (t === 'questions') {
     return (
       <div className="screen-center reveal">

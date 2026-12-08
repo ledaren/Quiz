@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { api, type ImportedTrack } from '../editorApi';
-import { DEFAULT_CLUE_POINTS, DEFAULT_NEAR_SCALE, type NearStep } from '@julquiz/shared';
+import { DEFAULT_CLUE_POINTS, DEFAULT_NEAR_SCALE, DEFAULT_SNIPPET_POINTS, type NearStep } from '@julquiz/shared';
 import { addFilm, addJourney, addSackQuestion, addTracks, changeType, parseCluePoints, setNearStep, typeOptions, type DraftRound } from './quizDraft';
 import { TYPE_NAMES } from './RoundList';
 
@@ -98,6 +98,9 @@ export function RoundForm({ round, isFirst, isLast, onChange }: { round: DraftRo
       {round.type === 'journey' && <CluePointsField round={round} onChange={onChange} />}
       {round.type === 'sack' && <CluePointsField round={round} onChange={onChange} settingKey="sackPoints"
         label="Poäng i säcken per fråga (första, andra, …; sista värdet gäller resten)" placeholder="1, 2, 3, 4, 5" />}
+      {round.type === 'snippet' && <SnippetStepsField round={round} onChange={onChange} />}
+      {round.type === 'snippet' && <CluePointsField round={round} onChange={onChange} settingKey="snippetPoints"
+        label="Poäng per steg (första, andra, …; sista värdet gäller resten)" placeholder={DEFAULT_SNIPPET_POINTS.join(', ')} />}
       {round.type === 'journey' ? (
         <div className="import">
           <p className="muted">Lägg till ett resmål i taget: svaret och 2–5 ledtrådar, var och en med en valfri låt.</p>
@@ -152,6 +155,34 @@ function CluePointsField({ round, onChange, settingKey = 'cluePoints', label = '
       <span>{label}</span>
       <input value={text} onChange={e => set(e.target.value)} placeholder={placeholder} aria-invalid={bad} />
       {bad && <small className="error">Skriv heltal med komma emellan, t.ex. {placeholder}.</small>}
+    </label>
+  );
+}
+
+/** Steg-intro: klippens längder i sekunder, "1, 3, 6, 12". Sparas i ms. */
+function SnippetStepsField({ round, onChange }: { round: DraftRound; onChange: (r: DraftRound) => void }) {
+  const saved = round.settings?.snippetSteps as number[] | undefined;
+  const [text, setText] = useState(saved ? saved.map(ms => String(ms / 1000).replace('.', ',')).join('; ') : '');
+  const parse = (raw: string) => {
+    const parts = raw.split(/[;\s]+/).map(p => p.trim().replace(',', '.')).filter(Boolean);
+    const ms = parts.map(p => Math.round(Number(p) * 1000));
+    const ok = ms.length >= 2 && ms.length <= 6 && ms.every((m, i) => Number.isFinite(m) && m >= 500 && m <= 60000 && (i === 0 || m > ms[i - 1]));
+    return ok ? ms : undefined;
+  };
+  const bad = text.trim() !== '' && !parse(text);
+  const set = (raw: string) => {
+    setText(raw);
+    const ms = parse(raw);
+    const { snippetSteps: _drop, ...rest } = round.settings ?? {};
+    if (raw.trim() === '') onChange({ ...round, settings: rest });
+    else if (ms) onChange({ ...round, settings: { ...rest, snippetSteps: ms } });
+  };
+  return (
+    <label className="field">
+      <span>Klippens längd i sekunder, ett per steg (2–6 steg, allt längre)</span>
+      <input value={text} onChange={e => set(e.target.value)} placeholder="1; 3; 6; 12" aria-invalid={bad} />
+      {bad && <small className="error">Skriv 2–6 allt längre tider mellan 0,5 och 60 s, t.ex. 1; 3; 6; 12.</small>}
+      <small className="muted">Spotify behöver en kort stund för att starta, så de allra kortaste klippen kan bli något kortare än angivet. Provlyssna i editorn.</small>
     </label>
   );
 }

@@ -86,6 +86,19 @@ Alla lag börjar i säcken. Svaren öppnas när frågan visas och stängs när a
 
 En joker dubblar det som tas hem. Ett blockerat lag står över frågan och behåller sin säck. Lag som lämnat säcken kan fortfarande blockera lag som är kvar, men kan inte ta 50/50.
 
+### `snippet` – Steg-intro
+Låtar som i introt (`spotifyUri`, `startMs`, `title`, `artist`, `year`). `accept` är frivilligt: andra titlar som också räknas som rätt, t.ex. en svensk titel.
+
+```json
+{ "id": "s1", "spotifyUri": "spotify:track:…", "startMs": 0, "title": "Last Christmas", "artist": "Wham!", "year": 1984, "accept": ["Sista julen"] }
+```
+
+Låten spelas i allt längre klipp från `startMs`: `snippetSteps` (standard `[1000, 3000, 6000, 12000]` ms). Quizmastern trycker **Nästa klipp** för nästa steg, och **Spela igen** spelar om det aktuella klippet. Varje lag har **en** gissning per låt och skriver titeln i mobilen. Gissningen låses vid stegets poäng: `snippetPoints` (standard `[4, 3, 2, 1]`; steg bortom listan får det sista värdet).
+
+Gissningen rättas direkt mot `title` och `accept`. Stora och små bokstäver, accenter, skiljetecken, "the" i början, parenteser och tillägg efter " - " (t.ex. "Remastered") spelar ingen roll. Små stavfel godtas: 1 fel i titlar upp till 7 tecken, 2 upp till 13 och 3 i längre. Hela titeln inbäddad i en längre gissning ("Last Christmas med Wham") räknas också. Quizmastern ser domen direkt och kan ändra den, före och efter facit; lagen ser den först vid facit. När alla anslutna lag har gissat kommer facit direkt, annars trycker quizmastern **Visa facit**. Vid facit spelas låten från `startMs` utan stopp.
+
+Blockera gäller bara det aktuella klippet och går inte på sista steget eller mot ett lag som redan gissat. 50/50 visar titelns första bokstav och antal ord. Spotify behöver en kort stund för att starta, så de allra kortaste klippen kan bli något kortare än angivet – provlyssna i editorn.
+
 ### `final` – Finalen
 Sista rundan, och högst en. Den har `category` (krävs, högst 80 tecken) och exakt ett item med en fråga. Låten är valfri:
 
@@ -149,7 +162,7 @@ Antal av varje per lag, standard 1: `"powerups": { "joker": 1, "blocker": 1, "fi
 
 - **Joker** – används när rundans intro visas, före första låten. Dubbla poäng för laget hela rundan, även poäng du delar ut direkt och dömning efter facit. Inte i finalen.
 - **Blockera** – används medan låten spelas eller svaren är öppna, men inte när någon har buzzat. Laget väljer ett annat lag: det lagets svar på låten tas bort, och laget kan inte svara, buzza eller gissa förrän nästa låt. I Vart är vi på väg gäller spärren bara den aktuella ledtråden: blockeraren går inte att använda på sista ledtråden eller mot ett lag som redan gissat, och en lämnad gissning påverkas aldrig.
-- **50/50** – används medan låten spelas eller svaren är öppna. Bara laget självt ser ledtråden: flerval och Tomtesäcken döljer två av de felaktiga alternativen på frågan som visas (50/50 kan tas igen på nästa fråga); fortsätt texten och Gissa julfilmen visar rätt svar och `wrong` (utan `wrong` går 50/50 inte att använda); årtal och tidslinje visar rätt decennium; intro visar titelns första bokstav och hur många ord den har. Går inte i Vart är vi på väg.
+- **50/50** – används medan låten spelas eller svaren är öppna. Bara laget självt ser ledtråden: flerval och Tomtesäcken döljer två av de felaktiga alternativen på frågan som visas (50/50 kan tas igen på nästa fråga); fortsätt texten och Gissa julfilmen visar rätt svar och `wrong` (utan `wrong` går 50/50 inte att använda); årtal och tidslinje visar rätt decennium; intro och Steg-intro visar titelns första bokstav och hur många ord den har. Går inte i Vart är vi på väg.
 
 ## Inställningar (`settings`, alla frivilliga)
 
@@ -162,6 +175,8 @@ Antal av varje per lag, standard 1: `"powerups": { "joker": 1, "blocker": 1, "fi
 | `cardPoints` | 1 | timeline |
 | `cluePoints` | `[10, 8, 6, 4, 2]` | journey: 1–6 positiva heltal, poäng per ledtrådssteg |
 | `sackPoints` | `[1, 2, 3, 4, 5]` | sack: 1–10 positiva heltal, vad varje fråga lägger i säcken |
+| `snippetSteps` | `[1000, 3000, 6000, 12000]` | snippet: 2–6 allt längre klipplängder i ms, 500–60000 |
+| `snippetPoints` | `[4, 3, 2, 1]` | snippet: 1–6 positiva heltal, poäng per steg |
 | `closestBonus` | 1 | nearYear: extra till laget som kom närmast (0 = av) |
 | `openOnPlay` | true | nearYear: svaren öppnas när låten börjar spela |
 | `nearScale` | `[{"within":0,"points":5},{"within":2,"points":3},{"within":5,"points":1}]` | nearYear: 1–5 rader, första raden vars `within` ≥ avståndet ger `points` |

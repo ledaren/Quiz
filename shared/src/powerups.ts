@@ -1,5 +1,5 @@
 import type { Action, GameState, PowerupKind } from './types';
-import { currentItem, currentRound, GameError, inSack, requirePhase, requireTeam } from './rounds';
+import { currentItem, currentRound, GameError, inSack, requirePhase, requireTeam, snippetStepCount } from './rounds';
 
 const NONE_LEFT: Record<PowerupKind, string> = {
   joker: 'Ni har inga jokrar kvar',
@@ -23,11 +23,13 @@ function blocker(s: GameState, a: Use) {
   const target = a.targetId;
   if (!target || !s.teams.some(t => t.id === target)) throw new GameError('Välj ett lag att blockera');
   if (target === a.teamId) throw new GameError('Ni kan inte blockera er själva');
-  if (s.blocked[target]) throw new GameError(`Laget är redan blockerat på den här ${currentRound(s)?.type === 'journey' ? 'ledtråden' : 'låten'}`);
+  const type = currentRound(s)?.type;
+  if (s.blocked[target]) throw new GameError(`Laget är redan blockerat på ${type === 'journey' ? 'den här ledtråden' : type === 'snippet' ? 'det här steget' : 'den här låten'}`);
   if (currentRound(s)?.type === 'sack' && !inSack(s, target)) throw new GameError('Laget är inte med i säcken längre');
-  if (currentRound(s)?.type === 'journey') {
+  if (type === 'journey' || type === 'snippet') {
     // Ingen ska förlora sin enda gissning, och ingen blockerare ska slösas bort.
-    if (s.clueStep >= (currentItem(s)?.steps?.length ?? 1) - 1) throw new GameError('Går inte på sista ledtråden');
+    const steps = type === 'snippet' ? snippetStepCount(s) : currentItem(s)?.steps?.length ?? 1;
+    if (s.clueStep >= steps - 1) throw new GameError(type === 'snippet' ? 'Går inte på sista steget' : 'Går inte på sista ledtråden');
     if (s.clueGuesses[target]) throw new GameError('Laget har redan gissat');
   }
   s.blocked[target] = a.teamId;

@@ -6,6 +6,7 @@ import { getClientId, startSpotifyLogin, takePendingTokens } from '../spotifyAut
 import { Qr, TeamDot, useJoinBase, useSecondsLeft } from '../shared-ui';
 import { fmtPts } from '../rounds/Powerups';
 import { HostJudge, teamAnswerText } from '../rounds/HostRound';
+import { secs } from '../rounds/Snippet';
 import { winnersText } from '../podium';
 import { itemWord, pointsLabel } from '../taskText';
 import { questionStep } from '../questionStep';
@@ -29,12 +30,17 @@ const withUnjudged = (label: string, v: HostView) => (unjudged(v) ? `${label} ($
 function primaryStep(v: HostView): Step {
   switch (v.phase) {
     case 'lobby': return { label: `Starta runda 1`, action: { type: 'startRound' } };
-    case 'roundIntro': return { label: v.roundType === 'film' ? 'Visa första bilden' : v.roundType === 'journey' ? 'Visa första ledtråden' : v.roundType === 'final' ? 'Visa frågan (låser insatserna)' : v.roundType === 'sack' ? 'Visa första frågan' : 'Spela första låten', action: { type: 'play' } };
+    case 'roundIntro': return { label: v.roundType === 'film' ? 'Visa första bilden' : v.roundType === 'journey' ? 'Visa första ledtråden' : v.roundType === 'final' ? 'Visa frågan (låser insatserna)' : v.roundType === 'sack' ? 'Visa första frågan' : v.roundType === 'snippet' ? 'Spela första klippet' : 'Spela första låten', action: { type: 'play' } };
     case 'playing':
       if (v.roundType === 'questions') return questionStep(v);
       if (v.roundType === 'journey') {
         if (onLastClue(v)) return { label: withUnjudged('Visa facit', v), action: { type: 'reveal' } };
         return { label: `Nästa ledtråd (${cluePointsAt(v.cluePoints ?? [0], (v.clueStep ?? 0) + 1)} p)`, action: { type: 'nextClue' } };
+      }
+      if (v.roundType === 'snippet') {
+        if (onLastClue(v)) return { label: 'Visa facit', action: { type: 'reveal' } };
+        const next = (v.clueStep ?? 0) + 1;
+        return { label: `Nästa klipp (${secs(v.snippetSteps?.[next] ?? 0)} · ${cluePointsAt(v.cluePoints ?? [0], next)} p)`, action: { type: 'nextClue' } };
       }
       if (v.roundType === 'intro') return { label: 'Ingen kunde – visa facit', action: { type: 'reveal' } };
       // Svaren har redan varit öppna och stängts: nästa steg är facit, aldrig att öppna igen.
@@ -243,6 +249,8 @@ export default function Host() {
           </> : <>
             <p className="facit-title-host">{item.title}</p>
             <p className="facit-song">{item.artist} <span className="muted">({item.year})</span></p>
+            {view.roundType === 'snippet' && item.accept?.length ? <p className="muted">Godkänns också: {item.accept.join(', ')}</p> : null}
+            {view.roundType === 'snippet' && view.phase === 'playing' && <p className="muted">Spela igen spelar klippet för steg {(view.clueStep ?? 0) + 1} ({secs(view.snippetSteps?.[view.clueStep ?? 0] ?? 0)}).</p>}
             {view.roundType === 'lyrics' && item.pauseMs !== undefined && <p className="muted">Pausar vid {Math.round(item.pauseMs / 1000)} s</p>}
           </>}
           {item.questions && view.roundType !== 'film' && (
@@ -262,7 +270,7 @@ export default function Host() {
         </section>
       )}
 
-      {!view.intermission && ((view.phase === 'playing' && view.roundType !== 'intro' && !(view.roundType === 'journey' && onLastClue(view))) || view.phase === 'answering') && (
+      {!view.intermission && ((view.phase === 'playing' && view.roundType !== 'intro' && !((view.roundType === 'journey' || view.roundType === 'snippet') && onLastClue(view))) || view.phase === 'answering') && (
         <div className="row host-secondary">
           {view.phase === 'playing' && view.roundType !== 'final' && !view.answersOpened && <button className="btn btn-quiet" onClick={() => act({ type: 'reveal' })}>Visa facit direkt</button>}
           {view.phase === 'answering' && view.roundType !== 'questions' && view.roundType !== 'nearYear' && view.roundType !== 'timeline' && <button className="btn btn-quiet" onClick={() => act({ type: 'closeAnswers' })}>Stäng svaren</button>}

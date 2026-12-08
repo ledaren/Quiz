@@ -1,13 +1,13 @@
 import type { Action, GameState, Quiz } from './types';
 import { validateQuiz } from './quiz';
-import { allJudged, currentItem, currentRound, GameError, jokerFactor, requirePhase, requireTeam, resetItemState, RULES } from './rounds';
+import { allJudged, currentItem, currentRound, everyoneGuessed, GameError, jokerFactor, requirePhase, requireTeam, resetItemState, RULES } from './rounds';
 import { everyoneAnswered } from './rounds/questions';
 import { handlePowerup } from './powerups';
 import { places } from './places';
 import { youtubeId } from './youtube';
 import { grinchSteal, pickGrinch, settleGrinch, showGrinch } from './grinch';
 
-export { GameError, currentItem, MIN_YEAR, MAX_YEAR, cluePointsAt } from './rounds';
+export { GameError, currentItem, MIN_YEAR, MAX_YEAR, cluePointsAt, snippetStepCount } from './rounds';
 export const MAX_TEAMS = 5;
 /** Lagens svar i grenarna; spärras för blockerade lag. */
 const TEAM_ROUND_ACTIONS = new Set<Action['type']>(['buzz', 'submitYear', 'submitTexts', 'place', 'guessClue']);
@@ -381,10 +381,13 @@ function reduce(prev: GameState, a: Action): GameState {
       return s;
     default:
       if ('teamId' in a && TEAM_ROUND_ACTIONS.has(a.type) && s.blocked[a.teamId]) {
-        throw new GameError(currentRound(s)?.type === 'journey' ? 'Ni är blockerade på den här ledtråden' : 'Ni är blockerade på den här låten');
+        const type = currentRound(s)?.type;
+        throw new GameError(type === 'journey' ? 'Ni är blockerade på den här ledtråden' : type === 'snippet' ? 'Ni är blockerade på det här steget' : 'Ni är blockerade på den här låten');
       }
       if (!currentItem(s) || !rules.handle(s, a)) throw new GameError('Går inte i den här rundan');
-      if (a.type === 'judgeText' && s.phase === 'revealed') rescore(s);
+      if ((a.type === 'judgeText' || (a.type === 'judgeClue' && currentRound(s)?.type === 'snippet')) && s.phase === 'revealed') rescore(s);
+      // Steg-intro: när alla lag har låst en gissning kommer facit direkt.
+      if (a.type === 'guessClue' && currentRound(s)?.type === 'snippet' && everyoneGuessed(s)) doReveal(s);
       // Introt: rätt dom på en buzz är facit.
       if (a.type === 'judgeBuzz' && a.correct) doReveal(s);
       // Tomtesäcken: när sista laget i säcken har svarat kommer svaret direkt.

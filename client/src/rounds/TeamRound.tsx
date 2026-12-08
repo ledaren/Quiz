@@ -6,6 +6,7 @@ import { fmtPts } from './Powerups';
 import { ChoiceAnswers, ChoiceResult } from './choices';
 import { pointsLabel } from '../taskText';
 import { SackAnswer, SackReveal } from './Sack';
+import { secs, SnippetGuess } from './Snippet';
 
 type Act = (action: Record<string, unknown>) => Promise<unknown>;
 
@@ -18,6 +19,7 @@ export const RULE_TEXT: Record<string, string> = {
   nearYear: 'Gissa vilket år den här inspelningen kom ut. Ni kan svara medan låten spelar. Ju närmare, desto fler poäng – och laget som kommer närmast får bonus.',
   journey: 'Ledtrådarna kommer en i taget, med musik. Gissa resmålet tidigt för fler poäng – men ni har bara en gissning.',
   final: 'Ni ser kategorin nu – frågan visas först när alla har satsat.',
+  snippet: 'Låten spelas i allt längre klipp. Skriv titeln så tidigt ni vågar – ju kortare klipp, desto fler poäng. Ni har bara en gissning per låt.',
   sack: 'Frågorna blir svårare och potten i säcken växer. Efter varje rätt svar väljer ni: stanna och ta hem potten, eller fortsätta. Ett fel svar tömmer säcken.',
 };
 
@@ -30,6 +32,7 @@ export function TeamRound({ view, act, secondsLeft }: { view: TeamView; act: Act
   const t = view.roundType;
   if (t === 'intro' && (view.phase === 'playing' || view.phase === 'buzzed')) return <Buzz view={view} act={act} />;
   if (t === 'journey' && view.phase === 'playing') return <ClueGuessForm view={view} act={act} />;
+  if (t === 'snippet' && view.phase === 'playing') return <SnippetGuess view={view} act={act} />;
   if (t === 'questions' && view.phase === 'playing' && (view.questionReveal || view.myTexts?.[view.questions?.[0]?.id ?? ''] !== undefined)) return <ChoiceResult view={view} />;
   if (view.phase !== 'answering') return null;
   const head = <p className="answer-head">{t === 'timeline' ? 'Var hör låten hemma?' : t === 'nearYear' ? 'Gissa året' : t === 'questions' || t === 'sack' ? 'Välj svar' : 'Ert svar'} <span className="countdown-small">{secondsLeft} s</span></p>;
@@ -205,6 +208,10 @@ export function TeamReveal({ view, act }: { view: TeamView; act?: Act }) {
     line = award && award < 0 ? `${who} Er fel buzz kostade ${-award} p.` : who;
   }
   else if (t === 'timeline') line = r.placements?.[me] === undefined ? 'Ni placerade inte låten.' : award ? 'Rätt placerad – kortet är ert!' : 'Fel plats den här gången.';
+  else if (t === 'snippet') {
+    const g = view.myClueGuess;
+    line = !g ? 'Ni gissade inte på den här låten.' : `Ni gissade ${g.text} efter ${secs(view.snippetSteps?.[g.step] ?? 0)}.`;
+  }
   else if (t === 'journey') {
     const g = view.myClueGuess;
     line = !g ? 'Ni gissade inte på det här resmålet.'

@@ -220,6 +220,36 @@ describe('server spotify integration', () => {
     expect(urls).not.toContain('PUT https://api.spotify.com/v1/me/player/pause');
   });
 
+  it('Steg-intro replays the song from the start for each step, stops after the step, and plays on at the reveal', async () => {
+    const urls: { at: number; url: string }[] = [];
+    const fetchFn = (async (url: string, init: RequestInit = {}) => { urls.push({ at: Date.now(), url: `${init.method} ${url} ${init.body ?? ''}` }); return new Response(null, { status: 204 }); }) as unknown as typeof fetch;
+    srv = await startServer({ port: 0, dataDir: mkdtempSync(join(tmpdir(), 'julquiz-')), fetchFn });
+    sock = ioc(`http://127.0.0.1:${srv.port}`, { transports: ['websocket'], forceNew: true });
+    const snippetQuiz = { id: 'q', title: 'T', rounds: [{ id: 'r', type: 'snippet', title: 'Steg', settings: { snippetSteps: [500, 900] }, items: [{ id: 'i', spotifyUri: 'spotify:track:a', title: 'A', artist: 'B', year: 1990, startMs: 7000 }] }] };
+    const { code } = await call(sock, 'host:create', { quiz: snippetQuiz, pin: '1234' });
+    await call(sock, 'host:auth', { code, pin: '1234' });
+    await call(sock, 'host:spotify', { code, tokens });
+    await call(sock, 'host:action', { code, action: { type: 'startRound' } });
+    const plays = () => urls.filter(u => u.url.includes('/me/player/play'));
+    const pauses = () => urls.filter(u => u.url.includes('/me/player/pause'));
+    await call(sock, 'host:action', { code, action: { type: 'play' } });
+    await new Promise(r => setTimeout(r, 250));
+    expect(pauses()).toHaveLength(0);
+    await new Promise(r => setTimeout(r, 450));
+    expect(pauses()).toHaveLength(1);
+    await call(sock, 'host:action', { code, action: { type: 'nextClue' } });
+    await new Promise(r => setTimeout(r, 600));
+    expect(pauses()).toHaveLength(1); // steg 2 är längre
+    expect(plays()).toHaveLength(2);
+    expect(plays()[1].url).toContain('"position_ms":7000');
+    await new Promise(r => setTimeout(r, 500));
+    expect(pauses()).toHaveLength(2);
+    await call(sock, 'host:action', { code, action: { type: 'reveal' } });
+    await new Promise(r => setTimeout(r, 1100));
+    expect(plays()).toHaveLength(3);
+    expect(pauses()).toHaveLength(2);
+  });
+
   it('showing a film image pauses music still playing from before', async () => {
     const urls: string[] = [];
     const fetchFn = (async (url: string, init: RequestInit = {}) => { urls.push(`${init.method} ${url}`); return new Response(null, { status: 204 }); }) as unknown as typeof fetch;

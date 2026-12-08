@@ -1,10 +1,12 @@
 import { youtubeId } from './youtube';
 import { POWERUP_KINDS, type Item, type JourneyStep, type NearStep, type Powerups, type Question, type Quiz, type Round, type RoundType } from './types';
 
-const ROUND_TYPES: RoundType[] = ['intro', 'questions', 'lyrics', 'timeline', 'film', 'nearYear', 'journey', 'final', 'sack'];
+const ROUND_TYPES: RoundType[] = ['intro', 'questions', 'lyrics', 'timeline', 'film', 'nearYear', 'journey', 'final', 'sack', 'snippet'];
 const CATEGORY_MAX_LEN = 80;
 export const DEFAULT_CLUE_POINTS = [10, 8, 6, 4, 2];
 export const DEFAULT_SACK_POINTS = [1, 2, 3, 4, 5];
+export const DEFAULT_SNIPPET_STEPS = [1000, 3000, 6000, 12000];
+export const DEFAULT_SNIPPET_POINTS = [4, 3, 2, 1];
 const CLUE_MAX_LEN = 160;
 export const DEFAULT_NEAR_SCALE: NearStep[] = [{ within: 0, points: 5 }, { within: 2, points: 3 }, { within: 5, points: 1 }];
 const YEAR_MIN = 1900, YEAR_MAX = 2030;
@@ -149,6 +151,11 @@ function validateSong(v: Record<string, unknown>, where: string, type: RoundType
     const ids = new Set(item.questions.map(q => q.id));
     if (ids.size !== item.questions.length) throw new Error(`${where}: två frågor har samma id`);
   }
+  if (type === 'snippet' && v.accept !== undefined) {
+    if (!Array.isArray(v.accept) || !v.accept.every(a => typeof a === 'string')) throw new Error(`${where}: accept ska vara en lista med titlar`);
+    const accept = v.accept.map(a => (a as string).trim()).filter(Boolean);
+    if (accept.length) item.accept = accept;
+  }
   if (type === 'lyrics') {
     item.pauseMs = num(v.pauseMs, `${where}: paustid (pauseMs)`);
     if (item.pauseMs <= item.startMs) throw new Error(`${where}: pauseMs måste vara efter startMs`);
@@ -237,6 +244,22 @@ function validateSackPoints(v: unknown, where: string): number[] {
   return [...(v as number[])];
 }
 
+function validateSnippetSteps(v: unknown, where: string): number[] {
+  if (v === undefined) return [...DEFAULT_SNIPPET_STEPS];
+  const ok = Array.isArray(v) && v.length >= 2 && v.length <= 6
+    && v.every(p => typeof p === 'number' && Number.isInteger(p) && p >= 500 && p <= 60000)
+    && v.every((p, i) => i === 0 || p > (v[i - 1] as number));
+  if (!ok) throw new Error(`${where}: klippen (snippetSteps) ska vara 2–6 allt längre längder i ms (0,5–60 s), t.ex. 1000, 3000, 6000, 12000`);
+  return [...(v as number[])];
+}
+
+function validateSnippetPoints(v: unknown, where: string): number[] {
+  if (v === undefined) return [...DEFAULT_SNIPPET_POINTS];
+  const ok = Array.isArray(v) && v.length >= 1 && v.length <= 6 && v.every(p => typeof p === 'number' && Number.isInteger(p) && p > 0);
+  if (!ok) throw new Error(`${where}: stegens poäng (snippetPoints) ska vara 1–6 positiva heltal, t.ex. 4, 3, 2, 1`);
+  return [...(v as number[])];
+}
+
 function validateFilm(v: Record<string, unknown>, where: string): Item {
   const image = v.image;
   if (typeof image !== 'string' || !(IMAGE_PATH.test(image) || DATA_IMAGE.test(image))) throw new Error(`${where}: bild (image) saknas eller är ogiltig`);
@@ -289,6 +312,8 @@ function validateRound(v: unknown, idx: number, itemProblems?: string[]): Round 
       sliderMax: 0,
       cluePoints: validateCluePoints(s.cluePoints, where),
       sackPoints: validateSackPoints(s.sackPoints, where),
+      snippetSteps: validateSnippetSteps(s.snippetSteps, where),
+      snippetPoints: validateSnippetPoints(s.snippetPoints, where),
     },
   };
   Object.assign(round.settings, sliderRange(s, round.items, where, type === 'nearYear'));

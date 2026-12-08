@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { youtubeId } from '@julquiz/shared';
+import { DEFAULT_SNIPPET_STEPS, youtubeId } from '@julquiz/shared';
 import { api, uploadImage, type ImportedTrack } from '../editorApi';
 import { addStep, formatTime, MAX_STEPS, MIN_STEPS, newQuestion, removeStep, type DraftItem, type DraftQuestion, type DraftStep } from './quizDraft';
 import { TimeField } from './TimeField';
@@ -77,7 +77,7 @@ function JourneyStepBox({ legend, clue, image, n, run, setInfo, setError, onImag
   );
 }
 
-export function ItemForm({ item, type, onChange }: { item: DraftItem; type: string; onChange: (i: DraftItem) => void }) {
+export function ItemForm({ item, type, onChange, snippetSteps }: { item: DraftItem; type: string; onChange: (i: DraftItem) => void; snippetSteps?: number[] }) {
   const player = usePlayer();
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
@@ -95,6 +95,7 @@ export function ItemForm({ item, type, onChange }: { item: DraftItem; type: stri
   const lyrics = type === 'lyrics';
   const film = type === 'film';
   const choice = type === 'questions';
+  const snippet = type === 'snippet';
   const hasQuestions = choice || lyrics || film;
   const filmUpload = useImageUpload(run, setInfo, setError, image => set({ image }));
   const questions = item.questions ?? [];
@@ -247,7 +248,7 @@ export function ItemForm({ item, type, onChange }: { item: DraftItem; type: stri
         <div className="row">
           <button className="btn" onClick={() => void run(() => player.play(item.spotifyUri ?? "", start))}>Spela från start</button>
           <button className="btn btn-quiet" onClick={() => void run(() => player.pause())}>Pausa</button>
-          {(lyrics ? item.pauseMs !== undefined : item.clipMs !== undefined) && (
+          {!snippet && (lyrics ? item.pauseMs !== undefined : item.clipMs !== undefined) && (
             <button className="btn btn-quiet" onClick={() => void run(() => player.play(item.spotifyUri ?? "", start, lyrics ? (item.pauseMs ?? 0) - start : item.clipMs))}>
               Provlyssna som i quizet
             </button>
@@ -257,7 +258,7 @@ export function ItemForm({ item, type, onChange }: { item: DraftItem; type: stri
           <TimeField label="Start" value={item.startMs ?? 0} onChange={ms => set({ startMs: ms ?? 0 })}>
             <button className="btn btn-quiet" onClick={() => void here(ms => set({ startMs: ms }), 'Start')}>Starta här</button>
           </TimeField>
-          {lyrics ? (
+          {snippet ? null : lyrics ? (
             <TimeField label="Paus (där texten ska fortsättas)" value={item.pauseMs} optional onChange={ms => set({ pauseMs: ms })}>
               <button className="btn btn-quiet" onClick={() => void here(ms => set({ pauseMs: ms }), 'Paus')}>Pausa här</button>
             </TimeField>
@@ -270,13 +271,41 @@ export function ItemForm({ item, type, onChange }: { item: DraftItem; type: stri
             </TimeField>
           )}
         </div>
+        {snippet && (
+          <div className="row" role="group" aria-label="Provlyssna klippen">
+            <span className="muted">Provlyssna som i quizet:</span>
+            {(snippetSteps ?? DEFAULT_SNIPPET_STEPS).map((ms, i) => (
+              <button key={i} className="btn btn-quiet" onClick={() => void run(() => player.play(item.spotifyUri ?? '', start, ms))}>
+                Steg {i + 1} ({String(ms / 1000).replace('.', ',')} s)
+              </button>
+            ))}
+          </div>
+        )}
         {error && <p className="error" role="alert">{error}</p>}
         {info && <p className="muted" role="status">{info}</p>}
       </div>
 
+      {snippet && <AcceptField item={item} set={set} />}
       {videoField}
       {questionFields}
     </section>
+  );
+}
+
+/** Steg-intro: andra titlar som också räknas som rätt, en per rad. Texten hålls lokalt så att man kan skriva klart. */
+function AcceptField({ item, set }: { item: DraftItem; set: (p: Partial<DraftItem>) => void }) {
+  const [text, setText] = useState((item.accept ?? []).join('\n'));
+  const change = (raw: string) => {
+    setText(raw);
+    const list = raw.split('\n').map(s => s.trim()).filter(Boolean);
+    set({ accept: list.length ? list : undefined });
+  };
+  return (
+    <label className="field">
+      <span>Godkänn också (en titel per rad, frivilligt)</span>
+      <textarea rows={2} value={text} onChange={e => change(e.target.value)} placeholder="T.ex. en svensk titel eller en vanlig förkortning" />
+      <small className="muted">Gissningar rättas automatiskt mot titeln och raderna här. Stora och små bokstäver, skiljetecken, "the" och små stavfel spelar ingen roll. Du kan alltid ändra domen under quizet.</small>
+    </label>
   );
 }
 

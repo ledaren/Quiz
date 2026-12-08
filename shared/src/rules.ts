@@ -33,6 +33,10 @@ export function scoringText(r: Round): string {
       const ladder = r.items.map((_, i) => sackValueAt(s.sackPoints, i));
       return `Varje rätt svar lägger ${ladder.join(' + ')} p i säcken · Fel svar tömmer den · Stanna när ni vill`;
     }
+    case 'snippet': {
+      const steps = s.snippetSteps.map((ms, i) => `${(ms / 1000).toLocaleString('sv-SE')} s: ${cluePointsAt(s.snippetPoints, i)} p`);
+      return [...steps, 'En gissning per låt'].join(' · ');
+    }
     case 'final': return `Satsa på kategorin innan frågan visas · ${WAGER}`;
     default: return '';
   }

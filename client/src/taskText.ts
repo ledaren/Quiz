@@ -12,6 +12,7 @@ export function taskText(v: V): string {
     case 'timeline': return 'Var på tidslinjen hör låten hemma?';
     case 'film': return v.questions?.[0]?.text ?? 'Vilken film?';
     case 'journey': return 'Vart är vi på väg?';
+    case 'snippet': return 'Vilken låt är det?';
     case 'sack': return v.questions?.[0]?.text ?? 'Tomtesäcken';
     case 'final': return v.phase === 'roundIntro' || !v.questions?.[0] ? `Kategori: ${v.category ?? ''}` : v.questions[0].text;
     default: return '';

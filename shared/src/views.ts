@@ -146,6 +146,8 @@ export interface PublicView {
   cluePointsNow?: number;
   /** clues: rundans poängsteg, så att en gissnings poäng kan visas */
   cluePoints?: number[];
+  /** snippet: klippens längd i ms per steg */
+  snippetSteps?: number[];
   /** clues: lag som gissat på rebusen (inte vad, förrän vid facit) */
   clueGuessedTeamIds: string[];
   reveal?: RevealInfo;
@@ -405,6 +407,13 @@ export function publicView(s: GameState): PublicView {
     v.cluePointsNow = cluePointsAt(round.settings.cluePoints, s.clueStep);
     v.cluePoints = [...round.settings.cluePoints];
   }
+  if (type === 'snippet' && round && s.phase !== 'roundIntro') {
+    v.clueStep = s.clueStep;
+    v.clueCount = round.settings.snippetSteps.length;
+    v.cluePointsNow = cluePointsAt(round.settings.snippetPoints, s.clueStep);
+    v.cluePoints = [...round.settings.snippetPoints];
+    v.snippetSteps = [...round.settings.snippetSteps];
+  }
   if (type === 'final' && s.phase === 'revealed') {
     // Svar, insatser och domar visas lag för lag; facit först när alla är avslöjade.
     v.finalReveal = finalReveal(s);
@@ -435,6 +444,7 @@ export function publicView(s: GameState): PublicView {
     }
     if (s.grinchResult && (s.grinchResult.heart !== undefined || s.grinchResult.targetId)) v.reveal.grinch = { ...s.grinchResult };
 
+    if (type === 'snippet') v.reveal.clueGuesses = structuredClone(s.clueGuesses);
     if (type === 'journey') {
       v.reveal.clueGuesses = structuredClone(s.clueGuesses);
       v.reveal.winners = Object.entries(s.clueGuesses).filter(([, g]) => g.verdict === 'right').map(([t]) => t);
@@ -463,7 +473,7 @@ function fiftyHint(s: GameState): FiftyHint | undefined {
     return { options };
   }
   if (type === 'nearYear' || type === 'timeline') return { decade: Math.floor(item.year / 10) * 10 };
-  if (type === 'intro') {
+  if (type === 'intro' || type === 'snippet') {
     const title = item.title.trim();
     return { initials: { title: title.charAt(0).toUpperCase(), words: title.split(/\s+/).filter(Boolean).length } };
   }
