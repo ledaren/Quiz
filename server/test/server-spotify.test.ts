@@ -47,17 +47,38 @@ describe('server spotify integration', () => {
     expect(urls.some(u => u.startsWith('PUT https://api.spotify.com/v1/me/player/pause'))).toBe(true);
   });
 
-  it('sends a notice to the host when spotify fails and the game continues', async () => {
+  it('backs the step when spotify fails, and goes on without music on the second try', async () => {
     const fetchFn = (async () => new Response(JSON.stringify({ error: { message: 'x' } }), { status: 404 })) as unknown as typeof fetch;
     const code = await setup(fetchFn);
     await call(sock!, 'host:spotify', { code, tokens });
-    const notice = new Promise<any>(r => sock!.once('notice', r));
     await call(sock!, 'host:action', { code, action: { type: 'startRound' } });
+    let notice = new Promise<any>(r => sock!.once('notice', r));
     expect((await call(sock!, 'host:action', { code, action: { type: 'play' } })).ok).toBe(true);
     const n = await notice;
     expect(n.level).toBe('error');
     expect(n.text).toMatch(/Ingen aktiv Spotify-enhet/);
-    // Spelet går vidare trots felet: svaren är öppna.
+    expect(n.text).toMatch(/backade/);
+    // Lagen svarar inte i tystnad: rundintrot står kvar.
+    expect(srv!.rooms.get(code).state.phase).toBe('roundIntro');
+    // Andra försöket på samma låt körs utan musik.
+    notice = new Promise<any>(r => sock!.once('notice', r));
+    await call(sock!, 'host:action', { code, action: { type: 'play' } });
+    expect((await notice).text).not.toMatch(/backade/);
+    expect(srv!.rooms.get(code).state.phase).toBe('answering');
+  });
+
+  it('does not back a replay in the middle of a song', async () => {
+    let fail = false;
+    const fetchFn = (async () => (fail ? new Response(JSON.stringify({ error: { message: 'x' } }), { status: 404 }) : new Response(null, { status: 204 }))) as unknown as typeof fetch;
+    const code = await setup(fetchFn);
+    await call(sock!, 'host:spotify', { code, tokens });
+    await call(sock!, 'host:action', { code, action: { type: 'startRound' } });
+    await call(sock!, 'host:action', { code, action: { type: 'play' } });
+    await new Promise(r => setTimeout(r, 50));
+    fail = true;
+    const notice = new Promise<any>(r => sock!.once('notice', r));
+    await call(sock!, 'host:action', { code, action: { type: 'play' } }); // Spela igen
+    expect((await notice).text).not.toMatch(/backade/);
     expect(srv!.rooms.get(code).state.phase).toBe('answering');
   });
 
@@ -136,6 +157,64 @@ describe('server spotify integration', () => {
     await call(sock!, 'host:action', { code, action: { type: 'startRound' } });
     await call(sock!, 'host:action', { code, action: { type: 'play' } });
     expect((await notice).text).toMatch(/Koppla Spotify/);
+  });
+
+  describe('sound check', () => {
+    const playing = (async (url: string, init: RequestInit = {}) =>
+      (init.method ?? 'GET') === 'GET' && url.includes('/me/player?')
+        ? new Response(JSON.stringify({ item: { uri: 'spotify:track:a' }, is_playing: true, progress_ms: 0 }))
+        : new Response(null, { status: 204 })) as unknown as typeof fetch;
+
+    it('plays the first song and asks the started TV for an effect', async () => {
+      const code = await setup(playing, 20);
+      await call(sock!, 'host:spotify', { code, tokens });
+      const screen = ioc(`http://127.0.0.1:${srv!.port}`, { transports: ['websocket'], forceNew: true });
+      try {
+        screen.on('soundcheck', (ack: (r: { started: boolean }) => void) => ack({ started: true }));
+        await call(screen, 'screen:watch', { code });
+        const r = await call(sock!, 'host:soundcheck', { code });
+        expect(r.ok).toBe(true);
+        expect(r.spotify).toEqual({ ok: true, text: 'Wham! – Last Christmas spelar på högtalaren – hördes den?' });
+        expect(r.tv.ok).toBe(true);
+      } finally { screen.close(); }
+    });
+
+    it('says what is missing: no spotify, no TV, TV not started', async () => {
+      const code = await setup(playing, 20);
+      let r = await call(sock!, 'host:soundcheck', { code });
+      expect(r.spotify).toEqual({ ok: false, text: 'Spotify är inte kopplat – koppla det ovan' });
+      expect(r.tv.ok).toBe(false);
+      expect(r.tv.text).toMatch(/inte öppen/);
+      const screen = ioc(`http://127.0.0.1:${srv!.port}`, { transports: ['websocket'], forceNew: true });
+      try {
+        screen.on('soundcheck', (ack: (r: { started: boolean }) => void) => ack({ started: false }));
+        await call(screen, 'screen:watch', { code });
+        r = await call(sock!, 'host:soundcheck', { code });
+        expect(r.tv).toEqual({ ok: false, text: 'Tryck Starta TV-vyn på TV:n, annars hörs inga effekter' });
+      } finally { screen.close(); }
+    });
+
+    it('only runs in the lobby', async () => {
+      const code = await setup(playing, 20);
+      await call(sock!, 'host:action', { code, action: { type: 'startRound' } });
+      expect((await call(sock!, 'host:soundcheck', { code })).error).toMatch(/lobbyn/);
+    });
+  });
+
+  it('without spotify connected the step is backed only once per room', async () => {
+    const code = await setup((async () => new Response(null, { status: 204 })) as unknown as typeof fetch);
+    const notices: any[] = [];
+    sock!.on('notice', n => notices.push(n.text));
+    await call(sock!, 'host:action', { code, action: { type: 'startRound' } });
+    await call(sock!, 'host:action', { code, action: { type: 'play' } });
+    await new Promise(r => setTimeout(r, 50));
+    expect(srv!.rooms.get(code).state.phase).toBe('roundIntro');
+    await call(sock!, 'host:action', { code, action: { type: 'play' } });
+    for (const type of ['reveal', 'next']) await call(sock!, 'host:action', { code, action: { type } });
+    await new Promise(r => setTimeout(r, 50));
+    // Nästa låt backas inte: quizmastern vet redan att Spotify saknas.
+    expect(srv!.rooms.get(code).state.itemIndex).toBe(1);
+    expect(notices.filter(t => /backade/.test(t))).toHaveLength(1);
   });
 
   it('starts the next song automatically when the host moves to the next item', async () => {

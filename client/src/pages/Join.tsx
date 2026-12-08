@@ -11,6 +11,7 @@ import { fmtPts, POWERUP_INTRO, PowerupBar, PowerupStatus, WagerForm } from '../
 import { taskText } from '../taskText';
 import { sfxCues } from '../sfx';
 import { reducedMotion } from '../shared-ui';
+import { useWakeLock } from '../wakeLock';
 
 /** Lika länge som TV:ns trumvirvel, så att mobilen inte avslöjar svaret före TV:n. */
 const HOLD_MS = 1500;
@@ -81,6 +82,8 @@ export default function Join() {
   const secondsLeft = useSecondsLeft(view?.phase === 'answering' ? view.answersClosesAt : undefined);
   const cueActive = !!view?.me && view.phase === 'answering' && !view.answeredTeamIds.includes(view.me.id) && !view.blocked[view.me.id];
   const pulse = useCountdownCues(secondsLeft, cueActive);
+  // Mobilen ska inte somna mitt i quizet: då hinner laget inte buzza.
+  useWakeLock(!!saved && view?.phase !== 'finished');
 
   if (!code) {
     return (

@@ -1,6 +1,6 @@
 import { useParams } from 'react-router-dom';
 import type { PublicView } from '@julquiz/shared';
-import { call, useOnConnect, useView } from '../socket';
+import { call, socket, useOnConnect, useView } from '../socket';
 import { colorHex, Qr, reducedMotion, TeamDot, teamLabel, useJoinBase, useSecondsLeft } from '../shared-ui';
 import { Answered, FinalReveal, Rights, ScreenPlaying, ScreenReveal } from '../rounds/ScreenRound';
 import { RULE_TEXT } from '../rounds/TeamRound';
@@ -109,6 +109,15 @@ export default function Screen() {
   const [holding, setHolding] = useState(false);
   const holdTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [standingsSound, setStandingsSound] = useState(false);
+  // Ljudkollen: quizmastern frågar om TV:ns ljud fungerar. Effekten spelas bara när ljudet är upplåst.
+  useEffect(() => {
+    const h = (ack: (r: { started: boolean }) => void) => {
+      if (started && view) sfx.play('fanfare', view.sfx);
+      ack({ started });
+    };
+    socket.on('soundcheck', h);
+    return () => { socket.off('soundcheck', h); };
+  }, [started, view?.sfx, sfx]);
   // Grinchens förebud innan den har visat sig första gången.
   const { omen, plucked } = useGrinchOmen(view, () => { if (started && prevView.current) sfx.play('omen', prevView.current.sfx); });
 

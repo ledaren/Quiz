@@ -35,6 +35,8 @@ export interface ClientToServer {
   'host:setDevice': (p: { code: string; deviceId: string }, ack: Ack) => void;
   'host:pause': (p: { code: string }, ack: Ack) => void;
   'host:music': (p: { code: string; on: boolean }, ack: Ack) => void;
+  /** Ljudkollen i lobbyn: några sekunder av quizets första låt på högtalaren och en effekt på TV:n. */
+  'host:soundcheck': (p: { code: string }, ack: Ack<SoundCheck>) => void;
   'room:peek': (p: { code: string }, ack: Ack<{ title: string; teams: { name: string; color: string; mascot?: string }[]; full: boolean }>) => void;
   'team:join': (p: { code: string; name: string; color: string; mascot?: string; motto?: string; token?: string }, ack: Ack<{ token: string; teamId: string }>) => void;
   'team:action': (p: { code: string; token: string; action: TeamActionIn }, ack: Ack) => void;
@@ -43,7 +45,15 @@ export interface ClientToServer {
   'screen:videoEnded': (p: { code: string; videoId: number; error?: number }, ack: Ack) => void;
 }
 
+/** Resultatet av ljudkollen. ok betyder att allt hördes; annars står felet i klartext. */
+export interface SoundCheck {
+  spotify: { ok: boolean; text: string };
+  tv: { ok: boolean; text: string };
+}
+
 export interface ServerToClient {
   view: (v: unknown) => void;
   notice: (n: { level: 'info' | 'error'; text: string }) => void;
+  /** TV:n spelar en testeffekt och svarar om ljudet är upplåst (Starta TV-vyn är tryckt). */
+  soundcheck: (ack: (r: { started: boolean }) => void) => void;
 }

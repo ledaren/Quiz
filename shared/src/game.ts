@@ -91,6 +91,9 @@ function beginRound(s: GameState) {
   rulesFor(s).onRoundStart?.(s);
 }
 
+/** Minsta svarstid kvar när Ångra öppnar svaren igen. */
+export const UNDO_MIN_ANSWER_MS = 10_000;
+
 /** Återställer läget före senaste spelsteget; lag, anslutningar, ljud och video behålls. */
 function undoLast(s: GameState, now: number): GameState {
   if (!s.undo) throw new GameError('Inget att ångra');
@@ -135,6 +138,9 @@ function undoLast(s: GameState, now: number): GameState {
   if (r.phase === 'answering' && (r.answersClosesAt ?? 0) <= now) {
     r.phase = 'playing';
     r.answersClosesAt = undefined;
+  } else if (r.phase === 'answering' && r.answersClosesAt !== undefined) {
+    // Svaren stängdes för tidigt och öppnas igen: lagen ska hinna svara, inte bara se några sekunder ticka bort.
+    r.answersClosesAt = Math.max(r.answersClosesAt, now + UNDO_MIN_ANSWER_MS);
   }
   r.undoCount = count;
   delete r.undo; delete r.undoOf;

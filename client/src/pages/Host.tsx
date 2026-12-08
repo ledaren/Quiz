@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { cluePointsAt, type HostActionIn, type HostView, type SpotifyDevice } from '@julquiz/shared';
+import { cluePointsAt, type HostActionIn, type HostView, type SoundCheck, type SpotifyDevice } from '@julquiz/shared';
 import { call, socket, useConnected, useOnConnect, useView } from '../socket';
 import { getClientId, startSpotifyLogin, takePendingTokens } from '../spotifyAuth';
 import { Qr, TeamDot, useJoinBase, useSecondsLeft } from '../shared-ui';
@@ -11,6 +11,7 @@ import { winnersText } from '../podium';
 import { itemWord, pointsLabel } from '../taskText';
 import { questionStep } from '../questionStep';
 import { grinchScript } from '../grinchScript';
+import { earlyCloseLabel, stillWaiting } from '../earlyClose';
 
 /** Vart är vi på väg: quizmastern är på resmålets sista ledtråd. */
 const onLastClue = (v: HostView) => (v.clueStep ?? 0) >= (v.clueCount ?? 1) - 1;
@@ -115,6 +116,21 @@ export default function Host() {
   const [deviceId, setDeviceId] = useState<string>();
   const [clientId, setClientId] = useState(getClientId);
   const [spotifyOpen, setSpotifyOpen] = useState(false);
+  // Stänga svaren innan alla har svarat kräver två tryck, så att ett tryck i stressen inte avgör frågan.
+  const [confirmEarly, setConfirmEarly] = useState(false);
+  // Ljudkollen i lobbyn. Utan godkänd ljudkoll kräver Starta runda 1 också två tryck.
+  const [check, setCheck] = useState<SoundCheck>();
+  const [checking, setChecking] = useState(false);
+  const runCheck = async () => {
+    setChecking(true); setNotice('');
+    try { setCheck(await call<SoundCheck>('host:soundcheck', { code }, 15000)); } catch (e) { setNotice((e as Error).message); } finally { setChecking(false); }
+  };
+  useEffect(() => { setConfirmEarly(false); }, [view?.phase, view?.itemNo, view?.questionNo, view?.roundNo]);
+  useEffect(() => {
+    if (!confirmEarly) return;
+    const t = setTimeout(() => setConfirmEarly(false), 4000);
+    return () => clearTimeout(t);
+  }, [confirmEarly]);
 
   const refreshDevices = useCallback(async () => {
     try {
@@ -220,6 +236,16 @@ export default function Host() {
         <section className="panel lobby-qr">
           <Qr text={`${joinBase}/join/${code}`} size={180} />
           <p>Lagen scannar koden eller går till <strong>{joinBase.replace(/^https?:\/\//, '')}/join</strong> och skriver <strong>{code}</strong>.</p>
+          <div className="soundcheck">
+            <button className="btn" disabled={checking} onClick={runCheck}>{checking ? 'Kollar ljudet…' : check ? 'Kör ljudkollen igen' : 'Ljudkoll'}</button>
+            {!check && !checking && <p className="muted">Spelar några sekunder av första låten på högtalaren och en effekt på TV:n.</p>}
+            {check && (
+              <ul className="soundcheck-result" aria-live="polite">
+                <li className={check.spotify.ok ? 'ok' : 'nok'}>{check.spotify.ok ? '✅' : '❌'} <strong>Högtalaren:</strong> {check.spotify.text}</li>
+                <li className={check.tv.ok ? 'ok' : 'nok'}>{check.tv.ok ? '✅' : '❌'} <strong>TV:n:</strong> {check.tv.text}</li>
+              </ul>
+            )}
+          </div>
           {view.teams.length > 0 && (view.presentAt === undefined
             ? <button className="btn btn-quiet" onClick={() => act({ type: 'startRound' })}>Hoppa över presentationen – starta runda 1</button>
             : <button className="btn btn-quiet" onClick={() => act({ type: 'presentTeams' })}>Visa presentationen igen</button>)}
@@ -349,7 +375,17 @@ export default function Host() {
               {canPause && <button className="btn btn-quiet" onClick={() => act({ type: 'startIntermission' })}>Paus – visa ställningen</button>}
             </div>
           )}
-          {step && <button className="btn btn-big" disabled={step.disabled} onClick={() => act(step.action)}>{step.label}</button>}
+          {step && (() => {
+            const unchecked = step.action.type === 'startRound' && !(check?.spotify.ok && check?.tv.ok);
+            const early = stillWaiting(view).length > 0 || unchecked;
+            const asking = early && confirmEarly;
+            return (
+              <button className={`btn btn-big${asking ? ' btn-wrong' : ''}`} disabled={step.disabled}
+                onClick={() => { if (early && !confirmEarly) { setConfirmEarly(true); return; } setConfirmEarly(false); void act(step.action); }}>
+                {asking ? (unchecked ? 'Ljudkollen är inte godkänd – tryck igen för att starta ändå' : earlyCloseLabel(view)) : step.label}
+              </button>
+            );
+          })()}
           {view.phase === 'buzzed' && view.buzzTeamId && (
             <div className="judge-sticky">
               <button className="btn btn-big btn-right" onClick={() => act({ type: 'judgeBuzz', correct: true })}>Rätt titel</button>

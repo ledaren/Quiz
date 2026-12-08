@@ -21,7 +21,7 @@ const call = (s: Socket, ev: string, p: unknown): Promise<any> => new Promise(r 
 
 describe('one question at a time over the socket', () => {
   it('stamps nextQuestion with the server time so the next question gets a deadline', async () => {
-    srv = await startServer({ port: 0, dataDir: mkdtempSync(join(tmpdir(), 'julquiz-')) });
+    srv = await startServer({ port: 0, dataDir: mkdtempSync(join(tmpdir(), 'julquiz-')), backOnSilence: false });
     sock = ioc(`http://127.0.0.1:${srv.port}`, { transports: ['websocket'], forceNew: true });
     const { code } = await call(sock, 'host:create', { quiz, pin: '1234' });
     await call(sock, 'host:auth', { code, pin: '1234' });

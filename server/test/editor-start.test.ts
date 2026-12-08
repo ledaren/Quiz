@@ -48,7 +48,8 @@ describe('starting a saved quiz', () => {
     await call(sock!, 'host:action', { code, action: { type: 'startRound' } });
     expect((await call(sock!, 'host:action', { code, action: { type: 'play' } })).ok).toBe(true);
     await new Promise(r => setTimeout(r, 50));
-    expect(notices).toEqual([{ level: 'error', text: 'Koppla Spotify först för att spela låtar' }]);
+    expect(notices).toHaveLength(1);
+    expect(notices[0].text).toMatch(/^Koppla Spotify först för att spela låtar – spelet backade/);
   });
 
   it('start creates a room playable over sockets', async () => {
@@ -89,7 +90,8 @@ describe('starting a saved quiz', () => {
       expect((await call(other, 'host:devices', { code })).ok).toBe(false);
       await new Promise(r => setTimeout(r, 50));
       expect(urls.filter(u => u.includes('/me/player'))).toEqual([]);
-      expect(notices).toEqual([{ level: 'error', text: 'Koppla Spotify först för att spela låtar' }]);
+      expect(notices).toHaveLength(1);
+      expect(notices[0].text).toMatch(/^Koppla Spotify först för att spela låtar – spelet backade/);
     } finally { other.close(); }
   });
 

@@ -25,7 +25,7 @@ afterEach(async () => {
 });
 
 async function boot(dataDir = mkdtempSync(join(tmpdir(), 'julquiz-'))) {
-  const srv = await startServer({ port: 0, dataDir });
+  const srv = await startServer({ port: 0, dataDir, backOnSilence: false });
   servers.push(srv);
   return { srv, dataDir };
 }

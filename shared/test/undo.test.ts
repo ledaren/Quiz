@@ -59,6 +59,16 @@ describe('undo', () => {
     expect(u.answers).toEqual({ a: 1990, b: 1950 });
   });
 
+  it('restored answering gets at least 10 s left', () => {
+    // Bara a har svarat, så svaren stänger vid 30 000; facit kom för tidigt och ångras vid 25 000.
+    const early = () => run(yearGame(), { type: 'play' }, open, { type: 'submitYear', teamId: 'a', year: 1990, now: 1 }, { type: 'reveal' });
+    const u = applyAction(early(), undo(25_000));
+    expect(u.phase).toBe('answering');
+    expect(u.answersClosesAt).toBe(35_000);
+    // Med gott om tid kvar ändras inget.
+    expect(applyAction(early(), undo(1)).answersClosesAt).toBe(30_000);
+  });
+
   it('undo works during and of the intermission', () => {
     expect(run(yearGame(), { type: 'startIntermission' }, undo()).intermission).toBeUndefined();
     expect(run(yearGame(), { type: 'startIntermission' }, { type: 'endIntermission' }, undo()).intermission).toBe(true);
