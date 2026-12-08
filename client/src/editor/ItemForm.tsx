@@ -146,7 +146,7 @@ export function ItemForm({ item, type, onChange, snippetSteps }: { item: DraftIt
                   <label key={k} className="field"><span>Fel alternativ {k + 1}</span><input value={q.wrongs?.[k] ?? ''} onChange={e => setWrong(i, k, e.target.value)} /></label>
                 )) : <label className="field"><span>Fel alternativ (för 50/50)</span><input value={q.wrong ?? ''} onChange={e => setQuestion(i, { wrong: e.target.value })} /></label>}
                 <label className="field"><span>Poäng</span>
-                  <input type="number" min={0} step={0.5} value={q.points ?? ''} placeholder="1"
+                  <input type="number" min={0} step={0.5} value={q.points ?? ''} placeholder={choice ? '2' : '1'}
                     onChange={e => setQuestion(i, { points: e.target.value === '' ? undefined : Number(e.target.value) })} />
                 </label>
               </div>

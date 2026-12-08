@@ -17,11 +17,11 @@ describe('scoringText', () => {
   const wrongs = ['a', 'b', 'c'];
   it('questions: one points value is named, four choices', () => {
     const r = round({ id: 'r', type: 'questions', title: 'F', items: [song('a', 1980, { questions: [{ text: 'X?', answer: 'x', wrongs }, { text: 'Y?', answer: 'y', wrongs }] })] });
-    expect(scoringText(r)).toBe('Välj rätt av fyra alternativ · Rätt svar: 1 p per fråga');
+    expect(scoringText(r)).toBe('Välj rätt av fyra alternativ · Rätt svar: 2 p per fråga · Alla rätt på en låt: +1 p');
   });
   it('questions: mixed points refer to the question', () => {
-    const r = round({ id: 'r', type: 'questions', title: 'F', items: [song('a', 1980, { questions: [{ text: 'X?', answer: 'x', wrongs }, { text: 'Y?', answer: 'y', points: 2, wrongs }] })] });
-    expect(scoringText(r)).toBe('Välj rätt av fyra alternativ · Rätt svar: poängen står vid frågan');
+    const r = round({ id: 'r', type: 'questions', title: 'F', items: [song('a', 1980, { questions: [{ text: 'X?', answer: 'x', points: 1, wrongs }, { text: 'Y?', answer: 'y', wrongs }] })] });
+    expect(scoringText(r)).toBe('Välj rätt av fyra alternativ · Rätt svar: poängen står vid frågan · Alla rätt på en låt: +1 p');
   });
   it('film: free text, half counts half', () => {
     const r = round({ id: 'r', type: 'film', title: 'F', items: [{ id: 'a', title: 'Film', image: `/media/${'a'.repeat(64)}.png`, questions: [{ answer: 'Film' }] }] });

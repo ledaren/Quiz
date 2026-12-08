@@ -63,7 +63,9 @@ export interface RoundSettings {
   nearScale: NearStep[];
   /** nearYear: extra poäng till laget (eller lagen) som kom närmast (0 = ingen bonus) */
   closestBonus: number;
-  /** nearYear: svaren öppnas när låten börjar spela */
+  /** questions: extra poäng när laget har alla frågor rätt på en låt med minst två frågor (0 = av) */
+  fullHouseBonus: number;
+  /** nearYear och questions: svaren (första frågan) öppnas när låten börjar spela */
   openOnPlay: boolean;
   /** year/nearYear: sliderns intervall i mobilen. */
   sliderMin: number;

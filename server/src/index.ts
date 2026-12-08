@@ -146,6 +146,17 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     await sp.setVolume(v, deviceFor(code)).catch(() => {});
   };
 
+  // Låt + följdfrågor: musiken sänks medan en fråga är öppen, så att lagen kan läsa och prata.
+  const DUCK_LEVEL = 0.4;
+  const duck = async (code: string, sp: SpotifyClient) => {
+    if (rooms.get(code).musicVolume !== undefined) return;
+    const v = await sp.volume().catch(() => undefined);
+    if (v === undefined || v <= 0 || rooms.get(code).musicVolume !== undefined) return;
+    rooms.update(code, r => { r.musicVolume = v; });
+    await sp.setVolume(v * DUCK_LEVEL, deviceFor(code)).catch(() => {});
+  };
+  const questionOpen = (state: GameState) => state.quiz.rounds[state.roundIndex]?.type === 'questions' && state.phase === 'answering' && !state.intermission;
+
   const onPlay = async (code: string, state: GameState) => {
     clearTimeout(clipTimers.get(code));
     clearTimeout(playChecks.get(code));
@@ -165,6 +176,8 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
       await restoreVolume(code, sp);
       await sp.play(uri, startMs, deviceFor(code));
       checkPlaying(code, sp, { ...item, spotifyUri: uri });
+      // Första frågan öppnades när låten startade.
+      if (questionOpen(state)) await duck(code, sp);
       // Fortsätt texten pausar vid pauseMs; annars ev. klipplängd.
       // Efter facit spelas låten vidare så att alla får höra fortsättningen.
       // Steg-intro: varje steg spelar ett allt längre klipp från samma ställe.
@@ -215,6 +228,12 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     if (action?.type === 'next') {
       clearTimeout(clipTimers.get(code));
       if (state.phase === 'playing' || state.phase === 'answering') void onPlay(code, state); // nästa låt i rundan startar direkt
+    }
+    if (state.quiz.rounds[state.roundIndex]?.type === 'questions' && !state.intermission && action && action.type !== 'play' && action.type !== 'next') {
+      // Play och next sänker själva efter att låten startat (onPlay).
+      const sp = spotifyFor(code);
+      if (sp && questionOpen(state)) void duck(code, sp);
+      else if (sp && (state.phase === 'playing' || state.phase === 'revealed') && rooms.get(code).musicVolume !== undefined) void restoreVolume(code, sp);
     }
     if (action && opts.onAction) opts.onAction(code, state, action, io);
   });

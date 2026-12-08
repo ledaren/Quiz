@@ -20,7 +20,10 @@ const SETTINGS: Record<string, { key: string; label: string; dflt: number }[]> =
     { key: 'artistBonus', label: 'Bonus när de också säger artisten (0 = av)', dflt: 1 },
     { key: 'wrongPenalty', label: 'Avdrag för fel buzz (0 = av)', dflt: 1 },
   ],
-  questions: [{ key: 'answerSeconds', label: 'Svarstid (sekunder)', dflt: 30 }],
+  questions: [
+    { key: 'answerSeconds', label: 'Svarstid per fråga (sekunder)', dflt: 20 },
+    { key: 'fullHouseBonus', label: 'Bonus för alla rätt på en låt (0 = av)', dflt: 1 },
+  ],
   lyrics: [{ key: 'answerSeconds', label: 'Svarstid (sekunder)', dflt: 60 }],
   film: [{ key: 'answerSeconds', label: 'Svarstid (sekunder)', dflt: 30 }],
   final: [{ key: 'answerSeconds', label: 'Svarstid (sekunder)', dflt: 45 }],
@@ -78,11 +81,11 @@ export function RoundForm({ round, isFirst, isLast, onChange }: { round: DraftRo
           <span>Paus före rundan: TV:n visar ställningen och laget som ligger sist blir Grinchen{round.type === 'final' ? ' (ingen Grinch i finalen)' : ''}</span>
         </label>
       )}
-      {round.type === 'nearYear' && (
+      {(round.type === 'nearYear' || round.type === 'questions') && (
         <label className="check">
           <input type="checkbox" checked={round.settings?.openOnPlay !== false}
             onChange={e => { const { openOnPlay: _drop, ...rest } = round.settings ?? {}; onChange({ ...round, settings: e.target.checked ? rest : { ...rest, openOnPlay: false } }); }} />
-          <span>Svaren öppnas när låten börjar (annars trycker du Öppna för svar)</span>
+          <span>{round.type === 'questions' ? 'Första frågan öppnas när låten börjar (annars trycker du Öppna fråga 1)' : 'Svaren öppnas när låten börjar (annars trycker du Öppna för svar)'}</span>
         </label>
       )}
       <div className="settings">

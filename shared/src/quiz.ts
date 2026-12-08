@@ -58,7 +58,8 @@ function validateQuestion(v: unknown, idx: number, where: string, defaultText?: 
       id: v.id === undefined ? `q${idx + 1}` : str(v.id, `${w}: id`),
       text: str(v.text, `${w}: frågetext (text)`),
       answer: answer.trim(),
-      points: optNum(v.points, `${w}: points`, 1),
+      // Flervalet ger 2 p per fråga som standard, så att rundan väger lika tungt som de andra.
+      points: optNum(v.points, `${w}: points`, 2),
       wrongs: validateWrongs(v.wrongs, answer, w),
     };
   }
@@ -300,13 +301,14 @@ function validateRound(v: unknown, idx: number, itemProblems?: string[]): Round 
       try { return [validateItem(it, `${where}, ${itemWord} ${i + 1}`, type)]; } catch (e) { itemProblems.push((e as Error).message); return []; }
     }),
     settings: {
-      answerSeconds: optNum(s.answerSeconds, `${where}: answerSeconds`, type === 'lyrics' ? 60 : type === 'final' ? 45 : 30),
+      answerSeconds: optNum(s.answerSeconds, `${where}: answerSeconds`, type === 'lyrics' ? 60 : type === 'final' ? 45 : type === 'questions' ? 20 : 30),
       correctPoints: optNum(s.correctPoints, `${where}: correctPoints`, 3),
       artistBonus: nonNeg(s.artistBonus, `${where}: artistBonus`, 1),
       wrongPenalty: nonNeg(s.wrongPenalty, `${where}: wrongPenalty`, 1),
       cardPoints: optNum(s.cardPoints, `${where}: cardPoints`, 1),
       nearScale: validateNearScale(s.nearScale, where),
       closestBonus: nonNeg(s.closestBonus, `${where}: closestBonus`, 1),
+      fullHouseBonus: nonNeg(s.fullHouseBonus, `${where}: fullHouseBonus`, 1),
       openOnPlay: optBool(s.openOnPlay, `${where}: openOnPlay`, true),
       sliderMin: 0,
       sliderMax: 0,

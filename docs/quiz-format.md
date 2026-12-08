@@ -44,15 +44,15 @@ Varje låt har `questions` med rätt svar och exakt tre felaktiga alternativ:
 "questions": [{ "id": "film", "text": "Vilken film?", "answer": "Love Actually", "wrongs": ["Titanic", "Grease", "Notting Hill"], "points": 1 }]
 ```
 
-`id` och `points` är frivilliga. De fyra alternativen måste vara olika. De blandas i en fast ordning (samma i mobilen, på TV:n och hos dig, även efter omladdning) och visas som fyra färgknappar med ▲ ◆ ● ■. Svaren rättas automatiskt: rätt alternativ ger frågans poäng, inget dömande behövs.
+`id` och `points` är frivilliga; `points` är 2 om inget anges. De fyra alternativen måste vara olika. De blandas i en fast ordning (samma i mobilen, på TV:n och hos dig, även efter omladdning) och visas som fyra färgknappar med ▲ ◆ ● ■. Svaren rättas automatiskt: rätt alternativ ger frågans poäng, inget dömande behövs.
 
 Frågorna visas en i taget medan låten spelar vidare:
-1. **Öppna fråga 1.** Frågan visas på TV:n och i mobilerna. Svarstid 30 s.
+1. Första frågan öppnas när låten börjar spela (`openOnPlay`, standard på; annars trycker du **Öppna fråga 1**). Frågan visas på TV:n och i mobilerna. Svarstid 20 s. Medan en fråga är öppen sänks musiken till 40 % så att lagen kan läsa och prata; vid svaret går den upp igen (enheter som inte låter Spotify ändra volymen spelar på som vanligt).
 2. Lagets svar låses vid första trycket. När alla anslutna lag som inte är blockerade har svarat stängs frågan direkt.
 3. **Visa svar.** TV:n visar rätt alternativ och vilka lag som valde vad. Mobilen visar Rätt eller Fel.
 4. **Nästa fråga** öppnar nästa fråga direkt. Efter sista frågan visar **Visa facit** låtens titel, en sammanfattning av frågorna och poängen.
 
-Poängen räknas vid låtens facit.
+Poängen räknas vid låtens facit. Ett lag som har alla frågor rätt på en låt med minst två frågor får dessutom `fullHouseBonus` (1 p, 0 = av), och TV:n visar "Fullt hus". Jokern dubblar även bonusen.
 
 ### `lyrics` – Fortsätt texten
 En fråga med fritt svar: `"questions": [{ "answer": "på jordens mörka rund", "wrong": "i stugan varm och god" }]` (frågetexten blir "Hur fortsätter texten?" om du inte anger `text`; `wrong` är alternativet som visas vid 50/50). `pauseMs` krävs: positionen i låten där musiken stannar, efter `startMs`. Lagen skriver svar, du dömer Rätt / Halv / Fel. Efter facit spelar "Spela igen" låten vidare utan paus, så alla hör fortsättningen. Svarstid 60 s.
@@ -168,7 +168,7 @@ Antal av varje per lag, standard 1: `"powerups": { "joker": 1, "blocker": 1, "fi
 
 | Fält | Standard | Gäller |
 |------|----------|--------|
-| `answerSeconds` | 30 (60 för lyrics, 45 för final) | nearYear, questions, sack, lyrics, film, timeline, final |
+| `answerSeconds` | 30 (20 för questions, 60 för lyrics, 45 för final) | nearYear, questions, sack, lyrics, film, timeline, final |
 | `correctPoints` | 3 | intro: rätt titel |
 | `artistBonus` | 1 | intro: extra när laget också säger artisten (0 = av) |
 | `wrongPenalty` | 1 | intro: avdrag för fel buzz, dras vid facit och aldrig under 0 (0 = av) |
@@ -178,7 +178,8 @@ Antal av varje per lag, standard 1: `"powerups": { "joker": 1, "blocker": 1, "fi
 | `snippetSteps` | `[1000, 3000, 6000, 12000]` | snippet: 2–6 allt längre klipplängder i ms, 500–60000 |
 | `snippetPoints` | `[4, 3, 2, 1]` | snippet: 1–6 positiva heltal, poäng per steg |
 | `closestBonus` | 1 | nearYear: extra till laget som kom närmast (0 = av) |
-| `openOnPlay` | true | nearYear: svaren öppnas när låten börjar spela |
+| `openOnPlay` | true | nearYear och questions: svaren (första frågan) öppnas när låten börjar spela |
+| `fullHouseBonus` | 1 | questions: extra för alla rätt på en låt med minst två frågor (0 = av) |
 | `nearScale` | `[{"within":0,"points":5},{"within":2,"points":3},{"within":5,"points":1}]` | nearYear: 1–5 rader, första raden vars `within` ≥ avståndet ger `points` |
 | `sliderMin`, `sliderMax` | 1950, 2025 (vidgas automatiskt så att rundans låtar ryms) | nearYear: sliderns intervall, inom 1900–2030; anger du egna måste låtarnas år rymmas |
 

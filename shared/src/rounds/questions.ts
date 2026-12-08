@@ -12,10 +12,20 @@ function teamPoints(s: GameState, teamId: string): number {
   return qs.reduce((sum, q) => sum + q.points * FACTOR[j[q.id] ?? 'wrong'], 0);
 }
 
+/** Flervalet: lag som har alla frågor rätt på en låt med minst två frågor (Fullt hus). */
+export function fullHouseTeams(s: GameState): string[] {
+  const round = currentRound(s);
+  const qs = currentItem(s)?.questions ?? [];
+  if (round?.type !== 'questions' || qs.length < 2 || round.settings.fullHouseBonus <= 0) return [];
+  return Object.keys(s.texts).filter(t => qs.every(q => s.judgments[t]?.[q.id] === 'right'));
+}
+
 function scoreAll(s: GameState): Record<string, number> {
   const awards: Record<string, number> = {};
+  const full = new Set(fullHouseTeams(s));
+  const bonus = currentRound(s)?.settings.fullHouseBonus ?? 0;
   for (const teamId of Object.keys(s.texts)) {
-    const p = teamPoints(s, teamId);
+    const p = teamPoints(s, teamId) + (full.has(teamId) ? bonus : 0);
     if (p > 0) awards[teamId] = p;
   }
   return awards;

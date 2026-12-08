@@ -200,11 +200,11 @@ function openAnswers(s: GameState, now: number) {
   s.answersClosesAt = now + currentRound(s)!.settings.answerSeconds * 1000;
 }
 
-/** Närmast året och Tomtesäcken: svaren öppnas när låten (frågan) börjar, så att lagen kan gissa medan de lyssnar. Kräver serverns klocka (now). */
+/** Närmast året, Låt + följdfrågor och Tomtesäcken: svaren (första frågan) öppnas när låten (frågan) börjar, så att lagen kan gissa medan de lyssnar. Kräver serverns klocka (now). */
 function openOnPlay(s: GameState, now: number | undefined) {
   const round = currentRound(s);
   if (now === undefined) return;
-  if (round?.type !== 'sack' && !(round?.type === 'nearYear' && round.settings.openOnPlay)) return;
+  if (round?.type !== 'sack' && !((round?.type === 'nearYear' || round?.type === 'questions') && round.settings.openOnPlay)) return;
   openAnswers(s, now);
 }
 

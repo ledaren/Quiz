@@ -71,8 +71,9 @@ describe('phase 2 round types', () => {
 
   it('fills question defaults', () => {
     const r = validateQuiz(q({ type: 'questions', items: [it2('a', { questions: [{ text: 'Vilken film?', answer: 'X', wrongs: ['A', 'B', 'C'] }] })] })).rounds[0];
-    expect(r.items[0].questions).toEqual([{ id: 'q1', text: 'Vilken film?', answer: 'X', points: 1, wrongs: ['A', 'B', 'C'] }]);
-    expect(r.settings.answerSeconds).toBe(30);
+    expect(r.items[0].questions).toEqual([{ id: 'q1', text: 'Vilken film?', answer: 'X', points: 2, wrongs: ['A', 'B', 'C'] }]);
+    expect(r.settings.answerSeconds).toBe(20);
+    expect(r.settings.fullHouseBonus).toBe(1);
   });
 
   it('gives lyrics a default question text', () => {

@@ -1144,3 +1144,7 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .snippet-ladder-small .snippet-pts { font-size: .8rem; }
 .snippet-auto { font-size: .75rem; margin-left: .4rem; }
 @media (prefers-reduced-motion: reduce) { .snippet-ladder li { transition: none; } }
+
+/* Låt + följdfrågor: alla rätt på låten */
+.full-house { margin: .5vw 0 0; font: clamp(1.4rem, 3vw, 2.6rem) var(--display); color: var(--saffron); animation: pop .5s .6s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .full-house { animation: none; } }

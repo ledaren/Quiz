@@ -123,7 +123,7 @@ describe('one multiple-choice question at a time', () => {
 
   it('closes the question when every connected, unblocked team has answered', () => {
     const three = () => run(gameWith({ type: 'questions', items: [item('a', 2010, { questions: mc })] }, ['a', 'b', 'c']), { type: 'play' }, { type: 'openAnswers', now: 0 });
-    expect(run(three(), pick('a', { band: 'Keane' }), pick('b', { band: 'Muse' })).answersClosesAt).toBe(30000);
+    expect(run(three(), pick('a', { band: 'Keane' }), pick('b', { band: 'Muse' })).answersClosesAt).toBe(20000);
     expect(run(three(), pick('a', { band: 'Keane' }), pick('b', { band: 'Muse' }), pick('c', { band: 'Muse' })).answersClosesAt).toBe(1);
     expect(run(three(), { type: 'setConnected', teamId: 'c', connected: false }, pick('a', { band: 'Keane' }), pick('b', { band: 'Muse' })).answersClosesAt).toBe(1);
     const blocked = run(mcGame(), { type: 'play' }, { type: 'usePowerup', teamId: 'a', kind: 'blocker', targetId: 'b' }, { type: 'openAnswers', now: 0 }, pick('a', { band: 'Keane' }));
@@ -151,7 +151,7 @@ describe('one multiple-choice question at a time', () => {
   it('opens the next question straight away', () => {
     expect(() => applyAction(mcAnswering(), next)).toThrow(GameError);
     const s = run(mcAnswering(), show, next);
-    expect([s.questionNo, s.questionShown, s.phase, s.answersClosesAt]).toEqual([1, false, 'answering', 30010]);
+    expect([s.questionNo, s.questionShown, s.phase, s.answersClosesAt]).toEqual([1, false, 'answering', 20010]);
     expect(publicView(s).questionReveal).toBeUndefined();
     expect(() => applyAction(run(s, show), next)).toThrow('Det finns ingen fler fråga');
   });
@@ -159,7 +159,8 @@ describe('one multiple-choice question at a time', () => {
   it("scores every question at the song's reveal", () => {
     const s = run(mcAnswering(), pick('a', { band: 'Coldplay' }), show, next, pick('a', { stad: 'London' }), show);
     expect(score(s, 'a')).toBe(0);
-    expect(score(run(s, { type: 'reveal' }), 'a')).toBe(3);
+    // 2 + 2 p, och alla rätt ger Fullt hus: +1 p.
+    expect(score(run(s, { type: 'reveal' }), 'a')).toBe(5);
   });
 
   it('undoes showAnswer and nextQuestion one step at a time', () => {
@@ -216,14 +217,36 @@ describe('multiple-choice questions', () => {
   it('gives the question points for a right choice, doubled by the joker', () => {
     const s = run(mcAnswering(), pick('a', { band: 'Coldplay' }), pick('b', { band: 'Muse' }), show, next,
       pick('a', { stad: 'London' }), pick('b', { stad: 'London' }), show, { type: 'reveal' });
-    expect(score(s, 'a')).toBe(3);
+    expect(score(s, 'a')).toBe(5);
     expect(score(s, 'b')).toBe(2);
     const joker = run(mcGame(), { type: 'usePowerup', teamId: 'a', kind: 'joker' }, { type: 'play' }, { type: 'openAnswers', now: 0 }, pick('a', { band: 'Coldplay' }), { type: 'reveal' });
-    expect(score(joker, 'a')).toBe(2);
+    expect(score(joker, 'a')).toBe(4);
   });
 
-  it('answers in 30 seconds by default', () => {
-    expect(mcGame().quiz.rounds[0].settings.answerSeconds).toBe(30);
+  it('answers in 20 seconds and gives 2 p per question by default', () => {
+    const r = mcGame().quiz.rounds[0];
+    expect(r.settings.answerSeconds).toBe(20);
+    expect(r.items[0].questions?.[0].points).toBe(2);
+  });
+
+  it('gives a full-house bonus for every question right, doubled by the joker, and shows it at the reveal', () => {
+    const all = (s: ReturnType<typeof mcGame>) => run(s, { type: 'play' }, { type: 'openAnswers', now: 0 }, pick('a', { band: 'Coldplay' }), pick('b', { band: 'Muse' }), show, next,
+      pick('a', { stad: 'London' }), pick('b', { stad: 'London' }), show, { type: 'reveal' });
+    const s = all(mcGame());
+    expect(s.lastAwards).toEqual({ a: 5, b: 2 });
+    expect(publicView(s).reveal?.fullHouse).toEqual(['a']);
+    expect(all(run(mcGame(), { type: 'usePowerup', teamId: 'a', kind: 'joker' })).lastAwards?.a).toBe(10);
+    expect(all(mcGame({ settings: { fullHouseBonus: 0 } })).lastAwards).toEqual({ a: 4, b: 2 });
+    // En låt med en enda fråga har inget Fullt hus.
+    const one = run(gameWith({ type: 'questions', items: [item('a', 2010, { questions: [mc[0]] })] }), { type: 'play' }, { type: 'openAnswers', now: 0 }, pick('a', { band: 'Coldplay' }), show, { type: 'reveal' });
+    expect(one.lastAwards).toEqual({ a: 2 });
+    expect(publicView(one).reveal?.fullHouse).toBeUndefined();
+  });
+
+  it('opens the first question when the song starts, unless turned off', () => {
+    const s = run(mcGame(), { type: 'play', now: 1000 });
+    expect([s.phase, s.questionNo, s.answersClosesAt]).toEqual(['answering', 0, 21000]);
+    expect(run(mcGame({ settings: { openOnPlay: false } }), { type: 'play', now: 1000 }).phase).toBe('playing');
   });
 
   it('shows the choices in the views', () => {

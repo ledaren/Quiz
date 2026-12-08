@@ -144,6 +144,7 @@ export function ScreenReveal({ view }: { view: PublicView }) {
       <div className="screen-center reveal">
         {head}
         <Rights view={view} />
+        {r.fullHouse && <p className="full-house">🎉 Fullt hus – alla rätt: {r.fullHouse.map(id => nameOf(view, id)?.name ?? '?').join(', ')}</p>}
         <ChoiceSummary view={view} />
       </div>
     );

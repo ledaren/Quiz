@@ -346,6 +346,27 @@ describe('background music', () => {
     expect(srv!.rooms.get(code).musicVolume).toBeUndefined();
   });
 
+  it('Låt + följdfrågor lowers the music while a question is open and restores it at the answer', async () => {
+    const { urls, fetchFn } = recorder(80);
+    const qQuiz = { id: 'q', title: 'T', rounds: [{ id: 'r', type: 'questions', title: 'F', items: [{ id: 'i', spotifyUri: 'spotify:track:a', title: 'A', artist: 'B', year: 1990,
+      questions: [{ id: 'a', text: 'X?', answer: 'x', wrongs: ['y', 'z', 'w'] }, { id: 'b', text: 'Y?', answer: 'x', wrongs: ['y', 'z', 'w'] }] }] }] };
+    const code = await start(fetchFn, qQuiz);
+    for (const type of ['startRound', 'play']) await call(sock!, 'host:action', { code, action: { type } });
+    await wait();
+    expect(srv!.rooms.get(code).state.phase).toBe('answering');
+    expect(urls).toContain('PUT https://api.spotify.com/v1/me/player/volume?volume_percent=32');
+    expect(srv!.rooms.get(code).musicVolume).toBe(80);
+    urls.length = 0;
+    await call(sock!, 'host:action', { code, action: { type: 'showAnswer' } });
+    await wait();
+    expect(urls).toContain('PUT https://api.spotify.com/v1/me/player/volume?volume_percent=80');
+    expect(srv!.rooms.get(code).musicVolume).toBeUndefined();
+    urls.length = 0;
+    await call(sock!, 'host:action', { code, action: { type: 'nextQuestion' } });
+    await wait();
+    expect(urls).toContain('PUT https://api.spotify.com/v1/me/player/volume?volume_percent=32');
+  });
+
   it('starting the music twice does not save the lowered volume as the real one', async () => {
     const { fetchFn } = recorder(36);
     const code = await start(fetchFn);

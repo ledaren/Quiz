@@ -12,7 +12,7 @@ type Act = (action: Record<string, unknown>) => Promise<unknown>;
 
 export const RULE_TEXT: Record<string, string> = {
   intro: 'Buzza så fort ni känner igen låten och säg titeln. Säger ni artisten också blir det bonus.',
-  questions: 'Lyssna på låten och välj rätt av fyra alternativ.',
+  questions: 'Frågorna kommer en i taget medan låten spelar. Välj rätt av fyra alternativ – svaret låses direkt.',
   lyrics: 'Musiken stannar mitt i en rad. Skriv hur texten fortsätter.',
   timeline: 'Placera varje låt rätt på er tidslinje för att vinna kortet.',
   film: 'Titta på bilden på TV:n och skriv vilken film den är från.',
@@ -219,7 +219,8 @@ export function TeamReveal({ view, act }: { view: TeamView; act?: Act }) {
   }
   else line = (view.questions ?? []).map(q => `${q.text} ${r.questionAnswers?.[q.id] ?? ''}`).join(' · ');
   // Ordet i guldet: "Rätt!" bara när det verkligen var rätt.
-  const burst = t === 'nearYear' ? (off === 0 ? 'Exakt!' : closest ? 'Närmast!' : 'Nära!') : 'Rätt!';
+  const fullHouse = t === 'questions' && !!r.fullHouse?.includes(me);
+  const burst = t === 'nearYear' ? (off === 0 ? 'Exakt!' : closest ? 'Närmast!' : 'Nära!') : fullHouse ? 'Fullt hus!' : 'Rätt!';
   const leadsWithYear = t === 'nearYear' || t === 'timeline';
   return (
     <section className="reveal-mini">
@@ -232,6 +233,7 @@ export function TeamReveal({ view, act }: { view: TeamView; act?: Act }) {
         {r.artist && <p className="result">{r.artist}{r.year ? ` (${r.year})` : ''}</p>}
       </>}
       {line && <p className="result">{line}</p>}
+      {fullHouse && <p className="result">Alla rätt på låten – bonus!</p>}
       {t === 'final' && <p className="result">Insats: {view.myWager ?? 0} poäng</p>}
       {!(t === 'journey' && view.myClueGuess && !view.myClueGuess.verdict) && <p className="result">{award ? `${fmtPts(award)} poäng${award > 0 ? '!' : ''}` : 'Inga poäng den här gången.'}</p>}
       {t === 'timeline' && <TimelineList years={view.timelines[me] ?? []} />}

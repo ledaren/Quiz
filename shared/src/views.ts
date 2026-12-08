@@ -3,6 +3,7 @@ import { cluePointsAt, currentItem } from './game';
 import { places } from './places';
 import { scoringText } from './rules';
 import { closestTeams } from './rounds/nearYear';
+import { fullHouseTeams } from './rounds/questions';
 import { sackValueAt } from './rounds/sack';
 import { choicesFor } from './choices';
 import { canSteal, grinchSecret, lastBeforePause, unmaskedHere } from './grinch';
@@ -11,6 +12,8 @@ export { places };
 
 export interface RevealInfo {
   /** nearYear: laget eller lagen som kom närmast */
+  /** questions: lag med alla frågor rätt på låten (Fullt hus-bonus) */
+  fullHouse?: string[];
   closest?: string[];
   /** intro: vad fel buzzar kostade (negativa poäng) */
   penalties?: Record<string, number>;
@@ -438,6 +441,7 @@ export function publicView(s: GameState): PublicView {
     v.reveal.points = Object.fromEntries(Object.entries(s.lastAwards ?? {}).filter(([, p]) => p > 0));
     if (type === 'timeline') v.reveal.placements = { ...s.placements };
     if (type === 'nearYear') v.reveal.closest = closestTeams(s);
+    if (type === 'questions') { const full = fullHouseTeams(s); if (full.length) v.reveal.fullHouse = full; }
     if (type === 'intro') {
       const pen = Object.entries(s.lastAwards ?? {}).filter(([, p]) => p < 0);
       if (pen.length) v.reveal.penalties = Object.fromEntries(pen);
