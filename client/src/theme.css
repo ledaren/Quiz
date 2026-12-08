@@ -645,6 +645,12 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 
 /* Tidslinjen vid facit */
 .screen-timeline .missed { color: #FFB3AA; font-weight: 800; }
+/* Tidslinjens facit: det vunna kortet glider in, ett felplacerat ligger överstruket där laget lade det. */
+.card-year.card-fresh { background: var(--saffron); box-shadow: 0 3px 0 var(--snow); animation: card-in .7s cubic-bezier(.2, 1.4, .4, 1) both; }
+.card-year.card-miss { background: transparent; color: #FFB3AA; box-shadow: none; border: 2px dashed #FFB3AA; animation: card-shake .5s .2s both; }
+.card-year.card-miss s { text-decoration-thickness: .12em; }
+@keyframes card-in { from { transform: translateX(-120%) rotate(-8deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes card-shake { 25% { transform: translateX(-.3em); } 75% { transform: translateX(.3em); } }
 /* Facit får plats under studioskylten även på 720p */
 .year-flip span { font-size: clamp(4rem, 10vw, 11rem); }
 .yl-track { height: 13em; }

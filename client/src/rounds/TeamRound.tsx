@@ -14,7 +14,7 @@ export const RULE_TEXT: Record<string, string> = {
   intro: 'Buzza så fort ni känner igen låten och säg titeln. Säger ni artisten också blir det bonus.',
   questions: 'Frågorna kommer en i taget medan låten spelar. Välj rätt av fyra alternativ – svaret låses direkt.',
   lyrics: 'Musiken stannar mitt i en rad. Ha mobilen redo – svarsrutan öppnas i samma stund som musiken tystnar, och då skriver ni hur raden fortsätter.',
-  timeline: 'Placera varje låt rätt på er tidslinje för att vinna kortet.',
+  timeline: 'Lyssna och placera kortet på er tidslinje medan låten spelar – före, mellan eller efter korten ni redan har. Rätt plats ger kortet.',
   film: 'Titta på bilden på TV:n och skriv vilken film den är från. Prata ihop er i laget – musiken spelar så att ingen hör er.',
   nearYear: 'Gissa vilket år den här inspelningen kom ut. Ni kan svara medan låten spelar. Ju närmare, desto fler poäng – och laget som kommer närmast får bonus.',
   journey: 'Ledtrådarna kommer en i taget, med musik. Gissa resmålet tidigt för fler poäng – men ni har bara en gissning.',
@@ -124,9 +124,17 @@ function TextAnswers({ view, act }: { view: TeamView; act: Act }) {
 export const slotLabel = (years: number[], i: number) =>
   i === 0 ? `Före ${years[0]}` : i === years.length ? `Efter ${years[years.length - 1]}` : `Mellan ${years[i - 1]} och ${years[i]}`;
 
-export function TimelineList({ years, slots, picked, onPick }: { years: number[]; slots?: boolean; picked?: number; onPick?: (slot: number) => void }) {
+/**
+ * Tidslinjen. Vid facit: `fresh` är platsen där det nya kortet just lades in (glider in),
+ * `miss` ett felplacerat kort, överstruket där laget lade det.
+ */
+export function TimelineList({ years, slots, picked, onPick, fresh, miss }: {
+  years: number[]; slots?: boolean; picked?: number; onPick?: (slot: number) => void;
+  fresh?: number; miss?: { slot: number; year: number };
+}) {
   const items: ReactElement[] = [];
   for (let i = 0; i <= years.length; i++) {
+    if (miss?.slot === i) items.push(<li key="miss" className="card-year card-miss" aria-label={`${miss.year}, fel plats`}><s>{miss.year}</s></li>);
     if (slots) {
       items.push(
         <li key={`s${i}`}>
@@ -136,7 +144,7 @@ export function TimelineList({ years, slots, picked, onPick }: { years: number[]
         </li>,
       );
     }
-    if (i < years.length) items.push(<li key={`y${i}`} className="card-year">{years[i]}</li>);
+    if (i < years.length) items.push(<li key={`y${i}`} className={`card-year${fresh === i ? ' card-fresh' : ''}`}>{years[i]}</li>);
   }
   return <ol className={`timeline${slots ? ' timeline-pick' : ''}`}>{items}</ol>;
 }
@@ -151,6 +159,13 @@ function TimelinePlacer({ view, act }: { view: TeamView; act: Act }) {
       {error && <p className="error" role="alert">{error}</p>}
     </>
   );
+}
+
+/** Tidslinjens facit: var kortet landade, eller var laget felaktigt lade det. */
+export function revealMarks(r: { winners: string[]; placements?: Record<string, number>; year?: number } | undefined, teamId: string): { fresh?: number; miss?: { slot: number; year: number } } {
+  const slot = r?.placements?.[teamId];
+  if (!r || slot === undefined || r.year === undefined) return {};
+  return r.winners.includes(teamId) ? { fresh: slot } : { miss: { slot, year: r.year } };
 }
 
 /** Poängen en gissning på ett visst steg är värd. */
@@ -236,7 +251,7 @@ export function TeamReveal({ view, act }: { view: TeamView; act?: Act }) {
       {fullHouse && <p className="result">Alla rätt på låten – bonus!</p>}
       {t === 'final' && <p className="result">Insats: {view.myWager ?? 0} poäng</p>}
       {!(t === 'journey' && view.myClueGuess && !view.myClueGuess.verdict) && <p className="result">{award ? `${fmtPts(award)} poäng${award > 0 ? '!' : ''}` : 'Inga poäng den här gången.'}</p>}
-      {t === 'timeline' && <TimelineList years={view.timelines[me] ?? []} />}
+      {t === 'timeline' && <TimelineList years={view.timelines[me] ?? []} {...revealMarks(r, me)} />}
     </section>
   );
 }

@@ -29,7 +29,7 @@ describe('scoringText', () => {
   });
   it('timeline: card points', () => {
     const r = round({ id: 'r', type: 'timeline', title: 'T', items: [song('a'), song('b')] });
-    expect(scoringText(r)).toBe('Rätt placerad: 1 p och kortet');
+    expect(scoringText(r)).toBe('Rätt placerad: 2 p och kortet');
   });
   it('journey: points per clue', () => {
     const r = round({ id: 'r', type: 'journey', title: 'L', items: [{ id: 'a', title: 'Svar', steps: [{ clue: '1' }, { clue: '2' }, { clue: '3' }] }] });

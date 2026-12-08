@@ -1,6 +1,6 @@
 import type { PublicView } from '@julquiz/shared';
 import { colorHex, fitName, TeamDot } from '../shared-ui';
-import { clueStepPoints, TimelineList } from './TeamRound';
+import { clueStepPoints, revealMarks, TimelineList } from './TeamRound';
 import { revealLeadsWithYear } from '../revealHead';
 import { pointsLabel, taskText } from '../taskText';
 import { ChoiceBoard, ChoiceSummary, questionOf } from './choices';
@@ -264,9 +264,9 @@ function Timelines({ view, highlight }: { view: PublicView; highlight?: number }
       {view.teams.map(t => (
         <div key={t.id} className="screen-timeline" style={{ ['--team' as string]: colorHex(t.color) }}>
           <p className="name">{t.name}</p>
-          <TimelineList years={view.timelines[t.id] ?? []} />
-          {highlight !== undefined && (view.reveal?.winners.includes(t.id) ? <p className="won">+ {highlight}</p>
-            : view.reveal?.placements?.[t.id] !== undefined ? <p className="missed">Fel plats</p> : null)}
+          <TimelineList years={view.timelines[t.id] ?? []} {...(highlight !== undefined ? revealMarks(view.reveal, t.id) : {})} />
+          {highlight !== undefined && (view.reveal?.winners.includes(t.id) ? <p className="won">Rätt – kortet är ert!</p>
+            : view.reveal?.placements?.[t.id] !== undefined ? <p className="missed">Fel plats</p> : <p className="missed">Inget svar</p>)}
         </div>
       ))}
     </div>

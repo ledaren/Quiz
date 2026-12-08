@@ -69,7 +69,9 @@ Svaren rättas automatiskt mot filmens namn (`title`) och titlarna i `accept` (t
 Medan bilden visas spelar quizets bakgrundsmusik (`backgroundMusic`) på sänkt volym, så att lagen kan diskutera utan att grannlaget hör. Har filmen en egen låt (`spotifyUri`, `startMs`, `song` som etikett i editorn) spelas den i stället, också sänkt. Musiken tystnar vid facit. Utan spellista och låt är det tyst.
 
 ### `timeline` – Tidslinje
-Minst 2 låtar. Den första är startkortet och dess år visas för alla. Varje följande låt placerar alla lag samtidigt på sin tidslinje. Rätt placering ger kortet och `cardPoints` (1).
+Minst 2 låtar. Den första är startkortet och dess år visas för alla. Varje följande låt placerar alla lag samtidigt på sin tidslinje, medan låten spelar: lagen kan välja plats när låten börjar (stängs av med `openOnPlay: false`, då trycker du **Öppna för svar**). Svarstid 45 s. Rätt placering ger kortet och `cardPoints` (2).
+
+Vid facit glider det vunna kortet in på sin plats på TV:n och i mobilen. Hos lag som placerade fel ligger kortet överstruket där de lade det, så att alla ser hur nära de var.
 
 ### `journey` – Vart är vi på väg?
 1–8 resmål. Varje resmål har `title` (svaret) och `steps`: 2–5 steg, det svåraste först. Varje steg har en ledtråd `clue` (högst 160 tecken) och kan ha en egen låt (`spotifyUri`, `startMs`) som spelas när steget visas. `song` är låtens namn och används bara som etikett i editorn – spelarna ser det aldrig. Ett steg kan också ha en bild (`image`, samma format som i Gissa filmen: `/media/…` eller en inbäddad data-URL) som visas på TV:n bredvid ledtråden. På TV:n kör en bil längs en påhittad karta: ett stopp per ledtråd med stegets poäng på skylten, och in i målet vid facit.
@@ -176,17 +178,17 @@ Antal av varje per lag, standard 1: `"powerups": { "joker": 1, "blocker": 1, "fi
 
 | Fält | Standard | Gäller |
 |------|----------|--------|
-| `answerSeconds` | 30 (20 för questions, 40 för lyrics, 45 för final) | nearYear, questions, sack, lyrics, film, timeline, final |
+| `answerSeconds` | 30 (20 för questions, 40 för lyrics, 45 för timeline och final, 60 för film) | nearYear, questions, sack, lyrics, film, timeline, final |
 | `correctPoints` | 3 | intro: rätt titel |
 | `artistBonus` | 1 | intro: extra när laget också säger artisten (0 = av) |
 | `wrongPenalty` | 1 | intro: avdrag för fel buzz, dras vid facit och aldrig under 0 (0 = av) |
-| `cardPoints` | 1 | timeline |
+| `cardPoints` | 2 | timeline |
 | `cluePoints` | `[10, 8, 6, 4, 2]` | journey: 1–6 positiva heltal, poäng per ledtrådssteg |
 | `sackPoints` | `[1, 2, 3, 4, 5]` | sack: 1–10 positiva heltal, vad varje fråga lägger i säcken |
 | `snippetSteps` | `[1000, 3000, 6000, 12000]` | snippet: 2–6 allt längre klipplängder i ms, 500–60000 |
 | `snippetPoints` | `[4, 3, 2, 1]` | snippet: 1–6 positiva heltal, poäng per steg |
 | `closestBonus` | 1 | nearYear: extra till laget som kom närmast (0 = av) |
-| `openOnPlay` | true | nearYear och questions: svaren (första frågan) öppnas när låten börjar spela |
+| `openOnPlay` | true | nearYear, timeline och questions: svaren (första frågan) öppnas när låten börjar spela |
 | `fullHouseBonus` | 1 | questions: extra för alla rätt på en låt med minst två frågor (0 = av) |
 | `nearScale` | `[{"within":0,"points":5},{"within":2,"points":3},{"within":5,"points":1}]` | nearYear: 1–5 rader, första raden vars `within` ≥ avståndet ger `points` |
 | `sliderMin`, `sliderMax` | 1950, 2025 (vidgas automatiskt så att rundans låtar ryms) | nearYear: sliderns intervall, inom 1900–2030; anger du egna måste låtarnas år rymmas |

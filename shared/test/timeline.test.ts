@@ -13,11 +13,19 @@ describe('timeline', () => {
     expect(s.itemIndex).toBe(1);
   });
 
-  it('a right placement adds the card sorted and gives a point', () => {
+  it('a right placement adds the card sorted and gives two points', () => {
     const s = run(answering(), { type: 'place', teamId: 'a', slot: 0, now: 1 }, { type: 'reveal' });
     expect(s.timelines.a).toEqual([1984, 1990]);
-    expect(s.lastAwards).toEqual({ a: 1 });
-    expect(score(s, 'a')).toBe(1);
+    expect(s.lastAwards).toEqual({ a: 2 });
+    expect(score(s, 'a')).toBe(2);
+  });
+
+  it('opens for placing when the song starts, with 45 s', () => {
+    const s = run(timeline(), { type: 'play', now: 1000 });
+    expect(s.phase).toBe('answering');
+    expect(s.answersClosesAt).toBe(46_000);
+    const off = run(gameWith({ type: 'timeline', items: [item('s', 1990), item('a', 1984)], settings: { openOnPlay: false } }), { type: 'play', now: 1000 });
+    expect(off.phase).toBe('playing');
   });
 
   it('a wrong placement gives nothing', () => {
@@ -29,7 +37,7 @@ describe('timeline', () => {
   it('an equal year is right on both sides', () => {
     let s = run(answering(), { type: 'reveal' }, { type: 'next' }, { type: 'openAnswers', now: 0 }); // låt b = 1990
     s = run(s, { type: 'place', teamId: 'a', slot: 0, now: 1 }, { type: 'place', teamId: 'b', slot: 1, now: 1 }, { type: 'reveal' });
-    expect(s.lastAwards).toEqual({ a: 1, b: 1 });
+    expect(s.lastAwards).toEqual({ a: 2, b: 2 });
     expect(s.timelines.a).toEqual([1990, 1990]);
   });
 
