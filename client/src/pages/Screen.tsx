@@ -30,6 +30,8 @@ function StageHead({ view, secondsLeft }: { view: PublicView; secondsLeft?: numb
     <header className="stage-head">
       {/* Finalen heter oftast "Finalen": då räcker rubriken, utan "FINAL" framför. */}
       <span className="stage-round">{view.final ? (/^final/i.test(view.roundTitle ?? '') ? '' : 'FINAL') : `Runda ${view.roundNo} av ${view.roundCount}`}<b>{view.roundTitle}</b></span>
+      {/* Grinchen i rubrikraden: där täcker den aldrig frågor, ledtrådar eller facitlistor. */}
+      <GrinchPeek view={view} inHead />
       <span className="stage-right">
         {view.phase === 'answering' && secondsLeft !== undefined && <span className={`stage-clock${secondsLeft <= 5 ? ' clock-hot' : ''}`} role="timer" aria-label={`${secondsLeft} sekunder kvar`}>⏱ {secondsLeft} s</span>}
         {view.roundType !== 'final' && <span className="stage-item">{itemLabel(view)}</span>}
@@ -327,7 +329,7 @@ export default function Screen() {
         )}
       </Stage>
       {!hold && <GrinchResult view={view} />}
-      <GrinchPeek view={view} />
+      {!IN_PLAY.has(view.phase) && <GrinchPeek view={view} />}
       <GrinchSteal view={view} />
       <GrinchOmen omen={omen} plucked={plucked} />
       <GrinchTraces view={view} traces={traces} />

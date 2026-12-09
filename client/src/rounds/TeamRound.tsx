@@ -5,7 +5,7 @@ import YearSlider from '../components/YearSlider';
 import { rangeFor } from '../yearSlider';
 import { fmtPts } from './Powerups';
 import { ChoiceAnswers, ChoiceResult } from './choices';
-import { pointsLabel } from '../taskText';
+import { lastClueWarning, pointsLabel } from '../taskText';
 import { SackAnswer, SackReveal } from './Sack';
 import { secs, SnippetGuess } from './Snippet';
 
@@ -203,7 +203,7 @@ function ClueGuessForm({ view, act }: { view: TeamView; act: Act }) {
       <ol className="clue-lines clue-lines-small">{(view.clues ?? []).map((c, i) => <li key={i}>{c}</li>)}</ol>
       {mine ? <p className="sent">Ni drog i bromsen på {clueStepPoints(view, mine.step)} p och gissade <strong>{mine.text}</strong>. Svaret avslöjas när resan är slut.</p> : (
         <form className="stack" onSubmit={e => { e.preventDefault(); if (text.trim()) void submit(); }}>
-          <p className="muted">Skriv resmålet och dra i bromsen för {pts} p – ni har bara en gissning.</p>
+          {lastClueWarning(view) ? <p className="clue-last">{lastClueWarning(view)}</p> : <p className="muted">Skriv resmålet och dra i bromsen för {pts} p – ni har bara en gissning.</p>}
           <input value={text} onChange={e => setText(e.target.value)} maxLength={120} placeholder="Vart är vi på väg?" aria-label="Er gissning" autoComplete="off" />
           <button className="btn btn-big btn-brake" disabled={sending || !text.trim()}>{brakeLabel(pts, view.jokers.includes(view.me.id) && !view.final)}</button>
         </form>

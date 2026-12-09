@@ -11,7 +11,7 @@ import { winnersText } from '../podium';
 import { itemWord, pointsLabel } from '../taskText';
 import { questionStep } from '../questionStep';
 import { grinchScript } from '../grinchScript';
-import { earlyCloseLabel, notWagered, notWageredLabel, stillWaiting } from '../earlyClose';
+import { earlyCloseLabel, notWagered, notWageredLabel, skipLabel, stillWaiting } from '../earlyClose';
 import { netLine } from '../netPoints';
 import { sackWaitingFor } from '../rounds/Sack';
 
@@ -129,6 +129,14 @@ export default function Host() {
   const [spotifyOpen, setSpotifyOpen] = useState(false);
   // Stänga svaren innan alla har svarat kräver två tryck, så att ett tryck i stressen inte avgör frågan.
   const [confirmEarly, setConfirmEarly] = useState(false);
+  // Visa facit direkt mitt i resan eller steg-introt kräver också två tryck.
+  const [confirmSkip, setConfirmSkip] = useState(false);
+  useEffect(() => { setConfirmSkip(false); }, [view?.phase, view?.itemNo, view?.clueStep, view?.roundNo]);
+  useEffect(() => {
+    if (!confirmSkip) return;
+    const t = setTimeout(() => setConfirmSkip(false), 4000);
+    return () => clearTimeout(t);
+  }, [confirmSkip]);
   // Ljudkollen i lobbyn. Utan godkänd ljudkoll kräver Starta runda 1 också två tryck.
   const [check, setCheck] = useState<SoundCheck>();
   const [checking, setChecking] = useState(false);
@@ -315,7 +323,13 @@ export default function Host() {
 
       {!view.intermission && ((view.phase === 'playing' && view.roundType !== 'intro' && !((view.roundType === 'journey' || view.roundType === 'snippet') && onLastClue(view))) || view.phase === 'answering') && (
         <div className="row host-secondary">
-          {view.phase === 'playing' && view.roundType !== 'final' && !view.answersOpened && <button className="btn btn-quiet" onClick={() => act({ type: 'reveal' })}>Visa facit direkt</button>}
+          {view.phase === 'playing' && view.roundType !== 'final' && !view.answersOpened && (
+            <button className={`btn btn-quiet${confirmSkip ? ' btn-wrong' : ''}`} onClick={() => {
+              // Resan och steg-intro: att hoppa över ledtrådar kan kosta ett lag chansen, så det kräver två tryck.
+              if (skipLabel(view) && !confirmSkip) { setConfirmSkip(true); return; }
+              setConfirmSkip(false); void act({ type: 'reveal' });
+            }}>{confirmSkip ? skipLabel(view) : 'Visa facit direkt'}</button>
+          )}
           {view.phase === 'answering' && view.roundType !== 'questions' && view.roundType !== 'nearYear' && view.roundType !== 'timeline' && <button className="btn btn-quiet" onClick={() => act({ type: 'closeAnswers' })}>Stäng svaren</button>}
         </div>
       )}

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { itemLabel, jokerHint, pointsLabel, taskText, unitWord, yearWinLabel } from '../src/taskText';
+import { itemLabel, jokerHint, lastClueWarning, pointsLabel, taskText, unitWord, yearWinLabel } from '../src/taskText';
 
 describe('taskText', () => {
   it('says what to listen for in each round type', () => {
@@ -57,5 +57,13 @@ describe('unitWord och jokerHint – rätt ord för rundan', () => {
     expect(jokerHint({ roundType: 'nearYear', roundNo: 1 }, 1)).toBe('🃏 Jokern dubblar en hel runda – en gång per kväll. Spara den till en runda ni är bra på!');
     expect(jokerHint({ roundType: 'film', roundNo: 3 }, 1)).toBe('🃏 Vill ni köra jokern på den här rundan? Gör det nu – innan första bilden.');
     expect(jokerHint({ roundType: 'nearYear', roundNo: 1 }, 2)).toContain('2 gånger per kväll');
+  });
+});
+
+describe('lastClueWarning – sista ledtråden i resan', () => {
+  it('bara på sista ledtråden', () => {
+    expect(lastClueWarning({ roundType: 'journey', clueStep: 4, clueCount: 5, cluePointsNow: 2 })).toBe('Sista ledtråden – 2 p. Bromsa nu eller aldrig!');
+    expect(lastClueWarning({ roundType: 'journey', clueStep: 3, clueCount: 5, cluePointsNow: 4 })).toBe('');
+    expect(lastClueWarning({ roundType: 'snippet', clueStep: 3, clueCount: 4, cluePointsNow: 1 })).toBe('');
   });
 });

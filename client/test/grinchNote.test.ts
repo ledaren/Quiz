@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { holdGrinchNote, NOTE_AT_S, OMEN_START_MS, omenAt, omenHoldMs } from '../src/rounds/Grinch';
+import { grinchHow, holdGrinchNote, NOTE_AT_S, OMEN_START_MS, omenAt, omenHoldMs } from '../src/rounds/Grinch';
 
 describe('holdGrinchNote', () => {
   it('the phone waits for the build-up only at the first entrance it saw happen', () => {
@@ -28,5 +28,12 @@ describe('omenHoldMs', () => {
     expect(omenHoldMs('eyes', 1500)).toBe(OMEN_START_MS + 3000);
     expect(omenHoldMs('flicker', 1500)).toBe(OMEN_START_MS + 1800);
     expect(omenHoldMs('hand', 5000)).toBe(5000);
+  });
+});
+
+describe('grinchHow – Grinchen får veta hur man stjäl', () => {
+  it('i pausen utan rundord, under spelet med rundans ord', () => {
+    expect(grinchHow()).not.toMatch(/låten|frågan|resan/);
+    expect(grinchHow('journey')).toBe('En gång före nästa paus: tryck ”Stjäl på den här resan” och välj ett lag – ni får allt de får på resan.');
   });
 });

@@ -311,7 +311,7 @@ export function GrinchAway({ view }: { view: PublicView }) {
 }
 
 /** TV:n under spelet: Grinchen kikar fram i hörnet med lagets namn. */
-export function GrinchPeek({ view }: { view: PublicView }) {
+export function GrinchPeek({ view, inHead }: { view: PublicView; inHead?: boolean }) {
   const g = view.grinch;
   if (!g || view.final || view.intermission || view.phase === 'lobby' || view.phase === 'finished') return null;
   if (view.phase === 'revealed' && view.reveal?.grinch) return null; // banderollen vid facit berättar redan
@@ -322,7 +322,7 @@ export function GrinchPeek({ view }: { view: PublicView }) {
   const who = g.teamId ? team?.name ?? '?' : 'Grinchen';
   const hiding = !g.teamId && !g.steal?.current ? `gömmer sig bland ${suspectsText((g.suspects ?? []).map(id => nameOf(view, id)))}` : text;
   return (
-    <div className={`grinch-peek${g.heart ? ' grinch-peek-heart' : ''}`} style={{ ['--team' as string]: g.teamId ? colorHex(team?.color ?? '') : 'var(--grinch)' }}>
+    <div className={`grinch-peek${inHead ? ' grinch-peek-head' : ''}${g.heart ? ' grinch-peek-heart' : ''}`} style={{ ['--team' as string]: g.teamId ? colorHex(team?.color ?? '') : 'var(--grinch)' }}>
       <GrinchFigure heart={g.heart} />
       <span className="grinch-peek-text"><strong>{who}</strong> {g.teamId ? text : hiding}</span>
     </div>
@@ -545,6 +545,16 @@ export function GrinchResult({ view }: { view: PublicView }) {
   );
 }
 
+/**
+ * Hur Grinchen stjäl, sagt direkt till Grinchen: knappen och vad den ger. I pausen (utan rundtyp) vet mobilen inte
+ * vad nästa runda är, så där står det utan "låt" eller "fråga".
+ */
+export function grinchHow(t?: PublicView['roundType']): string {
+  if (!t) return 'En gång före nästa paus: tryck på Stjäl-knappen i mobilen och välj ett lag – ni får allt de får den gången.';
+  const u = unitWord(t, 'steal');
+  return `En gång före nästa paus: tryck ”Stjäl på den här ${u}” och välj ett lag – ni får allt de får på ${u}.`;
+}
+
 /** Mobilen: Grinchens läge för laget och stöldknappen. */
 export function GrinchBar({ view, act }: { view: TeamView; act: Act }) {
   const [picking, setPicking] = useState(false);
@@ -562,9 +572,14 @@ export function GrinchBar({ view, act }: { view: TeamView; act: Act }) {
     if (g.hidden && view.phase !== 'revealed') return <p className="grinch-banner grinch-other">😈 Grinchen gömmer sig bland {suspectNames(view, g.suspects, me)}…</p>;
     return null;
   }
-  if (g.heart) return <p className="grinch-banner grinch-banner-heart">💚 Ert hjärta har vuxit tre storlekar! Ni stjäl inte längre.</p>;
+  // Hjärtat: hela beskedet vid facit där det växte, sedan bara en liten påminnelse.
+  if (g.heart) return r?.heart
+    ? <p className="grinch-banner grinch-banner-heart">💚 Ert hjärta har vuxit tre storlekar! Ni stjäl inte längre.</p>
+    : <p className="grinch-banner grinch-banner-heart grinch-banner-small" aria-label="Grinchens hjärta har vuxit">💚</p>;
   if (r?.targetId) return <p className="grinch-banner">{r.stolen ? `😈 Ni stal ${fmtPts(r.stolen, false)} poäng från ${nameOf(view, r.targetId)}!` : `😈 ${nameOf(view, r.targetId)} fick inga poäng – stölden gick tomhänt.`}</p>;
-  if (g.steal) return <p className="grinch-banner">😈 Ni stjäl från {nameOf(view, g.steal.targetId)}{g.steal.current ? ` på den här ${unitWord(view.roundType, 'steal')} – det är hemligt tills facit` : ''}.</p>;
+  if (g.steal?.current) return <p className="grinch-banner">😈 Ni stjäl från {nameOf(view, g.steal.targetId)} på den här {unitWord(view.roundType, 'steal')} – det är hemligt tills facit.</p>;
+  // Efter stölden: inte presens ("ni stjäl"), som om Grinchen stjäl igen.
+  if (g.steal) return <p className="grinch-banner">😈 Stölden är gjord – ni kan inte stjäla mer före nästa paus.</p>;
   const steal = (targetId: string) => {
     setError('');
     act({ type: 'grinchSteal', targetId }).then(() => setPicking(false)).catch(e => setError((e as Error).message));
@@ -575,7 +590,7 @@ export function GrinchBar({ view, act }: { view: TeamView; act: Act }) {
         <GrinchFigure />
         <div>
           <p className="grinch-panel-title">{g.hidden ? 'Ni är Grinchen – i hemlighet!' : 'Ni är Grinchen!'}</p>
-          <p className="muted">En gång före nästa paus: ta allt ett lag får på en låt.{g.hidden ? ' Ingen vet att det är ni förrän facit på den låten.' : ''}</p>
+          <p className="muted">{grinchHow(view.roundType)}{g.hidden ? ' Ingen vet att det är ni förrän facit.' : ''}</p>
         </div>
       </div>
       {g.lastChance && !picking && <p className="grinch-last">⏳ Sista chansen – nästa paus kommer efter den här {unitWord(view.roundType, 'steal')}!</p>}
@@ -656,8 +671,8 @@ export function GrinchPauseNote({ view }: { view: TeamView }) {
   const rule = 'En gång före nästa paus kan Grinchen ta allt ett lag får på en låt.';
   return <>{overlay}{mine
     ? <p className="grinch-banner">{g.hidden
-      ? '😈 Ni är Grinchen – i hemlighet! Ingen annan vet. När spelet fortsätter kan ni stjäla en gång.'
-      : '😈 Ni är Grinchen! När spelet fortsätter kan ni stjäla en gång.'}</p>
+      ? `😈 Ni är Grinchen – i hemlighet! Ingen annan vet. ${grinchHow()}`
+      : `😈 Ni är Grinchen! ${grinchHow()}`}</p>
     : (
       <p className="grinch-banner grinch-other">
         {g.hidden ? `😈 Grinchen gömmer sig bland ${suspectNames(view, g.suspects, view.me.id)}…` : `😈 Grinchen är ${nameOf(view, g.teamId)}.`}

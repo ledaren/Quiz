@@ -3,7 +3,7 @@ import { itemNet, type PublicView } from '@julquiz/shared';
 import { colorHex, fitName, TeamDot, teamLabel } from '../shared-ui';
 import { clueStepPoints, revealMarks, TimelineList } from './TeamRound';
 import { revealLeadsWithYear } from '../revealHead';
-import { pointsLabel, taskText } from '../taskText';
+import { lastClueWarning, pointsLabel, taskText } from '../taskText';
 import { ChoiceBoard, ChoiceSummary, questionOf } from './choices';
 import { fmtPts } from './Powerups';
 import { JourneyMap } from './JourneyMap';
@@ -92,6 +92,7 @@ export function ScreenPlaying({ view }: { view: PublicView }) {
           <p className="screen-kicker">Ledtråd {(view.clueStep ?? 0) + 1} av {view.clueCount}</p>
           <p className="clue-points" key={view.clueStep}>★ {view.cluePointsNow} p</p>
         </div>
+        {lastClueWarning(view) && <p className="clue-last" role="status">{lastClueWarning(view)}</p>}
         <JourneyMap key={`${view.roundNo}-${view.itemNo}`} step={view.clueStep ?? 0} count={view.clueCount ?? lines.length} points={view.cluePoints ?? []} arrived={false} itemKey={`${view.roundNo}-${view.itemNo}`} />
         <div className={`journey-body${image ? ' journey-body-image' : ''}`}>
           {/* Plats för alla ledtrådar från början, så att scenen inte krymper ett snäpp för varje ny. */}
@@ -197,7 +198,7 @@ export function ScreenReveal({ view }: { view: PublicView }) {
           const img = view.clueImages?.[i];
           return <li key={i}>{img && <img className="clue-thumb" src={img} alt="" />}{c}</li>;
         })}</ol>
-        <ul className="guesses">
+        <ul className="guesses guesses-journey">
           {view.teams.filter(team => guesses[team.id]).map(team => {
             const g = guesses[team.id];
             return (

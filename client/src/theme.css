@@ -524,7 +524,9 @@ em.pts-burst.pts-stolen s { opacity: .65; text-decoration-thickness: .12em; }
 .screen .guesses li:has(.clue-step) > span:not(.dot, .guess-name, .clue-step) { grid-area: 1 / 3; align-self: end; overflow-wrap: break-word; }
 .screen .guesses li:has(.clue-step) > .clue-step { grid-area: 2 / 3; justify-self: end; align-self: start; line-height: 1.2; }
 .screen .guesses li:has(.clue-step) > em { grid-area: 1 / 4 / 3 / 5; }
-.screen .guesses .clue-step { font-size: .7em; }
+/* Resans facit: "ledtråd 1 · 10 p" ska gå att läsa från soffan. */
+.screen .guesses .clue-step { font-size: .85em; color: var(--snow); opacity: .85; }
+.screen .guesses.guesses-journey { font-size: 1.5em; }
 .screen .guesses li.win { background: rgba(242, 178, 51, .14); box-shadow: inset 4px 0 0 var(--saffron), 0 0 1.2em rgba(242,178,51,.25); }
 
 /* Monitorram för filmbilden */
@@ -801,7 +803,8 @@ em.pts-burst.pts-stolen s { opacity: .65; text-decoration-thickness: .12em; }
 .choice-q { border: 0; padding: 0; margin: 0 0 1rem; }
 .choice-q legend { font-weight: 800; margin-bottom: .5rem; padding: 0; }
 .screen-mc { display: grid; gap: 1.6vw; width: min(80rem, 94vw); margin: 0 auto; }
-.screen-mc-q .screen-q { font-size: clamp(1.4rem, 2.8vw, 2.6rem); margin-bottom: .5em; }
+/* Frågan är det viktigaste på skärmen: vit och stor, som Tomtesäckens fråga. */
+.screen-mc-q .screen-q { font: clamp(1.8rem, 3.6vw, 3.4rem)/1.15 var(--display); color: var(--snow); margin-bottom: .5em; text-wrap: balance; text-shadow: 0 0 .35em var(--gold-glow); }
 .choice-board { display: grid; grid-template-columns: 1fr 1fr; gap: 1vw; }
 .choice-board .choice { min-height: 0; font-size: clamp(1.3rem, 2.6vw, 2.4rem); padding: .5em .8em; cursor: default; flex-wrap: wrap; }
 /* Fel alternativ mörkas med ett lager över brickan, inte med opacity: då skulle lagens chips mörkas med och bli oläsliga. */
@@ -1059,10 +1062,15 @@ em.pts-burst.pts-stolen s { opacity: .65; text-decoration-thickness: .12em; }
 }
 .grinch-peek .grinch-figure { width: 7vw; margin-bottom: -1.6vw; }
 .grinch-peek-text {
-  margin-bottom: 1vw; padding: .35vw .9vw; border-radius: 99px; font: 600 1.1vw/1.2 var(--body); color: var(--snow);
+  margin-bottom: 1vw; padding: .35vw .9vw; border-radius: 99px; font: 700 1.5vw/1.2 var(--body); color: var(--snow);
   background: color-mix(in srgb, var(--grinch-dark) 85%, black 15%); border: .2vw solid var(--team);
-  max-width: 22vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  max-width: 26vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
+/* Under spelet: i rubrikraden mellan rundtiteln och "Låt 1 av 3", så att den aldrig täcker facitlistorna. */
+.grinch-peek-head { position: static; margin-inline: auto; align-items: center; animation-name: grinch-peek-head; }
+.grinch-peek-head .grinch-figure { width: 4.2vw; margin: -1vw 0; }
+.grinch-peek-head .grinch-peek-text { margin: 0; }
+@keyframes grinch-peek-head { 0%, 88%, 100% { transform: none; } 92% { transform: rotate(-4deg) scale(1.06); } 96% { transform: rotate(3deg); } }
 .grinch-peek-heart { animation: none; }
 .grinch-peek-heart .grinch-peek-text { border-color: #E43B5A; }
 @keyframes grinch-peek { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(0); } 50% { transform: translateY(1.2vw) rotate(-3deg); } 56% { transform: translateY(-.4vw) rotate(2deg); } 62% { transform: translateY(0); } }
@@ -1217,6 +1225,7 @@ em.pts-burst.pts-stolen s { opacity: .65; text-decoration-thickness: .12em; }
 .grinch-banner { margin: .5rem 0; padding: .6rem .8rem; border-radius: 12px; text-align: center; font-weight: 700; background: color-mix(in srgb, var(--grinch) 30%, transparent); border: 2px solid var(--grinch); }
 .grinch-robbed { background: color-mix(in srgb, var(--lingon) 30%, transparent); border-color: var(--lingon); }
 .grinch-banner-heart { background: color-mix(in srgb, #E43B5A 25%, transparent); border-color: #E43B5A; }
+.grinch-banner-small { display: inline-block; padding: .2rem .6rem; font-size: 1.2rem; }
 .grinch-other { font-weight: 600; }
 .grinch-other-rule { display: block; margin-top: .25rem; font-weight: 400; font-size: .9em; }
 .grinch-panel { margin: .6rem 0; padding: .8rem; border-radius: 14px; background: color-mix(in srgb, var(--grinch-dark) 70%, transparent); border: 2px solid var(--grinch); display: grid; gap: .6rem; }
@@ -1285,3 +1294,7 @@ em.pts-burst.pts-stolen s { opacity: .65; text-decoration-thickness: .12em; }
 
 /* Tidslinjens facit: årtalet står också på korten, så det får vara mindre och lämna plats åt lagens linjer. */
 .reveal-timeline .year-flip span { font-size: clamp(3rem, 6.5vw, 7rem); }
+
+/* Resan: sista ledtråden – en varning på TV:n och i mobilen. */
+.clue-last { margin: .3em auto; padding: .25em .9em; border-radius: 99px; width: fit-content; font-weight: 800; color: var(--stage); background: var(--saffron); box-shadow: 0 0 1em var(--gold-glow); animation: clue-in .55s cubic-bezier(.2, .9, .3, 1.2) both; }
+.screen .clue-last { font: clamp(1.4rem, 2.4vw, 2.4rem)/1.2 var(--display); }

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { HostView } from '@julquiz/shared';
-import { earlyCloseLabel, notWagered, notWageredLabel, stillWaiting } from '../src/earlyClose';
+import { earlyCloseLabel, notWagered, notWageredLabel, skipLabel, stillWaiting } from '../src/earlyClose';
 
 const team = (id: string, connected = true) => ({ id, name: id, color: 'red', score: 0, connected });
 const v = (over: Partial<HostView>): HostView => ({
@@ -60,5 +60,17 @@ describe('earlyCloseLabel i fritext – skrivit eller klara', () => {
   });
   it('blandat: några skrivit, några inget', () => {
     expect(earlyCloseLabel(lyr({ answeredTeamIds: ['a'], texts: { a: { q: 'x' }, b: { q: 'y' }, c: { q: ' ' } } } as Partial<HostView>))).toBe('Säker? 1 lag har skrivit men inte tryckt Klara, 1 lag har inte svarat. Tryck igen');
+  });
+});
+
+describe('skipLabel – Visa facit direkt mitt i resan', () => {
+  it('säger hur mycket som hoppas över', () => {
+    expect(skipLabel({ roundType: 'journey', clueStep: 1, clueCount: 5 } as HostView)).toBe('Hoppa över 3 ledtrådar? Tryck igen');
+    expect(skipLabel({ roundType: 'journey', clueStep: 3, clueCount: 5 } as HostView)).toBe('Hoppa över 1 ledtråd? Tryck igen');
+    expect(skipLabel({ roundType: 'snippet', clueStep: 0, clueCount: 4 } as HostView)).toBe('Hoppa över 3 klipp? Tryck igen');
+  });
+  it('inget att hoppa över eller annan rundtyp: ett tryck räcker', () => {
+    expect(skipLabel({ roundType: 'journey', clueStep: 4, clueCount: 5 } as HostView)).toBe('');
+    expect(skipLabel({ roundType: 'nearYear' } as HostView)).toBe('');
   });
 });

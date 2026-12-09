@@ -70,3 +70,9 @@ export function jokerHint(v: Pick<PublicView, 'roundType' | 'roundNo'>, jokersEa
   }
   return `🃏 Vill ni köra jokern på den här rundan? Gör det nu – innan första ${unitWord(v.roundType, 'first')}.`;
 }
+
+/** Resan på sista ledtråden: den som inte bromsar nu är ute när facit kommer. */
+export function lastClueWarning(v: Pick<PublicView, 'roundType' | 'clueStep' | 'clueCount' | 'cluePointsNow'>): string {
+  if (v.roundType !== 'journey' || (v.clueCount ?? 0) < 2 || (v.clueStep ?? 0) < (v.clueCount ?? 0) - 1) return '';
+  return `Sista ledtråden – ${v.cluePointsNow ?? 0} p. Bromsa nu eller aldrig!`;
+}

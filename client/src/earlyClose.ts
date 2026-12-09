@@ -47,3 +47,12 @@ const names = (ns: string[]) => ns.length < 2 ? ns.join('') : `${ns.slice(0, -1)
 export function notWageredLabel(v: HostView): string {
   return `${names(notWagered(v))} har inte satsat – insatsen blir 0. Tryck igen`;
 }
+
+/** Bekräftelsen när quizmastern hoppar över återstående ledtrådar (resan) eller klipp (steg-intro); tom när inget hoppas över. */
+export function skipLabel(v: Pick<HostView, 'roundType' | 'clueStep' | 'clueCount'>): string {
+  if (v.roundType !== 'journey' && v.roundType !== 'snippet') return '';
+  const left = (v.clueCount ?? 0) - (v.clueStep ?? 0) - 1;
+  if (left <= 0) return '';
+  const what = v.roundType === 'journey' ? (left === 1 ? 'ledtråd' : 'ledtrådar') : 'klipp';
+  return `Hoppa över ${left} ${what}? Tryck igen`;
+}
