@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { PublicView } from '@julquiz/shared';
+import { itemNet, type PublicView } from '@julquiz/shared';
 import { colorHex, fitName, TeamDot, teamLabel } from '../shared-ui';
 import { clueStepPoints, revealMarks, TimelineList } from './TeamRound';
 import { revealLeadsWithYear } from '../revealHead';
@@ -25,7 +25,7 @@ function Questions({ view }: { view: PublicView }) {
   }
   return (
     <ol className="screen-questions">
-      {view.questions?.map(q => <li key={q.id}><span>{q.text}</span> <small className="q-pts">{pointsLabel(view.roundType, q.points)}</small></li>)}
+      {view.questions?.map(q => <li key={q.id}><span>{q.text}</span> <small className="q-pts">{pointsLabel(view, q.points)}</small></li>)}
     </ol>
   );
 }
@@ -231,11 +231,22 @@ export function ScreenReveal({ view }: { view: PublicView }) {
   return null;
 }
 
-/** "+N" som poppar upp vid facit; jokern syns som 🃏. */
+/**
+ * "+N" som poppar upp vid facit; jokern syns som 🃏. Har Grinchen stulit lagets poäng stryks de över
+ * och det laget faktiskt fick står bredvid ("+3 😈 0"), så att TV:n inte visar ett plus som ställningen inte har.
+ */
 export function PointsBurst({ view, teamId, delay = 0 }: { view: PublicView; teamId: string; delay?: number }) {
   const p = view.reveal?.points?.[teamId];
   if (!p) return null;
   const joker = view.jokers.includes(teamId) && !view.final;
+  const n = itemNet(view.reveal?.grinch, teamId, p);
+  if (n.stolen) {
+    return (
+      <em className="pts-burst pts-stolen" style={{ animationDelay: `${delay}ms` }} aria-label={`${fmtPts(p)} – Grinchen tog ${n.stolen}, kvar ${n.net}`}>
+        <s>{fmtPts(p)}</s> 😈 {n.net ? fmtPts(n.net) : '0'}
+      </em>
+    );
+  }
   return <em className="pts-burst" style={{ animationDelay: `${delay}ms` }}>{fmtPts(p)}{joker ? ' 🃏' : ''}</em>;
 }
 

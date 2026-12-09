@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { applyAction, createGame } from '../src/game';
+import { itemNet } from '../src/grinch';
 import { validateQuiz } from '../src/quiz';
 import { hostView, publicView, teamView } from '../src/views';
 import type { Action, GameState } from '../src/types';
@@ -113,6 +114,21 @@ describe('stölden', () => {
     expect(publicView(s).reveal?.points).toEqual({ a: 5 }); // +N visar lagets egna poäng
   });
 
+  it('facit visar netto: offret fick 0 på låten och Grinchen fick det stulna, precis som ställningen', () => {
+    const before = withGrinch();
+    const s = run(before, steal('b', 'a'), ...years(1990, 1950));
+    const r = publicView(s).reveal!;
+    const a = itemNet(r.grinch, 'a', r.points?.a ?? 0);
+    const b = itemNet(r.grinch, 'b', r.points?.b ?? 0);
+    expect(a).toEqual({ own: 5, stolen: 5, loot: 0, heart: 0, net: 0 });
+    expect(b).toEqual({ own: 0, stolen: 0, loot: 5, heart: 0, net: 5 });
+    expect(score(s, 'a') - score(before, 'a')).toBe(a.net);
+    expect(score(s, 'b') - score(before, 'b')).toBe(b.net);
+    // Ett lag som Grinchen inte rörde: netto är lagets egna poäng.
+    expect(itemNet(r.grinch, 'c', 3)).toEqual({ own: 3, stolen: 0, loot: 0, heart: 0, net: 3 });
+    expect(itemNet(undefined, 'a', 3).net).toBe(3);
+  });
+
   it('fick målet inga poäng går Grinchen tomhänt', () => {
     const s = run(withGrinch(['a', 'b', 'c']), steal('b', 'c'), ...years(1990, 1950, 1950));
     expect(score(s, 'b')).toBe(0);
@@ -164,6 +180,7 @@ describe('hjärtat växer', () => {
     const s = run(withGrinch(), ...years(1950, 1990));
     expect(score(s, 'b')).toBe(10);
     expect(publicView(s).reveal?.grinch).toEqual({ teamId: 'b', heart: 5 });
+    expect(itemNet(publicView(s).reveal?.grinch, 'b', 5)).toMatchObject({ own: 5, heart: 5, net: 10 });
     expect(publicView(s).grinch).toMatchObject({ heart: true, canSteal: false });
   });
 

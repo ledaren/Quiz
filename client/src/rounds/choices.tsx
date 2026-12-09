@@ -28,7 +28,7 @@ export function ChoiceAnswers({ view, act }: { view: TeamView; act: Act }) {
   };
   return (
     <div className="choice-q">
-      <p className="choice-legend">{questionOf(view) && <small className="q-of">{questionOf(view)}</small>}{q.text} <small className="q-pts-phone">{pointsLabel(view.roundType, q.points)}</small></p>
+      <p className="choice-legend">{questionOf(view) && <small className="q-of">{questionOf(view)}</small>}{q.text} <small className="q-pts-phone">{pointsLabel(view, q.points)}</small></p>
       <div className="choices">
         {(q.choices ?? []).map((c, i) => {
           const on = mine === c;

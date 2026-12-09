@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactElement } from 'react';
-import { cluePointsAt, type TeamView } from '@julquiz/shared';
+import { cluePointsAt, itemNet, type TeamView } from '@julquiz/shared';
+import { grinchTouched, netLine } from '../netPoints';
 import YearSlider from '../components/YearSlider';
 import { rangeFor } from '../yearSlider';
 import { fmtPts } from './Powerups';
@@ -97,7 +98,7 @@ function TextAnswers({ view, act }: { view: TeamView; act: Act }) {
     <form className="stack" onSubmit={e => { e.preventDefault(); void submit(); }}>
       {qs.map(q => (
         <label key={q.id} className="field">
-          <span>{q.text} <small className="q-pts-phone">{pointsLabel(view.roundType, q.points)}</small></span>
+          <span>{q.text} <small className="q-pts-phone">{pointsLabel(view, q.points)}</small></span>
           {view.myFifty?.options?.[q.id] && (
             <span className="fifty-options" role="group" aria-label="50/50-alternativ">
               {view.myFifty.options[q.id].map(o => (
@@ -200,6 +201,16 @@ function ClueGuessForm({ view, act }: { view: TeamView; act: Act }) {
   );
 }
 
+/**
+ * Vad laget fick på låten, netto: "+3 poäng!", eller med Grinchens del uträknad ("+3 −3 😈 = 0 poäng"),
+ * så att ett bestulet lag inte läser "+3" och Grinchen inte läser "Inga poäng" när den just stal.
+ */
+function pointsText(n: ReturnType<typeof itemNet>): string {
+  if (!n.own && !grinchTouched(n)) return 'Inga poäng den här gången.';
+  if (!grinchTouched(n)) return `${fmtPts(n.own)} poäng${n.own > 0 ? '!' : ''}`;
+  return `${netLine(n)} poäng${n.net > 0 ? '!' : ' på den här låten.'}`;
+}
+
 /** Lagets resultat vid facit, per grentyp. */
 export function TeamReveal({ view, act }: { view: TeamView; act?: Act }) {
   const r = view.reveal!;
@@ -250,7 +261,7 @@ export function TeamReveal({ view, act }: { view: TeamView; act?: Act }) {
       {line && <p className="result">{line}</p>}
       {fullHouse && <p className="result">Alla rätt på låten – bonus!</p>}
       {t === 'final' && <p className="result">Insats: {view.myWager ?? 0} poäng</p>}
-      {!(t === 'journey' && view.myClueGuess && !view.myClueGuess.verdict) && <p className="result">{award ? `${fmtPts(award)} poäng${award > 0 ? '!' : ''}` : 'Inga poäng den här gången.'}</p>}
+      {!(t === 'journey' && view.myClueGuess && !view.myClueGuess.verdict) && <p className="result">{pointsText(itemNet(r.grinch, me, award ?? 0))}</p>}
       {t === 'timeline' && <TimelineList years={view.timelines[me] ?? []} {...revealMarks(r, me)} />}
     </section>
   );

@@ -24,9 +24,14 @@ export function itemWord(t: PublicView['roundType']): string {
   return t === 'film' ? 'Bild' : t === 'journey' ? 'Resmål' : t === 'sack' ? 'Fråga' : 'Låt';
 }
 
-/** Poängen bredvid en fråga; tom i finalen, där insatsen avgör. */
-export function pointsLabel(t: PublicView['roundType'], points: number): string {
-  return t === 'final' ? '' : `${points} p`;
+/**
+ * Poängen bredvid en fråga; tom i finalen, där insatsen avgör.
+ * I Tomtesäcken ger frågan säckens värde för frågan, inte frågans egna poäng.
+ */
+export function pointsLabel(v: Pick<PublicView, 'roundType' | 'sackValue'>, points: number): string {
+  if (v.roundType === 'final') return '';
+  if (v.roundType === 'sack') return v.sackValue === undefined ? '' : `+${v.sackValue} p`;
+  return `${points} p`;
 }
 
 /** "Låt 2 av 5", "Bild 1 av 3" eller "Resmål 1 av 2". */

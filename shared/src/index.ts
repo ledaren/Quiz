@@ -9,3 +9,4 @@ export * from './rules';
 export * from './choices';
 export * from './mascots';
 export * from './estimate';
+export { itemNet, type ItemNet, type GrinchOutcome } from './grinch';

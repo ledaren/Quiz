@@ -7,6 +7,11 @@ export function sackValueAt(points: number[], index: number): number {
   return points[Math.min(index, points.length - 1)] ?? 0;
 }
 
+/** Så länge lagen har på sig att välja stanna eller fortsätta, räknat från facit (inklusive trumvirveln på TV:n). */
+export const SACK_CHOICE_MS = 11_500;
+/** Ett val som når servern strax efter tiden räknas ändå. */
+const SACK_CHOICE_GRACE_MS = 750;
+
 const isLast = (s: GameState) => s.itemIndex >= (currentRound(s)?.items.length ?? 1) - 1;
 
 /** Lag som fortfarande har säcken på spel. */
@@ -55,8 +60,12 @@ export const sackRules: RoundRules = {
       const st = s.sack?.[a.teamId];
       if (!st || st.rightAt !== s.itemIndex || st.status === 'bust') throw new GameError('Ni kan inte välja nu');
       if (isLast(s)) throw new GameError('Det här var sista frågan – potten är er');
+      // Tiden för valet är ute (med lite marginal för nätet): laget stannar.
+      const until = sackChoiceUntil(s);
+      if (a.now !== undefined && until !== undefined && a.now > until + SACK_CHOICE_GRACE_MS) throw new GameError(st.status === 'stayed' ? 'Tiden är ute – ni stannar' : 'Tiden är ute – ni kör vidare');
       if (a.stay && st.status === 'in') bank(s, a.teamId);
       if (!a.stay && st.status === 'stayed') unbank(s, a.teamId);
+      st.choseAt = s.itemIndex;
       return true;
     }
     return false;
@@ -92,3 +101,26 @@ export const sackRules: RoundRules = {
   },
   roundOver: s => !Object.values(s.sack ?? {}).some(st => st.status === 'in'),
 };
+
+/** Lag som kan välja stanna eller fortsätta på aktuell fråga (rätt svar, inte sista frågan). */
+export function sackChoosers(s: GameState): string[] {
+  if (currentRound(s)?.type !== 'sack' || s.phase !== 'revealed' || isLast(s)) return [];
+  return Object.entries(s.sack ?? {}).filter(([, st]) => st.status !== 'bust' && st.rightAt === s.itemIndex).map(([t]) => t);
+}
+
+/** Pågår valet på aktuell fråga, och till när (undefined om inget val pågår). */
+export function sackChoiceUntil(s: GameState): number | undefined {
+  const c = s.sackChoice;
+  return c && c.round === s.roundIndex && c.item === s.itemIndex && sackChoosers(s).length ? c.until : undefined;
+}
+
+/**
+ * Servern stämplar när valet efter en fråga tar slut, första gången facit visas med lag som kan välja.
+ * Klockan behövs för att alla skärmar ska räkna ner till samma tid, och reducern har ingen klocka vid facit.
+ */
+export function stampSackChoice(s: GameState, now: number): void {
+  if (!sackChoosers(s).length) return;
+  const c = s.sackChoice;
+  if (c && c.round === s.roundIndex && c.item === s.itemIndex) return;
+  s.sackChoice = { round: s.roundIndex, item: s.itemIndex, until: now + SACK_CHOICE_MS };
+}

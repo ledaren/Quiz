@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { cluePointsAt, type HostActionIn, type HostView, type SoundCheck, type SpotifyDevice } from '@julquiz/shared';
+import { cluePointsAt, itemNet, type HostActionIn, type HostView, type SoundCheck, type SpotifyDevice } from '@julquiz/shared';
 import { call, socket, useConnected, useOnConnect, useView } from '../socket';
 import { getClientId, startSpotifyLogin, takePendingTokens } from '../spotifyAuth';
 import { Qr, TeamDot, useJoinBase, useSecondsLeft } from '../shared-ui';
@@ -12,6 +12,8 @@ import { itemWord, pointsLabel } from '../taskText';
 import { questionStep } from '../questionStep';
 import { grinchScript } from '../grinchScript';
 import { earlyCloseLabel, stillWaiting } from '../earlyClose';
+import { netLine } from '../netPoints';
+import { sackWaitingFor } from '../rounds/Sack';
 
 /** Vart är vi på väg: quizmastern är på resmålets sista ledtråd. */
 const onLastClue = (v: HostView) => (v.clueStep ?? 0) >= (v.clueCount ?? 1) - 1;
@@ -28,7 +30,11 @@ export function unjudged(v: HostView): number {
 }
 const withUnjudged = (label: string, v: HostView) => (unjudged(v) ? `${label} (${unjudged(v)} odömda)` : label);
 
-function primaryStep(v: HostView): Step {
+/**
+ * Quizmasterns nästa steg. `sackLeft`: sekunder kvar av valet stanna eller fortsätta i Tomtesäcken
+ * (knappen väntar på valen, annars blir "Nästa runda" fel när ett lag sedan trycker Fortsätt).
+ */
+export function primaryStep(v: HostView, sackLeft?: number): Step {
   switch (v.phase) {
     // Lagen presenteras på TV:n först (när det finns lag), sedan börjar runda 1.
     case 'lobby': return v.teams.length && v.presentAt === undefined ? { label: 'Presentera lagen', action: { type: 'presentTeams' } } : { label: 'Starta runda 1', action: { type: 'startRound' } };
@@ -60,6 +66,11 @@ function primaryStep(v: HostView): Step {
     case 'revealed': {
       const left = (v.finalOrder?.length ?? 0) - (v.finalShown ?? 0);
       if (v.roundType === 'final' && left > 0) return { label: `Avslöja nästa lag (${left} kvar)`, action: { type: 'revealFinalTeam' } };
+      // Tomtesäcken: lagen har en stund på sig att välja; knappen väntar tills alla valt eller tiden är ute.
+      if (v.roundType === 'sack' && sackLeft) {
+        const waiting = sackWaitingFor(v);
+        if (waiting.length) return { label: `Väntar på val: ${waiting.join(', ')} (${sackLeft} s)`, action: { type: 'next' }, disabled: true };
+      }
       // Tomtesäcken: när ingen har säcken kvar på spel är rundan slut.
       const lastItem = v.itemNo >= v.itemCount || (v.roundType === 'sack' && !Object.values(v.sack ?? {}).some(r => r.status === 'in'));
       const lastRound = v.roundNo >= v.roundCount;
@@ -171,6 +182,7 @@ export default function Host() {
   };
 
   const secondsLeft = useSecondsLeft(view?.phase === 'answering' ? view.answersClosesAt : undefined);
+  const sackLeft = useSecondsLeft(view?.phase === 'revealed' ? view.sackChoiceUntil : undefined);
   const joinBase = useJoinBase();
 
   if (!authed) {
@@ -189,7 +201,7 @@ export default function Host() {
   }
   if (!view) return <main className="page"><p className="muted">Laddar…</p></main>;
 
-  const step = primaryStep(view);
+  const step = primaryStep(view, sackLeft);
   const item = view.item;
   const sorted = [...view.teams].sort((a, b) => b.score - a.score);
   const canPause = !view.intermission && (view.phase === 'roundIntro' || view.phase === 'playing' || view.phase === 'revealed');
@@ -273,7 +285,8 @@ export default function Host() {
           </> : view.roundType === 'final' ? <>
             <p className="muted">Kategori: <strong>{view.category}</strong></p>
             {view.finalOrder && <p className="muted">Avslöjat {view.finalShown ?? 0} av {view.finalOrder.length} lag</p>}
-          </> : view.roundType === 'nearYear' || view.roundType === 'timeline' ? <>
+          </> : view.roundType === 'sack' ? null /* frågan och säckens värde står i säckpanelen nedan */
+          : view.roundType === 'nearYear' || view.roundType === 'timeline' ? <>
             <p className="facit-year">{item.year}</p>
             <p className="facit-song">{item.artist} – {item.title}</p>
           </> : <>
@@ -284,7 +297,7 @@ export default function Host() {
             {view.roundType === 'lyrics' && item.pauseMs !== undefined && <p className="muted">Pausar vid {Math.round(item.pauseMs / 1000)} s</p>}
           </>}
           {item.questions && view.roundType !== 'film' && (
-            <ul className="facit-qs">{item.questions.map(q => <li key={q.id}>{q.text} <strong>{q.answer}</strong> <span className="muted">{pointsLabel(view.roundType, q.points)}</span></li>)}</ul>
+            <ul className="facit-qs">{item.questions.map(q => <li key={q.id}>{q.text} <strong>{q.answer}</strong> <span className="muted">{pointsLabel(view, q.points)}</span></li>)}</ul>
           )}
           {!view.intermission && <div className="row">
             {view.roundType !== 'journey' && (view.roundType !== 'final' || item.spotifyUri) && (
@@ -319,7 +332,7 @@ export default function Host() {
               <TeamDot team={t} />
               <span className="team-name">{t.name}{view.jokers.includes(t.id) && !view.final ? ' 🃏' : ''}{grinchMark(view, t.id)}</span>
               <span className="team-answer">{teamAnswerText(view, t.id)}{view.final && view.phase !== 'revealed' ? ` satsar ${view.wagers[t.id] ?? 0}` : ''}</span>
-              {view.phase === 'revealed' && view.awards[t.id] ? <span className="award">{fmtPts(view.awards[t.id])}</span> : null}
+              {view.phase === 'revealed' && netLine(itemNet(view.reveal?.grinch, t.id, view.awards[t.id] ?? 0)) ? <span className="award">{netLine(itemNet(view.reveal?.grinch, t.id, view.awards[t.id] ?? 0))}</span> : null}
               <span className="team-score">{fmtPts(t.score, false)}</span>
               <button className="btn-mini" aria-label={`Ta bort en poäng från ${t.name}`} onClick={() => act({ type: 'adjustScore', teamId: t.id, delta: -1 })}>−</button>
               <button className="btn-mini" aria-label={`Ge ${t.name} en poäng`} onClick={() => act({ type: 'adjustScore', teamId: t.id, delta: 1 })}>+</button>

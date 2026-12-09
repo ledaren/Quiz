@@ -507,7 +507,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
         : a.type === 'usePowerup' ? powerupAction(teamId, a)
         : a.type === 'placeWager' ? { type: 'placeWager', teamId, amount: Number(a.amount) }
         : a.type === 'grinchSteal' ? { type: 'grinchSteal', teamId, targetId: String(a.targetId ?? '') }
-        : a.type === 'sackChoice' ? { type: 'sackChoice', teamId, stay: a.stay === true }
+        : a.type === 'sackChoice' ? { type: 'sackChoice', teamId, stay: a.stay === true, now }
         : { type: 'guessClue', teamId, text: String(a.text ?? '') };
       rooms.dispatch(c, full);
       return {};

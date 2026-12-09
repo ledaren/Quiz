@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { applyAction, createGame, isMascot, MASCOTS, MOTTO_MAX, normalizeState, validateQuiz, type Action, type GameState } from '@julquiz/shared';
+import { applyAction, stampSackChoice, createGame, isMascot, MASCOTS, MOTTO_MAX, normalizeState, validateQuiz, type Action, type GameState } from '@julquiz/shared';
 import type { RoomRecord, Store } from './store';
 
 const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // utan I och O
@@ -58,6 +58,8 @@ export class RoomManager {
   dispatch(code: string, action: Action): GameState {
     const rec = this.get(code);
     rec.state = applyAction(rec.state, action);
+    // Tomtesäcken: valet stanna eller fortsätta får en tidsgräns från serverns klocka.
+    stampSackChoice(rec.state, Date.now());
     this.persist(rec.state.code, rec, action);
     this.scheduleClose(rec.state.code, rec.state);
     return rec.state;

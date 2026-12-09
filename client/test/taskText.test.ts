@@ -14,8 +14,10 @@ describe('taskText', () => {
     expect(taskText({ roundType: 'final', phase: 'playing', category: 'Julfilmer', questions: [{ id: 'q', text: 'Vilken film?', points: 1 }] })).toBe('Vilken film?');
   });
   it('the final question shows no points – the wager decides', () => {
-    expect(pointsLabel('final', 1)).toBe('');
-    expect(pointsLabel('film', 2)).toBe('2 p');
+    expect(pointsLabel({ roundType: 'final' }, 1)).toBe('');
+    expect(pointsLabel({ roundType: 'film' }, 2)).toBe('2 p');
+    // Tomtesäcken: säckens värde för frågan, inte frågans standardpoäng.
+    expect(pointsLabel({ roundType: 'sack', sackValue: 3 }, 2)).toBe('+3 p');
   });
   it('film uses the question text of the picture', () => {
     expect(taskText({ roundType: 'film', questions: [{ id: 'f', text: 'Vilken julfilm?', points: 1 }] })).toBe('Vilken julfilm?');

@@ -155,3 +155,32 @@ export function settleGrinch(s: GameState) {
   if (want.targetId) requireTeam(s, want.targetId).score -= want.stolen ?? 0;
   s.grinchResult = want;
 }
+
+/** Grinchens utfall på en låt, som det visas vid facit. */
+export interface GrinchOutcome { teamId: string; heart?: number; targetId?: string; stolen?: number }
+
+/** Ett lags poäng på en låt, uppdelat: egna poäng, vad Grinchen tog, vad Grinchen fick, och vad laget fick totalt. */
+export interface ItemNet {
+  /** poängen laget fick på låten (före stölden) */
+  own: number;
+  /** poängen Grinchen tog från laget */
+  stolen: number;
+  /** Grinchen: poängen den stal från ett annat lag */
+  loot: number;
+  /** Grinchen: extrapoängen när hjärtat växte */
+  heart: number;
+  /** det laget faktiskt fick på låten: own − stolen + loot + heart */
+  net: number;
+}
+
+/**
+ * Vad laget faktiskt fick på låten, efter Grinchen. Facit visar netto, så att ett bestulet lag inte ser "+3"
+ * medan ställningen står still, och Grinchen inte ser "Inga poäng" när den just stal.
+ */
+export function itemNet(grinch: GrinchOutcome | undefined, teamId: string, own: number): ItemNet {
+  const stolen = grinch?.targetId === teamId ? grinch.stolen ?? 0 : 0;
+  const isGrinch = grinch?.teamId === teamId;
+  const loot = isGrinch ? grinch.stolen ?? 0 : 0;
+  const heart = isGrinch ? grinch.heart ?? 0 : 0;
+  return { own, stolen, loot, heart, net: own - stolen + loot + heart };
+}

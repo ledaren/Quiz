@@ -493,6 +493,8 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .rights span.no { border-color: rgba(255, 253, 247, .22); color: rgba(255, 253, 247, .72); box-shadow: none; }
 /* "+N" vid facit: poppar upp efter lagnamnet, i guld. */
 .pts-burst, .guesses em.pts-burst, .rights .pts-burst { display: inline-block; margin-left: .45em; padding: 0 .45em; border-radius: .5em; font: 400 1.1em/1.2 var(--display); font-style: normal; color: var(--spruce); background: var(--saffron); box-shadow: 0 0 .8em var(--gold-glow, rgba(242,178,51,.6)); animation: pts-up .7s cubic-bezier(.2,.8,.3,1.4) both; }
+em.pts-burst.pts-stolen { color: var(--snow); background: #4E6B2A; box-shadow: 0 0 .8em rgba(160,200,90,.5); }
+em.pts-burst.pts-stolen s { opacity: .65; text-decoration-thickness: .12em; }
 .intro-points { margin: 0 0 .6em; font-size: clamp(1.6rem, 3.2vw, 3rem); }
 .intro-points .pts-burst { margin: 0; }
 .intro-penalties { margin: 0 0 .6em; font-size: clamp(1.1rem, 2vw, 1.8rem); color: var(--muted); }
@@ -1231,6 +1233,10 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .sack-state { font-size: .9em; color: var(--muted); }
 .sack-stay { box-shadow: 0 0 0 3px var(--saffron); }
 .sack-home { opacity: .75; }
+.sack-think { box-shadow: 0 0 0 3px rgba(255,253,247,.35); }
+.sack-think .sack-state { font-style: italic; opacity: .85; }
+.sack-clock { color: var(--snow); }
+.sack-time { font-weight: 600; margin: .8em 0 .2em; }
 /* Sprack: tydligt utslagen men namnet ska gå att läsa från soffan (opacity .4 gjorde det mörkt mot mörkt). */
 .sack-bust { transform: scale(.94); filter: grayscale(.7); }
 .sack-bust .sack-pot { color: var(--muted); text-decoration: line-through; }

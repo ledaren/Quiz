@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { applyAction, GameError } from '../src/game';
+import { applyAction, GameError, SACK_CHOICE_MS, stampSackChoice } from '../src/game';
 import { choicesFor } from '../src/choices';
 import { validateQuiz } from '../src/quiz';
 import { publicView } from '../src/views';
@@ -119,4 +119,33 @@ describe('Tomtesäcken', () => {
     expect(v.sackValue).toBe(1);
   });
 
+  describe('valet stanna eller fortsätta har en tidsgräns', () => {
+    const revealed = (now = 5000) => { const s = run(sack(), play(), pick('a'), pick('b')); stampSackChoice(s, now); return s; };
+    it('servern stämplar tiden en gång per fråga, och TV:n får den', () => {
+      const s = revealed();
+      expect(s.sackChoice).toEqual({ round: 0, item: 0, until: 5000 + SACK_CHOICE_MS });
+      stampSackChoice(s, 9000);
+      expect(s.sackChoice?.until).toBe(5000 + SACK_CHOICE_MS);
+      expect(publicView(s).sackChoiceUntil).toBe(5000 + SACK_CHOICE_MS);
+    });
+    it('förvalet stanna syns inte som ett val förrän laget tryckt', () => {
+      let s = revealed();
+      expect(publicView(s).sack?.a).toEqual({ pot: 1, status: 'stayed', canChoose: true });
+      s = run(s, { type: 'sackChoice', teamId: 'a', stay: true, now: 6000 });
+      expect(publicView(s).sack?.a).toEqual({ pot: 1, status: 'stayed', canChoose: true, chose: true });
+    });
+    it('ett val efter tiden tas inte emot', () => {
+      const s = revealed();
+      expect(() => applyAction(s, { type: 'sackChoice', teamId: 'a', stay: false, now: 5000 + SACK_CHOICE_MS + 2000 })).toThrow(/Tiden är ute – ni stannar/);
+      expect(sackOf(run(s, { type: 'sackChoice', teamId: 'a', stay: false, now: 5000 + SACK_CHOICE_MS + 100 }), 'a').status).toBe('in');
+    });
+    it('ingen tid när inget lag kan välja, och ingen på sista frågan', () => {
+      const none = run(sack(), play(), pick('a', false), pick('b', false));
+      stampSackChoice(none, 1);
+      expect(none.sackChoice).toBeUndefined();
+      const last = run(sack(2), play(), pick('a'), pick('b'), choose('a', false), next, pick('a'));
+      stampSackChoice(last, 1);
+      expect(publicView(last).sackChoiceUntil).toBeUndefined();
+    });
+  });
 });

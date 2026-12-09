@@ -6,7 +6,7 @@ import { closestTeams } from './rounds/nearYear';
 import { fullHouseTeams } from './rounds/questions';
 import { maxWager } from './rounds/final';
 import { lineVerdict } from './titleMatch';
-import { sackValueAt } from './rounds/sack';
+import { sackChoiceUntil, sackValueAt } from './rounds/sack';
 import { choicesFor } from './choices';
 import { canSteal, grinchSecret, lastBeforePause, unmaskedHere } from './grinch';
 import { estimateRound } from './estimate';
@@ -113,7 +113,9 @@ export interface PublicView {
   /** intro: buzzen dömdes rätt med artisten */
   buzzArtist?: boolean;
   /** Tomtesäcken: varje lags säck; canChoose när laget just svarat rätt och får välja stanna eller fortsätta */
-  sack?: Record<string, { pot: number; status: 'in' | 'stayed' | 'bust'; lost?: number; canChoose?: true }>;
+  sack?: Record<string, { pot: number; status: 'in' | 'stayed' | 'bust'; lost?: number; canChoose?: true; chose?: true }>;
+  /** sack: valet stanna eller fortsätta pågår till den här tiden (serverns klocka) */
+  sackChoiceUntil?: number;
   /** Tomtesäcken: vad aktuell fråga lägger i säcken, och värdet för varje fråga i rundan */
   sackValue?: number;
   sackLadder?: number[];
@@ -410,7 +412,10 @@ export function publicView(s: GameState): PublicView {
       pot: st.pot, status: st.status,
       ...(st.lost !== undefined ? { lost: st.lost } : {}),
       ...(s.phase === 'revealed' && !last && st.status !== 'bust' && st.rightAt === s.itemIndex ? { canChoose: true as const } : {}),
+      ...(s.phase === 'revealed' && st.choseAt === s.itemIndex ? { chose: true as const } : {}),
     }]));
+    const until = sackChoiceUntil(s);
+    if (until !== undefined) v.sackChoiceUntil = until;
   }
   if (type === 'intro' && round) v.introPoints = { artistBonus: round.settings.artistBonus, wrongPenalty: round.settings.wrongPenalty };
   if (type === 'nearYear' && round) v.yearRange = { min: round.settings.sliderMin, max: round.settings.sliderMax };
