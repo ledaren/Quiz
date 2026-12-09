@@ -104,11 +104,19 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .team-list { list-style: none; margin: 0; padding: 0; }
 .team-list li { display: flex; align-items: center; gap: .6rem; padding: .5rem 0; border-top: 1px solid var(--spruce-3); }
 .team-list li:first-child { border-top: 0; }
-.team-list .team-name { flex: 1; font-weight: 600; }
+/* min-width: 0 och anywhere: ett långt ord i lagnamnet bryts i stället för att trycka knapparna utanför skärmen. */
+.team-list .team-name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
 .team-answer { font-family: var(--display); color: var(--muted); min-width: 3.5rem; text-align: right; }
+/* Inget svar än: ge platsen till lagnamnet i stället för en tom kolumn. */
+.team-answer:empty { min-width: 0; }
 .award { color: var(--saffron); font-weight: 800; }
 .team-score { font: 1.25rem var(--display); min-width: 2.5rem; text-align: right; }
-.sticky-action { position: fixed; left: 0; right: 0; bottom: 0; padding: .75rem 1rem calc(.75rem + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--spruce) 35%); }
+/* Heltäckande bakgrund: Ångra och Paus i raden ovanför huvudknappen får aldrig ligga ovanpå sidans text.
+   Toningen ligger ovanför raden, i ::before, och tar inte emot tryck. */
+.sticky-action { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; padding: .75rem 1rem calc(.75rem + env(safe-area-inset-bottom)); background: var(--spruce); }
+.sticky-action::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 1.5rem; background: linear-gradient(transparent, var(--spruce)); pointer-events: none; }
+/* Knappraden kan bli hög (Ångra + domslut i tre knappar), så quizmasterns sida behöver plats under sista panelen. */
+.page.host { padding-bottom: 16rem; }
 .sticky-action .btn { max-width: 38rem; margin: 0 auto; display: block; }
 
 /* Join */
@@ -541,6 +549,7 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .team-bar { margin: -1rem -1rem 1.25rem; padding: .8rem 1rem; background: linear-gradient(90deg, color-mix(in srgb, var(--team) 45%, var(--stage)), var(--stage)); border-bottom: 4px solid var(--team); box-shadow: 0 0 1.5rem color-mix(in srgb, var(--team) 35%, transparent); }
 .team-bar .team-name { color: var(--snow); text-shadow: 0 0 .4em var(--team); }
 .page.team .panel, .page.team .answer { background: rgba(11, 2, 4, .5); border-radius: 14px; }
+.page.team .answer { padding: 1rem; }
 .page.team .wait h2 { color: var(--saffron); text-shadow: 0 0 .35em var(--gold-glow); }
 .buzz:not(:disabled) { animation: buzz-glow 1.6s ease-in-out infinite; }
 @keyframes buzz-glow {
