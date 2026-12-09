@@ -201,6 +201,17 @@ function Lobby({ view }: { view: TeamView }) {
 /** Rundans presentation i mobilen: namn, vad man gör och poängen. */
 function RoundIntro({ view }: { view: TeamView }) {
   const [rule, scoring] = ruleText(view).split('\n');
+  // Finalen: insatsformuläret står under och har en tidsgräns. Introt hålls kort, så att knappen "Satsa" syns
+  // utan att man behöver scrolla. Reglerna (minsta insats, vinna/förlora) visar formuläret själv.
+  if (view.final) {
+    return (
+      <section className="wait wait-final">
+        <h2>{view.roundTitle}</h2>
+        {view.category && <p className="final-category">Kategori: <strong>{view.category}</strong></p>}
+        <p>{rule}</p>
+      </section>
+    );
+  }
   return (
     <section className="wait">
       <p className="muted">{view.final ? 'Finalen' : `Runda ${view.roundNo} av ${view.roundCount}`}</p>

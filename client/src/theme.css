@@ -133,6 +133,8 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .team-bar .team-score { font: 1.5rem var(--display); }
 .wait { text-align: center; padding: 3rem 0; }
 .wait h2 { font-size: 2rem; }
+.wait-final { padding: 1rem 0 .5rem; }
+.wait-final h2 { margin-bottom: .25em; }
 .answer-head { font: 1.5rem var(--display); display: flex; justify-content: space-between; }
 .sent { color: var(--muted); text-align: center; margin-top: .75rem; }
 .reveal-mini { text-align: center; padding-top: 1.5rem; }
