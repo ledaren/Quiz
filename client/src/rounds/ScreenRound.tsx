@@ -94,7 +94,8 @@ export function ScreenPlaying({ view }: { view: PublicView }) {
         </div>
         <JourneyMap key={`${view.roundNo}-${view.itemNo}`} step={view.clueStep ?? 0} count={view.clueCount ?? lines.length} points={view.cluePoints ?? []} arrived={false} itemKey={`${view.roundNo}-${view.itemNo}`} />
         <div className={`journey-body${image ? ' journey-body-image' : ''}`}>
-          <ol className="clue-lines clue-lines-journey">
+          {/* Plats för alla ledtrådar från början, så att scenen inte krymper ett snäpp för varje ny. */}
+          <ol className="clue-lines clue-lines-journey" style={{ ['--n' as string]: view.clueCount ?? lines.length }}>
             {lines.map((c, i) => <li key={`${view.itemNo}-${i}`} className={i === lines.length - 1 ? 'clue-new' : 'clue-old'}>{c}</li>)}
           </ol>
           {image && <div className="monitor journey-still" key={`${view.itemNo}-${view.clueStep}`}><img className="film-still" src={image} alt={`Bild till ledtråd ${(view.clueStep ?? 0) + 1}`} /></div>}
@@ -153,22 +154,25 @@ export function ScreenReveal({ view }: { view: PublicView }) {
     // Svaret står redan stort överst (textraden eller filmtiteln). Då upprepas det inte i frågeraden ovanför lagens svar.
     const big = (t === 'film' ? r.title : line)?.trim().toLowerCase();
     const repeats = (id: string) => qs.length === 1 && !!big && r.questionAnswers?.[id]?.trim().toLowerCase() === big;
+    // Poängen står på lagets rad i listan, så brickraden (Rights) behövs inte: den gjorde scenen så hög att TV:n krympte den.
     return (
       <div className="screen-center reveal">
         {line && <p className="lyric-line">♪ {line} ♪</p>}
         {head}
-        <Rights view={view} />
         <div className={`screen-qas${qs.length > 1 ? ' screen-qas-cols' : ''}`}>
           {qs.map(q => (
             <div key={q.id} className="screen-qa">
               {!repeats(q.id) && <p className="screen-q">{q.text} <strong>{r.questionAnswers?.[q.id]}</strong></p>}
-              <ul className="guesses">
-                {view.teams.filter(team => r.texts?.[team.id]?.[q.id] !== undefined).map(team => {
+              <ul className="guesses guesses-text">
+                {view.teams.map((team, i) => {
                   const v = r.judgments?.[team.id]?.[q.id];
+                  // Med en enda fråga är lagets poäng frågans poäng; med flera står ✓ och ½ per fråga.
+                  const mark = qs.length === 1 && v !== 'wrong' && r.points?.[team.id] ? <PointsBurst view={view} teamId={team.id} delay={350 + i * 120} />
+                    : v === 'right' ? <em>✓</em> : v === 'half' ? <em>½</em> : null;
                   return (
                     <li key={team.id} className={v === 'right' ? 'win' : v === 'half' ? 'half' : ''}>
-                      <TeamDot team={team} /> <span className="guess-name">{team.name}</span> <span>{r.texts![team.id][q.id] || '–'}</span>
-                      {v === 'right' ? <em>✓</em> : v === 'half' ? <em>½</em> : null}
+                      <TeamDot team={team} /> <span className="guess-name">{team.name}</span> <span>{r.texts?.[team.id]?.[q.id] || '–'}</span>
+                      {mark}
                     </li>
                   );
                 })}
@@ -179,7 +183,8 @@ export function ScreenReveal({ view }: { view: PublicView }) {
       </div>
     );
   }
-  if (t === 'timeline') return <div className="screen-center reveal">{head}<Rights view={view} /><Timelines view={view} highlight={r.year} /></div>;
+  // Poängen står i lagets egen kolumn (ingen brickrad ovanför: den gjorde scenen för hög).
+  if (t === 'timeline') return <div className="screen-center reveal reveal-timeline">{head}<Timelines view={view} highlight={r.year} /></div>;
   if (t === 'journey') {
     const guesses = r.clueGuesses ?? {};
     return (
@@ -302,12 +307,13 @@ function Brakes({ view }: { view: PublicView }) {
 
 function Timelines({ view, highlight }: { view: PublicView; highlight?: number }) {
   return (
-    <div className="screen-timelines">
-      {view.teams.map(t => (
-        <div key={t.id} className="screen-timeline" style={{ ['--team' as string]: colorHex(t.color) }}>
+    // Alla lag på en rad: radbrytna tidslinjer gjorde scenen så hög att TV:n krympte den till hälften.
+    <div className="screen-timelines" style={{ ['--n' as string]: view.teams.length }}>
+      {view.teams.map((t, i) => (
+        <div key={t.id} className={`screen-timeline${highlight !== undefined && view.reveal?.winners.includes(t.id) ? ' tl-won' : ''}`} style={{ ['--team' as string]: colorHex(t.color) }}>
           <p className="name">{t.name}</p>
           <TimelineList years={view.timelines[t.id] ?? []} {...(highlight !== undefined ? revealMarks(view.reveal, t.id) : {})} />
-          {highlight !== undefined && (view.reveal?.winners.includes(t.id) ? <p className="won">Rätt – kortet är ert!</p>
+          {highlight !== undefined && (view.reveal?.winners.includes(t.id) ? <p className="won">Rätt!<PointsBurst view={view} teamId={t.id} delay={350 + i * 120} /></p>
             : view.reveal?.placements?.[t.id] !== undefined ? <p className="missed">Fel plats</p> : <p className="missed">Inget svar</p>)}
         </div>
       ))}

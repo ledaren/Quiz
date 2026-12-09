@@ -51,17 +51,17 @@ function RoundIntro({ view }: { view: PublicView }) {
         {view.scoring && <ul className="rule-points">{view.scoring.split(' · ').map(p => <li key={p}>{p}</li>)}</ul>}
         {view.roundType === 'timeline' && view.startYear && <p className="rule-extra">Alla börjar med startkortet <strong>{view.startYear}</strong></p>}
       </div>
-      {view.final ? <><Wagered view={view} /><ScoreLine view={view} /></> : jokers && <p className="joker-hint">🃏 Jokern dubblar rundans poäng – använd den nu, innan första låten!</p>}
+      {view.final ? <><ScoreLine view={view} /><p className="screen-sub">{view.wageredTeamIds.length} av {view.teams.length} lag har satsat</p></> : jokers && <p className="joker-hint">🃏 Jokern dubblar rundans poäng – använd den nu, innan första låten!</p>}
     </div>
   );
 }
 
-/** Finalen: ställningen inför insatserna, så att alla vet vad de spelar om. */
+/** Finalen: ställningen inför insatserna, så att alla vet vad de spelar om. Lag som har satsat får en bock. */
 function ScoreLine({ view }: { view: PublicView }) {
   const teams = [...view.teams].sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, 'sv'));
   return (
     <ol className="final-board final-board-row">
-      {teams.map(t => <li key={t.id} style={{ ['--team' as string]: colorHex(t.color) }}><span className="fb-name">{t.name}</span> <strong className="fb-score">{t.score}</strong></li>)}
+      {teams.map(t => <li key={t.id} className={view.wageredTeamIds.includes(t.id) ? 'fb-wagered' : ''} style={{ ['--team' as string]: colorHex(t.color) }}><span className="fb-name">{t.name}</span> <strong className="fb-score">{t.score}</strong></li>)}
     </ol>
   );
 }
@@ -130,7 +130,8 @@ export default function Screen() {
   const { omen, plucked } = useGrinchOmen(view, () => { if (started && prevView.current) sfx.play('omen', prevView.current.sfx); });
 
   // Ljud vid övergångar som TV:n själv ser. Föregående vy uppdateras alltid, så missade ljud spelas aldrig i efterhand.
-  useEffect(() => {
+  // Layout-effekt: "Och svaret är…" måste slås på innan webbläsaren ritar, annars blinkar facit fram först.
+  useLayoutEffect(() => {
     if (!view) return;
     const prev = prevView.current;
     prevView.current = view;

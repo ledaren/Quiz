@@ -150,7 +150,8 @@ export function Standings({ data, view, onStep }: { data: StandingsData; view: P
           ))}
         </ol>
       )}
-      {data.final && allIn && data.teams[0] && <><p className="st-winner">Grattis, {winnersText(data.teams)}!</p>{winner === 'done' && <Confetti />}</>}
+      {/* Raden finns från början (osynlig), så att scenen inte krymper när den dyker upp. */}
+      {data.final && data.teams[0] && <><p className="st-winner" style={allIn ? undefined : { visibility: 'hidden' }}>Grattis, {winnersText(data.teams)}!</p>{allIn && winner === 'done' && <Confetti />}</>}
       {winner === 'on' && <WinnerScreen teams={data.teams} />}
       {!data.final && data.nextRoundTitle && <p className="screen-sub">Nästa: {data.nextRoundTitle}</p>}
     </div>

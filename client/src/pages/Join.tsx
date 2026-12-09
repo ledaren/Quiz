@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { MASCOTS, mascotEmoji, MOTTO_MAX, type TeamView } from '@julquiz/shared';
 import { call, useConnected, useOnConnect, useView } from '../socket';
@@ -66,7 +66,8 @@ export default function Join() {
   const prevView = useRef<TeamView>(undefined);
   const [holding, setHolding] = useState(false);
   const holdTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => {
+  // Layout-effekt: väntan slås på innan webbläsaren ritar, så att facit inte blinkar fram först.
+  useLayoutEffect(() => {
     if (!view) return;
     const prev = prevView.current;
     prevView.current = view;

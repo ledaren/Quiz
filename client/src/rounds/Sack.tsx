@@ -22,7 +22,8 @@ export function sackStatus(row: SackRow | undefined, phase: PublicView['phase'])
 /** TV:n: varje lags säck som en bricka med potten. */
 export function SackRowBoard({ view }: { view: PublicView }) {
   return (
-    <div className="sack-row">
+    // En rad för alla lag: radbrytningen gjorde scenen så hög att TV:n krympte allt.
+    <div className="sack-row" style={{ ['--n' as string]: view.teams.length }}>
       {view.teams.map(t => {
         const row = view.sack?.[t.id];
         const state = row?.status === 'bust' ? 'sack-bust' : row?.status === 'stayed' && !row.canChoose ? 'sack-home' : row?.status === 'stayed' ? 'sack-stay' : 'sack-in';
@@ -44,7 +45,8 @@ export function SackScreen({ view }: { view: PublicView }) {
   const q = view.questions?.[0];
   return (
     <div className="screen-center sack-screen">
-      <p className="screen-kicker">Fråga {view.itemNo} av {view.itemCount} · <span className="sack-value">+{valueNow(view)} p i säcken</span></p>
+      {/* "Fråga N av M" står redan i studioskylten. */}
+      <p className="screen-kicker sack-value">+{valueNow(view)} p i säcken</p>
       {q && <h1 className="task-title sack-q">{q.text}</h1>}
       {q && <ChoiceBoard view={view} q={q} />}
       {view.phase === 'revealed' && !isLast(view) && Object.values(view.sack ?? {}).some(r => r.canChoose) && (
