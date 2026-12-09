@@ -19,10 +19,18 @@ export function grinchCandidate(s: GameState): string | undefined {
   return s.teams.filter(t => t.score === low).sort((a, b) => a.name.localeCompare(b.name, 'sv'))[0].id;
 }
 
-/** Lagen i nedre halvan (sist först): bland dem gömmer sig Grinchen från andra pausen. */
+/** Så många lag behöver Grinchen gömma sig bland: med två misstänkta vet det andra laget direkt vem det är. */
+export const MIN_SUSPECTS = 3;
+
+/**
+ * Lagen som den hemliga Grinchen gömmer sig bland från andra pausen (sist först): nedre halvan, men minst tre lag
+ * och aldrig ledaren. Fyra lag: alla utom ledaren. Tre lag eller färre räcker inte till en hemlighet: då blir listan tom
+ * och Grinchen är öppen.
+ */
 export function grinchSuspects(s: GameState): string[] {
   const sorted = [...s.teams].sort((a, b) => a.score - b.score || a.name.localeCompare(b.name, 'sv'));
-  return sorted.slice(0, Math.ceil(s.teams.length / 2)).map(t => t.id);
+  const n = Math.min(s.teams.length - 1, Math.max(MIN_SUSPECTS, Math.ceil(s.teams.length / 2)));
+  return n < MIN_SUSPECTS ? [] : sorted.slice(0, n).map(t => t.id);
 }
 
 /** Ett tal ur spelläget (rumskod, plats i quizet, antal Grinchar): oförutsägbart för lagen, men samma vid samma läge. */
@@ -35,14 +43,14 @@ function stateHash(s: GameState): number {
 /**
  * Pausen börjar: en ny Grinch väljs (avslöjas med Släpp in Grinchen). Den förra Grinchens tid är slut.
  * Första gången blir laget som ligger sist Grinchen, öppet. Sedan – när alla vet regeln – väljs den i hemlighet
- * bland lagen i nedre halvan (om de är minst två).
+ * bland lagen i nedre halvan (minst tre lag, aldrig ledaren; med tre lag eller färre är Grinchen öppen).
  */
 export function pickGrinch(s: GameState) {
   const last = grinchCandidate(s);
   const prev = s.grinch?.teamId;
   if (!last) { delete s.grinch; return; }
   const suspects = (s.grinchShows ?? 0) > 0 ? grinchSuspects(s) : [];
-  if (suspects.length >= 2) {
+  if (suspects.length >= MIN_SUSPECTS) {
     // Lagen sparas i namnordning, så att listan på TV:n inte avslöjar vem som ligger sist.
     const names = new Map(s.teams.map(t => [t.id, t.name]));
     const byName = [...suspects].sort((a, b) => names.get(a)!.localeCompare(names.get(b)!, 'sv'));

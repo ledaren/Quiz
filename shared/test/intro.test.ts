@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { applyAction, GameError } from '../src/game';
+import { teamView } from '../src/views';
 import { gameWith, item, run, score } from './helpers';
 
 const playing = () => run(gameWith({ type: 'intro', items: [item('a'), item('b')] }), { type: 'play' });
@@ -57,6 +58,13 @@ describe('intro buzzer', () => {
     const s = run(playing(), { type: 'buzz', teamId: 'a', now: 1 }, { type: 'judgeBuzz', correct: false }, { type: 'reveal' });
     expect(s.lastAwards).toEqual({});
     expect(score(s, 'a')).toBe(0);
+  });
+
+  it('the phone is told what the wrong buzz really costs: 0 for a team without points', () => {
+    const wrong = (s: ReturnType<typeof playing>) => run(s, { type: 'buzz', teamId: 'a', now: 1 }, { type: 'judgeBuzz', correct: false });
+    expect(teamView(wrong(playing()), 'a')).toMatchObject({ myWrongBuzz: true, myWrongCost: 0 });
+    expect(teamView(wrong(run(playing(), { type: 'adjustScore', teamId: 'a', delta: 5 })), 'a')).toMatchObject({ myWrongBuzz: true, myWrongCost: 1 });
+    expect(teamView(wrong(playing()), 'b').myWrongCost).toBeUndefined();
   });
 
   it('wrongPenalty 0 turns the cost off', () => {

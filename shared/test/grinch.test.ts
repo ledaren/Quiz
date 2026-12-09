@@ -247,15 +247,15 @@ describe('hemlig Grinch från andra pausen', () => {
   const four = () => run(nearGame(['a', 'b', 'c', 'd']), adj('a', 10), adj('b', 6), adj('c', 3), start, grinchIn, end);
   const second = () => run(four(), start, grinchIn);
 
-  it('väljs i hemlighet bland lagen i nedre halvan, och bara laget själv och quizmastern vet', () => {
+  it('väljs i hemlighet bland alla utom ledaren (fyra lag), och bara laget själv och quizmastern vet', () => {
     const s = second();
     const g = s.grinch!;
-    expect(['c', 'd']).toContain(g.teamId);
-    expect(g.hidden).toEqual(['c', 'd']);
-    expect(publicView(s).grinch).toMatchObject({ hidden: true, suspects: ['c', 'd'], shows: 2 });
+    expect(['b', 'c', 'd']).toContain(g.teamId);
+    // Tre misstänkta: ett lag som inte är Grinchen kan inte räkna ut vem det är.
+    expect(g.hidden).toEqual(['b', 'c', 'd']);
+    expect(publicView(s).grinch).toMatchObject({ hidden: true, suspects: ['b', 'c', 'd'], shows: 2 });
     expect(publicView(s).grinch?.teamId).toBeUndefined();
-    const other = ['c', 'd'].find(t => t !== g.teamId)!;
-    expect(teamView(s, other).grinch?.teamId).toBeUndefined();
+    for (const other of ['b', 'c', 'd'].filter(t => t !== g.teamId)) expect(teamView(s, other).grinch?.teamId).toBeUndefined();
     expect(teamView(s, 'a').grinch?.teamId).toBeUndefined();
     expect(teamView(s, g.teamId).grinch?.teamId).toBe(g.teamId);
     expect(hostView(s).grinch?.teamId).toBe(g.teamId);
@@ -287,6 +287,19 @@ describe('hemlig Grinch från andra pausen', () => {
     expect(publicView(s).reveal?.grinch?.heart).toBeDefined();
     expect(publicView(s).grinch?.unmasked).toBeUndefined();
     expect(publicView(s).grinch?.teamId).toBe(g);
+  });
+
+  it('med tre lag går en hemlighet inte att hålla: Grinchen är öppen och laget som ligger sist', () => {
+    // a 10, c 5, b 0: b ligger sist.
+    const s = run(withGrinch(['a', 'b', 'c']), start, grinchIn);
+    expect(s.grinch?.hidden).toBeUndefined();
+    expect(s.grinch?.teamId).toBe('b');
+    expect(publicView(s).grinch?.teamId).toBe('b');
+  });
+
+  it('med fem lag (max): nedre halvan, tre lag', () => {
+    const five = run(nearGame(['a', 'b', 'c', 'd', 'e']), adj('a', 9), adj('b', 7), adj('c', 5), adj('d', 3), start, grinchIn, end, start, grinchIn);
+    expect(five.grinch?.hidden).toEqual(['c', 'd', 'e']);
   });
 
   it('med bara två lag i nedre halvan… eller färre: då är Grinchen öppen som förut', () => {

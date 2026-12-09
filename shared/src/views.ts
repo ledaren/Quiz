@@ -7,6 +7,7 @@ import { fullHouseTeams } from './rounds/questions';
 import { maxWager } from './rounds/final';
 import { lineVerdict } from './titleMatch';
 import { sackChoiceUntil, sackValueAt } from './rounds/sack';
+import { wrongBuzzCost } from './rounds/intro';
 import { choicesFor } from './choices';
 import { canSteal, grinchSecret, lastBeforePause, unmaskedHere } from './grinch';
 import { estimateRound } from './estimate';
@@ -212,6 +213,8 @@ export interface TeamView extends PublicView {
   myFifty?: FiftyHint;
   /** intro: laget har buzzat fel på låten */
   myWrongBuzz?: boolean;
+  /** intro: vad den fela buzzen kostar vid facit (0 när laget inte har några poäng att förlora) */
+  myWrongCost?: number;
   myWager?: number;
   /** lagets egna poäng på låten vid facit */
   myAward?: number;
@@ -522,6 +525,7 @@ export function teamView(s: GameState, teamId: string): TeamView {
     ...(myClue ? { myClueGuess: s.phase === 'revealed' ? { ...myClue } : { text: myClue.text, step: myClue.step } } : {}),
     myFifty: s.fifty.includes(teamId) ? fiftyHint(s) : undefined,
     myWrongBuzz: s.buzz.wrong?.includes(teamId) || undefined,
+    ...(s.buzz.wrong?.includes(teamId) && s.quiz.rounds[s.roundIndex]?.type === 'intro' ? { myWrongCost: wrongBuzzCost(s, teamId) } : {}),
     myWager: s.wagers[teamId],
   };
 }

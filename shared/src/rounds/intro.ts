@@ -1,4 +1,5 @@
 import { currentRound, GameError, requirePhase, requireTeam, type RoundRules } from './common';
+import type { GameState } from '../types';
 
 /**
  * Intro: första buzz pausar, quizmastern dömer det muntliga svaret. Titeln räcker för rätt; artisten ger bonus.
@@ -36,7 +37,7 @@ export const introRules: RoundRules = {
     const set = currentRound(s)!.settings;
     const awards: Record<string, number> = {};
     for (const t of s.buzz.wrong ?? []) {
-      const cost = Math.min(set.wrongPenalty, Math.max(requireTeam(s, t).score, 0));
+      const cost = wrongBuzzCost(s, t);
       if (cost > 0) awards[t] = -cost;
     }
     const winner = s.phase === 'buzzed' ? s.buzz.teamId : undefined;
@@ -44,3 +45,8 @@ export const introRules: RoundRules = {
     return awards;
   },
 };
+
+/** Vad en fel buzz kostar laget vid facit: avdraget, men aldrig under 0 poäng (0 för ett lag utan poäng). */
+export function wrongBuzzCost(s: GameState, teamId: string): number {
+  return Math.min(currentRound(s)!.settings.wrongPenalty, Math.max(requireTeam(s, teamId).score, 0));
+}

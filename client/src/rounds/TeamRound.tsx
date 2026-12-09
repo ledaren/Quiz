@@ -54,11 +54,19 @@ export function TeamRound({ view, act, secondsLeft }: { view: TeamView; act: Act
   return null;
 }
 
+/**
+ * Utelåst efter en fel buzz. "−1 p" står bara när poängen faktiskt dras: ett lag utan poäng förlorar inget,
+ * och då ska mobilen inte säga något annat än facit.
+ */
+export function lockedText(view: Pick<TeamView, 'myWrongBuzz' | 'myWrongCost'>): string {
+  if (!view.myWrongBuzz) return 'Ni får vänta till nästa låt.';
+  return view.myWrongCost ? `Fel svar (−${view.myWrongCost} p) – ni är utelåsta resten av låten.` : 'Fel – ni är utelåsta resten av låten.';
+}
+
 function Buzz({ view, act }: { view: TeamView; act: Act }) {
   const [error, setError] = useState('');
   const me = view.me.id;
   const bonus = view.introPoints?.artistBonus ?? 0;
-  const cost = view.introPoints?.wrongPenalty ?? 0;
   if (view.buzzTeamId === me) return <section className="wait"><h2>Ni buzzade!</h2><p>Säg titeln{bonus > 0 ? ` – och artisten för +${bonus} p` : ''}.</p></section>;
   const locked = view.lockedOut.includes(me);
   const taken = !!view.buzzTeamId;
@@ -68,7 +76,7 @@ function Buzz({ view, act }: { view: TeamView; act: Act }) {
       <button className="buzz" disabled={locked || taken} onClick={() => act({ type: 'buzz' }).catch(e => setError((e as Error).message))}>
         {locked ? 'Utelåsta' : taken ? `${other} svarar` : 'BUZZ'}
       </button>
-      {locked && <p className="sent">{(view.myWrongBuzz && cost > 0) ? `Fel svar (−${cost} p) – ni får vänta till nästa låt.` : 'Ni får vänta till nästa låt.'}</p>}
+      {locked && <p className="sent">{lockedText(view)}</p>}
       {error && <p className="error" role="alert">{error}</p>}
     </section>
   );

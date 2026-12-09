@@ -310,21 +310,23 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .wager-locked { text-align: center; font-weight: 700; color: var(--saffron); margin: .5rem 0; }
 .wagers em { color: var(--saffron); }
 
+/* Joker och 50/50 på TV:n: en remsa högst upp i mitten, mellan rundnamnet och klockan – aldrig över frågan eller bilden. */
 .screen-effect {
-  position: fixed; left: 50%; top: 42%; transform: translate(-50%, -50%);
-  display: flex; align-items: center; gap: 1.5rem;
-  padding: 2rem 3.5rem; border-radius: 28px; background: var(--spruce);
-  border: 6px solid var(--team); box-shadow: 0 30px 80px rgba(0, 0, 0, .55);
-  font: 4rem/1.1 var(--display); color: var(--snow); z-index: 10;
+  position: fixed; left: 50%; top: .4vw; transform: translateX(-50%);
+  display: flex; align-items: center; gap: .6rem; max-width: 40vw; white-space: nowrap;
+  padding: .3rem 1.4rem; border-radius: 999px; background: var(--spruce);
+  border: 4px solid var(--team); box-shadow: 0 12px 40px rgba(0, 0, 0, .55);
+  font: clamp(1.2rem, 1.8vw, 2.2rem)/1.1 var(--display); color: var(--snow); z-index: 10;
   animation: effect-pop 3s ease-out forwards;
 }
-.effect-icon { font-size: 5rem; }
+.effect-icon { font-size: 1.3em; }
+.effect-text { overflow: hidden; text-overflow: ellipsis; }
 @keyframes effect-pop {
-  0% { opacity: 0; transform: translate(-50%, -50%) scale(.6) rotate(-4deg); }
-  12% { opacity: 1; transform: translate(-50%, -50%) scale(1.06) rotate(1deg); }
-  20% { transform: translate(-50%, -50%) scale(1) rotate(0); }
+  0% { opacity: 0; transform: translateX(-50%) translateY(-140%); }
+  12% { opacity: 1; transform: translateX(-50%) translateY(8%); }
+  20% { transform: translateX(-50%) translateY(0); }
   85% { opacity: 1; }
-  100% { opacity: 0; }
+  100% { opacity: 0; transform: translateX(-50%) translateY(0); }
 }
 @media (prefers-reduced-motion: reduce) { .screen-effect { animation: none; } }
 
@@ -526,7 +528,7 @@ em.pts-burst.pts-stolen s { opacity: .65; text-decoration-thickness: .12em; }
 .monitor .film-still { filter: none; border-radius: .6vw; display: block; }
 
 /* Power-ups */
-.screen-effect { background: var(--stage); box-shadow: 0 0 0 .4rem var(--stage-3), 0 0 4rem color-mix(in srgb, var(--team) 70%, transparent), 0 30px 80px rgba(0,0,0,.6); }
+.screen-effect { background: var(--stage); box-shadow: 0 0 0 .25rem var(--stage-3), 0 0 2.5rem color-mix(in srgb, var(--team) 70%, transparent), 0 12px 40px rgba(0,0,0,.6); }
 
 /* Prispallen */
 .standings .screen-kicker { font-size: 2em; margin: 0 0 1.5vw; }
