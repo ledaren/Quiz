@@ -163,7 +163,6 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .join-box { display: flex; gap: 3vw; align-items: center; margin-top: 2vw; font-size: 1.25em; }
 .join-url { font-weight: 800; font-size: 1.25em; }
 .room-code-huge { font-size: clamp(3rem, 8vw, 9rem); line-height: 1; }
-.countdown-huge { font: clamp(6rem, 20vw, 18rem)/1 var(--display); color: var(--saffron); margin: 0; }
 .answered { display: flex; gap: .75rem; justify-content: center; flex-wrap: wrap; margin: 1.5rem 0; }
 /* Ej svarat: dämpad men läsbar på avstånd (förut opacity .45 på allt, vilket gjorde namnet mörkt mot mörk bakgrund). */
 .chip { padding: .4em 1em; border-radius: 999px; border: 3px solid color-mix(in srgb, var(--team) 55%, transparent); color: rgba(255, 253, 247, .72); font-weight: 800; }
@@ -270,7 +269,6 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 /* TV */
 .buzzed-team { animation: pop .35s cubic-bezier(.2,.8,.3,1.4) both; }
 @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
-.countdown-mid { font: clamp(3rem, 8vw, 7rem)/1 var(--display); color: var(--saffron); margin: 0 0 1vw; }
 .screen-questions { list-style: none; padding: 0; margin: 0; font-size: 1.75em; font-weight: 800; display: grid; gap: .4em; }
 .screen-qa { margin-top: 1.5vw; }
 .screen-q { font-size: 1.25em; }
@@ -421,7 +419,6 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .film-still { max-width: 100%; max-height: 80vh; object-fit: contain; filter: drop-shadow(0 0 .35vw var(--snow)) drop-shadow(0 1.5vw 3vw rgba(0, 0, 0, .5)); }
 .screen-film .film-still { height: 74vh; width: auto; }
 .film-still-small { max-height: 32vh; margin-bottom: 1vw; }
-.countdown-corner { position: absolute; top: 0; right: 0; margin: 0; font: clamp(3rem, 7vw, 7rem)/1 var(--display); color: var(--saffron); text-shadow: 0 .05em .2em rgba(0, 0, 0, .6); }
 .film-image { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
 .film-image img { max-width: min(28rem, 100%); max-height: 16rem; object-fit: contain; border-radius: 10px; }
 .host-still { max-width: 100%; max-height: 10rem; object-fit: contain; border-radius: 8px; }
@@ -463,7 +460,7 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 
 /* Uppspelning och nedräkning */
 .equalizer span { box-shadow: 0 0 2vw var(--gold-glow); background: linear-gradient(var(--saffron), var(--lingon)); }
-.clock, .countdown-mid, .countdown-corner { text-shadow: 0 0 .25em var(--gold-glow); }
+.stage-clock { text-shadow: 0 0 .25em var(--gold-glow); }
 .clock-hot { color: var(--lingon) !important; text-shadow: 0 0 .3em rgba(212,49,63,.8); animation: hot 1s ease-in-out infinite; }
 @keyframes hot { 50% { transform: scale(1.08); } }
 .chip { background: rgba(11, 2, 4, .5); }
@@ -658,6 +655,9 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .stage-round { display: inline-flex; align-items: baseline; gap: .6em; color: var(--saffron); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; font-size: .85em; }
 .stage-round b { color: var(--snow); text-transform: none; letter-spacing: 0; font: 1.35em var(--display); text-shadow: 0 0 .4em var(--gold-glow); }
 .stage-item { padding: .3em 1em; border-radius: 99px; border: 2px solid var(--saffron); color: var(--snow); font-weight: 800; background: rgba(11, 2, 4, .55); box-shadow: 0 0 1em rgba(242, 178, 51, .3); }
+/* Nedräkningen: alltid här, alltid med "s", stor nog att läsa från soffan. Röd och pulserande de sista fem sekunderna. */
+.stage-right { display: inline-flex; align-items: center; gap: 1.2vw; }
+.stage-clock { display: inline-block; min-width: 4.2ch; text-align: right; font: clamp(2.2rem, 3.6vw, 4rem)/1 var(--display); color: var(--saffron); font-variant-numeric: tabular-nums; }
 
 /* Scenbyten tonar in */
 .scene > * { animation: scene-in .45s cubic-bezier(.2, .8, .3, 1) both; }

@@ -20,12 +20,19 @@ import { TeamPresentation } from '../components/TeamPresentation';
 const HOLD_MS = 1500;
 const IN_PLAY = new Set(['playing', 'buzzed', 'answering', 'revealed']);
 
-/** Studioskyltens rad överst: rundan och var i rundan vi är. */
-function StageHead({ view }: { view: PublicView }) {
+/**
+ * Studioskyltens rad överst: rundan, var i rundan vi är och nedräkningen.
+ * Nedräkningen sitter alltid här och alltid med "s". En ensam siffra mitt på skärmen kunde läsas som en ledtråd,
+ * till exempel i Närmast året.
+ */
+function StageHead({ view, secondsLeft }: { view: PublicView; secondsLeft?: number }) {
   return (
     <header className="stage-head">
       <span className="stage-round">{view.final ? 'FINAL' : `Runda ${view.roundNo} av ${view.roundCount}`}<b>{view.roundTitle}</b></span>
-      {view.roundType !== 'final' && <span className="stage-item">{itemLabel(view)}</span>}
+      <span className="stage-right">
+        {view.phase === 'answering' && secondsLeft !== undefined && <span className={`stage-clock${secondsLeft <= 5 ? ' clock-hot' : ''}`} role="timer" aria-label={`${secondsLeft} sekunder kvar`}>⏱ {secondsLeft} s</span>}
+        {view.roundType !== 'final' && <span className="stage-item">{itemLabel(view)}</span>}
+      </span>
     </header>
   );
 }
@@ -224,7 +231,7 @@ export default function Screen() {
   const special = hold || (view.roundType === 'nearYear' ? (view.phase === 'revealed' && view.reveal ? <div className="screen-center reveal"><YearLine view={view} /></div> : null)
     : view.roundType === 'final' && view.phase === 'revealed' ? <FinalReveal view={view} />
     : view.phase === 'revealed' && view.reveal ? ScreenReveal({ view })
-    : ScreenPlaying({ view, secondsLeft }));
+    : ScreenPlaying({ view }));
   const task = taskText(view);
   // Varje ny scen tonar in; en ny ledtråd i samma resmål är inte en ny scen.
   const scene = `${view.phase}-${view.roundNo}-${view.itemNo}-${hold ? 'hold' : ''}-${view.presentAt ?? ''}`;
@@ -234,7 +241,7 @@ export default function Screen() {
       {beams}
       <Festive view={view} />
       {garland}
-      {IN_PLAY.has(view.phase) && <StageHead view={view} />}
+      {IN_PLAY.has(view.phase) && <StageHead view={view} secondsLeft={secondsLeft} />}
       <Stage key={scene}>
         {view.phase === 'lobby' && view.presentAt !== undefined && (
           <TeamPresentation view={view} onCue={c => { if (started) sfx.play(c, view.sfx); }} />
@@ -281,7 +288,6 @@ export default function Screen() {
         {!special && view.phase === 'answering' && (
           <div className="screen-center">
             <p className="task-small">{view.roundType === 'lyrics' ? 'Hur fortsätter texten?' : task}</p>
-            <p className={`countdown-huge clock${secondsLeft !== undefined && secondsLeft <= 5 ? ' clock-hot' : ''}`}>{secondsLeft}</p>
             <Answered view={view} />
             <p className="screen-sub">{view.answeredTeamIds.length} av {view.teams.length} lag har svarat</p>
           </div>

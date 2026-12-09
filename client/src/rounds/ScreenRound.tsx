@@ -12,8 +12,6 @@ import { SnippetReveal, SnippetScreen } from './Snippet';
 
 const nameOf = (v: PublicView, id: string) => v.teams.find(t => t.id === id);
 const Eq = ({ small }: { small?: boolean }) => <div className={`equalizer${small ? ' equalizer-small' : ''}`} aria-hidden><span /><span /><span /><span /><span /></div>;
-const Clock = ({ secondsLeft, className = 'countdown-mid' }: { secondsLeft?: number; className?: string }) =>
-  <p className={`${className}${secondsLeft !== undefined && secondsLeft <= 5 ? ' clock-hot' : ''}`}>{secondsLeft}</p>;
 
 /** Frågorna med poäng, som lagen ska lyssna efter. Flervalet visar alternativen som brickor. */
 function Questions({ view }: { view: PublicView }) {
@@ -33,7 +31,8 @@ function Questions({ view }: { view: PublicView }) {
 }
 
 /** TV-vyn medan en låt spelas, för grentyper utöver årtal. Returnerar null om standardvyn ska visas. */
-export function ScreenPlaying({ view, secondsLeft }: { view: PublicView; secondsLeft?: number }) {
+/** Nedräkningen visas inte här utan i studioskylten överst (StageHead i Screen.tsx). */
+export function ScreenPlaying({ view }: { view: PublicView }) {
   const t = view.roundType;
   if (t === 'intro' && view.phase === 'buzzed' && view.buzzTeamId) {
     const team = nameOf(view, view.buzzTeamId)!;
@@ -46,13 +45,12 @@ export function ScreenPlaying({ view, secondsLeft }: { view: PublicView; seconds
       </div>
     );
   }
-  if (t === 'sack' && view.phase === 'answering') return <SackScreen view={view} clock={<Clock secondsLeft={secondsLeft} />} />;
+  if (t === 'sack' && view.phase === 'answering') return <SackScreen view={view} />;
   if (t === 'film' && view.image && (view.phase === 'playing' || view.phase === 'answering')) {
     return (
       <div className="screen-film">
         <p className="film-caption">{view.phase === 'playing' && view.answersOpened ? 'Svaren är inne – quizmastern rättar' : taskText(view)}</p>
         <div className="monitor"><img className="film-still" src={view.image} alt="Bild från filmen" /></div>
-        {view.phase === 'answering' && <Clock secondsLeft={secondsLeft} className="countdown-corner" />}
         {view.phase === 'answering' && <Answered view={view} />}
       </div>
     );
@@ -69,7 +67,6 @@ export function ScreenPlaying({ view, secondsLeft }: { view: PublicView; seconds
   if ((t === 'questions' || t === 'lyrics') && view.phase === 'answering') {
     return (
       <div className="screen-center">
-        <Clock secondsLeft={secondsLeft} />
         <Questions view={view} />
         <Answered view={view} />
       </div>
@@ -79,7 +76,7 @@ export function ScreenPlaying({ view, secondsLeft }: { view: PublicView; seconds
     return (
       <div className="screen-center">
         <p className="task-small">{taskText(view)}</p>
-        {view.phase === 'answering' ? <Clock secondsLeft={secondsLeft} /> : <Eq small />}
+        {view.phase !== 'answering' && <Eq small />}
         <Timelines view={view} />
         {view.phase === 'answering' && <Answered view={view} />}
       </div>

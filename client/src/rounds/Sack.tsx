@@ -40,12 +40,11 @@ export function SackRowBoard({ view }: { view: PublicView }) {
 }
 
 /** TV:n: frågan, alternativen och säckarna – medan lagen svarar och vid svaret. */
-export function SackScreen({ view, clock }: { view: PublicView; clock?: React.ReactNode }) {
+export function SackScreen({ view }: { view: PublicView }) {
   const q = view.questions?.[0];
   return (
     <div className="screen-center sack-screen">
       <p className="screen-kicker">Fråga {view.itemNo} av {view.itemCount} · <span className="sack-value">+{valueNow(view)} p i säcken</span></p>
-      {clock}
       {q && <h1 className="task-title sack-q">{q.text}</h1>}
       {q && <ChoiceBoard view={view} q={q} />}
       {view.phase === 'revealed' && !isLast(view) && Object.values(view.sack ?? {}).some(r => r.canChoose) && (
