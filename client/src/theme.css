@@ -165,8 +165,9 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .room-code-huge { font-size: clamp(3rem, 8vw, 9rem); line-height: 1; }
 .countdown-huge { font: clamp(6rem, 20vw, 18rem)/1 var(--display); color: var(--saffron); margin: 0; }
 .answered { display: flex; gap: .75rem; justify-content: center; flex-wrap: wrap; margin: 1.5rem 0; }
-.chip { padding: .4em 1em; border-radius: 999px; border: 3px solid var(--team); opacity: .45; font-weight: 800; }
-.chip-on { background: var(--team); color: var(--spruce); opacity: 1; }
+/* Ej svarat: dämpad men läsbar på avstånd (förut opacity .45 på allt, vilket gjorde namnet mörkt mot mörk bakgrund). */
+.chip { padding: .4em 1em; border-radius: 999px; border: 3px solid color-mix(in srgb, var(--team) 55%, transparent); color: rgba(255, 253, 247, .72); font-weight: 800; }
+.chip-on { background: var(--team); border-color: var(--team); color: var(--spruce); }
 .equalizer { display: flex; gap: 1vw; height: 12vw; align-items: flex-end; justify-content: center; margin: 2vw 0; }
 .equalizer span { width: 2.2vw; background: var(--saffron); border-radius: 1vw; animation: eq 1s ease-in-out infinite alternate; }
 .equalizer span:nth-child(2) { animation-delay: -.3s; background: var(--lingon); }
@@ -481,7 +482,8 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .year-flip span { box-shadow: 0 0 2vw var(--gold-glow); }
 .rights { display: flex; gap: 1vw; justify-content: center; flex-wrap: wrap; margin: 1.2vw 0; }
 .rights span { padding: .4em 1.2em; border-radius: .6em; font-weight: 800; font-size: 1.3em; border: .2em solid var(--saffron); color: var(--saffron); box-shadow: 0 0 1.2em rgba(242,178,51,.45); animation: pop .4s ease-out both; }
-.rights span.no { border-color: #5a2a30; color: #8d5a60; box-shadow: none; }
+/* Lag utan poäng: neutral och läsbar, guldet är förbehållet dem som fick rätt. */
+.rights span.no { border-color: rgba(255, 253, 247, .22); color: rgba(255, 253, 247, .72); box-shadow: none; }
 /* "+N" vid facit: poppar upp efter lagnamnet, i guld. */
 .pts-burst, .guesses em.pts-burst, .rights .pts-burst { display: inline-block; margin-left: .45em; padding: 0 .45em; border-radius: .5em; font: 400 1.1em/1.2 var(--display); font-style: normal; color: var(--spruce); background: var(--saffron); box-shadow: 0 0 .8em var(--gold-glow, rgba(242,178,51,.6)); animation: pts-up .7s cubic-bezier(.2,.8,.3,1.4) both; }
 .intro-points { margin: 0 0 .6em; font-size: clamp(1.6rem, 3.2vw, 3rem); }
@@ -778,9 +780,12 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .screen-mc-q .screen-q { font-size: clamp(1.4rem, 2.8vw, 2.6rem); margin-bottom: .5em; }
 .choice-board { display: grid; grid-template-columns: 1fr 1fr; gap: 1vw; }
 .choice-board .choice { min-height: 0; font-size: clamp(1.3rem, 2.6vw, 2.4rem); padding: .5em .8em; cursor: default; flex-wrap: wrap; }
-.choice-board .choice-out { opacity: .3; }
+/* Fel alternativ mörkas med ett lager över brickan, inte med opacity: då skulle lagens chips mörkas med och bli oläsliga. */
+.choice-board .choice { position: relative; }
+.choice-board .choice-out::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgba(11, 2, 4, .62); pointer-events: none; }
+.choice-board .choice-out .choice-teams { position: relative; z-index: 1; }
 .choice-board .choice-right { box-shadow: 0 0 0 .2em var(--saffron), 0 0 2em var(--gold-glow); animation: pop .5s ease-out both; }
-.choice-teams { display: flex; flex-wrap: wrap; gap: .3em; width: 100%; font-size: .55em; }
+.choice-teams { display: flex; flex-wrap: wrap; gap: .3em; width: 100%; font-size: .7em; }
 .choice-teams .chip { padding: .2em .7em; }
 
 /* Vart är vi på väg: aktuell ledtråd stort, tidigare mindre ovanför. */
@@ -866,7 +871,7 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .mc-summary { list-style: none; padding: 0; margin: 1.5vw auto 0; width: min(70rem, 92vw); display: grid; gap: .8vw; text-align: left; font-size: clamp(1rem, 1.8vw, 1.8rem); }
 .mc-summary li { display: grid; grid-template-columns: 1fr auto; gap: .2em 1em; padding: .5em .8em; border-radius: 12px; background: var(--spruce-2); }
 .mc-summary .mc-a { color: var(--saffron); font-weight: 800; }
-.mc-summary .mc-teams { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .3em; font-size: .7em; }
+.mc-summary .mc-teams { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .3em; font-size: .9em; }
 .mc-summary .mc-teams:empty { display: none; }
 /* Långa quiznamn på mobilen: krymp och radbryt i stället för att klippas. */
 .page .logo { font-size: clamp(1.6rem, 9vw, 2.5rem); overflow-wrap: anywhere; }
@@ -1190,7 +1195,9 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .sack-state { font-size: .9em; color: var(--muted); }
 .sack-stay { box-shadow: 0 0 0 3px var(--saffron); }
 .sack-home { opacity: .75; }
-.sack-bust { opacity: .4; transform: scale(.94); }
+/* Sprack: tydligt utslagen men namnet ska gå att läsa från soffan (opacity .4 gjorde det mörkt mot mörkt). */
+.sack-bust { transform: scale(.94); filter: grayscale(.7); }
+.sack-bust .sack-pot { color: var(--muted); text-decoration: line-through; }
 .sack-bust .sack-pot { color: var(--muted); text-decoration: line-through; }
 .sack-choice { text-align: center; }
 .sack-buttons { display: grid; gap: .6rem; margin: 1rem 0; }
