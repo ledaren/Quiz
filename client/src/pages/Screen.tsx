@@ -299,7 +299,7 @@ export default function Screen() {
           <div className="screen-center">
             <p className="task-small">{view.roundType === 'lyrics' ? 'Hur fortsätter texten?' : task}</p>
             <Answered view={view} />
-            <p className="screen-sub">{view.answeredTeamIds.length} av {view.teams.length} lag har svarat</p>
+            <p className="screen-sub">{view.answeredTeamIds.length} av {view.teams.length} lag {view.roundType === 'lyrics' || view.roundType === 'film' || view.roundType === 'final' ? 'är klara' : 'har svarat'}</p>
           </div>
         )}
         {!special && view.phase === 'revealed' && view.reveal && (

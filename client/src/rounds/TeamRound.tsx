@@ -107,6 +107,7 @@ function TextAnswers({ view, act }: { view: TeamView; act: Act }) {
       {qs.map(q => (
         <label key={q.id} className="field">
           <span>{q.text} <small className="q-pts-phone">{pointsLabel(view, q.points)}</small></span>
+          {view.myFifty?.options?.[q.id] && <span className="fifty-lead">50/50: ett av de här två är rätt – tryck för att välja.</span>}
           {view.myFifty?.options?.[q.id] && (
             <span className="fifty-options" role="group" aria-label="50/50-alternativ">
               {view.myFifty.options[q.id].map(o => (
@@ -128,6 +129,9 @@ function TextAnswers({ view, act }: { view: TeamView; act: Act }) {
     </form>
   );
 }
+
+/** Bromsknappen: med joker står det laget faktiskt får, så att beslutet fattas på rätt siffra. */
+export const brakeLabel = (pts: number, joker: boolean) => (joker ? `Dra i bromsen! (${pts * 2} p med joker)` : `Dra i bromsen! (${pts} p)`);
 
 /** Luckans text: "Före 1957", "Mellan 1957 och 1971" eller "Efter 1971". */
 export const slotLabel = (years: number[], i: number) =>
@@ -201,7 +205,7 @@ function ClueGuessForm({ view, act }: { view: TeamView; act: Act }) {
         <form className="stack" onSubmit={e => { e.preventDefault(); if (text.trim()) void submit(); }}>
           <p className="muted">Skriv resmålet och dra i bromsen för {pts} p – ni har bara en gissning.</p>
           <input value={text} onChange={e => setText(e.target.value)} maxLength={120} placeholder="Vart är vi på väg?" aria-label="Er gissning" autoComplete="off" />
-          <button className="btn btn-big btn-brake" disabled={sending || !text.trim()}>Dra i bromsen! ({pts} p)</button>
+          <button className="btn btn-big btn-brake" disabled={sending || !text.trim()}>{brakeLabel(pts, view.jokers.includes(view.me.id) && !view.final)}</button>
         </form>
       )}
       {error && <p className="error" role="alert">{error}</p>}

@@ -1,6 +1,7 @@
 import { cluePointsAt, type HostActionIn, type HostView, type Verdict } from '@julquiz/shared';
 import { CHOICE_SYMBOLS } from './choices';
 import { judgingOpen } from '../judging';
+import { hasWritten } from '../earlyClose';
 import { SackHost } from './Sack';
 import { SnippetHost } from './Snippet';
 
@@ -127,7 +128,11 @@ export function teamAnswerText(view: HostView, teamId: string): string {
       const p = view.awards?.[teamId];
       return p ? `${a} (+${p})` : String(a);
     }
-    case 'questions': case 'lyrics': case 'film': case 'final': case 'sack': return view.texts[teamId] ? '✓' : view.phase === 'answering' ? '…' : '';
+    // Fritext: ✎ skrivit (sparat) eller ✓ klara (tryckt Vi är klara), samma ord som TV:n och stängknappen.
+    case 'lyrics': case 'film': case 'final':
+      if (view.phase === 'answering') return view.answeredTeamIds.includes(teamId) ? '✓ klara' : hasWritten(view, teamId) ? '✎ skrivit' : '…';
+      return view.texts[teamId] ? '✓' : '';
+    case 'questions': case 'sack': return view.texts[teamId] ? '✓' : view.phase === 'answering' ? '…' : '';
     case 'timeline': return view.placements[teamId] !== undefined ? '✓' : view.phase === 'answering' ? '…' : '';
     case 'journey': case 'snippet': return view.allClueGuesses[teamId] ? '✓' : '';
     case 'intro': return view.lockedOut.includes(teamId) ? 'ute' : view.buzzTeamId === teamId ? 'BUZZ' : '';

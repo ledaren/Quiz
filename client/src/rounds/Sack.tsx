@@ -110,6 +110,8 @@ export function SackReveal({ view, act }: { view: TeamView; act: Act }) {
   };
   if (row.canChoose) {
     const staying = row.status === 'stayed';
+    // Jokern dubblar det som tas hem: knappen visar det laget faktiskt får.
+    const joker = view.jokers.includes(view.me.id);
     // Tiden är ute: valet står, och knapparna låses (servern tar inte emot fler val).
     const closed = left === 0;
     const verdict = !row.chose ? 'Ni har inte valt än' : staying ? 'Ni stannar' : 'Ni kör vidare';
@@ -119,7 +121,7 @@ export function SackReveal({ view, act }: { view: TeamView; act: Act }) {
         <p>I er säck: <strong>{row.pot} p</strong></p>
         <div className="sack-buttons">
           <button type="button" className={`btn btn-big${row.chose && staying ? ' on' : ' btn-quiet'}`} aria-pressed={!!row.chose && staying} disabled={sending || closed} onClick={() => void choose(true)}>
-            Stanna – ta hem {row.pot} p
+            {joker ? `Stanna – ta hem ${row.pot * 2} p (jokern dubblar)` : `Stanna – ta hem ${row.pot} p`}
           </button>
           <button type="button" className={`btn btn-big btn-wrong${!staying ? ' on' : ' btn-quiet'}`} aria-pressed={!staying} disabled={sending || closed} onClick={() => void choose(false)}>
             Fortsätt – nästa fråga ger +{valueNext(view)} p

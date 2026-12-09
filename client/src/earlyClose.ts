@@ -12,11 +12,27 @@ export function stillWaiting(v: HostView): string[] {
     .map(t => t.id);
 }
 
-/** Texten på bekräftelseknappen när quizmastern vill stänga innan alla har svarat. */
+/** Fritext (Fortsätt texten, Gissa filmen, finalen): laget är klart först när det trycker Vi är klara, men det som skrivits sparas. */
+export const freeText = (t: HostView['roundType']) => t === 'lyrics' || t === 'film' || t === 'final';
+
+/** Har laget skrivit något (sparat, men kanske inte tryckt Klara)? */
+export const hasWritten = (v: Pick<HostView, 'texts'>, teamId: string) => Object.values(v.texts?.[teamId] ?? {}).some(x => x.trim() !== '');
+
+/**
+ * Texten på bekräftelseknappen när quizmastern vill stänga innan alla är klara. I fritext skiljer den på lag som
+ * har skrivit (svaret räknas ändå) och lag som inte har skrivit något, så att den inte säger emot listan.
+ */
 export function earlyCloseLabel(v: HostView): string {
-  const n = stillWaiting(v).length;
+  const waiting = stillWaiting(v);
+  const lag = (n: number) => (n === 1 ? '1 lag har' : `${n} lag har`);
+  if (freeText(v.roundType)) {
+    const wrote = waiting.filter(t => hasWritten(v, t)).length;
+    const blank = waiting.length - wrote;
+    const parts = [wrote ? `${lag(wrote)} skrivit men inte tryckt Klara` : '', blank ? `${lag(blank)} inte svarat` : ''].filter(Boolean);
+    return `Säker? ${parts.join(', ')}. Tryck igen`;
+  }
   const lost = v.roundType === 'sack' ? ' – deras säck spricker' : '';
-  return `Säker? ${n === 1 ? '1 lag har' : `${n} lag har`} inte svarat${lost}. Tryck igen`;
+  return `Säker? ${lag(waiting.length)} inte svarat${lost}. Tryck igen`;
 }
 
 /** Finalen före frågan: lag som inte har satsat själva. Visa frågan låser insatserna, och då blir deras insats 0. */

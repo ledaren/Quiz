@@ -52,3 +52,13 @@ describe('notWagered – finalen låses inte i tysthet', () => {
     expect(notWageredLabel(fin({}))).toBe('a, b och c har inte satsat – insatsen blir 0. Tryck igen');
   });
 });
+
+describe('earlyCloseLabel i fritext – skrivit eller klara', () => {
+  const lyr = (over: Partial<HostView>) => v({ roundType: 'lyrics', texts: {}, ...over } as Partial<HostView>);
+  it('lag som har skrivit men inte tryckt Klara kallas inte "inte svarat"', () => {
+    expect(earlyCloseLabel(lyr({ texts: { a: { q: 'x' }, b: { q: 'y' }, c: { q: 'z' } } } as Partial<HostView>))).toBe('Säker? 3 lag har skrivit men inte tryckt Klara. Tryck igen');
+  });
+  it('blandat: några skrivit, några inget', () => {
+    expect(earlyCloseLabel(lyr({ answeredTeamIds: ['a'], texts: { a: { q: 'x' }, b: { q: 'y' }, c: { q: ' ' } } } as Partial<HostView>))).toBe('Säker? 1 lag har skrivit men inte tryckt Klara, 1 lag har inte svarat. Tryck igen');
+  });
+});

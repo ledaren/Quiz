@@ -306,6 +306,10 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .joker-on { color: var(--saffron); font-weight: 700; text-align: center; margin-bottom: .4rem; }
 .fifty-hint { margin-top: .6rem; text-align: center; font-weight: 600; color: var(--saffron); }
 .fifty-options { display: flex; gap: .4rem; flex-wrap: wrap; margin: .3rem 0; }
+/* 50/50 i textfrågor: förklaringen ovanför, och alternativen lika stora som svarsrutan – lätta att hitta och träffa. */
+.fifty-lead { display: block; margin-top: .4rem; font-weight: 700; color: var(--saffron); }
+.fifty-options .verdict, .fifty-options .verdict + .verdict { flex: 1 1 100%; min-height: 3rem; font-size: 1.1rem; border: 2px solid var(--saffron); border-radius: 10px; background: rgba(242, 178, 51, .1); }
+.fifty-options .verdict.on { background: var(--saffron); color: var(--stage); font-weight: 800; }
 .wager { border: 2px solid var(--saffron); }
 .wager-locked { text-align: center; font-weight: 700; color: var(--saffron); margin: .5rem 0; }
 .wagers em { color: var(--saffron); }
