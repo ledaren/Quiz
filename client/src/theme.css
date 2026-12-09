@@ -490,6 +490,19 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 @keyframes pts-up { 0% { transform: translateY(.8em) scale(.3); opacity: 0; } 60% { transform: translateY(-.25em) scale(1.25); opacity: 1; } 100% { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .pts-burst { animation: none; } }
 .screen .guesses li { background: rgba(11, 2, 4, .55); }
+/* TV:ns facit: brett och i två kolumner. En smal lista i en kolumn bröt namn och svar i två rader, och då blev
+   scenen så hög att Stage krympte allt till ungefär 60 %. Två kolumner håller facit lågt och texten stor. */
+.screen .guesses { width: min(84rem, 88vw); grid-template-columns: repeat(auto-fit, minmax(min(34rem, 100%), 1fr)); gap: .4em 1em; font-size: 1.1em; }
+.screen .guesses li > span:not(.guess-name) { text-align: right; }
+/* Med "ledtråd 1 · 10 p" eller "efter 4 s" blir raden för trång. Den hamnar då under svaret, och svaret behåller sin
+   fulla bredd. Lagnamnet bryts bara mellan ord. */
+.screen .guesses li:has(.clue-step) { display: grid; grid-template-columns: auto minmax(min-content, 1fr) minmax(0, max-content) auto; column-gap: .6em; }
+.screen .guesses li:has(.clue-step) > .dot { grid-area: 1 / 1 / 3 / 2; }
+.screen .guesses li:has(.clue-step) > .guess-name { grid-area: 1 / 2 / 3 / 3; }
+.screen .guesses li:has(.clue-step) > span:not(.dot, .guess-name, .clue-step) { grid-area: 1 / 3; align-self: end; overflow-wrap: break-word; }
+.screen .guesses li:has(.clue-step) > .clue-step { grid-area: 2 / 3; justify-self: end; align-self: start; line-height: 1.2; }
+.screen .guesses li:has(.clue-step) > em { grid-area: 1 / 4 / 3 / 5; }
+.screen .guesses .clue-step { font-size: .7em; }
 .screen .guesses li.win { background: rgba(242, 178, 51, .14); box-shadow: inset 4px 0 0 var(--saffron), 0 0 1.2em rgba(242,178,51,.25); }
 
 /* Monitorram för filmbilden */
@@ -670,7 +683,7 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .screen-questions li { display: flex; align-items: center; justify-content: center; gap: .6em; padding: .25em .8em; border-radius: 12px; background: rgba(11, 2, 4, .45); }
 .q-pts { font-size: .6em; padding: .2em .7em; border-radius: 99px; border: 1.5px solid var(--saffron); color: var(--saffron); white-space: nowrap; }
 .screen-qas-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); gap: 0 2vw; width: min(90rem, 94vw); }
-.screen-qas-cols .guesses { width: 100%; }
+.screen-qas-cols .guesses { width: 100%; grid-template-columns: 1fr; }
 .screen .guesses li.half { background: rgba(242, 178, 51, .08); box-shadow: inset 4px 0 0 rgba(242, 178, 51, .5); }
 .guess-off { font-size: .75em; white-space: nowrap; }
 
