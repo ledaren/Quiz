@@ -6,7 +6,7 @@ describe('public view for the show', () => {
   it('carries the round scoring text and question points', () => {
     const s = gameWith({ type: 'questions', items: [item('a', 1990, { questions: [{ text: 'Vem?', answer: 'x', points: 2, wrongs: ['y', 'z', 'w'] }] })] });
     const v = publicView(s);
-    expect(v.scoring).toBe('Välj rätt av fyra alternativ · Rätt svar: 2 p per fråga');
+    expect(v.scoring).toBe('Rätt svar: 2 p per fråga');
     expect(publicView(run(s, { type: 'play' })).questions).toMatchObject([{ id: 'q1', text: 'Vem?', points: 2 }]);
   });
 

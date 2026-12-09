@@ -43,3 +43,30 @@ export function itemLabel(v: Pick<PublicView, 'roundType' | 'itemNo' | 'itemCoun
 export function yearWinLabel(guess: number, year: number): string {
   return guess === year ? 'Exakt!' : 'Närmast!';
 }
+
+/**
+ * Vad rundans enhet heter i bestämd form, för hjälpmedlens texter:
+ * first – vad jokern måste tas innan ("innan första frågan"),
+ * fifty – vad 50/50 gäller ("på den här bilden"),
+ * steal – vad Grinchen stjäl på ("på den här resan").
+ */
+export function unitWord(t: PublicView['roundType'], use: 'first' | 'fifty' | 'steal'): string {
+  if (t === 'film') return 'bilden';
+  if (t === 'sack') return 'frågan';
+  if (t === 'journey') return use === 'first' ? 'ledtråden' : 'resan';
+  if (t === 'snippet') return use === 'first' ? 'klippet' : 'låten';
+  if (t === 'questions' && use === 'fifty') return 'frågan';
+  return 'låten';
+}
+
+/**
+ * Jokerraden på TV:n i rundintrot. Första rundan förklarar att jokern är dyrbar; sedan är det en fråga,
+ * inte en order ("använd den nu" fick lagen att bränna jokern i runda 1).
+ */
+export function jokerHint(v: Pick<PublicView, 'roundType' | 'roundNo'>, jokersEach: number): string {
+  if (v.roundNo === 1) {
+    const times = jokersEach === 1 ? 'en gång per kväll' : `${jokersEach} gånger per kväll`;
+    return `🃏 Jokern dubblar en hel runda – ${times}. Spara den till en runda ni är bra på!`;
+  }
+  return `🃏 Vill ni köra jokern på den här rundan? Gör det nu – innan första ${unitWord(v.roundType, 'first')}.`;
+}

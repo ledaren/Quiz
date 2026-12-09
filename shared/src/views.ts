@@ -1,7 +1,7 @@
 import type { ClueGuess, GameState, Item, NearStep, Phase, Powerups, RoundType, Team, Verdict } from './types';
 import { cluePointsAt, currentItem } from './game';
 import { places } from './places';
-import { scoringText } from './rules';
+import { roundSay, scoringText } from './rules';
 import { closestTeams } from './rounds/nearYear';
 import { fullHouseTeams } from './rounds/questions';
 import { maxWager } from './rounds/final';
@@ -222,6 +222,8 @@ export interface TeamView extends PublicView {
   myMaxWager?: number;
 }
 export interface HostView extends PublicView {
+  /** rundintrot: quizmasterns "Säg:"-rad med rundans regler */
+  say?: string;
   /** pausen: Grinchen som väntar på att släppas in (quizmastern får veta först, för sitt manus) */
   grinchNext?: { teamId: string; hidden?: string[]; again?: true };
   item?: Item;
@@ -551,6 +553,7 @@ export function hostView(s: GameState): HostView {
     ...(s.grinch?.pending ? { grinchNext: { teamId: s.grinch.teamId, ...(s.grinch.hidden ? { hidden: [...s.grinch.hidden] } : {}), ...(s.grinch.again ? { again: true as const } : {}) } } : {}),
     teams: s.teams.map(t => ({ ...t, score: shownScore(s, t.id) })),
     awards: shownAwards(s),
+    ...(s.phase === 'roundIntro' && s.quiz.rounds[s.roundIndex] ? { say: roundSay(s.quiz.rounds[s.roundIndex]) } : {}),
     item: item && structuredClone(item),
     answers: { ...s.answers },
     texts: structuredClone(s.texts),

@@ -12,7 +12,7 @@ import { YouTubeOverlay } from '../components/YouTubeOverlay';
 import { Festive, Garland } from '../components/Festive';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { AFTER_DRUMROLL, createSfx, holdCancelled, sfxCues, standingsStart, tickCue } from '../sfx';
-import { itemLabel, taskText, yearWinLabel } from '../taskText';
+import { itemLabel, jokerHint, taskText, yearWinLabel } from '../taskText';
 import { festive } from '../festive';
 import { TeamPresentation } from '../components/TeamPresentation';
 
@@ -49,9 +49,9 @@ function RoundIntro({ view }: { view: PublicView }) {
         {view.category && <p className="final-category-huge">{view.category}</p>}
         <p className="rule-main">{RULE_TEXT[view.roundType]}</p>
         {view.scoring && <ul className="rule-points">{view.scoring.split(' · ').map(p => <li key={p}>{p}</li>)}</ul>}
-        {view.roundType === 'timeline' && view.startYear && <p className="rule-extra">Alla börjar med startkortet <strong>{view.startYear}</strong></p>}
+        {view.roundType === 'timeline' && view.startYear && <p className="rule-extra">Alla börjar med <strong>{view.startYear}</strong>.</p>}
       </div>
-      {view.final ? <><ScoreLine view={view} /><p className="screen-sub">{view.wageredTeamIds.length} av {view.teams.length} lag har satsat</p></> : jokers && <p className="joker-hint">🃏 Jokern dubblar rundans poäng – använd den nu, innan första låten!</p>}
+      {view.final ? <><ScoreLine view={view} /><p className="screen-sub">{view.wageredTeamIds.length} av {view.teams.length} lag har satsat</p></> : jokers && <p className="joker-hint">{jokerHint(view, Math.max(...view.teams.map(t => view.powerups[t.id]?.joker ?? 0)))}</p>}
     </div>
   );
 }

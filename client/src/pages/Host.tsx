@@ -382,6 +382,8 @@ export default function Host() {
         </div>
       ) : (step || canPause || view.canUndo || view.phase === 'buzzed') && (
         <div className="sticky-action">
+          {/* Rundintrot: reglerna att säga högt – den som inte läser TV:n förstår ändå. */}
+          {view.say && <div className="host-script"><p className="host-script-say"><span>Säg:</span> ”{view.say}”</p></div>}
           {(view.canUndo || canPause) && (
             <div className="sticky-row">
               {view.canUndo && <button className="btn btn-quiet" onClick={() => act({ type: 'undo' })}>Ångra</button>}

@@ -1,18 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { POWERUP_KINDS, type PowerupKind, type PublicView, type TeamView } from '@julquiz/shared';
 import { colorHex } from '../shared-ui';
+import { unitWord } from '../taskText';
 
 type Act = (action: Record<string, unknown>) => Promise<unknown>;
 
 const LABEL: Record<PowerupKind, string> = { joker: 'Joker', fifty: '50/50' };
 const HELP: Record<PowerupKind, string> = {
-  joker: 'dubbla poäng hela rundan. Används nu, innan första låten.',
-  fifty: 'en hemlig ledtråd till er på den här låten.',
+  joker: 'dubbla poäng hela rundan. Gäller bara om ni tar den innan första {first}.',
+  fifty: 'en hemlig ledtråd till er på den här {fifty}.',
 };
 
 /** Förklaringen av power-ups som lagen ser i lobbyn. */
 export const POWERUP_INTRO: [string, string][] = [
-  ['Joker', 'Dubbla poäng en hel runda. Tryck innan rundans första låt.'],
+  ['Joker', 'Dubbla poäng en hel runda. Tryck innan rundan börjar.'],
   ['50/50', 'En hemlig ledtråd: rätt decennium, två svarsalternativ eller begynnelsebokstäver.'],
 ];
 
@@ -36,13 +37,13 @@ export function PowerupStatus({ view }: { view: TeamView }) {
   );
 }
 
-/** I flervalet gäller 50/50 bara frågan som visas. */
-const perQuestion = (view: { roundType: string }, text: string, kind: PowerupKind) =>
-  ((kind === 'fifty' && view.roundType === 'questions') || view.roundType === 'sack' ? text.replace('den här låten', 'den här frågan') : text);
+/** Rundans ord i texten: "låten", "frågan", "bilden" eller "ledtråden" (i flervalet gäller 50/50 bara frågan som visas). */
+const perQuestion = (view: { roundType: PublicView['roundType'] }, text: string, _kind?: PowerupKind) =>
+  text.replace('{first}', unitWord(view.roundType, 'first')).replace('{fifty}', unitWord(view.roundType, 'fifty'));
 
 const CONFIRM: Record<'joker' | 'fifty', string> = {
   joker: 'Använda jokern nu? Ni får dubbla poäng hela rundan, och den går inte att ångra.',
-  fifty: 'Använda 50/50 på den här låten? Bara ni ser ledtråden.',
+  fifty: 'Använda 50/50 på den här {fifty}? Bara ni ser ledtråden.',
 };
 
 /** Lagets power-up-knappar, med förklaring och bekräftelse. Ligger under svaret, så att ingen trycker fel i stressen. */

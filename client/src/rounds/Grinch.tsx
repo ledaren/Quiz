@@ -3,6 +3,7 @@ import type { PublicView, TeamView } from '@julquiz/shared';
 import { colorHex, fitName, reducedMotion } from '../shared-ui';
 import { bulbAt, BULBS } from '../components/Festive';
 import { fmtPts } from './Powerups';
+import { unitWord } from '../taskText';
 
 type Act = (action: Record<string, unknown>) => Promise<unknown>;
 const nameOf = (v: PublicView, id?: string) => v.teams.find(t => t.id === id)?.name ?? '?';
@@ -378,8 +379,8 @@ export function GrinchSteal({ view }: { view: PublicView }) {
       <div className="grinch-steal-words">
         <p className="grinch-steal-title">😈 {shown.teamId ? nameOf(view, shown.teamId) : 'Grinchen'} har valt ett offer…</p>
         <p className="grinch-steal-sub">{shown.teamId
-          ? 'Någon blir av med allt den får på den här låten. Vem? Det visar sig vid facit.'
-          : 'Någon blir av med allt den får på den här låten. Vem – och vem är Grinchen? Det visar sig vid facit.'}</p>
+          ? `Någon blir av med allt den får på den här ${unitWord(view.roundType, 'steal')}. Vem? Det visar sig vid facit.`
+          : `Någon blir av med allt den får på den här ${unitWord(view.roundType, 'steal')}. Vem – och vem är Grinchen? Det visar sig vid facit.`}</p>
       </div>
     </div>
   );
@@ -557,13 +558,13 @@ export function GrinchBar({ view, act }: { view: TeamView; act: Act }) {
   if (g.teamId !== me) {
     if (r?.targetId === me && r.stolen) return <p className="grinch-banner grinch-robbed">😈 Grinchen {nameOf(view, r.teamId)} stal {fmtPts(r.stolen, false)} poäng från er!</p>;
     // Stölden är hemlig till facit: alla andra lag vet bara att Grinchen har slagit till (och, om Grinchen är hemlig, inte ens vem).
-    if (g.steal?.current && view.phase !== 'revealed') return <p className="grinch-banner grinch-robbed">😈 {g.teamId ? `Grinchen ${nameOf(view, g.teamId)}` : 'Grinchen'} har valt ett offer på den här låten… är det ni?</p>;
+    if (g.steal?.current && view.phase !== 'revealed') return <p className="grinch-banner grinch-robbed">😈 {g.teamId ? `Grinchen ${nameOf(view, g.teamId)}` : 'Grinchen'} har valt ett offer på den här {unitWord(view.roundType, 'steal')}… är det ni?</p>;
     if (g.hidden && view.phase !== 'revealed') return <p className="grinch-banner grinch-other">😈 Grinchen gömmer sig bland {suspectNames(view, g.suspects, me)}…</p>;
     return null;
   }
   if (g.heart) return <p className="grinch-banner grinch-banner-heart">💚 Ert hjärta har vuxit tre storlekar! Ni stjäl inte längre.</p>;
   if (r?.targetId) return <p className="grinch-banner">{r.stolen ? `😈 Ni stal ${fmtPts(r.stolen, false)} poäng från ${nameOf(view, r.targetId)}!` : `😈 ${nameOf(view, r.targetId)} fick inga poäng – stölden gick tomhänt.`}</p>;
-  if (g.steal) return <p className="grinch-banner">😈 Ni stjäl från {nameOf(view, g.steal.targetId)}{g.steal.current ? ' på den här låten – det är hemligt tills facit' : ''}.</p>;
+  if (g.steal) return <p className="grinch-banner">😈 Ni stjäl från {nameOf(view, g.steal.targetId)}{g.steal.current ? ` på den här ${unitWord(view.roundType, 'steal')} – det är hemligt tills facit` : ''}.</p>;
   const steal = (targetId: string) => {
     setError('');
     act({ type: 'grinchSteal', targetId }).then(() => setPicking(false)).catch(e => setError((e as Error).message));
@@ -577,12 +578,12 @@ export function GrinchBar({ view, act }: { view: TeamView; act: Act }) {
           <p className="muted">En gång före nästa paus: ta allt ett lag får på en låt.{g.hidden ? ' Ingen vet att det är ni förrän facit på den låten.' : ''}</p>
         </div>
       </div>
-      {g.lastChance && !picking && <p className="grinch-last">⏳ Sista chansen – nästa paus kommer efter den här låten!</p>}
-      {g.canSteal && !picking && <button type="button" className="btn btn-grinch" onClick={() => setPicking(true)}>Stjäl på den här låten 😈</button>}
+      {g.lastChance && !picking && <p className="grinch-last">⏳ Sista chansen – nästa paus kommer efter den här {unitWord(view.roundType, 'steal')}!</p>}
+      {g.canSteal && !picking && <button type="button" className="btn btn-grinch" onClick={() => setPicking(true)}>Stjäl på den här {unitWord(view.roundType, 'steal')} 😈</button>}
       {!g.canSteal && <p className="muted">Stölden väljs innan låten avgörs – vänta på nästa låt.</p>}
       {picking && (
         <div className="block-picker" role="group" aria-label="Välj lag att stjäla från">
-          <p className="muted">Ni får allt laget får på den här låten, och de får inget. Får de inga poäng går ni tomhänta.</p>
+          <p className="muted">Ni får allt laget får på den här {unitWord(view.roundType, 'steal')}, och de får inget. Får de inga poäng går ni tomhänta.</p>
           {view.teams.filter(t => t.id !== me).map(t => (
             <button key={t.id} type="button" className="btn" style={{ background: colorHex(t.color) }} onClick={() => steal(t.id)}>Stjäl från {t.name}</button>
           ))}

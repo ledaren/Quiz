@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { itemLabel, pointsLabel, taskText, yearWinLabel } from '../src/taskText';
+import { itemLabel, jokerHint, pointsLabel, taskText, unitWord, yearWinLabel } from '../src/taskText';
 
 describe('taskText', () => {
   it('says what to listen for in each round type', () => {
@@ -37,5 +37,25 @@ describe('yearWinLabel', () => {
   it('closest is not called right', () => {
     expect(yearWinLabel(1975, 1958)).toBe('Närmast!');
     expect(yearWinLabel(1958, 1958)).toBe('Exakt!');
+  });
+});
+
+describe('unitWord och jokerHint – rätt ord för rundan', () => {
+  it('jokern tas innan första låten, frågan, bilden eller ledtråden', () => {
+    expect(unitWord('nearYear', 'first')).toBe('låten');
+    expect(unitWord('sack', 'first')).toBe('frågan');
+    expect(unitWord('film', 'first')).toBe('bilden');
+    expect(unitWord('journey', 'first')).toBe('ledtråden');
+  });
+  it('50/50 och stölden', () => {
+    expect(unitWord('questions', 'fifty')).toBe('frågan');
+    expect(unitWord('questions', 'steal')).toBe('låten');
+    expect(unitWord('journey', 'steal')).toBe('resan');
+    expect(unitWord('film', 'fifty')).toBe('bilden');
+  });
+  it('första rundan: spara jokern; sedan en fråga, inte en order', () => {
+    expect(jokerHint({ roundType: 'nearYear', roundNo: 1 }, 1)).toBe('🃏 Jokern dubblar en hel runda – en gång per kväll. Spara den till en runda ni är bra på!');
+    expect(jokerHint({ roundType: 'film', roundNo: 3 }, 1)).toBe('🃏 Vill ni köra jokern på den här rundan? Gör det nu – innan första bilden.');
+    expect(jokerHint({ roundType: 'nearYear', roundNo: 1 }, 2)).toContain('2 gånger per kväll');
   });
 });

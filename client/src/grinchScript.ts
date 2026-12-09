@@ -34,7 +34,8 @@ export function grinchScript(v: HostView): GrinchScript | undefined {
   if (g?.teamId && g.shows === 1) {
     return {
       say: `${name(g.teamId)} ligger sist och är nu Grinchen! En gång före nästa paus får ni stjäla allt ett annat lag får på en låt. `
-        + 'Ni väljer i mobilen, och ingen vet vem ni tar förrän facit. Ni andra: se upp!',
+        + 'Ni väljer i mobilen, och ingen vet vem ni tar förrän facit. Ni andra: se upp! '
+        + 'Men vinner Grinchen en låt helt själv växer hjärtat – då får de poängen en gång till, men slutar stjäla.',
     };
   }
   if (v.grinchAway === 'tied') return { say: 'Alla ligger lika – Grinchen sover den här pausen.' };
