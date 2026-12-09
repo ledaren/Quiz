@@ -18,3 +18,16 @@ export function earlyCloseLabel(v: HostView): string {
   const lost = v.roundType === 'sack' ? ' – deras säck spricker' : '';
   return `Säker? ${n === 1 ? '1 lag har' : `${n} lag har`} inte svarat${lost}. Tryck igen`;
 }
+
+/** Finalen före frågan: lag som inte har satsat själva. Visa frågan låser insatserna, och då blir deras insats 0. */
+export function notWagered(v: HostView): string[] {
+  if (v.roundType !== 'final' || v.phase !== 'roundIntro') return [];
+  return v.teams.filter(t => v.wagers[t.id] === undefined).map(t => t.name);
+}
+
+const names = (ns: string[]) => ns.length < 2 ? ns.join('') : `${ns.slice(0, -1).join(', ')} och ${ns[ns.length - 1]}`;
+
+/** Bekräftelsen när quizmastern visar finalfrågan fast något lag inte har satsat. */
+export function notWageredLabel(v: HostView): string {
+  return `${names(notWagered(v))} har inte satsat – insatsen blir 0. Tryck igen`;
+}

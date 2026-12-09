@@ -131,7 +131,7 @@ export function WagerForm({ view, act }: { view: TeamView; act: Act }) {
   return (
     <form className="panel wager" onSubmit={e => { e.preventDefault(); submit(); }}>
       <label className="field">
-        <span>Ni kan satsa 0–{max} poäng{max > Math.max(Math.floor(score), 0) ? ' (alla får satsa minst så mycket)' : ''}</span>
+        <span>Ni kan satsa 0–{max} poäng{max > Math.max(Math.floor(score), 0) ? ` (ni har under ${max} p men får ändå satsa ${max})` : ''}</span>
         <input inputMode="numeric" value={amount} onChange={e => setAmount(e.target.value.replace(/\D/g, ''))} aria-label="Insats" />
       </label>
       <div className="wager-quick" role="group" aria-label="Snabbval">
@@ -147,7 +147,7 @@ export function WagerForm({ view, act }: { view: TeamView; act: Act }) {
       <button className={`btn btn-big${Number(amount) === view.myWager ? ' btn-done' : ''}`} disabled={amount === '' || Number(amount) > max || Number(amount) === view.myWager}>
         {view.myWager !== undefined && Number(amount) === view.myWager ? `${view.myWager} poäng satsat ✓` : `Satsa ${amount || 0} poäng`}
       </button>
-      <p className="sent">{view.myWager !== undefined ? `Insats: ${view.myWager} poäng. Ni kan ändra tills frågan visas.` : 'Ingen insats ännu – utan insats står ni på 0.'}</p>
+      <p className="sent">{view.myWager !== undefined ? `Insats: ${view.myWager} poäng. Ni kan ändra tills frågan visas.` : `Ni har inte satsat än. Satsar ni inget är insatsen 0 – era ${fmtPts(score, false)} p ligger kvar.`}</p>
       {error && <p className="error" role="alert">{error}</p>}
     </form>
   );

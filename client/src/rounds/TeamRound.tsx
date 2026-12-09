@@ -19,7 +19,7 @@ export const RULE_TEXT: Record<string, string> = {
   film: 'Titta på bilden på TV:n och skriv vilken film den är från. Prata ihop er i laget – musiken spelar så att ingen hör er.',
   nearYear: 'Gissa vilket år den här inspelningen kom ut. Ni kan svara medan låten spelar. Ju närmare, desto fler poäng – och laget som kommer närmast får bonus.',
   journey: 'Ledtrådarna kommer en i taget, från riktigt svår till nästan självklar. Dra i bromsen när ni tror att ni vet resmålet – ju tidigare, desto fler poäng. Ni har bara en gissning, och svaret avslöjas när resan är slut.',
-  final: 'Ni ser kategorin nu – frågan visas först när alla har satsat.',
+  final: 'Ni ser kategorin nu – satsa innan quizmastern visar frågan.',
   snippet: 'Låten spelas i allt längre klipp. Skriv titeln så tidigt ni vågar – ju kortare klipp, desto fler poäng. Ni har bara en gissning per låt.',
   sack: 'Frågorna blir svårare och potten i säcken växer. Efter varje rätt svar väljer ni: stanna och ta hem potten, eller fortsätta. Ett fel svar tömmer säcken.',
 };
@@ -219,6 +219,15 @@ function pointsText(n: ReturnType<typeof itemNet>): string {
   return `${netLine(n)} poäng${n.net > 0 ? '!' : ' på den här låten.'}`;
 }
 
+/**
+ * Fick laget bara halv poäng (inget helt rätt)? Då heter det "Halvrätt!", inte "Rätt!" – annars tror laget
+ * att quizmastern snålade när poängen blir hälften.
+ */
+export function onlyHalf(verdicts: Record<string, string> | undefined): boolean {
+  const vs = Object.values(verdicts ?? {});
+  return vs.includes('half') && !vs.includes('right');
+}
+
 /** Lagets resultat vid facit, per grentyp. */
 export function TeamReveal({ view, act }: { view: TeamView; act?: Act }) {
   const r = view.reveal!;
@@ -254,7 +263,7 @@ export function TeamReveal({ view, act }: { view: TeamView; act?: Act }) {
   else line = (view.questions ?? []).map(q => `${q.text} ${r.questionAnswers?.[q.id] ?? ''}`).join(' · ');
   // Ordet i guldet: "Rätt!" bara när det verkligen var rätt.
   const fullHouse = t === 'questions' && !!r.fullHouse?.includes(me);
-  const burst = t === 'nearYear' ? (off === 0 ? 'Exakt!' : closest ? 'Närmast!' : 'Nära!') : fullHouse ? 'Fullt hus!' : 'Rätt!';
+  const burst = t === 'nearYear' ? (off === 0 ? 'Exakt!' : closest ? 'Närmast!' : 'Nära!') : fullHouse ? 'Fullt hus!' : onlyHalf(r.judgments?.[me]) ? 'Halvrätt!' : 'Rätt!';
   const leadsWithYear = t === 'nearYear' || t === 'timeline';
   return (
     <section className="reveal-mini">

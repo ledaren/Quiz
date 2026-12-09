@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { HostView } from '@julquiz/shared';
-import { earlyCloseLabel, stillWaiting } from '../src/earlyClose';
+import { earlyCloseLabel, notWagered, notWageredLabel, stillWaiting } from '../src/earlyClose';
 
 const team = (id: string, connected = true) => ({ id, name: id, color: 'red', score: 0, connected });
 const v = (over: Partial<HostView>): HostView => ({
@@ -34,5 +34,21 @@ describe('earlyCloseLabel', () => {
   it('warns that the sack bursts', () => {
     const sack = { a: { pot: 1, status: 'in' }, b: { pot: 1, status: 'in' }, c: { pot: 1, status: 'in' } };
     expect(earlyCloseLabel(v({ roundType: 'sack', sack } as Partial<HostView>))).toBe('Säker? 3 lag har inte svarat – deras säck spricker. Tryck igen');
+  });
+});
+
+describe('notWagered – finalen låses inte i tysthet', () => {
+  const fin = (wagers: Record<string, number>) => v({ phase: 'roundIntro', roundType: 'final', wagers } as Partial<HostView>);
+  it('lists teams that have not wagered themselves; a wager of 0 counts as a choice', () => {
+    expect(notWagered(fin({ a: 0 }))).toEqual(['b', 'c']);
+    expect(notWagered(fin({ a: 0, b: 3, c: 10 }))).toEqual([]);
+  });
+  it('only before the final question', () => {
+    expect(notWagered(v({ phase: 'playing', roundType: 'final', wagers: {} } as Partial<HostView>))).toEqual([]);
+    expect(notWagered(v({ phase: 'roundIntro', roundType: 'nearYear', wagers: {} } as Partial<HostView>))).toEqual([]);
+  });
+  it('names them in the confirm text', () => {
+    expect(notWageredLabel(fin({ a: 5, b: 1 }))).toBe('c har inte satsat – insatsen blir 0. Tryck igen');
+    expect(notWageredLabel(fin({}))).toBe('a, b och c har inte satsat – insatsen blir 0. Tryck igen');
   });
 });

@@ -11,7 +11,7 @@ import { winnersText } from '../podium';
 import { itemWord, pointsLabel } from '../taskText';
 import { questionStep } from '../questionStep';
 import { grinchScript } from '../grinchScript';
-import { earlyCloseLabel, stillWaiting } from '../earlyClose';
+import { earlyCloseLabel, notWagered, notWageredLabel, stillWaiting } from '../earlyClose';
 import { netLine } from '../netPoints';
 import { sackWaitingFor } from '../rounds/Sack';
 
@@ -331,7 +331,7 @@ export default function Host() {
             <li key={t.id}>
               <TeamDot team={t} />
               <span className="team-name">{t.name}{view.jokers.includes(t.id) && !view.final ? ' 🃏' : ''}{grinchMark(view, t.id)}</span>
-              <span className="team-answer">{teamAnswerText(view, t.id)}{view.final && view.phase !== 'revealed' ? ` satsar ${view.wagers[t.id] ?? 0}` : ''}</span>
+              <span className="team-answer">{teamAnswerText(view, t.id)}{view.final && view.phase !== 'revealed' ? (view.wagers[t.id] === undefined ? ' har inte satsat' : ` satsar ${view.wagers[t.id]}`) : ''}</span>
               {view.phase === 'revealed' && netLine(itemNet(view.reveal?.grinch, t.id, view.awards[t.id] ?? 0)) ? <span className="award">{netLine(itemNet(view.reveal?.grinch, t.id, view.awards[t.id] ?? 0))}</span> : null}
               <span className="team-score">{fmtPts(t.score, false)}</span>
               <button className="btn-mini" aria-label={`Ta bort en poäng från ${t.name}`} onClick={() => act({ type: 'adjustScore', teamId: t.id, delta: -1 })}>−</button>
@@ -390,12 +390,14 @@ export default function Host() {
           )}
           {step && (() => {
             const unchecked = step.action.type === 'startRound' && !(check?.spotify.ok && check?.tv.ok);
-            const early = stillWaiting(view).length > 0 || unchecked;
+            // Finalen: Visa frågan låser insatserna – med ett lag som inte satsat kräver den två tryck.
+            const unwagered = step.action.type === 'play' && notWagered(view).length > 0;
+            const early = stillWaiting(view).length > 0 || unchecked || unwagered;
             const asking = early && confirmEarly;
             return (
               <button className={`btn btn-big${asking ? ' btn-wrong' : ''}`} disabled={step.disabled}
                 onClick={() => { if (early && !confirmEarly) { setConfirmEarly(true); return; } setConfirmEarly(false); void act(step.action); }}>
-                {asking ? (unchecked ? 'Ljudkollen är inte godkänd – tryck igen för att starta ändå' : earlyCloseLabel(view)) : step.label}
+                {asking ? (unchecked ? 'Ljudkollen är inte godkänd – tryck igen för att starta ändå' : unwagered ? notWageredLabel(view) : earlyCloseLabel(view)) : step.label}
               </button>
             );
           })()}

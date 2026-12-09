@@ -167,7 +167,8 @@ export function ScreenReveal({ view }: { view: PublicView }) {
                 {view.teams.map((team, i) => {
                   const v = r.judgments?.[team.id]?.[q.id];
                   // Med en enda fråga är lagets poäng frågans poäng; med flera står ✓ och ½ per fråga.
-                  const mark = qs.length === 1 && v !== 'wrong' && r.points?.[team.id] ? <PointsBurst view={view} teamId={team.id} delay={350 + i * 120} />
+                  // Halvrätt: "½ +2", så att ingen tror att quizmastern snålade.
+                  const mark = qs.length === 1 && v !== 'wrong' && r.points?.[team.id] ? <PointsBurst view={view} teamId={team.id} delay={350 + i * 120} half={v === 'half'} />
                     : v === 'right' ? <em>✓</em> : v === 'half' ? <em>½</em> : null;
                   return (
                     <li key={team.id} className={v === 'right' ? 'win' : v === 'half' ? 'half' : ''}>
@@ -235,7 +236,7 @@ export function ScreenReveal({ view }: { view: PublicView }) {
  * "+N" som poppar upp vid facit; jokern syns som 🃏. Har Grinchen stulit lagets poäng stryks de över
  * och det laget faktiskt fick står bredvid ("+3 😈 0"), så att TV:n inte visar ett plus som ställningen inte har.
  */
-export function PointsBurst({ view, teamId, delay = 0 }: { view: PublicView; teamId: string; delay?: number }) {
+export function PointsBurst({ view, teamId, delay = 0, half = false }: { view: PublicView; teamId: string; delay?: number; half?: boolean }) {
   const p = view.reveal?.points?.[teamId];
   if (!p) return null;
   const joker = view.jokers.includes(teamId) && !view.final;
@@ -247,7 +248,7 @@ export function PointsBurst({ view, teamId, delay = 0 }: { view: PublicView; tea
       </em>
     );
   }
-  return <em className="pts-burst" style={{ animationDelay: `${delay}ms` }}>{fmtPts(p)}{joker ? ' 🃏' : ''}</em>;
+  return <em className="pts-burst" style={{ animationDelay: `${delay}ms` }} {...(half ? { 'aria-label': `halvrätt ${fmtPts(p)}` } : {})}>{half ? '½ ' : ''}{fmtPts(p)}{joker ? ' 🃏' : ''}</em>;
 }
 
 /** Facit i studiostil: lag med poäng lyser i guld med sina poäng, övriga är släckta. */
