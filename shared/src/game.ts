@@ -1,4 +1,4 @@
-import type { Action, GameState, Quiz } from './types';
+import { POWERUP_KINDS, type Action, type GameState, type Powerups, type Quiz } from './types';
 import { validateQuiz } from './quiz';
 import { allJudged, currentItem, currentRound, everyoneGuessed, GameError, jokerFactor, requirePhase, requireTeam, resetItemState, RULES } from './rounds';
 import { everyoneAnswered } from './rounds/questions';
@@ -10,8 +10,6 @@ import { grinchSteal, pickGrinch, settleGrinch, showGrinch } from './grinch';
 
 export { GameError, currentItem, MIN_YEAR, MAX_YEAR, cluePointsAt, snippetStepCount } from './rounds';
 export const MAX_TEAMS = 5;
-/** Lagens svar i grenarna; spärras för blockerade lag. */
-const TEAM_ROUND_ACTIONS = new Set<Action['type']>(['buzz', 'submitYear', 'submitTexts', 'place', 'guessClue']);
 export { grinchCandidate } from './grinch';
 /** Det enda som går medan pausen pågår. */
 const INTERMISSION_ACTIONS = new Set<Action['type']>(['endIntermission', 'revealGrinch', 'adjustScore', 'join', 'setConnected', 'closeVideo', 'setSfx', 'undo']);
@@ -25,7 +23,7 @@ export function createGame(code: string, quiz: Quiz): GameState {
   return {
     code, quiz, teams: [], phase: 'lobby', roundIndex: 0, itemIndex: 0,
     answers: {}, texts: {}, judgments: {}, buzz: { lockedOut: [] }, clueStep: 0, questionNo: 0, clueGuesses: {}, timelines: {}, placements: {},
-    powerups: {}, jokers: [], blocked: {}, fifty: [], wagers: {},
+    powerups: {}, jokers: [], fifty: [], wagers: {},
     sfx: { on: true, volume: 2 },
   };
 }
@@ -35,8 +33,13 @@ export function normalizeState(old: GameState): GameState {
   const fresh = createGame(old.code, validateQuiz(old.quiz));
   const s: GameState = { ...fresh, ...old, quiz: fresh.quiz, buzz: old.buzz ?? fresh.buzz };
   s.sfx = old.sfx ?? fresh.sfx;
-  s.powerups = { ...(old.powerups ?? {}) };
+  // Bara power-ups som finns kvar: rum sparade före en borttagning (blockeraren) får den rensad.
+  s.powerups = {};
+  for (const [id, left] of Object.entries(old.powerups ?? {})) {
+    s.powerups[id] = Object.fromEntries(POWERUP_KINDS.map(k => [k, left[k] ?? 0])) as Powerups;
+  }
   for (const t of s.teams) s.powerups[t.id] ??= { ...s.quiz.powerups };
+  delete (s as Partial<Record<'blocked', unknown>>).blocked;
   return s;
 }
 
@@ -115,9 +118,6 @@ function undoLast(s: GameState, now: number): GameState {
     }));
     // Flervalsdomarna räknas fram ur svaren, så de följer med svaren.
     if (currentRound(s)?.type === 'questions') r.judgments = structuredClone(s.judgments);
-    // Blockeringen hör till ledtrådssteget: ångras Nästa ledtråd kommer spärren som den släppte tillbaka,
-    // och en blockering som gjorts efter steget står kvar (blockeraren är redan förbrukad).
-    r.blocked = s.undoOf === 'nextClue' ? { ...r.blocked, ...structuredClone(s.blocked) } : structuredClone(s.blocked);
     // Gissningar som lämnats efter steget står kvar med sitt steg; de som fanns innan tas från snapshotet (utan ångrad dom).
     for (const [t, g] of Object.entries(s.clueGuesses ?? {})) if (!r.clueGuesses?.[t]) (r.clueGuesses ??= {})[t] = structuredClone(g);
     // Grinchens stöld är lagets eget val, som svaren.
@@ -195,7 +195,7 @@ function closeWindow(s: GameState) {
   }
 }
 
-/** Flerval: ett lag som tappar anslutningen eller blockeras kan vara det sista som fattades – då stängs frågan direkt. */
+/** Flerval: ett lag som tappar anslutningen kan vara det sista som fattades – då stängs frågan direkt. */
 function closeIfEveryoneAnswered(s: GameState) {
   if (s.phase !== 'answering' || !everyoneAnswered(s)) return;
   closeWindow(s);
@@ -414,13 +414,8 @@ function reduce(prev: GameState, a: Action): GameState {
     }
     case 'usePowerup':
       handlePowerup(s, a);
-      closeIfEveryoneAnswered(s);
       return s;
     default:
-      if ('teamId' in a && TEAM_ROUND_ACTIONS.has(a.type) && s.blocked[a.teamId]) {
-        const type = currentRound(s)?.type;
-        throw new GameError(type === 'journey' ? 'Ni är blockerade på den här ledtråden' : type === 'snippet' ? 'Ni är blockerade på det här steget' : 'Ni är blockerade på den här låten');
-      }
       if (!currentItem(s) || !rules.handle(s, a)) throw new GameError('Går inte i den här rundan');
       if ((a.type === 'judgeText' || (a.type === 'judgeClue' && (currentRound(s)?.type === 'snippet' || currentRound(s)?.type === 'journey'))) && s.phase === 'revealed') rescore(s);
       // Steg-intro: när alla lag har låst en gissning kommer facit direkt.

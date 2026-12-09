@@ -17,7 +17,6 @@ Räknas fram av [`client/scripts/make-sfx.mjs`](../../scripts/make-sfx.mjs) (`no
 | cymbal | cymbal.wav | cymbal och basslag (efter trumvirveln) |
 | lockin | lockin.wav | ljus klockton (ett lag har svarat) |
 | joker | joker.wav | glitter uppåt och bjällror |
-| blocker | blocker.wav | is som spricker och fryser |
 | grinch | grinch.wav | Grinchen smyger in på tå: knäpp och pizzicato i moll på varje steg, en smygande trombon när han stannar och spanar, sedan ett hest fniss (16 kHz) |
 | grinchLurk | grinch-lurk.wav | uppbyggnaden före Grinchens första entré: julslingan surrar och slocknar, mörker med brum, hjärtslag och viskat fniss (16 kHz; grinch.wav följer när Grinchen kommer) |
 | steal | steal.wav | stölden: svep, smygtoner och en duns |

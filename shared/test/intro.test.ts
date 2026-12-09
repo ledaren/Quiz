@@ -65,11 +65,6 @@ describe('intro buzzer', () => {
     expect(score(s, 'a')).toBe(5);
   });
 
-  it('a blocked team is locked out but pays nothing', () => {
-    const s = run(playing(), { type: 'adjustScore', teamId: 'b', delta: 5 }, { type: 'usePowerup', teamId: 'a', kind: 'blocker', targetId: 'b' }, { type: 'reveal' });
-    expect(score(s, 'b')).toBe(5);
-  });
-
   it('undo after a wrong judgment takes the cost back', () => {
     const s = run(playing(), { type: 'adjustScore', teamId: 'a', delta: 5 }, { type: 'buzz', teamId: 'a', now: 1 }, { type: 'judgeBuzz', correct: false }, { type: 'undo', now: 3 });
     expect(s.phase).toBe('buzzed');

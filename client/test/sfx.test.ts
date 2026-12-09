@@ -7,7 +7,7 @@ const team = (id: string) => ({ id, name: id.toUpperCase(), color: 'lingon', sco
 const view = (over: Partial<PublicView> = {}): PublicView => ({
   code: 'ABCD', phase: 'playing', quizTitle: 'Q', roundType: 'nearYear', roundNo: 1, roundCount: 2, itemNo: 1, itemCount: 3,
   teams: [team('a'), team('b')], answeredTeamIds: [], lockedOut: [], timelines: {}, clueGuessedTeamIds: [],
-  powerups: {}, jokers: [], blocked: {}, final: false, answersOpened: false, intermission: false, scoring: '', wageredTeamIds: [],
+  powerups: {}, jokers: [], final: false, answersOpened: false, intermission: false, scoring: '', wageredTeamIds: [],
   sfx: { on: true, volume: 2 }, undoCount: 0, ...over,
 });
 
@@ -95,7 +95,6 @@ describe('sfxCues', () => {
   });
   it('each power-up has its own sound', () => {
     expect(sfxCues(view(), view({ effect: { id: 1, kind: 'joker', teamId: 'a' } }))).toEqual(['joker']);
-    expect(sfxCues(view(), view({ effect: { id: 1, kind: 'blocker', teamId: 'a', targetId: 'b' } }))).toEqual(['blocker']);
     expect(sfxCues(view(), view({ effect: { id: 1, kind: 'fifty', teamId: 'a' } }))).toEqual(['fifty']);
     const e = { id: 1, kind: 'joker' as const, teamId: 'a' };
     expect(sfxCues(view({ effect: e }), view({ effect: e }))).toEqual([]);

@@ -162,10 +162,9 @@ export interface PublicView {
   /** Steg-intro och Vart är vi på väg: steget där varje lag låste sin gissning (nödbromsen), utan gissningen. */
   clueGuessSteps: Record<string, number>;
   reveal?: RevealInfo;
-  /** power-ups kvar per lag, lag med joker i rundan, blockerade lag på låten (mål -> blockerare) */
+  /** power-ups kvar per lag och lag med joker i rundan */
   powerups: Record<string, Powerups>;
   jokers: string[];
-  blocked: Record<string, string>;
   /** senaste power-up eller stöld; teamId saknas för en hemlig Grinchs stöld */
   effect?: Omit<NonNullable<GameState['effect']>, 'teamId'> & { teamId?: string };
   /** Grinchen (laget som låg sist i senaste pausen), när den är avslöjad */
@@ -365,7 +364,6 @@ export function publicView(s: GameState): PublicView {
     clueGuessSteps: Object.fromEntries(Object.entries(s.clueGuesses ?? {}).map(([t, g]) => [t, g.step])),
     powerups: structuredClone(s.powerups),
     jokers: [...s.jokers],
-    blocked: { ...s.blocked },
     effect: s.effect && { ...s.effect },
     final: !!round?.final,
     answersOpened: !!s.answersOpened,

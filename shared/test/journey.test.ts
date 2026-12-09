@@ -12,7 +12,6 @@ const playing = (s = game()) => run(s, { type: 'play' });
 const guess = (teamId: string, text = 'Tomten') => ({ type: 'guessClue' as const, teamId, text });
 const judge = (teamId: string, correct: boolean) => ({ type: 'judgeClue' as const, teamId, correct });
 const next = { type: 'nextClue' as const };
-const block = (teamId: string, targetId: string) => ({ type: 'usePowerup' as const, teamId, kind: 'blocker' as const, targetId });
 const undo = { type: 'undo' as const, now: 0 };
 
 describe('Vart är vi på väg', () => {
@@ -78,25 +77,6 @@ describe('Vart är vi på väg', () => {
     expect(score(s, 'a')).toBe(5);
   });
 
-  it('blocks a team for the current clue only', () => {
-    const s = run(playing(), block('a', 'b'));
-    expect(() => applyAction(s, guess('b'))).toThrow(/blockerade/);
-    expect(run(s, next, guess('b')).clueGuesses.b).toMatchObject({ text: 'Tomten', step: 1 });
-  });
-
-  it('refuses a blocker on the last clue and against a team that has guessed', () => {
-    expect(() => applyAction(run(playing(), next, next), block('a', 'b'))).toThrow(/sista ledtråden/);
-    const s = run(playing(), guess('b'));
-    expect(() => applyAction(s, block('a', 'b'))).toThrow(/redan gissat/);
-    expect(s.clueGuesses.b).toMatchObject({ text: 'Tomten', step: 0 });
-    expect(s.powerups.a.blocker).toBe(1);
-  });
-
-  it('says ledtråden when a team is blocked twice', () => {
-    const three = run(gameWith({ type: 'journey', items: [rebus('c1')] }, ['a', 'b', 'c']), { type: 'play' }, block('a', 'b'));
-    expect(() => applyAction(three, block('c', 'b'))).toThrow(/blockerat på den här ledtråden/);
-  });
-
   it('refuses 50/50', () => {
     expect(() => applyAction(playing(), { type: 'usePowerup', teamId: 'a', kind: 'fifty' })).toThrow(/50\/50 går inte/);
   });
@@ -115,19 +95,11 @@ describe('Vart är vi på väg', () => {
     expect(s.clueGuesses).toEqual({});
   });
 
-  it('undoes a clue step but keeps a guess made after it, and brings back the block', () => {
-    const s = run(playing(), block('a', 'b'), next, guess('a'), guess('b'), undo);
+  it('undoes a clue step but keeps a guess made after it', () => {
+    const s = run(playing(), next, guess('a'), guess('b'), undo);
     expect(s.clueStep).toBe(0);
     expect(s.clueGuesses.a).toMatchObject({ text: 'Tomten', step: 1 });
     expect(s.clueGuesses.b).toMatchObject({ text: 'Tomten', step: 1 });
-    expect(s.blocked.b).toBe('a');
-  });
-
-  it('keeps a block made after the undone clue step, so the spent blocker is not wasted', () => {
-    const s = run(playing(), next, block('a', 'b'), undo);
-    expect(s.clueStep).toBe(0);
-    expect(s.blocked.b).toBe('a');
-    expect(s.powerups.a.blocker).toBe(0);
   });
 
   it('undoes a verdict, also after the reveal', () => {

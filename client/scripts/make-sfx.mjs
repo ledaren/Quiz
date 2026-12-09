@@ -108,24 +108,6 @@ function cymbal(len = 2.6) {
   return mix(b, kick);
 }
 
-/** Is som spricker: torra knäpp och en fallande, glasartad ton. */
-function iceCrack() {
-  const b = buf(1.6);
-  for (let k = 0; k < 14; k++) {
-    const at = 0.02 + rnd() ** 1.6 * 0.6;
-    mix(b, noise(0.03, 0.004 + rnd() * 0.006, 0.2), at, 0.7 + rnd() * 0.6);
-  }
-  const glass = buf(1.2);
-  for (let i = 0; i < glass.length; i++) {
-    const t = i / RATE;
-    const f = 2400 * Math.exp(-t * 1.4);
-    glass[i] = (Math.sin(TAU * f * t) + 0.5 * Math.sin(TAU * f * 2.7 * t)) * Math.exp(-t / 0.35) * 0.35;
-  }
-  mix(b, glass, 0.05);
-  mix(b, noise(1.2, 0.5, 0.98), 0.1, 0.12); // frostigt sus
-  return b;
-}
-
 /** Knäppt sträng (pizzicato): övertoner som klingar av fort. */
 const pizz = (note, len = 0.5) => struck(hz(note), [[1, 1, 0.16], [2, 0.55, 0.09], [3, 0.3, 0.06], [4, 0.18, 0.04], [5, 0.08, 0.03]], len, 0.003);
 
@@ -319,9 +301,6 @@ const sounds = {
     mix(b, shake(1, 40, 0.5), 0, 0.45);
     return mix(b, celesta(C5 + 12, 1.4), 0.45, 0.6);
   },
-
-  // Blockera: laget fryser till is.
-  blocker: () => iceCrack(),
 
   // 50/50: två mjuka klockor som delar på sig.
   fifty: () => mix(mix(buf(1.4), celesta(C5 + 9, 1.2), 0, 0.8), celesta(C5 + 2, 1.2), 0.18, 0.8),

@@ -23,7 +23,7 @@ Efter generalrepet rättas bara fel.
 - [ ] **Servern startas om mitt i en låt** (`fly machine restart`).
   *Vad som ska hända:* efter några sekunder fortsätter alla där de var.
 - [ ] **Power-ups och finalen provas.**
-  *Vad som ska hända:* jokrar, blockerare, 50/50 och satsning fungerar som i reglerna.
+  *Vad som ska hända:* jokrar, 50/50 och satsning fungerar som i reglerna.
 - [ ] **Quizmastern styr från mobilen.**
   *Vad som ska hända:* PIN fungerar, och Spotify spelar på högtalaren.
 

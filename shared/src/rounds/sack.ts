@@ -63,7 +63,7 @@ export const sackRules: RoundRules = {
   },
   /**
    * Vid facit: rätt svar fyller säcken och tar hem den (laget kan välja att fortsätta i stället),
-   * fel eller inget svar spräcker den. Blockerade lag står över frågan. På sista frågan tas allt hem.
+   * fel eller inget svar spräcker den. På sista frågan tas allt hem.
    */
   score(s) {
     const round = currentRound(s)!;
@@ -73,9 +73,7 @@ export const sackRules: RoundRules = {
     const awards: Record<string, number> = {};
     for (const [teamId, st] of Object.entries(s.sack ?? {})) {
       if (st.status !== 'in') continue;
-      if (s.blocked[teamId]) {
-        if (last && st.pot > 0) awards[teamId] = st.pot;
-      } else if (s.judgments[teamId]?.[q.id] === 'right') {
+      if (s.judgments[teamId]?.[q.id] === 'right') {
         st.pot += value;
         st.rightAt = s.itemIndex;
         awards[teamId] = st.pot;

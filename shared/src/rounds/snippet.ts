@@ -25,7 +25,6 @@ export const snippetRules: RoundRules = {
       requirePhase(s, 'playing');
       if (s.clueStep >= snippetStepCount(s) - 1) throw new GameError('Det här är sista steget');
       s.clueStep++;
-      s.blocked = {};
       return true;
     }
     if (a.type === 'guessClue') {

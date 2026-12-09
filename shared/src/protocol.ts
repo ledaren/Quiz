@@ -16,7 +16,7 @@ export type TeamActionIn =
   | { type: 'submitTexts'; texts: Record<string, string>; done?: boolean }
   | { type: 'place'; slot: number }
   | { type: 'guessClue'; text: string }
-  | { type: 'usePowerup'; kind: PowerupKind; targetId?: string }
+  | { type: 'usePowerup'; kind: PowerupKind }
   | { type: 'placeWager'; amount: number }
   | { type: 'grinchSteal'; targetId: string };
 export const TEAM_ACTIONS = ['buzz', 'submitYear', 'submitTexts', 'place', 'guessClue', 'usePowerup', 'placeWager', 'grinchSteal', 'sackChoice'] as const;

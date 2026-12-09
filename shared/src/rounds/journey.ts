@@ -20,7 +20,6 @@ export const journeyRules: RoundRules = {
       requirePhase(s, 'playing');
       if (s.clueStep >= (currentItem(s)?.steps?.length ?? 1) - 1) throw new GameError('Det här är sista ledtråden');
       s.clueStep++;
-      s.blocked = {};
       return true;
     }
     if (a.type === 'guessClue') {

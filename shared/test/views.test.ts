@@ -4,7 +4,7 @@ import { publicView, teamView, hostView } from '../src/views';
 import type { Action, GameState, Quiz } from '../src/types';
 
 const quiz: Quiz = {
-  id: 'q', title: 'Julquiz', powerups: { joker: 1, blocker: 1, fifty: 1 },
+  id: 'q', title: 'Julquiz', powerups: { joker: 1, fifty: 1 },
   rounds: [{ id: 'r1', type: 'nearYear', title: 'Årtal', settings: { answerSeconds: 30, correctPoints: 2, artistBonus: 1, wrongPenalty: 1, closestBonus: 1, fullHouseBonus: 1, wagerFloor: 0, openOnPlay: true, cardPoints: 1, nearScale: [{ within: 140, points: 1 }], sliderMin: 1950, sliderMax: 2025, cluePoints: [10, 8, 6, 4, 2], sackPoints: [1, 2, 3, 4, 5], snippetSteps: [1000, 3000, 6000, 12000], snippetPoints: [4, 3, 2, 1] },
     items: [{ id: 'i1', spotifyUri: 'spotify:track:x', title: 'Hemligtitel', artist: 'Hemligartist', year: 1777, startMs: 0 }] }],
 };
@@ -130,14 +130,13 @@ describe('views – powerups', () => {
     const s = runH(gameWith({ type: 'intro', items: [item('i', 1984, { artist: 'Wham!', title: 'Last Christmas' })] }), { type: 'play' }, fifty());
     expect(teamView(s, 'a').myFifty).toEqual({ initials: { title: 'L', words: 2 } });
   });
-  it('public view has inventories, jokers, blocked and effect', () => {
+  it('public view has inventories, jokers and effect', () => {
     const s = runH(gameWith({ type: 'nearYear', items: [item('y', 1984)] }), { type: 'usePowerup', teamId: 'a', kind: 'joker' }, { type: 'play' },
-      { type: 'usePowerup', teamId: 'b', kind: 'blocker', targetId: 'a' });
+      { type: 'usePowerup', teamId: 'b', kind: 'fifty' });
     const v = publicView(s);
-    expect(v.powerups.a).toEqual({ joker: 0, blocker: 1, fifty: 1 });
+    expect(v.powerups.a).toEqual({ joker: 0, fifty: 1 });
     expect(v.jokers).toEqual(['a']);
-    expect(v.blocked).toEqual({ a: 'b' });
-    expect(v.effect).toMatchObject({ kind: 'blocker', teamId: 'b', targetId: 'a' });
+    expect(v.effect).toMatchObject({ kind: 'fifty', teamId: 'b' });
     expect(v.final).toBe(false);
   });
 });

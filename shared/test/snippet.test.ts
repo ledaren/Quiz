@@ -100,15 +100,6 @@ describe('Steg-intro', () => {
     expect(score(s, 'a')).toBe(1);
   });
 
-  it('blocks per step, never on the last step or against a team that has guessed', () => {
-    let s = run(snippet(), play, { type: 'usePowerup', teamId: 'a', kind: 'blocker', targetId: 'b' });
-    expect(() => applyAction(s, guess('b', 'Last Christmas'))).toThrow(/det här steget/);
-    s = run(s, step, guess('b', 'Last Christmas'));
-    expect(s.clueGuesses.b.step).toBe(1);
-    const last = run(snippet({}, ['a', 'b', 'c']), play, step, step, step);
-    expect(() => applyAction(last, { type: 'usePowerup', teamId: 'a', kind: 'blocker', targetId: 'b' })).toThrow(/sista steget/);
-  });
-
   it('joker doubles, and 50/50 gives the first letter and word count', () => {
     let s = run(snippet(), { type: 'usePowerup', teamId: 'a', kind: 'joker' }, play, { type: 'usePowerup', teamId: 'a', kind: 'fifty' });
     expect(teamView(s, 'a').myFifty).toEqual({ initials: { title: 'L', words: 2 } });

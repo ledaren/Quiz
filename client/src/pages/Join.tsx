@@ -81,7 +81,7 @@ export default function Join() {
   useEffect(() => () => clearTimeout(holdTimer.current), []);
 
   const secondsLeft = useSecondsLeft(view?.phase === 'answering' ? view.answersClosesAt : undefined);
-  const cueActive = !!view?.me && view.phase === 'answering' && !view.answeredTeamIds.includes(view.me.id) && !view.blocked[view.me.id];
+  const cueActive = !!view?.me && view.phase === 'answering' && !view.answeredTeamIds.includes(view.me.id);
   const pulse = useCountdownCues(secondsLeft, cueActive);
   // Mobilen ska inte somna mitt i quizet: då hinner laget inte buzza.
   useWakeLock(!!saved && view?.phase !== 'finished');
@@ -147,7 +147,7 @@ export default function Join() {
 
   const me = view.me;
   const act = (action: Record<string, unknown>) => call('team:action', { code, token: saved.token, action });
-  const active = view.blocked[me.id] ? null : TeamRound({ view, act, secondsLeft });
+  const active = TeamRound({ view, act, secondsLeft });
   return (
     <main className={`page team${pulse ? ' countdown-pulse' : ''}`} style={{ ['--team' as string]: colorHex(me.color) }}>
       <header className="team-bar">
@@ -162,7 +162,7 @@ export default function Join() {
       <WagerForm view={view} act={act} />
       {view.phase === 'revealed' && view.roundType === 'final' ? <TeamFinalReveal view={view} />
         : view.phase === 'revealed' && view.reveal && (holding ? <Wait title="Och svaret är…" text="Titta på TV:n!" /> : <TeamReveal view={view} act={act} />)}
-      {active ?? (!view.blocked[me.id] && (view.phase === 'playing' || view.phase === 'buzzed' || view.phase === 'answering') && (
+      {active ?? ((view.phase === 'playing' || view.phase === 'buzzed' || view.phase === 'answering') && (
         <Listening view={view} />
       ))}
       {view.roundType === 'timeline' && view.phase === 'playing' && (
@@ -179,7 +179,7 @@ export default function Join() {
 /** Lobbyn: vem som är med och vad power-upsen gör. */
 function Lobby({ view }: { view: TeamView }) {
   const left = view.powerups[view.me.id];
-  const counts = left ? [left.joker, left.blocker, left.fifty] : [];
+  const counts = left ? [left.joker, left.fifty] : [];
   return (
     <section className="wait">
       <h2>Ni är med!</h2>

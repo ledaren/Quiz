@@ -220,8 +220,10 @@ describe('rooms over sockets', () => {
     expect(srv.rooms.get(code).state.jokers).toEqual([a.teamId]);
     expect((await call(ta, 'team:action', { code, token: a.token, action: { type: 'usePowerup', kind: 'nuke' } })).ok).toBe(false);
     await call(host, 'host:action', { code, action: { type: 'play' } });
-    expect((await call(ta, 'team:action', { code, token: a.token, action: { type: 'usePowerup', kind: 'blocker', targetId: b.teamId } })).ok).toBe(true);
-    expect(srv.rooms.get(code).state.blocked).toEqual({ [b.teamId]: a.teamId });
+    expect((await call(ta, 'team:action', { code, token: a.token, action: { type: 'usePowerup', kind: 'fifty' } })).ok).toBe(true);
+    expect(srv.rooms.get(code).state.fifty).toEqual([a.teamId]);
+    // Blockeraren är borttagen och går inte att använda.
+    expect((await call(ta, 'team:action', { code, token: a.token, action: { type: 'usePowerup', kind: 'blocker', targetId: b.teamId } })).ok).toBe(false);
   });
 
   it('an unknown token cannot act', async () => {

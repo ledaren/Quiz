@@ -47,7 +47,7 @@ export const HURRY_MS = 5000;
  */
 export function hurryWhenEveryoneAnswered(s: GameState, now: number, has: (teamId: string) => boolean) {
   if (s.phase !== 'answering' || s.answersClosesAt === undefined) return;
-  const waiting = s.teams.filter(t => t.connected && !s.blocked[t.id]);
+  const waiting = s.teams.filter(t => t.connected);
   if (!waiting.length || !waiting.every(t => has(t.id))) return;
   s.answersClosesAt = Math.min(s.answersClosesAt, now + HURRY_MS);
 }
@@ -62,7 +62,6 @@ export function resetItemState(s: GameState) {
   s.lastAwards = undefined;
   s.answersClosesAt = undefined;
   s.answersOpened = undefined;
-  s.blocked = {};
   s.fifty = [];
   s.wagers = {};
   s.clueStep = 0;

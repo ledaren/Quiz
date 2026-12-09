@@ -1,7 +1,7 @@
 {
   "id": "testomgang",
   "title": "Testomgången",
-  "powerups": { "joker": 1, "blocker": 1, "fifty": 1 },
+  "powerups": { "joker": 1, "fifty": 1 },
   "rounds": [
     {
       "id": "intro", "type": "intro", "title": "Introtävlingen",

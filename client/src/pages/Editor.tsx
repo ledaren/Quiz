@@ -12,7 +12,7 @@ import { downloadQuiz, SpotifyPanel, startQuiz } from './EditorHome';
 import { playlistUri } from '@julquiz/shared';
 
 const SAVE_DELAY_MS = 800;
-const POWERUP_NAMES: Record<string, string> = { joker: 'Joker', blocker: 'Blockerare', fifty: '50/50' };
+const POWERUP_NAMES: Record<string, string> = { joker: 'Joker', fifty: '50/50' };
 
 export default function Editor() {
   const { id = '' } = useParams();

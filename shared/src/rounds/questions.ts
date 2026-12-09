@@ -38,7 +38,7 @@ export function everyoneAnswered(s: GameState): boolean {
   const type = currentRound(s)?.type;
   if (!qid || (type !== 'questions' && type !== 'sack')) return false;
   // Tomtesäcken: bara lag som har säcken på spel svarar.
-  const waiting = s.teams.filter(t => t.connected && !s.blocked[t.id] && (type !== 'sack' || s.sack?.[t.id]?.status === 'in'));
+  const waiting = s.teams.filter(t => t.connected && (type !== 'sack' || s.sack?.[t.id]?.status === 'in'));
   return waiting.length > 0 && waiting.every(t => s.texts[t.id]?.[qid] !== undefined);
 }
 

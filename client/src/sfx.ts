@@ -3,7 +3,7 @@ import type { PublicView, SfxSetting } from '@julquiz/shared';
 /** TV:ns ljudeffekter. Filerna ligger i public/sfx/. */
 export const CUES = [
   'join', 'jingle', 'buzzer', 'bonk', 'swoosh', 'tick', 'gong', 'drumroll', 'cymbal', 'tada', 'nobody', 'lockin',
-  'joker', 'blocker', 'fifty', 'applause', 'fanfare', 'grinch', 'grinchLurk', 'steal', 'heart', 'omen', 'brake',
+  'joker', 'fifty', 'applause', 'fanfare', 'grinch', 'grinchLurk', 'steal', 'heart', 'omen', 'brake',
 ] as const;
 export type Cue = typeof CUES[number];
 
@@ -14,7 +14,7 @@ export type Cue = typeof CUES[number];
 export const FILES: Record<Cue, string> = {
   join: 'join.wav', jingle: 'jingle.wav', buzzer: 'buzzer.ogg', bonk: 'bonk.wav', swoosh: 'swoosh.ogg', tick: 'tick.ogg',
   gong: 'gong.wav', drumroll: 'drumroll.mp3', cymbal: 'cymbal.wav', tada: 'tada.wav', nobody: 'nobody.wav', lockin: 'lockin.wav',
-  joker: 'joker.wav', blocker: 'blocker.wav', fifty: 'fifty.wav', applause: 'applause.mp3', fanfare: 'fanfare.wav',
+  joker: 'joker.wav', fifty: 'fifty.wav', applause: 'applause.mp3', fanfare: 'fanfare.wav',
   grinch: 'grinch.wav', grinchLurk: 'grinch-lurk.wav', steal: 'steal.wav', heart: 'heart.wav', omen: 'omen.wav',
   brake: 'brake.wav',
 };
@@ -27,7 +27,7 @@ export const VOLUME: Record<SfxSetting['volume'], number> = { 1: 0.35, 2: 0.65, 
  */
 export const GAIN: Record<Cue, number> = {
   join: 1, jingle: 0.58, buzzer: 0.95, bonk: 0.3, swoosh: 0.9, tick: 1, gong: 0.51, drumroll: 1, cymbal: 0.78,
-  tada: 0.87, nobody: 0.3, lockin: 0.35, joker: 0.69, blocker: 1, fifty: 0.48, applause: 0.67, fanfare: 0.7,
+  tada: 0.87, nobody: 0.3, lockin: 0.35, joker: 0.69, fifty: 0.48, applause: 0.67, fanfare: 0.7,
   grinch: 0.82, grinchLurk: 0.7, steal: 0.83, heart: 0.69,
   // Förebudet ska knappt höras: man ska undra om man hörde rätt.
   omen: 0.3,

@@ -94,10 +94,12 @@ describe('validateQuiz – fas 3', () => {
   const two = (a: Record<string, unknown>, b: Record<string, unknown>) =>
     ({ id: 'q1', title: 'Julquiz', rounds: [{ id: 'r1', type: 'nearYear', title: 'A', items: [item()], ...a }, { id: 'r2', type: 'nearYear', title: 'B', items: [item()], ...b }] });
   it('defaults powerups to one of each', () => {
-    expect(validateQuiz(quiz()).powerups).toEqual({ joker: 1, blocker: 1, fifty: 1 });
+    expect(validateQuiz(quiz()).powerups).toEqual({ joker: 1, fifty: 1 });
   });
   it('reads powerup counts', () => {
-    expect(validateQuiz({ ...quiz(), powerups: { joker: 2, blocker: 0 } }).powerups).toEqual({ joker: 2, blocker: 0, fifty: 1 });
+    expect(validateQuiz({ ...quiz(), powerups: { joker: 2, fifty: 0 } }).powerups).toEqual({ joker: 2, fifty: 0 });
+    // Äldre quiz har blockerare: nyckeln ignoreras, så filen går fortfarande att ladda.
+    expect(validateQuiz({ ...quiz(), powerups: { joker: 1, blocker: 2, fifty: 1 } }).powerups).toEqual({ joker: 1, fifty: 1 });
   });
   it('rejects negative or fractional powerup counts', () => {
     expect(() => validateQuiz({ ...quiz(), powerups: { joker: -1 } })).toThrow();

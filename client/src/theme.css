@@ -298,14 +298,11 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .powerup:disabled { opacity: .35; cursor: not-allowed; }
 .powerup:not(:disabled):active { transform: translateY(2px); }
 /* Samma språk för alla tre krafterna: guldram = kan användas, guldfylld = vald, blek = slut eller inte nu.
-   (Förut hade Joker, Blockera och 50/50 var sin ramfärg, så det gick inte att se vad som betydde "vald".) */
+   (Förut hade Joker och 50/50 var sin ramfärg, så det gick inte att se vad som betydde "vald".) */
 .powerup:not(:disabled) { border-color: var(--saffron); }
 .powerup[aria-pressed="true"] { background: var(--saffron); border-color: var(--saffron); color: var(--stage, var(--spruce)); }
 .powerup-name { font-size: .95rem; }
 .powerup-left { font: 1.25rem var(--display); }
-.block-picker { display: grid; gap: .5rem; margin-top: .6rem; }
-.block-picker .btn { color: var(--spruce); }
-.blocked-banner { background: var(--lingon); color: var(--snow); padding: .7rem 1rem; border-radius: 12px; font-weight: 700; text-align: center; margin-bottom: .6rem; }
 .joker-on { color: var(--saffron); font-weight: 700; text-align: center; margin-bottom: .4rem; }
 .fifty-hint { margin-top: .6rem; text-align: center; font-weight: 600; color: var(--saffron); }
 .fifty-options { display: flex; gap: .4rem; flex-wrap: wrap; margin: .3rem 0; }
@@ -321,7 +318,6 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
   font: 4rem/1.1 var(--display); color: var(--snow); z-index: 10;
   animation: effect-pop 3s ease-out forwards;
 }
-.effect-blocker { background: var(--lingon); }
 .effect-icon { font-size: 5rem; }
 @keyframes effect-pop {
   0% { opacity: 0; transform: translate(-50%, -50%) scale(.6) rotate(-4deg); }
@@ -529,7 +525,6 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 
 /* Power-ups */
 .screen-effect { background: var(--stage); box-shadow: 0 0 0 .4rem var(--stage-3), 0 0 4rem color-mix(in srgb, var(--team) 70%, transparent), 0 30px 80px rgba(0,0,0,.6); }
-.effect-blocker { background: #4a0d14; }
 
 /* Prispallen */
 .standings .screen-kicker { font-size: 2em; margin: 0 0 1.5vw; }

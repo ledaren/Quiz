@@ -11,9 +11,9 @@ export interface Question {
   wrongs?: string[];
 }
 
-export type PowerupKind = 'joker' | 'blocker' | 'fifty';
+export type PowerupKind = 'joker' | 'fifty';
 export type Powerups = Record<PowerupKind, number>;
-export const POWERUP_KINDS: PowerupKind[] = ['joker', 'blocker', 'fifty'];
+export const POWERUP_KINDS: PowerupKind[] = ['joker', 'fifty'];
 
 export interface Item {
   id: string;
@@ -197,7 +197,7 @@ export interface GameState {
   buzz: {
     teamId?: string;
     lockedOut: string[];
-    /** lag som buzzat fel på låten (kostar wrongPenalty vid facit); blockerade lag är utelåsta men står inte här */
+    /** lag som buzzat fel på låten (kostar wrongPenalty vid facit) */
     wrong?: string[];
     /** buzzen döms rätt: laget sa också artisten */
     artist?: boolean;
@@ -220,8 +220,6 @@ export interface GameState {
   powerups: Record<string, Powerups>;
   /** lag med joker i aktuell runda */
   jokers: string[];
-  /** aktuell låt: blockerat lag -> laget som blockerade */
-  blocked: Record<string, string>;
   /** aktuell låt: lag som tagit 50/50 */
   fifty: string[];
   /** final, aktuell låt: teamId -> insats */
@@ -288,7 +286,7 @@ export type Action =
   | { type: 'revealFinalTeam' }
   | { type: 'guessClue'; teamId: string; text: string }
   | { type: 'judgeClue'; teamId: string; correct: boolean }
-  | { type: 'usePowerup'; teamId: string; kind: PowerupKind; targetId?: string }
+  | { type: 'usePowerup'; teamId: string; kind: PowerupKind }
   | { type: 'placeWager'; teamId: string; amount: number }
   | { type: 'startIntermission'; now?: number }
   | { type: 'endIntermission'; now?: number }

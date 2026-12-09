@@ -136,21 +136,17 @@ describe('one multiple-choice question at a time', () => {
     expect(() => applyAction(s, pick('a', { band: 'Coldplay' }))).toThrow('Svaret är låst');
   });
 
-  it('closes the question when every connected, unblocked team has answered', () => {
+  it('closes the question when every connected team has answered', () => {
     const three = () => run(gameWith({ type: 'questions', items: [item('a', 2010, { questions: mc })] }, ['a', 'b', 'c']), { type: 'play' }, { type: 'openAnswers', now: 0 });
     expect(run(three(), pick('a', { band: 'Keane' }), pick('b', { band: 'Muse' })).answersClosesAt).toBe(20000);
     expect(run(three(), pick('a', { band: 'Keane' }), pick('b', { band: 'Muse' }), pick('c', { band: 'Muse' })).answersClosesAt).toBe(1);
     expect(run(three(), { type: 'setConnected', teamId: 'c', connected: false }, pick('a', { band: 'Keane' }), pick('b', { band: 'Muse' })).answersClosesAt).toBe(1);
-    const blocked = run(mcGame(), { type: 'play' }, { type: 'usePowerup', teamId: 'a', kind: 'blocker', targetId: 'b' }, { type: 'openAnswers', now: 0 }, pick('a', { band: 'Keane' }));
-    expect(blocked.answersClosesAt).toBe(1);
   });
 
-  it('closes the question when the last team still to answer disconnects or is blocked', () => {
+  it('closes the question when the last team still to answer disconnects', () => {
     const three = () => run(gameWith({ type: 'questions', items: [item('a', 2010, { questions: mc })] }, ['a', 'b', 'c']), { type: 'play' }, { type: 'openAnswers', now: 0 });
     const gone = run(three(), pick('a', { band: 'Keane' }), pick('b', { band: 'Muse' }), { type: 'setConnected', teamId: 'c', connected: false });
     expect([gone.phase, gone.answersClosesAt]).toEqual(['playing', undefined]);
-    const blocked = run(three(), pick('a', { band: 'Keane' }), pick('b', { band: 'Muse' }), { type: 'usePowerup', teamId: 'a', kind: 'blocker', targetId: 'c' });
-    expect(blocked.phase).toBe('playing');
     expect(run(three(), pick('a', { band: 'Keane' }), { type: 'setConnected', teamId: 'c', connected: false }).phase).toBe('answering');
   });
 

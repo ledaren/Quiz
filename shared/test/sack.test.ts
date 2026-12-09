@@ -106,23 +106,9 @@ describe('Tomtesäcken', () => {
     expect(score(s, 'a')).toBe(0);
   });
 
-  it('a blocked team sits the question out and keeps its pot', () => {
-    let s = run(sack(), play(), pick('a'), pick('b'), choose('a', false), choose('b', false), next,
-      { type: 'usePowerup', teamId: 'a', kind: 'blocker', targetId: 'b' }, pick('a'));
-    expect(s.phase).toBe('revealed');
-    expect(sackOf(s, 'b')).toMatchObject({ pot: 1, status: 'in' });
-    expect(() => applyAction(s, choose('b', false))).toThrow(GameError);
-    s = run(s, choose('a', false), next, pick('a'), pick('b'));
-    // Sista frågan: allt som är kvar i säcken tas hem.
-    expect(sackOf(s, 'b')).toMatchObject({ pot: 4, status: 'stayed' });
-  });
-
-  it('a team out of the sack can still block those inside, but not take 50/50 or block other leavers', () => {
+  it('a team out of the sack cannot take 50/50', () => {
     const s = run(sack(3, {}, ['a', 'b', 'c']), play(), pick('a'), pick('b'), pick('c', false), choose('b', false), next);
     expect(() => applyAction(s, { type: 'usePowerup', teamId: 'a', kind: 'fifty' })).toThrow(/inte med i säcken/);
-    expect(() => applyAction(s, { type: 'usePowerup', teamId: 'a', kind: 'blocker', targetId: 'c' })).toThrow(/inte med i säcken/);
-    const blocked = run(s, { type: 'usePowerup', teamId: 'a', kind: 'blocker', targetId: 'b' });
-    expect(blocked.blocked.b).toBe('a');
   });
 
   it('shows the choices, the ladder and every team’s sack on the TV', () => {

@@ -6,7 +6,7 @@ Ett quiz är en JSON-fil som laddas in på startsidan. Exempel med en runda av v
 {
   "id": "julquiz-2026",
   "title": "Julquiz 2026",
-  "powerups": { "joker": 1, "blocker": 1, "fifty": 1 },
+  "powerups": { "joker": 1, "fifty": 1 },
   "rounds": [ { "id": "r1", "type": "nearYear", "title": "Närmast året", "items": [ … ] } ]
 }
 ```
@@ -33,7 +33,7 @@ Varje lag får poäng efter hur nära det själv kom, enligt `nearScale`. Förva
 Lagen buzzar. Första buzz pausar musiken, och laget säger låtens **titel** (titeln räcker). Du dömer det muntliga svaret:
 - **Rätt titel** ger `correctPoints` (3) och visar facit.
 - **Titel + artist** ger dessutom `artistBonus` (+1). Knappen syns inte om bonusen är 0.
-- **Fel** låser ute laget för låten och musiken fortsätter. Vid facit kostar varje fel buzz `wrongPenalty` (1), men aldrig så att laget hamnar under 0. Jokern dubblar inte avdraget, och ett lag som blockerats betalar inget.
+- **Fel** låser ute laget för låten och musiken fortsätter. Vid facit kostar varje fel buzz `wrongPenalty` (1), men aldrig så att laget hamnar under 0. Jokern dubblar inte avdraget.
 
 TV:n visar vid facit om laget tog artisten och vad fel buzzar kostade.
 
@@ -48,7 +48,7 @@ Varje låt har `questions` med rätt svar och exakt tre felaktiga alternativ:
 
 Frågorna visas en i taget medan låten spelar vidare:
 1. Första frågan öppnas när låten börjar spela (`openOnPlay`, standard på; annars trycker du **Öppna fråga 1**). Frågan visas på TV:n och i mobilerna. Svarstid 20 s. Medan en fråga är öppen sänks musiken till 60 % så att lagen kan läsa och prata; vid svaret går den upp igen (enheter som inte låter Spotify ändra volymen spelar på som vanligt).
-2. Lagets svar låses vid första trycket. När alla anslutna lag som inte är blockerade har svarat stängs frågan direkt.
+2. Lagets svar låses vid första trycket. När alla anslutna lag har svarat stängs frågan direkt.
 3. **Visa svar.** TV:n visar rätt alternativ och vilka lag som valde vad. Mobilen visar Rätt eller Fel.
 4. **Nästa fråga** öppnar nästa fråga direkt. Efter sista frågan visar **Visa facit** låtens titel, en sammanfattning av frågorna och poängen.
 
@@ -98,7 +98,7 @@ Minst två frågor, gärna allt svårare. Varje fråga är en flervalsfråga: `q
 
 Alla lag börjar i säcken. Svaren öppnas när frågan visas och stängs när alla lag som är kvar har svarat. Rätt svar lägger frågans värde i lagets säck (`sackPoints`, standard `[1, 2, 3, 4, 5]`; frågor bortom listan får det sista värdet). Fel svar eller inget svar spräcker säcken och laget går tomhänt ur rundan. Efter facit väljer varje lag i mobilen **Stanna** (ta hem potten) eller **Fortsätt** (spela om potten på nästa fråga). Ett lag som inte väljer stannar, och laget kan ändra sig tills nästa fråga visas. På sista frågan tas allt som är kvar i säcken hem. När inget lag är kvar i säcken hoppar rundan över resten av frågorna.
 
-En joker dubblar det som tas hem. Ett blockerat lag står över frågan och behåller sin säck. Lag som lämnat säcken kan fortfarande blockera lag som är kvar, men kan inte ta 50/50.
+En joker dubblar det som tas hem. Lag som lämnat säcken kan inte ta 50/50.
 
 ### `snippet` – Steg-intro
 Låtar som i introt (`spotifyUri`, `startMs`, `title`, `artist`, `year`). `accept` är frivilligt: andra titlar som också räknas som rätt, t.ex. en svensk titel.
@@ -111,7 +111,7 @@ Låten spelas i allt längre klipp från `startMs`: `snippetSteps` (standard `[1
 
 Gissningen rättas direkt mot `title` och `accept`. Stora och små bokstäver, accenter, skiljetecken, "the" i början, parenteser och tillägg efter " - " (t.ex. "Remastered") spelar ingen roll. Små stavfel godtas: 1 fel i titlar upp till 7 tecken, 2 upp till 13 och 3 i längre. Hela titeln inbäddad i en längre gissning ("Last Christmas med Wham") räknas också. Quizmastern ser domen direkt och kan ändra den, före och efter facit; lagen ser den först vid facit. När alla anslutna lag har gissat kommer facit direkt, annars trycker quizmastern **Visa facit**. Vid facit spelas låten från `startMs` utan stopp.
 
-Blockera gäller bara det aktuella klippet och går inte på sista steget eller mot ett lag som redan gissat. 50/50 visar titelns första bokstav och antal ord. Spotify behöver en kort stund för att starta, så de allra kortaste klippen kan bli något kortare än angivet – provlyssna i editorn.
+50/50 visar titelns första bokstav och antal ord. Spotify behöver en kort stund för att starta, så de allra kortaste klippen kan bli något kortare än angivet – provlyssna i editorn.
 
 ### `final` – Finalen
 Sista rundan, och högst en. Den har `category` (krävs, högst 80 tecken) och exakt ett item med en fråga. Låten är valfri:
@@ -172,10 +172,9 @@ I varje paus väljs en Grinch, som gäller fram till nästa paus. **Första gån
 - Under spelet kikar Grinchen fram i hörnet av TV:n med lagets namn – eller, när den är hemlig, med lagen den gömmer sig bland. Inte i finalen.
 
 ## Power-ups (`powerups`, frivilligt)
-Antal av varje per lag, standard 1: `"powerups": { "joker": 1, "blocker": 1, "fifty": 1 }`. Sätt 0 för att stänga av en.
+Antal av varje per lag, standard 1: `"powerups": { "joker": 1, "fifty": 1 }`. Sätt 0 för att stänga av en. (Blockeraren är borttagen: en gammal `"blocker"`-rad ignoreras.)
 
 - **Joker** – används när rundans intro visas, före första låten. Dubbla poäng för laget hela rundan, även poäng du delar ut direkt och dömning efter facit. Inte i finalen.
-- **Blockera** – används medan låten spelas eller svaren är öppna, men inte när någon har buzzat. Laget väljer ett annat lag: det lagets svar på låten tas bort, och laget kan inte svara, buzza eller gissa förrän nästa låt. I Vart är vi på väg gäller spärren bara den aktuella ledtråden: blockeraren går inte att använda på sista ledtråden eller mot ett lag som redan gissat, och en lämnad gissning påverkas aldrig.
 - **50/50** – används medan låten spelas eller svaren är öppna. Bara laget självt ser ledtråden: flerval och Tomtesäcken döljer två av de felaktiga alternativen på frågan som visas (50/50 kan tas igen på nästa fråga); fortsätt texten och Gissa filmen visar rätt svar och `wrong` (utan `wrong` går 50/50 inte att använda); årtal och tidslinje visar rätt decennium; intro och Steg-intro visar titelns första bokstav och hur många ord den har. Går inte i Vart är vi på väg.
 
 ## Inställningar (`settings`, alla frivilliga)

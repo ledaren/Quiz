@@ -31,7 +31,7 @@ describe('när alla har svarat blir det HURRY_MS kvar', () => {
     expect(s.answersClosesAt).toBe(4000 + HURRY_MS);
   });
 
-  it('frånkopplade och blockerade lag väntar man inte på', () => {
+  it('frånkopplade lag väntar man inte på', () => {
     const near = gameWith({ type: 'nearYear', items: [item('x', 1990)] }, ['a', 'b', 'c']);
     const s = run(near, { type: 'setConnected', teamId: 'c', connected: false }, ...open,
       { type: 'submitYear', teamId: 'a', year: 1980, now: 1000 }, { type: 'submitYear', teamId: 'b', year: 1980, now: 1500 });

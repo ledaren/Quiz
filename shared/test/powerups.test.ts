@@ -26,8 +26,8 @@ const toNextRound = (s: GameState) => {
 
 describe('powerup inventory and joker', () => {
   it('a new team gets the quiz inventory', () => {
-    const s = multi([yearRound], { joker: 2, blocker: 0 });
-    expect(s.powerups.a).toEqual({ joker: 2, blocker: 0, fifty: 1 });
+    const s = multi([yearRound], { joker: 2, fifty: 0 });
+    expect(s.powerups.a).toEqual({ joker: 2, fifty: 0 });
   });
 
   it('joker only in roundIntro', () => {
@@ -89,63 +89,11 @@ describe('powerup inventory and joker', () => {
 
   it('normalizeState gives old teams a full inventory', () => {
     const s = gameWith(yearRound) as Partial<GameState>;
-    delete s.powerups; delete s.jokers; delete s.blocked; delete s.fifty; delete s.wagers;
+    delete s.powerups; delete s.jokers; delete s.fifty; delete s.wagers;
     const n = normalizeState(s as GameState);
-    expect(n.powerups.a).toEqual({ joker: 1, blocker: 1, fifty: 1 });
+    expect(n.powerups.a).toEqual({ joker: 1, fifty: 1 });
     expect(n.jokers).toEqual([]);
     expect(applyAction(n, joker()).jokers).toEqual(['a']);
-  });
-});
-
-describe('blocker', () => {
-  const block = (teamId = 'a', targetId = 'b'): Action => ({ type: 'usePowerup', teamId, kind: 'blocker', targetId });
-  const qRound = { type: 'film', items: [film('q', [{ text: 'F?', answer: 'X' }]), film('q2', [{ text: 'G?', answer: 'Y' }])] };
-  const open = (s: GameState) => run(s, { type: 'play' }, { type: 'openAnswers', now: 0 });
-
-  it('removes the target year answer', () => {
-    const s = run(open(gameWith(yearRound)), { type: 'submitYear', teamId: 'b', year: 1984, now: 1 }, block());
-    expect(s.answers.b).toBeUndefined();
-    expect(s.blocked).toEqual({ b: 'a' });
-    expect(s.powerups.a.blocker).toBe(0);
-    expect(s.effect).toMatchObject({ kind: 'blocker', teamId: 'a', targetId: 'b' });
-  });
-
-  it('removes the target texts, judgments and placement', () => {
-    let s = run(open(gameWith(qRound)), { type: 'submitTexts', teamId: 'b', texts: { q1: 'X' }, now: 1 },
-      { type: 'judgeText', teamId: 'b', questionId: 'q1', verdict: 'right' }, block());
-    expect(s.texts.b).toBeUndefined();
-    expect(s.judgments.b).toBeUndefined();
-    s = run(open(gameWith({ type: 'timeline', items: [item('t0', 1950), item('t1', 1980)] })), { type: 'place', teamId: 'b', slot: 1, now: 1 }, block());
-    expect(s.placements.b).toBeUndefined();
-  });
-
-  it('blocked team cannot answer until next song', () => {
-    let s = run(open(gameWith(qRound)), block());
-    expect(() => applyAction(s, { type: 'submitTexts', teamId: 'b', texts: { q1: 'X' }, now: 1 })).toThrow('Ni är blockerade på den här låten');
-    s = run(s, { type: 'reveal' }, { type: 'next' }, { type: 'openAnswers', now: 0 });
-    expect(applyAction(s, { type: 'submitTexts', teamId: 'b', texts: { q1: 'Y' }, now: 1 }).texts.b).toEqual({ q1: 'Y' });
-  });
-
-  it('locks the target out in intro', () => {
-    const s = run(gameWith({ type: 'intro', items: [item('i')] }), { type: 'play' }, block());
-    expect(s.buzz.lockedOut).toContain('b');
-    expect(() => applyAction(s, { type: 'buzz', teamId: 'b', now: 1 })).toThrow(GameError);
-  });
-
-  it('not while buzzed, not on yourself, not twice on the same target, not in revealed', () => {
-    const intro = run(gameWith({ type: 'intro', items: [item('i')] }), { type: 'play' }, { type: 'buzz', teamId: 'b', now: 1 });
-    expect(() => applyAction(intro, block())).toThrow(GameError);
-    const s = open(multi([yearRound], { blocker: 2 }));
-    expect(() => applyAction(s, block('a', 'a'))).toThrow(GameError);
-    expect(() => applyAction(s, block('a', 'zz'))).toThrow(GameError);
-    expect(() => applyAction(applyAction(s, block()), block())).toThrow(GameError);
-    expect(() => applyAction(applyAction(s, { type: 'reveal' }), block())).toThrow(GameError);
-  });
-
-  it('a failed blocker keeps the inventory', () => {
-    const s = open(gameWith(yearRound));
-    expect(() => applyAction(s, block('a', 'a'))).toThrow();
-    expect(s.powerups.a.blocker).toBe(1);
   });
 });
 
@@ -169,12 +117,18 @@ describe('fifty-fifty', () => {
   });
 });
 
-describe('blocked team and powerups', () => {
-  it('a blocked team cannot use powerups on that song', () => {
-    const s = run(gameWith(yearRound), { type: 'play' }, { type: 'usePowerup', teamId: 'a', kind: 'blocker', targetId: 'b' });
-    expect(() => applyAction(s, { type: 'usePowerup', teamId: 'b', kind: 'fifty' })).toThrow('Ni är blockerade på den här låten');
-    expect(() => applyAction(s, { type: 'usePowerup', teamId: 'b', kind: 'blocker', targetId: 'a' })).toThrow(GameError);
-    expect(s.powerups.b).toEqual({ joker: 1, blocker: 1, fifty: 1 });
+describe('removed powerups', () => {
+  it('a blocker left in an old room cannot be used', () => {
+    const s = run(gameWith(yearRound), { type: 'play' }, { type: 'openAnswers', now: 0 });
+    (s.powerups.a as Record<string, number>).blocker = 1;
+    expect(() => applyAction(s, { type: 'usePowerup', teamId: 'a', kind: 'blocker' as never })).toThrow('Okänd power-up');
+    expect(s.fifty).toEqual([]);
+  });
+  it('normalizeState drops the blocker from an old room', () => {
+    const old = { ...gameWith(yearRound), blocked: { b: 'a' } } as GameState & { blocked: unknown };
+    (old.powerups.a as Record<string, number>).blocker = 1;
+    const n = normalizeState(old);
+    expect(n.powerups.a).toEqual({ joker: 1, fifty: 1 });
+    expect('blocked' in n).toBe(false);
   });
 });
-
