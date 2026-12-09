@@ -256,7 +256,7 @@ function FinalStandings({ view }: { view: TeamView }) {
       <ol className="final-list">
         {(view.standings?.teams ?? []).map(t => (
           <li key={t.id} className={t.id === view.me.id ? 'mine' : ''}>
-            <span>{t.place}. {t.name}</span> <strong>{fmtPts(t.score, false)}</strong>
+            <span>{t.place}. {t.name}{t.id === view.me.id && <span className="me-tag">Ni</span>}</span> <strong>{fmtPts(t.score, false)}</strong>
           </li>
         ))}
       </ol>

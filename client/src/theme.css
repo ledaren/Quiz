@@ -77,7 +77,8 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .mascot:has(input:focus-visible) { outline: 3px solid var(--saffron); outline-offset: 2px; }
 /* Lagpresentationen på TV:n. */
 .present-title { font: 6vw var(--display); color: var(--saffron); margin: 0; animation: pop .6s cubic-bezier(.2, 1.4, .4, 1) both; }
-.present-team { background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--team) 45%, transparent), transparent 70%); }
+/* closest-side: ljuset tonar ut helt innan rutans kant, så det syns inga raka kanter. */
+.present-team { background: radial-gradient(closest-side at 50% 45%, color-mix(in srgb, var(--team) 45%, transparent), transparent); }
 .present-mascot { font-size: 14vw; line-height: 1; margin: .1em 0 0; animation: present-drop .8s cubic-bezier(.2, 1.4, .4, 1) both; }
 .present-name { font-family: var(--display); color: var(--snow); margin: .1em 0; text-shadow: 0 .06em 0 var(--team); animation: pop .6s .5s cubic-bezier(.2, 1.4, .4, 1) both; }
 .present-motto { font-size: 3.4vw; font-weight: 600; font-style: italic; color: var(--saffron); text-shadow: 0 2px 12px rgba(0,0,0,.6); margin: .3em 0 0; animation: yl-fade .8s 1.3s both; }
@@ -125,6 +126,9 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .swatch { position: relative; border-radius: 10px; height: 3.25rem; display: flex; align-items: flex-end; justify-content: center; padding-bottom: .2rem; cursor: pointer; font-size: .6875rem; font-weight: 800; color: rgba(0,0,0,.65); }
 .swatch input { position: absolute; opacity: 0; }
 .swatch.picked { box-shadow: 0 0 0 3px var(--snow); }
+/* Etiketten på en mörk platta: svart text direkt på Lingon hade kontrast 3,1:1. Nu blir det ljus text på mörkt, oavsett färg. */
+.swatch:has(span) { padding-bottom: 0; overflow: hidden; }
+.swatch span { width: 100%; padding: .12rem 0; background: rgba(11, 2, 4, .75); color: var(--snow); font-size: min(.625rem, 2.85vw); line-height: 1.2; letter-spacing: -.01em; text-align: center; white-space: nowrap; }
 .swatch:has(input:focus-visible) { outline: 3px solid var(--saffron); outline-offset: 2px; }
 
 .team { border-top: 8px solid var(--team); }
@@ -292,10 +296,10 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 }
 .powerup:disabled { opacity: .35; cursor: not-allowed; }
 .powerup:not(:disabled):active { transform: translateY(2px); }
-.powerup-joker:not(:disabled) { border-color: var(--saffron); }
-.powerup-blocker:not(:disabled) { border-color: var(--lingon); }
-.powerup-fifty:not(:disabled) { border-color: var(--snow); }
-.powerup[aria-pressed="true"] { background: var(--lingon); }
+/* Samma språk för alla tre krafterna: guldram = kan användas, guldfylld = vald, blek = slut eller inte nu.
+   (Förut hade Joker, Blockera och 50/50 var sin ramfärg, så det gick inte att se vad som betydde "vald".) */
+.powerup:not(:disabled) { border-color: var(--saffron); }
+.powerup[aria-pressed="true"] { background: var(--saffron); border-color: var(--saffron); color: var(--stage, var(--spruce)); }
 .powerup-name { font-size: .95rem; }
 .powerup-left { font: 1.25rem var(--display); }
 .block-picker { display: grid; gap: .5rem; margin-top: .6rem; }
@@ -413,7 +417,9 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .st-winner { font: clamp(2rem, 4vw, 4rem) var(--display); color: var(--saffron); margin-top: 2vw; }
 .final-list { list-style: none; padding: 0; display: grid; gap: .4em; text-align: left; }
 .final-list li { display: flex; justify-content: space-between; padding: .4em .8em; border-radius: 10px; background: var(--spruce-2); }
-.final-list li.mine { box-shadow: inset 4px 0 0 var(--team); }
+/* Det egna laget: fylld i lagfärgen, ram och "Ni", så man hittar sig själv direkt. */
+.final-list li.mine { background: color-mix(in srgb, var(--team) 35%, var(--spruce-2)); box-shadow: 0 0 0 3px var(--team); font-weight: 800; }
+.final-list .me-tag { margin-left: .4em; padding: 0 .45em; border-radius: 6px; background: var(--team); color: var(--spruce); font-size: .8em; font-weight: 800; }
 @media (prefers-reduced-motion: reduce) { .st-row { opacity: 1; transform: none; } }
 
 /* Gissa filmen */
@@ -459,6 +465,8 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .lobby-teams { list-style: none; display: flex; gap: 1vw; justify-content: center; flex-wrap: wrap; padding: 0; margin: 2vw 0 0; }
 .tag { display: inline-flex; align-items: center; gap: .35em; padding: .25em .9em; border-radius: 99px; font-weight: 800; background: var(--spruce); color: var(--snow); border: 3px solid var(--team, var(--saffron)); box-shadow: 0 0 1.2em color-mix(in srgb, var(--team, var(--saffron)) 45%, transparent); }
 .lobby-teams .tag { font-size: 1.4em; animation: pop .45s cubic-bezier(.2,.8,.3,1.4) both; }
+/* Lobbyn: lagfärgen fyller brickan, inte bara en tunn kant. Namn och maskot skiljer lagen åt även för färgblinda. */
+.lobby-teams .tag { background: color-mix(in srgb, var(--team, var(--saffron)) 38%, #12060a); border-width: 4px; }
 
 /* Uppspelning och nedräkning */
 .equalizer span { box-shadow: 0 0 2vw var(--gold-glow); background: linear-gradient(var(--saffron), var(--lingon)); }
@@ -884,7 +892,9 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 /* Lagets mobil har inget fast fält längst ned; utfyllnaden ska inte ge en scroll. */
 .page.team { padding-bottom: 1.5rem; }
 /* Fel på en flervalsfråga: lugnt och dämpat, inte samma guldrubrik som Rätt!. */
-.wrong-note { margin: .5rem 0 .25rem; font: 800 1.5rem var(--body); color: var(--muted); }
+/* Fel i samma rosa som TV:ns fel-markering; "Inget svar" är neutralt grått. */
+.wrong-note { margin: .5rem 0 .25rem; font: 800 1.5rem var(--body); color: #FF9AA2; }
+.wrong-note.wrong-none { color: var(--muted); }
 
 /* Grinchen */
 :root { --grinch: #6E9A2F; --grinch-dark: #2E4413; }

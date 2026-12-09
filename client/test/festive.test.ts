@@ -21,6 +21,13 @@ describe('festive', () => {
     expect(s).toMatchObject({ snow: 'full', sleigh: 'once', gnome: false });
     expect(s.key).not.toBe(festive(v({ phase: 'roundIntro' })).key);
   });
+  it('the final carries standings for the wagers, but its question is not a standings screen', () => {
+    for (const phase of ['playing', 'answering', 'revealed'] as const) {
+      expect(festive(v({ phase, standings, roundType: 'final' })), phase).toMatchObject({ snow: 'light', sleigh: 'none' });
+    }
+    expect(festive(v({ phase: 'roundIntro', standings, roundType: 'final' }))).toMatchObject({ snow: 'full', sleigh: 'once' });
+    expect(festive(v({ phase: 'finished', standings, roundType: 'final' }))).toMatchObject({ snow: 'full', sleigh: 'once' });
+  });
   it('only light snow and the garland while a song plays, during answers, buzz or the answer', () => {
     for (const phase of ['playing', 'answering', 'buzzed', 'revealed'] as const) {
       expect(festive(v({ phase })), phase).toMatchObject({ snow: 'light', sleigh: 'none', gnome: false, garland: true });

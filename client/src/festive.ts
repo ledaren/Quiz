@@ -8,9 +8,12 @@ import type { PublicView } from '@julquiz/shared';
 export interface Festivity { snow: 'full' | 'light' | 'none'; sleigh: 'loop' | 'once' | 'none'; gnome: boolean; garland: boolean; key: string }
 
 /** Jultema på alla bilder; släden och tomten bara mellan frågorna, och inget över en video. */
-export function festive(v: Pick<PublicView, 'phase' | 'standings' | 'video' | 'roundNo'>): Festivity {
+export function festive(v: Pick<PublicView, 'phase' | 'standings' | 'video' | 'roundNo'> & Partial<Pick<PublicView, 'roundType' | 'intermission'>>): Festivity {
   if (v.video) return { snow: 'none', sleigh: 'none', gnome: false, garland: false, key: 'off' };
-  if (v.standings) return { snow: 'full', sleigh: 'once', gnome: false, garland: true, key: `standings-${v.roundNo}-${v.phase}` };
+  // Samma regel som TV:n använder för ställningstavlan. I finalen följer ställningen med hela tiden (för insatserna),
+  // men då visas frågan, inte tavlan, och släden ska inte flyga förbi under frågan.
+  const standingsScreen = !!v.standings && (v.roundType !== 'final' || !!v.intermission || v.phase === 'finished');
+  if (standingsScreen) return { snow: 'full', sleigh: 'once', gnome: false, garland: true, key: `standings-${v.roundNo}-${v.phase}` };
   if (v.phase === 'lobby') return { snow: 'full', sleigh: 'loop', gnome: true, garland: true, key: 'lobby' };
   if (v.phase === 'roundIntro') return { snow: 'full', sleigh: 'once', gnome: false, garland: true, key: `intro-${v.roundNo}` };
   if (v.phase === 'finished') return { snow: 'full', sleigh: 'none', gnome: false, garland: true, key: 'finished' };

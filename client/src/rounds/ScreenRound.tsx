@@ -150,6 +150,9 @@ export function ScreenReveal({ view }: { view: PublicView }) {
   if (t === 'lyrics' || t === 'film') {
     const qs = view.questions ?? [];
     const line = t === 'lyrics' && qs[0] ? r.questionAnswers?.[qs[0].id] : undefined;
+    // Svaret står redan stort överst (textraden eller filmtiteln). Då upprepas det inte i frågeraden ovanför lagens svar.
+    const big = (t === 'film' ? r.title : line)?.trim().toLowerCase();
+    const repeats = (id: string) => qs.length === 1 && !!big && r.questionAnswers?.[id]?.trim().toLowerCase() === big;
     return (
       <div className="screen-center reveal">
         {line && <p className="lyric-line">♪ {line} ♪</p>}
@@ -158,7 +161,7 @@ export function ScreenReveal({ view }: { view: PublicView }) {
         <div className={`screen-qas${qs.length > 1 ? ' screen-qas-cols' : ''}`}>
           {qs.map(q => (
             <div key={q.id} className="screen-qa">
-              <p className="screen-q">{q.text} <strong>{r.questionAnswers?.[q.id]}</strong></p>
+              {!repeats(q.id) && <p className="screen-q">{q.text} <strong>{r.questionAnswers?.[q.id]}</strong></p>}
               <ul className="guesses">
                 {view.teams.filter(team => r.texts?.[team.id]?.[q.id] !== undefined).map(team => {
                   const v = r.judgments?.[team.id]?.[q.id];

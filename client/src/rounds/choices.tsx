@@ -67,7 +67,7 @@ export function ChoiceResult({ view }: { view: TeamView }) {
   return (
     <section className="wait">
       {right && <p className="right-burst" aria-hidden>Rätt!</p>}
-      {!right && <p className="wrong-note">{mine === undefined ? 'Inget svar' : 'Fel'}</p>}
+      {!right && <p className={`wrong-note${mine === undefined ? ' wrong-none' : ''}`}>{mine === undefined ? 'Inget svar' : 'Fel'}</p>}
       {!right && <p>Rätt svar: <strong>{symbolFor(q, r.answer)} {r.answer}</strong></p>}
       <p className="muted">{(view.questionNo ?? 1) < (view.questionCount ?? 1) ? 'Nästa fråga kommer strax.' : 'Poängen räknas vid facit.'}</p>
     </section>

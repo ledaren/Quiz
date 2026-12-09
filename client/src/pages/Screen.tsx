@@ -28,7 +28,8 @@ const IN_PLAY = new Set(['playing', 'buzzed', 'answering', 'revealed']);
 function StageHead({ view, secondsLeft }: { view: PublicView; secondsLeft?: number }) {
   return (
     <header className="stage-head">
-      <span className="stage-round">{view.final ? 'FINAL' : `Runda ${view.roundNo} av ${view.roundCount}`}<b>{view.roundTitle}</b></span>
+      {/* Finalen heter oftast "Finalen": då räcker rubriken, utan "FINAL" framför. */}
+      <span className="stage-round">{view.final ? (/^final/i.test(view.roundTitle ?? '') ? '' : 'FINAL') : `Runda ${view.roundNo} av ${view.roundCount}`}<b>{view.roundTitle}</b></span>
       <span className="stage-right">
         {view.phase === 'answering' && secondsLeft !== undefined && <span className={`stage-clock${secondsLeft <= 5 ? ' clock-hot' : ''}`} role="timer" aria-label={`${secondsLeft} sekunder kvar`}>⏱ {secondsLeft} s</span>}
         {view.roundType !== 'final' && <span className="stage-item">{itemLabel(view)}</span>}
