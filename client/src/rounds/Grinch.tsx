@@ -396,44 +396,49 @@ export function omenAt(n: number): OmenKind | undefined {
   return undefined;
 }
 
-/** Förebudet kommer en stund efter facit, när trumvirveln och jublet har lagt sig. */
-const OMEN_DELAY_MS = 4500;
+/** Förebudet börjar en kort stund in i "Och svaret är…", när alla tittar på TV:n. */
+export const OMEN_START_MS = 400;
 const OMEN_MS: Record<OmenKind, number> = { flicker: 1800, eyes: 3000, hand: 2000 };
 /** Grinchen plockar högst så här många lampor ur slingan. */
 const MAX_PLUCKED = 4;
 
+/** Hur länge "Och svaret är…" ska stå när ett förebud visas mitt i den: hela förebudet, och sedan facit. */
+export const omenHoldMs = (kind: OmenKind | undefined, holdMs: number) => (kind ? Math.max(holdMs, OMEN_START_MS + OMEN_MS[kind]) : holdMs);
+
 /**
- * Räknar facit som TV:n själv ser och visar förebuden – bara innan Grinchen har visat sig första gången,
- * med minst två lag, utanför finalen och utan video. onOmen: när ett förebud börjar (TV:n spelar ljudet).
+ * Grinchens förebud innan den har visat sig första gången (med minst två lag, utanför finalen och utan video).
+ * TV:n anropar atReveal vid varje nytt facit den ser hända. Förebudet börjar mitt i "Och svaret är…" (som
+ * förlängs så att det hinns med), när alla tittar på TV:n. Varje förebud lämnar ett spår som ligger kvar
+ * tills Grinchen kommer: fotspår längs nederkanten, och en grön tuss där en lampa plockats.
  */
-export function useGrinchOmen(view: PublicView | undefined, onOmen?: (kind: OmenKind) => void) {
+export function useGrinchOmen(onOmen?: (kind: OmenKind) => void) {
   const reveals = useRef(0);
-  const prevPhase = useRef<string>(undefined);
   const pluckedRef = useRef(0);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const [omen, setOmen] = useState<OmenKind>();
   const [plucked, setPlucked] = useState(0);
+  const [traces, setTraces] = useState(0);
   const cb = useRef(onOmen);
   cb.current = onOmen;
-  const phase = view?.phase;
-  useEffect(() => {
-    const was = prevPhase.current;
-    prevPhase.current = phase;
-    // Bara ett nytt facit som TV:n ser hända (inte ett facit som redan stod där när sidan laddades).
-    if (!view || phase !== 'revealed' || !was || was === 'revealed') return;
+  const stop = () => { timers.current.forEach(clearTimeout); timers.current = []; setOmen(undefined); };
+  useEffect(() => stop, []);
+  /** Ett nytt facit: vilket förebud som visas (det startar av sig självt), eller undefined. */
+  const atReveal = (view: PublicView): OmenKind | undefined => {
     reveals.current++;
     const kind = omenAt(reveals.current);
-    if (!kind || (kind === 'hand' && pluckedRef.current >= MAX_PLUCKED)) return;
-    if (reducedMotion() || view.grinchShows > 0 || view.final || view.teams.length < 2 || view.video) return;
-    const start = setTimeout(() => {
+    if (!kind || (kind === 'hand' && pluckedRef.current >= MAX_PLUCKED)) return undefined;
+    if (reducedMotion() || view.grinchShows > 0 || view.final || view.teams.length < 2 || view.video) return undefined;
+    stop();
+    timers.current.push(setTimeout(() => {
       if (kind === 'hand') setPlucked(pluckedRef.current += 1);
       setOmen(kind);
+      setTraces(n => n + 1);
       cb.current?.(kind);
-    }, OMEN_DELAY_MS);
-    const stop = setTimeout(() => setOmen(undefined), OMEN_DELAY_MS + OMEN_MS[kind]);
-    return () => { clearTimeout(start); clearTimeout(stop); setOmen(undefined); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase]);
-  return { omen, plucked };
+    }, OMEN_START_MS));
+    timers.current.push(setTimeout(() => setOmen(undefined), OMEN_START_MS + OMEN_MS[kind]));
+    return kind;
+  };
+  return { omen, plucked, traces, atReveal, cancel: stop };
 }
 
 /** TV:n: förebudet som pågår. Julslingans fladder och den plockade lampan ritas av Garland. */
@@ -447,6 +452,41 @@ export function GrinchOmen({ omen, plucked }: { omen?: OmenKind; plucked: number
       <div className="grinch-omen-arm" style={{ left: `${(b.x - 1.4).toFixed(2)}vw`, top: `${(b.y * 0.045 - 4).toFixed(2)}vw`, ['--from' as string]: `${(103 - b.x).toFixed(2)}vw` }}>
         <GrinchArm />
       </div>
+    </div>
+  );
+}
+
+/** Högst så här många fotspår längs nederkanten (två per förebud). */
+const MAX_STEPS = 8;
+
+/** Ett grönt tassavtryck: trampdyna, tre tår med klor, tårna åt vänster. */
+function Footprint() {
+  return (
+    <svg viewBox="0 0 60 34" className="grinch-step-print">
+      <path d="M56 17c0 6-6 10-14 10-6 0-11-2-14-5-2-2-2-8 0-10 3-3 8-5 14-5 8 0 14 4 14 10z" />
+      <ellipse cx="17" cy="6.5" rx="5" ry="3.6" />
+      <ellipse cx="14" cy="17" rx="5.5" ry="3.8" />
+      <ellipse cx="17" cy="27.5" rx="5" ry="3.6" />
+      <path d="M12.5 5.5 5 2.5M9 17H1M12.5 28.5 5 31.5" className="grinch-step-claw" />
+    </svg>
+  );
+}
+
+/**
+ * TV:n: spåren efter Grinchens förebud ligger kvar tills Grinchen visar sig – gröna fotspår som smyger in
+ * från högerkanten, två till för varje förebud. Den som missade själva förebudet ser spåren efteråt.
+ */
+export function GrinchTraces({ view, traces }: { view: PublicView; traces: number }) {
+  if (!traces || view.grinchShows > 0 || view.standings) return null;
+  const steps = Math.min(traces * 2, MAX_STEPS);
+  return (
+    <div className="grinch-steps" aria-hidden>
+      {Array.from({ length: steps }, (_, i) => (
+        <span key={i} className={`grinch-step${i % 2 ? ' grinch-step-alt' : ''}`}
+          style={{ right: `${1.5 + i * 4.2}vw`, animationDelay: `${(i % 2) * 0.35}s` }}>
+          <Footprint />
+        </span>
+      ))}
     </div>
   );
 }

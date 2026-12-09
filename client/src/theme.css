@@ -1075,6 +1075,16 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .grinch-omen-arm .grinch-arm { position: static; display: block; width: 100%; height: 100%; transform: scaleX(-1); animation: none; }
 @keyframes grinch-omen-reach { 0% { translate: var(--from) 0; } 40%, 52% { translate: 0 0; } 60% { translate: .8vw .3vw; } 100% { translate: var(--from) 0; } }
 .garland-bulb-plucked { animation: garland-plucked 2s linear both; }
+/* Spåren efter förebuden: ligger kvar tills Grinchen kommer. */
+.garland-tuft { fill: none; stroke: #7FB83A; stroke-width: 1.8; stroke-linecap: round; transform-origin: 0 5px; animation: garland-tuft 3.2s ease-in-out infinite; }
+@keyframes garland-tuft { 0%, 100% { rotate: -9deg; } 50% { rotate: 9deg; } }
+.grinch-steps { position: fixed; inset: auto 0 0 0; height: 6vw; z-index: 1; pointer-events: none; }
+.grinch-step { position: absolute; bottom: .6vw; width: 3.4vw; opacity: .7; animation: grinch-step-in .5s ease-out both; }
+.grinch-step-alt { bottom: 2.4vw; }
+.grinch-step-print { display: block; width: 100%; fill: #6FA832; filter: drop-shadow(0 0 .4vw rgba(111, 168, 50, .55)); }
+.grinch-step-claw { fill: none; stroke: #6FA832; stroke-width: 2.4; stroke-linecap: round; }
+@keyframes grinch-step-in { from { opacity: 0; scale: .6; } }
+@media (prefers-reduced-motion: reduce) { .garland-tuft, .grinch-step { animation: none; } }
 @keyframes garland-plucked { 0%, 52% { opacity: 1; } 58%, 100% { opacity: 0; } }
 
 /* TV: stöldscenen (tiderna följer steal.wav: svep 0–0,35 s, smygtoner, duns 0,82 s, fniss 0,95 s) */

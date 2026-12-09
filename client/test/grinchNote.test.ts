@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { holdGrinchNote, NOTE_AT_S, omenAt } from '../src/rounds/Grinch';
+import { holdGrinchNote, NOTE_AT_S, OMEN_START_MS, omenAt, omenHoldMs } from '../src/rounds/Grinch';
 
 describe('holdGrinchNote', () => {
   it('the phone waits for the build-up only at the first entrance it saw happen', () => {
@@ -19,5 +19,14 @@ describe('holdGrinchNote', () => {
 describe('omenAt', () => {
   it('the omens before the first Grinch grow clearer: flicker, eyes, then a hand every other reveal', () => {
     expect([1, 2, 3, 4, 5, 6, 7].map(omenAt)).toEqual([undefined, 'flicker', 'eyes', undefined, 'hand', undefined, 'hand']);
+  });
+});
+
+describe('omenHoldMs', () => {
+  it('"Och svaret är…" stays until the omen in it is over, and is untouched without one', () => {
+    expect(omenHoldMs(undefined, 1500)).toBe(1500);
+    expect(omenHoldMs('eyes', 1500)).toBe(OMEN_START_MS + 3000);
+    expect(omenHoldMs('flicker', 1500)).toBe(OMEN_START_MS + 1800);
+    expect(omenHoldMs('hand', 5000)).toBe(5000);
   });
 });

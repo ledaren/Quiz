@@ -5,7 +5,7 @@ import { colorHex, Qr, reducedMotion, TeamDot, teamLabel, useJoinBase, useSecond
 import { Answered, FinalReveal, Rights, ScreenPlaying, ScreenReveal } from '../rounds/ScreenRound';
 import { RULE_TEXT } from '../rounds/TeamRound';
 import { ScreenEffect } from '../rounds/Powerups';
-import { GrinchAway, GrinchEntrance, GrinchOmen, GrinchPeek, GrinchResult, GrinchSteal, useGrinchOmen } from '../rounds/Grinch';
+import { GrinchAway, GrinchEntrance, GrinchOmen, GrinchPeek, GrinchResult, GrinchSteal, GrinchTraces, omenHoldMs, useGrinchOmen } from '../rounds/Grinch';
 import { Standings } from '../components/Standings';
 import { YearLine } from '../components/YearLine';
 import { YouTubeOverlay } from '../components/YouTubeOverlay';
@@ -127,7 +127,12 @@ export default function Screen() {
     return () => { socket.off('soundcheck', h); };
   }, [started, view?.sfx, sfx]);
   // Grinchens förebud innan den har visat sig första gången.
-  const { omen, plucked } = useGrinchOmen(view, () => { if (started && prevView.current) sfx.play('omen', prevView.current.sfx); });
+  // Trumvirveln tystnar mitt i "Och svaret är…" och förebudets ljud tar över; facit kommer när det är klart.
+  const { omen, plucked, traces, atReveal, cancel: cancelOmen } = useGrinchOmen(() => {
+    if (!started || !prevView.current) return;
+    sfx.stop('drumroll');
+    sfx.play('omen', prevView.current.sfx);
+  });
 
   // Ljud vid övergångar som TV:n själv ser. Föregående vy uppdateras alltid, så missade ljud spelas aldrig i efterhand.
   // Layout-effekt: "Och svaret är…" måste slås på innan webbläsaren ritar, annars blinkar facit fram först.
@@ -136,6 +141,8 @@ export default function Screen() {
     const prev = prevView.current;
     prevView.current = view;
     const cues = sfxCues(prev, view);
+    // Bara ett nytt facit som TV:n ser hända (inte ett som redan stod där när sidan laddades).
+    const omenNow = prev && prev.phase !== 'revealed' && view.phase === 'revealed' ? atReveal(view) : undefined;
     if (standingsStart(prev, view)) {
       // En enda virvel som rullar tills ledaren visas (Standings anropar onStep med last).
       setStandingsSound(true);
@@ -151,6 +158,7 @@ export default function Screen() {
       holdTimer.current = undefined;
       setHolding(false);
       sfx.stop('drumroll');
+      cancelOmen();
     }
     if (!started) return;
     const roll = cues.includes('drumroll');
@@ -170,7 +178,7 @@ export default function Screen() {
         sfx.play('cymbal', cur.sfx);
         if (cur.roundType !== 'final') sfx.play(cur.reveal?.winners.length ? 'tada' : 'nobody', cur.sfx);
         if (cur.reveal?.grinch?.heart !== undefined) { const s = cur.sfx; setTimeout(() => sfx.play('heart', s), 1200); }
-      }, HOLD_MS);
+      }, omenHoldMs(omenNow, HOLD_MS));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view]);
@@ -322,6 +330,7 @@ export default function Screen() {
       <GrinchPeek view={view} />
       <GrinchSteal view={view} />
       <GrinchOmen omen={omen} plucked={plucked} />
+      <GrinchTraces view={view} traces={traces} />
       <ScreenEffect view={view} />
       {video}
       {gate}

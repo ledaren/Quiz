@@ -72,7 +72,7 @@ export function bulbAt(i: number) {
 /**
  * Ljusslingan överst på TV:n: en hängande sladd med glödlampor som blinkar i tur och ordning.
  * Grinchens förebud: flicker får lamporna att fladdra en stund; plucked är hur många lampor längst till höger
- * Grinchen har plockat (bara sockeln är kvar), och medan plucking pågår försvinner den senaste i takt med handen.
+ * Grinchen har plockat (bara sockeln och en grön tuss är kvar), och medan plucking pågår försvinner den senaste i takt med handen.
  */
 export function Garland({ flicker = false, plucked = 0, plucking = false }: { flicker?: boolean; plucked?: number; plucking?: boolean }) {
   // Sladden hänger i fem bågar; lamporna sitter längs bågarna.
@@ -89,6 +89,8 @@ export function Garland({ flicker = false, plucked = 0, plucking = false }: { fl
         return (
           <g key={i} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`}>
             <rect x="-3" y="0" width="6" height="5" rx="1" className="garland-cap" />
+            {/* En plockad lampa: bara sockeln och en grön tuss Grinchen lämnade efter sig. */}
+            {gone && !justNow && <path d="M-1 5c-2 4 1 7-2 11M1 5c1 4-2 6 1 10M0 5c3 3 1 6 4 8" className="garland-tuft" />}
             {(!gone || justNow) && <ellipse cx="0" cy="13" rx="5.5" ry="9" className={`garland-bulb${justNow ? ' garland-bulb-plucked' : ''}`} style={{ fill: BULB_COLORS[i % BULB_COLORS.length], ...(justNow ? {} : { animationDelay: `${(i % 4) * -0.6}s` }) }} />}
           </g>
         );
