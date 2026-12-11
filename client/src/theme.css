@@ -56,7 +56,7 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
 .btn-big { width: 100%; font-size: 1.25rem; padding: 1.05rem 1.25rem; }
 .btn-quiet { background: var(--spruce-3); box-shadow: none; font-weight: 600; }
-.btn-mini { width: 2.25rem; height: 2.25rem; border-radius: 50%; border: 0; background: var(--spruce-3); color: var(--snow); font-size: 1.25rem; cursor: pointer; }
+.btn-mini { flex: none; width: 2.75rem; height: 2.75rem; border-radius: 50%; border: 0; background: var(--spruce-3); color: var(--snow); font-size: 1.25rem; cursor: pointer; }
 .link { color: var(--saffron); font-weight: 600; }
 
 .code-input { font: 1.75rem var(--display); letter-spacing: .2em; text-align: center; text-transform: uppercase; max-width: 10rem; }
@@ -106,7 +106,9 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .team-list li { display: flex; align-items: center; gap: .6rem; padding: .5rem 0; border-top: 1px solid var(--spruce-3); }
 .team-list li:first-child { border-top: 0; }
 /* min-width: 0 och anywhere: ett långt ord i lagnamnet bryts i stället för att trycka knapparna utanför skärmen. */
-.team-list .team-name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.team-list .team-main { flex: 1; min-width: 0; display: grid; }
+.team-list .team-name { overflow-wrap: break-word; font-weight: 600; }
+.team-list .team-answer { min-width: 0; text-align: left; font-size: .95rem; }
 .team-answer { font-family: var(--display); color: var(--muted); min-width: 3.5rem; text-align: right; }
 /* Inget svar än: ge platsen till lagnamnet i stället för en tom kolumn. */
 .team-answer:empty { min-width: 0; }
@@ -245,7 +247,7 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 /* Tidslinje */
 .timeline { list-style: none; padding: 0; margin: .5rem 0; display: grid; gap: .35rem; }
 .card-year { font: 1.5rem var(--display); color: var(--spruce); background: var(--snow); border-radius: 10px; padding: .4rem .8rem; text-align: center; box-shadow: 0 3px 0 var(--saffron); }
-.slot-btn { width: 100%; padding: .45rem; border-radius: 10px; border: 2px dashed rgba(255,253,247,.4); background: transparent; color: var(--snow); font: 600 .9375rem var(--body); cursor: pointer; }
+.slot-btn { width: 100%; min-height: 3rem; padding: .45rem; border-radius: 10px; border: 2px dashed rgba(255,253,247,.4); background: transparent; color: var(--snow); font: 600 .9375rem var(--body); cursor: pointer; }
 .slot-btn.picked { border-style: solid; border-color: var(--saffron); background: rgba(242,178,51,.18); color: var(--saffron); font-weight: 800; }
 
 
@@ -266,7 +268,8 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .judge-list .ok { color: #7FD6A0; }
 .judge-list .nok { color: #FFB3AA; }
 .verdicts { display: inline-flex; border-radius: 999px; overflow: hidden; border: 2px solid var(--spruce-3); }
-.verdict { border: 0; background: transparent; color: var(--snow); font: 600 .875rem var(--body); padding: .45rem .7rem; cursor: pointer; }
+/* Minst 48 px höga: domen avgör poängen och ska inte kunna missas med tummen. */
+.verdict { border: 0; background: transparent; color: var(--snow); font: 600 1rem var(--body); padding: .45rem .8rem; min-height: 3rem; min-width: 3.5rem; cursor: pointer; }
 .verdict + .verdict { border-left: 2px solid var(--spruce-3); }
 .verdict-right.on { background: #2E8B57; }
 .verdict-half.on { background: var(--saffron); color: var(--spruce); }
@@ -515,12 +518,12 @@ em.pts-burst.pts-stolen s { opacity: .65; text-decoration-thickness: .12em; }
 .screen .guesses-text li { display: grid; grid-template-columns: auto 13em 1fr auto; }
 .screen .guesses.guesses-text li > span:not(.guess-name, .dot) { text-align: left; padding-left: .6em; }
 .screen .guesses-text .guess-name { max-width: 16em; }
-.screen .guesses li > span:not(.guess-name) { text-align: right; }
-/* Med "ledtråd 1 · 10 p" eller "efter 4 s" blir raden för trång. Den hamnar då under svaret, och svaret behåller sin
-   fulla bredd. Lagnamnet bryts bara mellan ord. */
 /* Gissa filmen: korta svar (filmtitlar), så två spalter går bra. Fortsätt texten har långa svar och behåller en. */
 .screen .guesses-text.guesses-film { grid-template-columns: repeat(auto-fit, minmax(min(30rem, 100%), 1fr)); }
 .screen .guesses-film li { grid-template-columns: auto minmax(0, 11em) 1fr auto; }
+.screen .guesses li > span:not(.guess-name) { text-align: right; }
+/* Med "ledtråd 1 · 10 p" eller "efter 4 s" blir raden för trång. Den hamnar då under svaret, och svaret behåller sin
+   fulla bredd. Lagnamnet bryts bara mellan ord. */
 .screen .guesses li:has(.clue-step) { display: grid; grid-template-columns: auto minmax(min-content, 1fr) minmax(0, max-content) auto; column-gap: .6em; }
 .screen .guesses li:has(.clue-step) > .dot { grid-area: 1 / 1 / 3 / 2; }
 .screen .guesses li:has(.clue-step) > .guess-name { grid-area: 1 / 2 / 3 / 3; }
@@ -783,10 +786,8 @@ em.pts-burst.pts-stolen s { opacity: .65; text-decoration-thickness: .12em; }
 .facit-qs { list-style: none; padding: 0; margin: .5rem 0; display: grid; gap: .3rem; }
 .facit-qs li { padding: .35rem .6rem; border-radius: 8px; background: var(--spruce-3); }
 .facit-qs strong { color: var(--saffron); }
-.judge-sticky { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; max-width: 38rem; margin: 0 auto; }
-.judge-sticky .btn { margin: 0; }
-/* Intro med artistbonus: två rätt-knappar överst, Fel under. */
-.judge-sticky > :nth-child(3) { grid-column: 1 / -1; }
+.judge-sticky { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .5rem; max-width: 38rem; margin: 0 auto; }
+.judge-sticky .btn { margin: 0; padding: .95rem .4rem; font-size: 1.1rem; line-height: 1.2; }
 
 /* Insatsen är lagd: grön bekräftelse i stället för avstängd knapp. */
 .btn.btn-done:disabled { background: #2E8B57; box-shadow: 0 3px 0 #1D5E3A; color: var(--snow); opacity: 1; cursor: default; }
@@ -814,16 +815,16 @@ em.pts-burst.pts-stolen s { opacity: .65; text-decoration-thickness: .12em; }
 .choice-board .choice { position: relative; }
 .choice-board .choice-out::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgba(11, 2, 4, .62); pointer-events: none; }
 .choice-board .choice-out .choice-teams { position: relative; z-index: 1; }
-.choice-board .choice-right { box-shadow: 0 0 0 .2em var(--saffron), 0 0 2em var(--gold-glow); animation: pop .5s ease-out both; }
 /* Den gula brickan har mörk text, men utslagen (mörkad) behöver den ljus text som de andra. */
 .choice-board .choice-2.choice-out { color: var(--snow); }
+.choice-board .choice-right { box-shadow: 0 0 0 .2em var(--saffron), 0 0 2em var(--gold-glow); animation: pop .5s ease-out both; }
 .choice-teams { display: flex; flex-wrap: wrap; gap: .3em; width: 100%; font-size: .7em; }
-.choice-teams .chip { padding: .2em .7em; }
-
-/* Vart är vi på väg: aktuell ledtråd stort, tidigare mindre ovanför. */
 /* TV:n: lagen får stå på samma rad som svaret när det finns plats. På egen rad blev brickorna dubbelt så höga
    och Tomtesäckens facit krymptes till 0,64. */
 .choice-board .choice-teams { width: auto; flex: 1 1 auto; justify-content: flex-end; }
+.choice-teams .chip { padding: .2em .7em; }
+
+/* Vart är vi på väg: aktuell ledtråd stort, tidigare mindre ovanför. */
 /* Lagen behöver läsa alla ledtrådar för att gissa. Tidigare ledtrådar hade 70 % opacitet och blev runt 23 px på TV:n
    (scenen krymps när listan växer). Nu är listan bredare, så raderna bryts mindre, och storleken är jämnare fördelad:
    den nya ledtråden är fortfarande störst och har guldram, de gamla är fullt läsbara. */
@@ -834,9 +835,6 @@ em.pts-burst.pts-stolen s { opacity: .65; text-decoration-thickness: .12em; }
 /* Vart är vi på väg: kartan med bilen */
 .journey-map { display: block; width: min(80rem, 94vw); height: auto; max-height: 24vh; margin: 0 auto 1.2vw; overflow: hidden; -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); }
 .reveal .journey-map { max-height: 18vh; }
-.jm-hills ellipse { fill: var(--spruce-2); }
-.jm-tree path { fill: var(--spruce-3); stroke: var(--snow); stroke-width: 1.5; stroke-opacity: .35; }
-.jm-trunk { fill: #6b4a2b; }
 /* Resans facit: ledtrådarna till vänster, lagen till höger. Under varandra krympte fem lag scenen till hälften (text runt 15 px). */
 .reveal-journey .journey-map { max-height: 11vh; margin-bottom: .5vw; }
 .reveal-journey .reveal-title { font-size: clamp(2.2rem, 4.2vw, 5rem); margin-bottom: .3em; }
@@ -847,6 +845,9 @@ em.pts-burst.pts-stolen s { opacity: .65; text-decoration-thickness: .12em; }
 .screen .journey-cols .guesses.guesses-journey { font-size: 1.2em; }
 .screen .journey-cols .guesses li { padding: .15em .7em; line-height: 1.2; }
 .screen .journey-cols .guesses .clue-step { font-size: .8em; }
+.jm-hills ellipse { fill: var(--spruce-2); }
+.jm-tree path { fill: var(--spruce-3); stroke: var(--snow); stroke-width: 1.5; stroke-opacity: .35; }
+.jm-trunk { fill: #6b4a2b; }
 .jm-house rect { fill: var(--snow); }
 .jm-house .jm-roof { fill: var(--lingon); }
 .jm-house .jm-window { fill: var(--saffron); }

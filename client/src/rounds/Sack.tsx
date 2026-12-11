@@ -124,11 +124,11 @@ export function SackReveal({ view, act }: { view: TeamView; act: Act }) {
         <p className="right-burst" aria-hidden>Rätt!</p>
         <p>I er säck: <strong>{row.pot} p</strong></p>
         <div className="sack-buttons">
-          <button type="button" className={`btn btn-big${row.chose && staying ? ' on' : ' btn-quiet'}`} aria-pressed={!!row.chose && staying} disabled={sending || closed} onClick={() => void choose(true)}>
-            {joker ? `Stanna – ta hem ${row.pot * 2} p (jokern dubblar)` : `Stanna – ta hem ${row.pot} p`}
+          <button type="button" className={`btn btn-big${row.chose && staying ? ' btn-right on' : ' btn-quiet'}`} aria-pressed={!!row.chose && staying} disabled={sending || closed} onClick={() => void choose(true)}>
+            {joker ? `Stanna – ta hem ${row.pot * 2} p (jokern dubblar)` : `Stanna – ta hem ${row.pot} p`}
           </button>
-          <button type="button" className={`btn btn-big btn-wrong${!staying ? ' on' : ' btn-quiet'}`} aria-pressed={!staying} disabled={sending || closed} onClick={() => void choose(false)}>
-            Fortsätt – nästa fråga ger +{valueNext(view)} p
+          <button type="button" className={`btn btn-big${!staying ? ' btn-wrong on' : ' btn-quiet'}`} aria-pressed={!staying} disabled={sending || closed} onClick={() => void choose(false)}>
+            Fortsätt – nästa fråga ger +{valueNext(view)}{' '}p
           </button>
         </div>
         {closed

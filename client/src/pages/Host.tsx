@@ -360,8 +360,10 @@ export default function Host() {
           {sorted.map(t => (
             <li key={t.id}>
               <TeamDot team={t} />
-              <span className="team-name">{t.name}{view.jokers.includes(t.id) && !view.final ? ' 🃏' : ''}{grinchMark(view, t.id)}</span>
-              <span className="team-answer">{teamAnswerText(view, t.id)}{view.final && view.phase !== 'revealed' ? (view.wagers[t.id] === undefined ? ' har inte satsat' : ` satsar ${view.wagers[t.id]}`) : ''}</span>
+              <span className="team-main">
+                <span className="team-name">{t.name}{view.jokers.includes(t.id) && !view.final ? ' 🃏' : ''}{grinchMark(view, t.id)}</span>
+                <span className="team-answer">{teamAnswerText(view, t.id)}{view.final && view.phase !== 'revealed' ? (view.wagers[t.id] === undefined ? ' har inte satsat' : ` satsar ${view.wagers[t.id]}`) : ''}</span>
+              </span>
               {view.phase === 'revealed' && netLine(itemNet(view.reveal?.grinch, t.id, view.awards[t.id] ?? 0)) ? <span className="award">{netLine(itemNet(view.reveal?.grinch, t.id, view.awards[t.id] ?? 0))}</span> : null}
               <span className="team-score">{fmtPts(t.score, false)}</span>
               <button className="btn-mini" aria-label={`Ta bort en poäng från ${t.name}`} onClick={() => act({ type: 'adjustScore', teamId: t.id, delta: -1 })}>−</button>
@@ -435,12 +437,14 @@ export default function Host() {
             );
           })()}
           {view.phase === 'buzzed' && view.buzzTeamId && (
+            // En rad med lika stora knappar, Fel till vänster: tummen har tryckt "Nästa" längst ner hela kvällen,
+            // så där ska det inte plötsligt ligga en stor Fel-knapp.
             <div className="judge-sticky">
+              <button className="btn btn-big btn-wrong" onClick={() => act({ type: 'judgeBuzz', correct: false })}>Fel</button>
               <button className="btn btn-big btn-right" onClick={() => act({ type: 'judgeBuzz', correct: true })}>Rätt titel</button>
               {(view.introPoints?.artistBonus ?? 0) > 0 && (
                 <button className="btn btn-big btn-right" onClick={() => act({ type: 'judgeBuzz', correct: true, artist: true })}>Titel + artist</button>
               )}
-              <button className="btn btn-big btn-wrong" onClick={() => act({ type: 'judgeBuzz', correct: false })}>Fel</button>
             </div>
           )}
         </div>
