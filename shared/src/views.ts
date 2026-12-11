@@ -147,6 +147,8 @@ export interface PublicView {
   finalReveal?: FinalRevealRow[];
   /** finalen: rätt svar, när alla lag är avslöjade */
   finalAnswer?: string;
+  /** finalen: nästa lag vars insats visas (första takten), innan svaret och domen */
+  finalWager?: { teamId: string; wager: number; before: number };
   /** final: lag som har lagt en insats på aktuell låt. Beloppen visas först i slutställningen (de avslöjar poängen). */
   wageredTeamIds: string[];
   /** clues: raderna t.o.m. aktuellt steg (alla vid facit), antal rader och aktuellt stegs poäng */
@@ -445,6 +447,8 @@ export function publicView(s: GameState): PublicView {
   if (type === 'final' && s.phase === 'revealed') {
     // Svar, insatser och domar visas lag för lag; facit först när alla är avslöjade.
     v.finalReveal = finalReveal(s);
+    const nextId = s.finalWagerShown ? s.finalOrder?.[s.finalShown ?? 0] : undefined;
+    if (nextId) v.finalWager = { teamId: nextId, wager: s.wagers[nextId] ?? 0, before: shownScore(s, nextId) };
     const done = (s.finalShown ?? 0) >= (s.finalOrder?.length ?? 0);
     if (done && item) {
       v.finalAnswer = item.questions?.[0]?.answer;

@@ -177,3 +177,23 @@ describe('Finalen – format', () => {
     expect(validateQuiz(quiz(finalRound({ items: [noSong] }))).rounds[0].items[0].spotifyUri).toBeUndefined();
   });
 });
+
+describe('final reveal in two beats (B13)', () => {
+  it('shows the next team\'s wager first, then the answer and verdict', () => {
+    const s0 = revealed();
+    const first = s0.finalOrder![0];
+    const teased = run(s0, { type: 'revealFinalTeam', wagerOnly: true });
+    expect(teased.finalShown).toBe(0);
+    const pv = publicView(teased);
+    expect(pv.finalWager).toMatchObject({ teamId: first, wager: teased.wagers[first] ?? 0 });
+    expect(pv.finalReveal).toHaveLength(0);
+    const shown = run(teased, { type: 'revealFinalTeam' });
+    expect(shown.finalShown).toBe(1);
+    expect(publicView(shown).finalWager).toBeUndefined();
+    expect(publicView(shown).finalReveal).toHaveLength(1);
+  });
+  it('refuses to show the same wager twice', () => {
+    const teased = run(revealed(), { type: 'revealFinalTeam', wagerOnly: true });
+    expect(() => run(teased, { type: 'revealFinalTeam', wagerOnly: true })).toThrow();
+  });
+});

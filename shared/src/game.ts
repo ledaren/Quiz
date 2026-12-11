@@ -156,6 +156,7 @@ function doReveal(s: GameState) {
     // Avslöjandet går från lägst poäng före finalen, och i namnordning vid lika.
     s.finalOrder = [...s.teams].sort((x, y) => x.score - y.score || x.name.localeCompare(y.name, 'sv')).map(t => t.id);
     s.finalShown = 0;
+    delete s.finalWagerShown;
   }
   const awards = computeAwards(s);
   if (currentRound(s)?.final) rules.score(s); // sidoeffekter, t.ex. tidslinjens kort
@@ -373,6 +374,13 @@ function reduce(prev: GameState, a: Action): GameState {
       requirePhase(s, 'revealed');
       if (currentRound(s)?.type !== 'final') throw new GameError('Går bara i finalen');
       if ((s.finalShown ?? 0) >= (s.finalOrder?.length ?? 0)) throw new GameError('Alla lag är avslöjade');
+      // Två takter per lag: först insatsen, sedan svaret och domen (första takten kan hoppas över).
+      if (a.wagerOnly) {
+        if (s.finalWagerShown) throw new GameError('Insatsen visas redan');
+        s.finalWagerShown = true;
+        return s;
+      }
+      delete s.finalWagerShown;
       s.finalShown = (s.finalShown ?? 0) + 1;
       return s;
     case 'next': {

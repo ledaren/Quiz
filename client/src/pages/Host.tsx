@@ -9,7 +9,7 @@ import { HostJudge, teamAnswerText } from '../rounds/HostRound';
 import { secs } from '../rounds/Snippet';
 import { winnersText } from '../podium';
 import { itemWord, pointsLabel } from '../taskText';
-import { questionStep } from '../questionStep';
+import { finalRevealStep, questionStep } from '../questionStep';
 import { grinchScript } from '../grinchScript';
 import { earlyCloseLabel, notWagered, notWageredLabel, skipLabel, stillWaiting } from '../earlyClose';
 import { netLine } from '../netPoints';
@@ -65,7 +65,7 @@ export function primaryStep(v: HostView, sackLeft?: number): Step {
       return { label: withUnjudged('Visa facit', v), action: { type: 'reveal' } };
     case 'revealed': {
       const left = (v.finalOrder?.length ?? 0) - (v.finalShown ?? 0);
-      if (v.roundType === 'final' && left > 0) return { label: `Avslöja nästa lag (${left} kvar)`, action: { type: 'revealFinalTeam' } };
+      if (v.roundType === 'final' && left > 0) return finalRevealStep(v);
       // Tomtesäcken: lagen har en stund på sig att välja; knappen väntar tills alla valt eller tiden är ute.
       if (v.roundType === 'sack' && sackLeft) {
         const waiting = sackWaitingFor(v);

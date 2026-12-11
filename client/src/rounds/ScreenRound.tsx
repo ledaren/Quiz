@@ -4,6 +4,7 @@ import { colorHex, fitName, TeamDot, teamLabel } from '../shared-ui';
 import { clueStepPoints, revealMarks, TimelineList } from './TeamRound';
 import { revealLeadsWithYear } from '../revealHead';
 import { lastClueWarning, pointsLabel, taskText } from '../taskText';
+import { BUZZ_ANSWER_S, buzzClockText, useBuzzClock, useFreshLockout, wrongFlashText } from '../buzzClock';
 import { ChoiceBoard, ChoiceSummary, questionOf } from './choices';
 import { fmtPts } from './Powerups';
 import { JourneyMap } from './JourneyMap';
@@ -34,17 +35,7 @@ function Questions({ view }: { view: PublicView }) {
 /** Nedräkningen visas inte här utan i studioskylten överst (StageHead i Screen.tsx). */
 export function ScreenPlaying({ view }: { view: PublicView }) {
   const t = view.roundType;
-  if (t === 'intro' && view.phase === 'buzzed' && view.buzzTeamId) {
-    const team = nameOf(view, view.buzzTeamId)!;
-    return (
-      <div className="screen-center" style={{ ['--team' as string]: colorHex(team.color) }}>
-        <div className="buzz-flash" aria-hidden />
-        <p className="screen-kicker">BUZZ!</p>
-        <h1 className="logo logo-huge buzzed-team" style={{ fontSize: fitName(team.name, 11) }}>{team.name}</h1>
-        <p className="screen-sub">Säg titeln!</p>
-      </div>
-    );
-  }
+  if (t === 'intro' && view.phase === 'buzzed' && view.buzzTeamId) return <BuzzedScreen view={view} />;
   if (t === 'sack' && view.phase === 'answering') return <SackScreen view={view} />;
   if (t === 'film' && view.image && (view.phase === 'playing' || view.phase === 'answering')) {
     return (
@@ -115,6 +106,28 @@ export function ScreenPlaying({ view }: { view: PublicView }) {
     );
   }
   return null;
+}
+
+/** TV:n efter buzz: lagets namn och klockan "Säg titeln – 5…". */
+function BuzzedScreen({ view }: { view: PublicView }) {
+  const team = nameOf(view, view.buzzTeamId!)!;
+  const left = useBuzzClock(`${view.roundNo}-${view.itemNo}-${view.buzzTeamId}-${view.lockedOut.length}`) ?? BUZZ_ANSWER_S;
+  return (
+    <div className="screen-center" style={{ ['--team' as string]: colorHex(team.color) }}>
+      <div className="buzz-flash" aria-hidden />
+      <p className="screen-kicker">BUZZ!</p>
+      <h1 className="logo logo-huge buzzed-team" style={{ fontSize: fitName(team.name, 11) }}>{team.name}</h1>
+      <p className={`buzz-clock${left === 0 ? ' buzz-clock-out' : ''}`} role="timer">{buzzClockText(left)}</p>
+    </div>
+  );
+}
+
+/** TV:n: blixten efter en felbuzz, så att rummet ser vad som hände och vet att de andra får buzza. */
+export function WrongBuzzFlash({ view }: { view: PublicView }) {
+  const fresh = useFreshLockout(view.roundType === 'intro' ? view.lockedOut : [], `${view.roundNo}-${view.itemNo}`);
+  if (!fresh || view.roundType !== 'intro') return null;
+  const team = nameOf(view, fresh);
+  return <div className="wrong-flash" role="status" style={{ ['--team' as string]: colorHex(team?.color ?? '') }}><p>{wrongFlashText(team?.name ?? '?')}</p></div>;
 }
 
 /** TV-vyns facit för grentyper utöver årtal. */
@@ -357,6 +370,18 @@ export function FinalReveal({ view }: { view: PublicView }) {
               </li>
             );
           })}
+          {view.finalWager && (() => {
+            // Första takten: bara insatsen. Svaret och domen kommer på nästa tryck.
+            const team = nameOf(view, view.finalWager.teamId);
+            if (!team) return null;
+            return (
+              <li key={`${team.id}-wager`} className="final-card final-pending" style={{ ['--team' as string]: colorHex(team.color) }}>
+                <p className="fc-name"><TeamDot team={team} /> {team.name}</p>
+                <p className="fc-wager">satsade … <strong>{view.finalWager.wager}</strong>!</p>
+                <p className="fc-score">{view.finalWager.before} p · svaret?</p>
+              </li>
+            );
+          })()}
         </ol>
         <ol className="final-board">
           {board.map(t => (

@@ -252,6 +252,8 @@ export interface GameState {
   finalOrder?: string[];
   /** Finalen: antal avslöjade lag. */
   finalShown?: number;
+  /** Finalen: nästa lags insats visas redan (första takten), svaret och domen inte än. */
+  finalWagerShown?: boolean;
   /** video som visas på TV:n just nu (ett lager ovanpå spelet) */
   video?: { id: number; youtubeId: string };
   /** räknare för videons id */
@@ -287,7 +289,8 @@ export type Action =
   | { type: 'sackChoice'; teamId: string; stay: boolean; now?: number }
   | { type: 'showAnswer' }
   | { type: 'nextQuestion'; now: number }
-  | { type: 'revealFinalTeam' }
+  /** wagerOnly: första takten – bara nästa lags insats ("satsade … 44!"); utan den visas svaret och domen. */
+  | { type: 'revealFinalTeam'; wagerOnly?: boolean }
   | { type: 'guessClue'; teamId: string; text: string }
   | { type: 'judgeClue'; teamId: string; correct: boolean }
   | { type: 'usePowerup'; teamId: string; kind: PowerupKind }

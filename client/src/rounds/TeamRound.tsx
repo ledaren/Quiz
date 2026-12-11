@@ -6,6 +6,7 @@ import { rangeFor } from '../yearSlider';
 import { fmtPts } from './Powerups';
 import { ChoiceAnswers, ChoiceResult } from './choices';
 import { lastClueWarning, pointsLabel } from '../taskText';
+import { BUZZ_ANSWER_S, buzzClockText, useBuzzClock } from '../buzzClock';
 import { SackAnswer, SackReveal } from './Sack';
 import { secs, SnippetGuess } from './Snippet';
 
@@ -63,11 +64,17 @@ export function lockedText(view: Pick<TeamView, 'myWrongBuzz' | 'myWrongCost'>):
   return view.myWrongCost ? `Fel svar (−${view.myWrongCost} p) – ni är utelåsta resten av låten.` : 'Fel – ni är utelåsta resten av låten.';
 }
 
+/** Mobilen hos laget som buzzat: samma klocka som TV:n. */
+function BuzzClock({ view }: { view: TeamView }) {
+  const left = useBuzzClock(`${view.roundNo}-${view.itemNo}-${view.buzzTeamId}-${view.lockedOut.length}`) ?? BUZZ_ANSWER_S;
+  return <p className={`buzz-clock${left === 0 ? ' buzz-clock-out' : ''}`} role="timer">{buzzClockText(left)}</p>;
+}
+
 function Buzz({ view, act }: { view: TeamView; act: Act }) {
   const [error, setError] = useState('');
   const me = view.me.id;
   const bonus = view.introPoints?.artistBonus ?? 0;
-  if (view.buzzTeamId === me) return <section className="wait"><h2>Ni buzzade!</h2><p>Säg titeln{bonus > 0 ? ` – och artisten för +${bonus} p` : ''}.</p></section>;
+  if (view.buzzTeamId === me) return <section className="wait"><h2>Ni buzzade!</h2><BuzzClock view={view} /><p>Säg titeln högt{bonus > 0 ? ` – och artisten för +${bonus} p` : ''}.</p></section>;
   const locked = view.lockedOut.includes(me);
   const taken = !!view.buzzTeamId;
   const other = view.teams.find(x => x.id === view.buzzTeamId)?.name;
@@ -80,6 +87,12 @@ function Buzz({ view, act }: { view: TeamView; act: Act }) {
       {error && <p className="error" role="alert">{error}</p>}
     </section>
   );
+}
+
+/** Knappen i fritext: grå uppmaning när rutan är tom, annars Vi är klara!, och efteråt Klara ✓. */
+export function textButtonLabel(t: TeamView['roundType'], questions: number, hasText: boolean, ready: boolean): string {
+  if (!hasText) return t === 'lyrics' ? 'Skriv er rad' : questions > 1 ? 'Skriv era svar' : 'Skriv ert svar';
+  return ready ? 'Klara ✓ – väntar på de andra' : 'Vi är klara!';
 }
 
 function TextAnswers({ view, act }: { view: TeamView; act: Act }) {
@@ -119,12 +132,14 @@ function TextAnswers({ view, act }: { view: TeamView; act: Act }) {
         </label>
       ))}
       {error && <p className="error" role="alert">{error}</p>}
-      {changed || !any
-        ? <button className="btn btn-big" disabled={sending || !changed}>{changed ? 'Spara svar' : 'Skriv era svar'}</button>
-        : <button type="button" className={`btn btn-big${ready ? ' btn-done' : ''}`} disabled={sending || ready} onClick={() => void submit(true)}>{ready ? 'Klara ✓ – väntar på de andra' : 'Vi är klara!'}</button>}
+      {/* Två lägen: tom ruta (grå knapp) eller text (Vi är klara!). Det skrivna sparas av sig självt, så ingen Spara-knapp. */}
+      {(() => {
+        const label = textButtonLabel(view.roundType, qs.length, qs.some(q => (texts[q.id] ?? '').trim() !== ''), ready && !changed);
+        return <button type="button" className={`btn btn-big${ready && !changed ? ' btn-done' : ''}`} disabled={sending || label !== 'Vi är klara!'} onClick={() => void submit(true)}>{label}</button>;
+      })()}
       <p className="sent">{changed ? 'Sparas automatiskt …'
         : ready ? 'När alla lag är klara blir det 5 sekunder kvar. Ni kan fortfarande ändra.'
-        : any ? 'Sparat. Tryck "Vi är klara" när ni är nöjda – är alla klara går quizet vidare.'
+        : any ? 'Sparat ✓ – tryck Klara när ni är nöjda.'
         : 'Svaren sparas automatiskt medan ni skriver.'}</p>
     </form>
   );

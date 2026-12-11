@@ -2,6 +2,7 @@ import { cluePointsAt, type HostActionIn, type HostView, type Verdict } from '@j
 import { CHOICE_SYMBOLS } from './choices';
 import { judgingOpen } from '../judging';
 import { hasWritten } from '../earlyClose';
+import { BUZZ_ANSWER_S, useBuzzClock } from '../buzzClock';
 import { SackHost } from './Sack';
 import { SnippetHost } from './Snippet';
 
@@ -9,12 +10,18 @@ type Act = (action: HostActionIn) => void;
 const name = (v: HostView, id: string) => v.teams.find(t => t.id === id)?.name ?? '?';
 
 /** Quizmasterns dömning, beroende på grentyp. */
+/** Quizmastern ser samma klocka som TV:n, men dömer själv när tiden är ute. */
+function HostBuzzClock({ view }: { view: HostView }) {
+  const left = useBuzzClock(`${view.roundNo}-${view.itemNo}-${view.buzzTeamId}-${view.lockedOut.length}`) ?? BUZZ_ANSWER_S;
+  return <span className={`buzz-clock-host${left === 0 ? ' buzz-clock-out' : ''}`} role="timer">{left > 0 ? `${left} s` : 'Tiden är ute – döm'}</span>;
+}
+
 export function HostJudge({ view, act }: { view: HostView; act: Act }) {
   const t = view.roundType;
   if (t === 'intro' && view.phase === 'buzzed' && view.buzzTeamId) {
     return (
       <section className="panel judge-buzz">
-        <p className="buzzed-name">{name(view, view.buzzTeamId)} buzzade</p>
+        <p className="buzzed-name">{name(view, view.buzzTeamId)} buzzade <HostBuzzClock view={view} /></p>
         {view.item && <>
           <p className="judge-title">{view.item.title}</p>
           <p className="muted">Artist: {view.item.artist}</p>

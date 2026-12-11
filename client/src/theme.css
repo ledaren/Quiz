@@ -889,11 +889,16 @@ em.pts-burst.pts-stolen s { opacity: .65; text-decoration-thickness: .12em; }
 .final-card p { margin: 0; }
 .fc-name { font-weight: 800; font-size: 1.2em; display: flex; align-items: center; gap: .4em; line-height: 1.15; }
 .fc-answer { font: clamp(1.3rem, 2.3vw, 2.3rem)/1.1 var(--display); overflow-wrap: anywhere; }
-.fc-verdict { font-weight: 800; white-space: nowrap; }
+.fc-verdict { font-weight: 800; white-space: nowrap; font-size: 1.3em; text-transform: uppercase; letter-spacing: .03em; }
 .final-right .fc-verdict { color: var(--saffron); }
 .final-wrong .fc-verdict { color: #FF9AA2; }
 .fc-score { font-size: 1.4em; white-space: nowrap; }
 .final-right { box-shadow: inset 0 0 0 3px var(--saffron); }
+/* Finalens första takt: bara insatsen, stor, och raden pulserar tills svaret kommer. */
+.final-pending { box-shadow: inset 0 0 0 3px var(--snow); }
+.fc-wager { grid-column: span 2; font: clamp(1.5rem, 2.8vw, 2.8rem)/1.1 var(--display); color: var(--snow); }
+.fc-wager strong { color: var(--saffron); font-size: 1.25em; display: inline-block; animation: pop .5s cubic-bezier(.2,.8,.3,1.4) .5s both; }
+.final-pending .fc-score { opacity: .8; }
 
 /* En fråga i taget: mobilens fråga fyller skärmen, låst svar syns tydligt. */
 .choice-legend { font-weight: 800; font-size: 1.2rem; margin: 0 0 .7rem; overflow-wrap: anywhere; }
@@ -1298,3 +1303,18 @@ em.pts-burst.pts-stolen s { opacity: .65; text-decoration-thickness: .12em; }
 /* Resan: sista ledtråden – en varning på TV:n och i mobilen. */
 .clue-last { margin: .3em auto; padding: .25em .9em; border-radius: 99px; width: fit-content; font-weight: 800; color: var(--stage); background: var(--saffron); box-shadow: 0 0 1em var(--gold-glow); animation: clue-in .55s cubic-bezier(.2, .9, .3, 1.2) both; }
 .screen .clue-last { font: clamp(1.4rem, 2.4vw, 2.4rem)/1.2 var(--display); }
+
+/* Introtävlingen: klockan efter buzz (TV, mobil och quizmaster) och blixten efter felbuzz på TV:n. */
+.buzz-clock { margin: .4em auto 0; font: clamp(1.6rem, 6vw, 2.4rem)/1.1 var(--display); color: var(--saffron); }
+.screen .buzz-clock { font-size: clamp(2.4rem, 5vw, 5rem); color: var(--snow); text-shadow: 0 0 .3em var(--team); }
+.buzz-clock-out { color: var(--lingon) !important; animation: pop .35s cubic-bezier(.2,.8,.3,1.4) both; }
+.buzz-clock-host { margin-left: .5em; padding: .1em .6em; border-radius: 99px; border: 2px solid var(--saffron); color: var(--saffron); font-size: .8em; white-space: nowrap; }
+.buzz-clock-host.buzz-clock-out { border-color: var(--lingon); }
+.wrong-flash {
+  position: fixed; inset: 0; z-index: 8; display: grid; place-items: center; pointer-events: none;
+  background: radial-gradient(circle, color-mix(in srgb, var(--lingon) 45%, #0B0204) 0%, #0B0204 75%);
+  animation: wrong-flash 1.5s ease-out both;
+}
+.wrong-flash p { margin: 0 4vw; font: clamp(2.6rem, 6vw, 6.5rem)/1.1 var(--display); color: var(--snow); text-align: center; text-wrap: balance; text-shadow: 0 0 .3em var(--team), 0 .06em 0 rgba(0,0,0,.5); animation: pop .35s cubic-bezier(.2,.8,.3,1.4) both; }
+@keyframes wrong-flash { 0% { opacity: 0; } 5% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .wrong-flash, .wrong-flash p { animation: none; } }

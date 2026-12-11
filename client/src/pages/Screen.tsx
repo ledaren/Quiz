@@ -2,7 +2,7 @@ import { useParams } from 'react-router-dom';
 import type { PublicView } from '@julquiz/shared';
 import { call, socket, useOnConnect, useView } from '../socket';
 import { colorHex, Qr, reducedMotion, TeamDot, teamLabel, useJoinBase, useSecondsLeft } from '../shared-ui';
-import { Answered, FinalReveal, Rights, ScreenPlaying, ScreenReveal } from '../rounds/ScreenRound';
+import { Answered, FinalReveal, Rights, ScreenPlaying, ScreenReveal, WrongBuzzFlash } from '../rounds/ScreenRound';
 import { RULE_TEXT } from '../rounds/TeamRound';
 import { ScreenEffect } from '../rounds/Powerups';
 import { GrinchAway, GrinchEntrance, GrinchOmen, GrinchPeek, GrinchResult, GrinchSteal, GrinchTraces, omenHoldMs, useGrinchOmen } from '../rounds/Grinch';
@@ -330,6 +330,7 @@ export default function Screen() {
       </Stage>
       {!hold && <GrinchResult view={view} />}
       {!IN_PLAY.has(view.phase) && <GrinchPeek view={view} />}
+      <WrongBuzzFlash view={view} />
       <GrinchSteal view={view} />
       <GrinchOmen omen={omen} plucked={plucked} />
       <GrinchTraces view={view} traces={traces} />
