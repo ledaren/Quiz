@@ -509,7 +509,7 @@ em.pts-burst.pts-stolen s { opacity: .65; text-decoration-thickness: .12em; }
 .screen .guesses li { background: rgba(11, 2, 4, .55); }
 /* TV:ns facit: brett och i två kolumner. En smal lista i en kolumn bröt namn och svar i två rader, och då blev
    scenen så hög att Stage krympte allt till ungefär 60 %. Två kolumner håller facit lågt och texten stor. */
-.screen .guesses { width: min(110rem, 94vw); grid-template-columns: repeat(auto-fit, minmax(min(40rem, 100%), 1fr)); gap: .4em 1em; font-size: 1.1em; }
+.screen .guesses { width: min(110rem, 94vw); grid-template-columns: repeat(auto-fit, minmax(min(30rem, 100%), 1fr)); gap: .4em 1em; font-size: 1.1em; }
 /* Fritextsvar (Fortsätt texten, filmen) kan vara långa: en rad per lag, svaret får hela bredden. */
 .screen .guesses-text { grid-template-columns: 1fr; }
 .screen .guesses-text li { display: grid; grid-template-columns: auto 13em 1fr auto; }
@@ -518,6 +518,9 @@ em.pts-burst.pts-stolen s { opacity: .65; text-decoration-thickness: .12em; }
 .screen .guesses li > span:not(.guess-name) { text-align: right; }
 /* Med "ledtråd 1 · 10 p" eller "efter 4 s" blir raden för trång. Den hamnar då under svaret, och svaret behåller sin
    fulla bredd. Lagnamnet bryts bara mellan ord. */
+/* Gissa filmen: korta svar (filmtitlar), så två spalter går bra. Fortsätt texten har långa svar och behåller en. */
+.screen .guesses-text.guesses-film { grid-template-columns: repeat(auto-fit, minmax(min(30rem, 100%), 1fr)); }
+.screen .guesses-film li { grid-template-columns: auto minmax(0, 11em) 1fr auto; }
 .screen .guesses li:has(.clue-step) { display: grid; grid-template-columns: auto minmax(min-content, 1fr) minmax(0, max-content) auto; column-gap: .6em; }
 .screen .guesses li:has(.clue-step) > .dot { grid-area: 1 / 1 / 3 / 2; }
 .screen .guesses li:has(.clue-step) > .guess-name { grid-area: 1 / 2 / 3 / 3; }
@@ -806,7 +809,7 @@ em.pts-burst.pts-stolen s { opacity: .65; text-decoration-thickness: .12em; }
 /* Frågan är det viktigaste på skärmen: vit och stor, som Tomtesäckens fråga. */
 .screen-mc-q .screen-q { font: clamp(1.8rem, 3.6vw, 3.4rem)/1.15 var(--display); color: var(--snow); margin-bottom: .5em; text-wrap: balance; text-shadow: 0 0 .35em var(--gold-glow); }
 .choice-board { display: grid; grid-template-columns: 1fr 1fr; gap: 1vw; }
-.choice-board .choice { min-height: 0; font-size: clamp(1.3rem, 2.6vw, 2.4rem); padding: .5em .8em; cursor: default; flex-wrap: wrap; }
+.choice-board .choice { min-height: 0; font-size: clamp(1.3rem, 2.6vw, 2.4rem); padding: .35em .8em; cursor: default; flex-wrap: wrap; }
 /* Fel alternativ mörkas med ett lager över brickan, inte med opacity: då skulle lagens chips mörkas med och bli oläsliga. */
 .choice-board .choice { position: relative; }
 .choice-board .choice-out::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgba(11, 2, 4, .62); pointer-events: none; }
@@ -816,6 +819,9 @@ em.pts-burst.pts-stolen s { opacity: .65; text-decoration-thickness: .12em; }
 .choice-teams .chip { padding: .2em .7em; }
 
 /* Vart är vi på väg: aktuell ledtråd stort, tidigare mindre ovanför. */
+/* TV:n: lagen får stå på samma rad som svaret när det finns plats. På egen rad blev brickorna dubbelt så höga
+   och Tomtesäckens facit krymptes till 0,64. */
+.choice-board .choice-teams { width: auto; flex: 1 1 auto; justify-content: flex-end; }
 /* Lagen behöver läsa alla ledtrådar för att gissa. Tidigare ledtrådar hade 70 % opacitet och blev runt 23 px på TV:n
    (scenen krymps när listan växer). Nu är listan bredare, så raderna bryts mindre, och storleken är jämnare fördelad:
    den nya ledtråden är fortfarande störst och har guldram, de gamla är fullt läsbara. */
@@ -829,6 +835,16 @@ em.pts-burst.pts-stolen s { opacity: .65; text-decoration-thickness: .12em; }
 .jm-hills ellipse { fill: var(--spruce-2); }
 .jm-tree path { fill: var(--spruce-3); stroke: var(--snow); stroke-width: 1.5; stroke-opacity: .35; }
 .jm-trunk { fill: #6b4a2b; }
+/* Resans facit: ledtrådarna till vänster, lagen till höger. Under varandra krympte fem lag scenen till hälften (text runt 15 px). */
+.reveal-journey .journey-map { max-height: 11vh; margin-bottom: .5vw; }
+.reveal-journey .reveal-title { font-size: clamp(2.2rem, 4.2vw, 5rem); margin-bottom: .3em; }
+.journey-cols { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 1.5vw; align-items: start; width: min(110rem, 94vw); margin: 0 auto; text-align: left; }
+.journey-cols .clue-lines-done { width: auto; margin: 0; gap: .3em; text-align: left; }
+.journey-cols .clue-lines-done li { font-size: 1.15em; line-height: 1.3; padding: .2em .6em; opacity: .9; }
+.screen .journey-cols .guesses { width: auto; margin: 0; grid-template-columns: minmax(0, 1fr); }
+.screen .journey-cols .guesses.guesses-journey { font-size: 1.2em; }
+.screen .journey-cols .guesses li { padding: .15em .7em; line-height: 1.2; }
+.screen .journey-cols .guesses .clue-step { font-size: .8em; }
 .jm-house rect { fill: var(--snow); }
 .jm-house .jm-roof { fill: var(--lingon); }
 .jm-house .jm-window { fill: var(--saffron); }
@@ -1243,14 +1259,14 @@ em.pts-burst.pts-stolen s { opacity: .65; text-decoration-thickness: .12em; }
 /* Tomtesäcken */
 .sack-screen .sack-q { font-size: clamp(1.8rem, 3.6vw, 3.4rem); max-width: 30ch; margin-inline: auto; }
 .sack-value { color: var(--saffron); }
-.sack-ask { font: clamp(1.3rem, 2.4vw, 2.2rem) var(--display); color: var(--saffron); margin: .6em 0 0; }
-.sack-row { display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); gap: .9rem; width: min(100rem, 100%); margin: 1.2rem auto 0; }
+.sack-ask { font: clamp(1.3rem, 2.4vw, 2.2rem) var(--display); color: var(--saffron); margin: .4em 0 0; }
+.sack-row { display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); gap: .9rem; width: min(100rem, 100%); margin: .8rem auto 0; }
 .sack { display: grid; justify-items: center; align-content: start; gap: .1em; min-width: 0; padding: .5em .6em .6em; border-radius: 1rem; text-wrap: balance;
   border: 3px solid var(--team); background: rgba(11, 2, 4, .55); transition: opacity .3s, transform .3s; }
-.sack-icon { font-size: 1.6em; line-height: 1; }
+.sack-icon { font-size: 1.3em; line-height: 1; }
 .sack-name { font-weight: 800; }
-.sack-pot { font: 1.6em var(--display); color: var(--saffron); }
-.sack-state { font-size: .9em; color: var(--muted); }
+.sack-pot { font: 1.5em/1.2 var(--display); color: var(--saffron); }
+.sack-state { font-size: 1em; color: var(--muted); }
 .sack-stay { box-shadow: 0 0 0 3px var(--saffron); }
 .sack-home { opacity: .75; }
 .sack-think { box-shadow: 0 0 0 3px rgba(255,253,247,.35); }

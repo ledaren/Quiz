@@ -89,8 +89,27 @@ function Stage({ children }: { children: ReactNode }) {
     const kid = b?.firstElementChild as HTMLElement | null;
     if (!b || !kid) return;
     kid.style.zoom = '';
-    const z = Math.min(1, b.clientHeight / Math.max(1, kid.offsetHeight), b.clientWidth / Math.max(1, kid.scrollWidth));
-    if (z < 0.98) kid.style.zoom = String(Math.max(0.5, Math.floor(z * 100) / 100));
+    const zw = Math.min(1, b.clientWidth / Math.max(1, kid.scrollWidth));
+    const z = Math.min(zw, b.clientHeight / Math.max(1, kid.offsetHeight));
+    if (z >= 0.98) return;
+    let ok = Math.max(0.5, Math.floor(z * 100) / 100);
+    kid.style.zoom = String(ok);
+    // Krympt text får fler tecken per rad och bryts på färre rader, så scenen blir lägre än beräkningen ovan och
+    // lämnar tom yta (facit med fem lag stannade på 0,58). Prova större zoom några gånger och behåll den största
+    // som ryms. Första gissningen är proportionell mot den tomma ytan, sedan halveras intervallet. Högst fyra försök.
+    // Höjden mäts på scenens egen ruta: lådans scrollHeight räknar med poängens studsanimation och sa nej för tidigt.
+    const safe = ok;
+    const fits = () => kid.getBoundingClientRect().height <= b.clientHeight + 1;
+    let hi = zw;
+    let next = Math.min(hi, Math.floor(ok * b.clientHeight / Math.max(1, kid.getBoundingClientRect().height) * 100) / 100);
+    for (let i = 0; i < 4 && next > ok; i++) {
+      kid.style.zoom = String(next);
+      if (fits()) ok = next; else hi = next - 0.01;
+      next = Math.floor((ok + hi) / 2 * 100) / 100;
+    }
+    kid.style.zoom = ok >= 0.98 ? '' : String(ok);
+    // Skyddsnät för en webbläsare som mäter zoom annorlunda: flyter scenen tydligt över, tillbaka till första värdet.
+    if (ok > safe && b.scrollHeight > b.clientHeight * 1.15) kid.style.zoom = String(safe);
   };
   useLayoutEffect(fit);
   useEffect(() => {

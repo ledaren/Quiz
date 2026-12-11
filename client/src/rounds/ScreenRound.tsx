@@ -179,7 +179,7 @@ export function ScreenReveal({ view }: { view: PublicView }) {
           {qs.map(q => (
             <div key={q.id} className="screen-qa">
               {!repeats(q.id) && <p className="screen-q">{q.text} <strong>{r.questionAnswers?.[q.id]}</strong></p>}
-              <ul className="guesses guesses-text">
+              <ul className={`guesses guesses-text${t === 'film' && qs.length === 1 ? ' guesses-film' : ''}`}>
                 {view.teams.map((team, i) => {
                   const v = r.judgments?.[team.id]?.[q.id];
                   // Med en enda fråga är lagets poäng frågans poäng; med flera står ✓ och ½ per fråga.
@@ -205,10 +205,12 @@ export function ScreenReveal({ view }: { view: PublicView }) {
   if (t === 'journey') {
     const guesses = r.clueGuesses ?? {};
     return (
-      <div className="screen-center reveal">
+      <div className="screen-center reveal reveal-journey">
         <JourneyMap key={`${view.roundNo}-${view.itemNo}`} step={view.clueStep ?? 0} count={view.clueCount ?? (view.clues ?? []).length} points={view.cluePoints ?? []} arrived destination={r.title} itemKey={`${view.roundNo}-${view.itemNo}`} />
         <p className="screen-kicker">Vi var på väg till</p>
         <h1 className="reveal-title">{r.title}</h1>
+        {/* Ledtrådarna och lagen bredvid varandra: under varandra blev facit så högt att scenen krymptes till hälften. */}
+        <div className="journey-cols">
         <ol className="clue-lines clue-lines-done">{(view.clues ?? []).map((c, i) => {
           const img = view.clueImages?.[i];
           return <li key={i}>{img && <img className="clue-thumb" src={img} alt="" />}{c}</li>;
@@ -225,6 +227,7 @@ export function ScreenReveal({ view }: { view: PublicView }) {
             );
           })}
         </ul>
+        </div>
       </div>
     );
   }
