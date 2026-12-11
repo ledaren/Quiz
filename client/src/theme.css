@@ -8,7 +8,7 @@
   --lingon-dark: #A81F2C;
   --saffron: #F2B233;
   --muted: #A9C7B8;
-  --display: 'Rammetto One', 'Cooper Black', Georgia, serif;
+  --display: 'Rammetto One', 'Cooper Black', 'Arial Black', 'Arial Rounded MT Bold', system-ui, sans-serif;
   --body: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
   color-scheme: dark;
 }
@@ -174,12 +174,12 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .chip { padding: .4em 1em; border-radius: 999px; border: 3px solid color-mix(in srgb, var(--team) 55%, transparent); color: rgba(255, 253, 247, .72); font-weight: 800; }
 .chip-on { background: var(--team); border-color: var(--team); color: var(--spruce); }
 .equalizer { display: flex; gap: 1vw; height: 12vw; align-items: flex-end; justify-content: center; margin: 2vw 0; }
-.equalizer span { width: 2.2vw; background: var(--saffron); border-radius: 1vw; animation: eq 1s ease-in-out infinite alternate; }
+.equalizer span { width: 2.2vw; height: 100%; background: var(--saffron); border-radius: 1vw; transform-origin: bottom; animation: eq 1s ease-in-out infinite alternate; }
 .equalizer span:nth-child(2) { animation-delay: -.3s; background: var(--lingon); }
 .equalizer span:nth-child(3) { animation-delay: -.6s; }
 .equalizer span:nth-child(4) { animation-delay: -.15s; background: var(--lingon); }
 .equalizer span:nth-child(5) { animation-delay: -.45s; }
-@keyframes eq { from { height: 15%; } to { height: 100%; } }
+@keyframes eq { from { transform: scaleY(.15); } to { transform: none; } }
 
 .year-flip { display: flex; gap: 1vw; justify-content: center; margin: 0 0 1vw; perspective: 600px; }
 .year-flip span {
@@ -302,7 +302,7 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .powerup:not(:disabled) { border-color: var(--saffron); }
 .powerup[aria-pressed="true"] { background: var(--saffron); border-color: var(--saffron); color: var(--stage, var(--spruce)); }
 .powerup-name { font-size: .95rem; }
-.powerup-left { font: 1.25rem var(--display); }
+.powerup-left { font: 800 1.25rem var(--body); font-variant-numeric: tabular-nums; }
 .joker-on { color: var(--saffron); font-weight: 700; text-align: center; margin-bottom: .4rem; }
 .fifty-hint { margin-top: .6rem; text-align: center; font-weight: 600; color: var(--saffron); }
 .fifty-options { display: flex; gap: .4rem; flex-wrap: wrap; margin: .3rem 0; }
@@ -409,7 +409,7 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .st-row.st-in { opacity: 1; transform: none; }
 .st-place { color: var(--muted); font-weight: 800; }
 .st-name { font-weight: 800; text-align: left; }
-.st-score { font: 1.4em var(--display); min-width: 3ch; text-align: right; }
+.st-score { font: 800 1.4em var(--body); font-variant-numeric: tabular-nums; min-width: 3ch; text-align: right; }
 .st-arrow { font-size: .9em; }
 .st-up { color: var(--saffron); }
 .st-down { color: var(--lingon); }
@@ -618,7 +618,7 @@ em.pts-burst.pts-stolen s { opacity: .65; text-decoration-thickness: .12em; }
 .festive { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
 .flake { position: absolute; top: -2vh; border-radius: 50%; background: #fff; box-shadow: 0 0 6px rgba(255,255,255,.6); animation: snow-fall linear infinite; }
 @keyframes snow-fall { from { transform: translate(0, -2vh); } to { transform: translate(var(--drift), 106vh); } }
-.sleigh { position: absolute; top: 9vh; left: 0; width: 34vw; min-width: 260px; transform: translateX(110vw); }
+.sleigh { position: absolute; top: 1vh; left: 0; width: 26vw; min-width: 200px; transform: translateX(110vw); }
 .sleigh-once { animation: sleigh-fly 7s ease-in-out .6s 1 both; }
 .sleigh-loop { animation: sleigh-loop 26s ease-in-out 3s infinite both; }
 .sleigh-svg { width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 0 10px var(--gold-glow)); }
@@ -796,7 +796,7 @@ em.pts-burst.pts-stolen s { opacity: .65; text-decoration-thickness: .12em; }
 .choice { display: flex; align-items: center; gap: .6em; min-height: 4.5rem; padding: .6em .8em; border: 0; border-radius: 14px; font: 800 1.1rem var(--body); color: var(--snow); text-align: left; cursor: pointer; overflow-wrap: anywhere; }
 .choice-0 { background: #C8323E; }
 .choice-1 { background: #2F6FB5; }
-.choice-2 { background: #C98E12; }
+.choice-2 { background: #C98E12; color: #1B0A0D; }
 .choice-3 { background: #2E8A55; }
 .choice-sym { font-size: 1.5em; line-height: 1; flex: none; }
 .choice-text { flex: 1; }
@@ -815,6 +815,8 @@ em.pts-burst.pts-stolen s { opacity: .65; text-decoration-thickness: .12em; }
 .choice-board .choice-out::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgba(11, 2, 4, .62); pointer-events: none; }
 .choice-board .choice-out .choice-teams { position: relative; z-index: 1; }
 .choice-board .choice-right { box-shadow: 0 0 0 .2em var(--saffron), 0 0 2em var(--gold-glow); animation: pop .5s ease-out both; }
+/* Den gula brickan har mörk text, men utslagen (mörkad) behöver den ljus text som de andra. */
+.choice-board .choice-2.choice-out { color: var(--snow); }
 .choice-teams { display: flex; flex-wrap: wrap; gap: .3em; width: 100%; font-size: .7em; }
 .choice-teams .chip { padding: .2em .7em; }
 
@@ -1009,7 +1011,7 @@ em.pts-burst.pts-stolen s { opacity: .65; text-decoration-thickness: .12em; }
   overflow-wrap: break-word; animation: grinch-stamp .5s cubic-bezier(.2, 1.6, .4, 1) 2.4s both;
 }
 .grinch-first .grinch-team { animation-delay: calc(var(--wait) + var(--stamp)); }
-.grinch-rules { list-style: none; padding: 0; margin: 1.6vw 0 0; display: grid; gap: .7vw; font: 1.5vw/1.3 var(--body); }
+.grinch-rules { list-style: none; padding: 0; margin: 1.6vw 0 0; display: grid; gap: .7vw; font: 2vw/1.3 var(--body); }
 .grinch-rules li { padding: .7vw 1.1vw; border-radius: .8vw; background: rgba(255, 253, 247, .08); border-left: .4vw solid var(--grinch); animation: grinch-in .6s ease-out both; }
 .grinch-rules li:nth-child(1) { animation-delay: calc(var(--wait) + 7.8s); }
 .grinch-rules li:nth-child(2) { animation-delay: calc(var(--wait) + 9.4s); }
@@ -1090,7 +1092,8 @@ em.pts-burst.pts-stolen s { opacity: .65; text-decoration-thickness: .12em; }
 /* Under spelet: i rubrikraden mellan rundtiteln och "Låt 1 av 3", så att den aldrig täcker facitlistorna. */
 .grinch-peek-head { position: static; margin-inline: auto; align-items: center; animation-name: grinch-peek-head; }
 .grinch-peek-head .grinch-figure { width: 4.2vw; margin: -1vw 0; }
-.grinch-peek-head .grinch-peek-text { margin: 0; }
+/* I rubrikraden får skylten två rader: de misstänktas namn är själva poängen och fick inte klippas med "…". */
+.grinch-peek-head .grinch-peek-text { margin: 0; max-width: 34vw; white-space: normal; text-wrap: balance; border-radius: 1.2vw; text-align: center; }
 @keyframes grinch-peek-head { 0%, 88%, 100% { transform: none; } 92% { transform: rotate(-4deg) scale(1.06); } 96% { transform: rotate(3deg); } }
 .grinch-peek-heart { animation: none; }
 .grinch-peek-heart .grinch-peek-text { border-color: #E43B5A; }

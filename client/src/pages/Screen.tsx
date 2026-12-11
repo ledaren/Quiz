@@ -215,7 +215,8 @@ export default function Screen() {
 
   const gate = !started && (
     <div className="tv-gate">
-      <button className="btn btn-big" onClick={() => { sfx.unlock(); setStarted(true); }}>Starta TV-vyn</button>
+      {/* autoFocus: på en TV med fjärrkontroll är knappen vald direkt, så OK räcker. */}
+      <button className="btn btn-big" autoFocus onClick={() => { sfx.unlock(); setStarted(true); }}>Starta TV-vyn</button>
       <p className="muted">Ett klick behövs för att ljud och videor ska kunna spelas.</p>
     </div>
   );
