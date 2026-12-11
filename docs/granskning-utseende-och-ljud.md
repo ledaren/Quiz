@@ -513,6 +513,69 @@ Bara sådant som gäster eller quizmastern faktiskt märker. Insatsen anges som:
 
 ---
 
+## 5. Genomfört (fas 5, 11 december)
+
+Användaren valde **alla M och B**. Allt är byggt på grenen `fix/utseende-och-ljud` i små tematiska commits.
+Spellogik, poäng och innehållet i `quizzes/` är orörda. Inga nya beroenden och inga filer utifrån: den enda nya
+ljudfilen är ett utklipp ur en fil som redan fanns.
+
+### Mätt före och efter
+
+Två hela genomspelningar (A och B, olika testquiz) med fem lag, före och efter, på TV i 720p. ”Minsta text” är den
+minsta texten i scenen efter zoom; kartans punktetiketter i Vart är vi på väg (7 px både före och efter) är dekor och
+räknas inte.
+
+| Vy | Zoom före | Zoom efter | Minsta text före | Minsta text efter |
+|---|---|---|---|---|
+| Vart är vi på väg?, facit (M2) | 0,50, femte raden klipps | 0,86–0,96, alla rader syns | 13 px | 17–19 px |
+| Steg-intro, facit (M3) | 0,58–0,67 | 0,87–0,91 | 11–13 px | 17 px |
+| Steg-intro, facit efter Grinchens hjärta | 0,65–0,76 | 0,94–1,00 | 12–15 px | 18–19 px |
+| Gissa filmen, facit (M3) | 0,78–0,85 | 0,85–1,00 | 18–19 px | 19–20 px |
+| Tomtesäcken, facit (M3) | 0,64–0,67 | **0,79** | 12 px | 16 px |
+| Slutställningen och pallen | 0,81–0,94 | 0,85–0,97 | 14–16 px | 15–17 px |
+
+Med fyra lag: Tomtesäcken 0,85, Steg-intro 0,91, Vart är vi på väg 0,97.
+
+Tomtesäcken når inte målet 0,85 med fem lag. Det är fem rutor med svar, pott, val och status; för att komma högre måste
+något tas bort ur rutorna, och det är ett innehållsbeslut. Texten är ändå 16 px i stället för 12.
+
+Ledtrådsvyerna i Vart är vi på väg är oförändrade (0,73–0,85). Där är kartans etiketter den minsta texten.
+
+Under kontrollen hittades och rättades en försämring från B5: skylten i rubrikraden fick två rader men pressade ihop
+rundans rubrik och ”Resmål 1 av 2”, som bröts på två rader. Nu behåller de sin bredd och skylten tar det som blir över.
+
+Reducerad rörelse: allt innehåll syns, inget fastnar osynligt. Mobilerna (375 och 430 px) och quizmastern (375 px):
+alla tryckytor där ett feltryck ger fel poäng eller fel svar är minst 44 px, domarknapparna 48 px. Ingen sida rullar i
+sidled. Quizmasterns övriga knappar (Spela, Tysta, Ångra) är 42 px som förut.
+
+Ljudet: samma ljud vid samma tillfällen som före, 283 ljud i körning B före och 284 efter. Skillnaden är ljudkollen, som
+spelar cymbal och ta-da i stället för fanfaren. Under ställningen spelas loopfilen i stället för drumroll.mp3.
+
+### Punkt för punkt
+
+| ID | Gjort | Kvar |
+|---|---|---|
+| M1 | ”Starta TV-vyn” har `autoFocus`. TV-testet står i [generalrep.md](generalrep.md). | **TV-testet på den riktiga TV:n.** Det kan bara göras i rummet. |
+| M2 | Ledtrådar och lag i två spalter under kartan. | Ledtrådsvyerna (0,73–0,85) är inte ändrade. |
+| M3 | Två spalter i facitlistorna från 720p, flervalsbrickornas lag på samma rad som svaret, och scenens zoom provas uppåt (krympt text bryts på färre rader). | Tomtesäcken 0,79 med fem lag (0,85 med fyra), se ovan. |
+| M4 | `drumroll-loop.wav`: bara rullningen, 2,25 s, utan klick i skarven. Används under ställningen. | – |
+| M5 | GAIN i tre nivåklasser, mätt igen (bilaga B gäller före). Vinnaren −10,8, facit −13,5, lås −19,9, förebud −22,1. | Lyssna på repet med checklistan. |
+| M6 | Rätt/Halv/Fel 48 px, ± 44 px. | – |
+| B1 | Släden flyger över julslingan, fri från rubrikerna. | – |
+| B2 | Mörk text på den gula rutan, 6,7:1. | – |
+| B3 | Fel, Rätt titel och Titel + artist i en rad, Fel till vänster. | – |
+| B4 | Före/Efter och insatsknapparna 48 px. Lagets svar på egen rad, namnet bryts inte mitt i ordet. | – |
+| B5 | Grinchens regler 2vw. Skylten får två rader, och rundans rubrik och räknaren bryts inte. | – |
+| B6 | Arial Black som reserv för rubrikerna. | Typsnitten som egna filer, om du vill: kräver ditt godkännande och en rad i LICENSES.md. |
+| B7 | Stanna grönt, Fortsätt rött, ovalt dämpat, ”+3 p” hålls ihop. | – |
+| B8 | Equalizern animerar `transform`. | – |
+| B9 | Små siffror i Figtree med lika breda siffror. | – |
+| B10 | Ljudkollen: cymbal och ta-da på TV:n, låten på högtalaren 2,5 s senare. Nytt servertest för ordningen. | – |
+
+`npm test` (382 + 105 + 178 tester) och `npm run build` går igenom.
+
+---
+
 ## Bilaga A – Designsystemet i dag och föreslaget
 
 **I dag** (`theme.css`):
