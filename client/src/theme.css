@@ -1093,8 +1093,16 @@ em.pts-burst.pts-stolen s { opacity: .65; text-decoration-thickness: .12em; }
 /* Under spelet: i rubrikraden mellan rundtiteln och "Låt 1 av 3", så att den aldrig täcker facitlistorna. */
 .grinch-peek-head { position: static; margin-inline: auto; align-items: center; animation-name: grinch-peek-head; }
 .grinch-peek-head .grinch-figure { width: 4.2vw; margin: -1vw 0; }
-/* I rubrikraden får skylten två rader: de misstänktas namn är själva poängen och fick inte klippas med "…". */
-.grinch-peek-head .grinch-peek-text { margin: 0; max-width: 34vw; white-space: normal; text-wrap: balance; border-radius: 1.2vw; text-align: center; }
+/* I rubrikraden får skylten två rader: de misstänktas namn är själva poängen och fick inte klippas med "…".
+   Rundan och "Resmål 1 av 2" behåller sin bredd; skylten tar det som blir över. Annars bröts rundans rubrik och
+   räknaren på två rader och scenen krympte. Högst två rader, så att raden inte blir högre än förut. */
+.stage-head > .stage-round, .stage-head > .stage-right { flex-shrink: 0; }
+.grinch-peek-head { flex: 0 1 auto; min-width: 0; }
+.grinch-peek-head .grinch-figure { flex: none; }
+.grinch-peek-head .grinch-peek-text {
+  margin: 0; max-width: none; min-width: 0; white-space: normal; text-wrap: balance; border-radius: 1.2vw; text-align: center;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+}
 @keyframes grinch-peek-head { 0%, 88%, 100% { transform: none; } 92% { transform: rotate(-4deg) scale(1.06); } 96% { transform: rotate(3deg); } }
 .grinch-peek-heart { animation: none; }
 .grinch-peek-heart .grinch-peek-text { border-color: #E43B5A; }
