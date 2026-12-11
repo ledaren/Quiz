@@ -299,6 +299,7 @@ function reduce(prev: GameState, a: Action): GameState {
     case 'endIntermission':
       if (!s.intermission) throw new GameError('Ingen paus pågår');
       s.lastPausePlaces = places(s.teams);
+      s.lastPauseScores = Object.fromEntries(s.teams.map(t => [t.id, t.score]));
       delete s.intermission;
       if (s.roundClock?.pausedAt !== undefined && a.now !== undefined) {
         s.roundClock.startedAt += a.now - s.roundClock.pausedAt;

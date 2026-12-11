@@ -39,3 +39,18 @@ describe('raden före tystnaden (K3)', () => {
     expect(validateQuiz({ id: 'q', title: 'Q', rounds: [{ id: 'r', title: 'R', type: 'lyrics', items: [{ ...item('l1'), pauseMs: 5000, questions: [{ id: 'q', answer: 'x' }] }] }] }).rounds[0].items[0].lineBefore).toBeUndefined();
   });
 });
+
+describe('ställningen vid pausen i stöldvalet (K8)', () => {
+  it('Grinchen ser poängen och placeringen från pausen, TV:n inte', async () => {
+    const { hostView } = await import('../src/views');
+    let s = run(gameWith({ type: 'nearYear', settings: { closestBonus: 0 }, items: [item('a'), item('b'), item('c')] }, ['a', 'b', 'c']),
+      { type: 'adjustScore', teamId: 'a', delta: 10 }, { type: 'adjustScore', teamId: 'b', delta: 5 },
+      { type: 'startIntermission' }, { type: 'revealGrinch' }, { type: 'endIntermission' });
+    const grinch = s.grinch!.teamId;
+    expect(teamView(s, grinch).grinch?.pauseStandings?.a).toEqual({ score: 10, place: 1 });
+    expect(hostView(s).grinch?.pauseStandings?.b).toEqual({ score: 5, place: 2 });
+    expect(publicView(s).grinch?.pauseStandings).toBeUndefined();
+    s = run(s, { type: 'adjustScore', teamId: 'b', delta: 20 });
+    expect(teamView(s, grinch).grinch?.pauseStandings?.b).toEqual({ score: 5, place: 2 });
+  });
+});

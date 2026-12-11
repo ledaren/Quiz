@@ -2,6 +2,7 @@ import { cluePointsAt, type HostActionIn, type HostView, type Verdict } from '@j
 import { CHOICE_SYMBOLS } from './choices';
 import { judgingOpen } from '../judging';
 import { hasWritten } from '../earlyClose';
+import { diffWords } from '../wordDiff';
 import { BUZZ_ANSWER_S, useBuzzClock } from '../buzzClock';
 import { SackHost } from './Sack';
 import { SnippetHost } from './Snippet';
@@ -71,7 +72,7 @@ export function HostJudge({ view, act }: { view: HostView; act: Act }) {
         {t === 'final' && judgingOpen(t, view.phase) && <p className="muted">Svaren rättas automatiskt mot facit{view.item.accept?.length ? ` (och ${view.item.accept.join(', ')})` : ''}; småfel i stavningen räknas som rätt. Ändra det som inte stämmer innan du avslöjar.</p>}
         {t === 'film' && judgingOpen(t, view.phase) && <p className="muted">Svaren rättas automatiskt mot filmens namn{view.item.accept?.length ? ` (och ${view.item.accept.join(', ')})` : ''}; småfel i stavningen räknas som rätt. Ändra det som inte stämmer.</p>}
         {suggested.length > 0 && judgingOpen(t, view.phase) && <>
-          <p className="muted">Förslagen jämför orden med facit; småfel i stavningen räknas som rätt. Ändra det som inte stämmer.</p>
+          <p className="muted">Förslagen jämför orden med facit; småfel i stavningen räknas som rätt.{t === 'lyrics' ? ' Ord som inte står i facit är markerade.' : ''} Ändra det som inte stämmer.</p>
           <button type="button" className="btn" onClick={() => suggested.forEach(x => act({ type: 'judgeText', ...x }))}>Godkänn förslagen ({suggested.length})</button>
         </>}
         {view.item.questions.map(q => (
@@ -81,7 +82,10 @@ export function HostJudge({ view, act }: { view: HostView; act: Act }) {
               {view.teams.filter(team => view.texts[team.id]?.[q.id] !== undefined).map(team => (
                 <li key={team.id}>
                   <span className="judge-team">{team.name}{t === 'final' ? <span className="muted"> satsar {view.wagers[team.id] ?? 0}</span> : null}</span>
-                  <span className="judge-answer">{view.texts[team.id][q.id] || '–'}</span>
+                  <span className="judge-answer">{t === 'lyrics' && view.texts[team.id][q.id] && q.answer
+                    // Fortsätt texten: ord som inte finns i facit är markerade, så att ett "nästan rätt" syns.
+                    ? diffWords(q.answer, view.texts[team.id][q.id]).map((w, i) => w.off ? <mark key={i} className="word-off">{w.text}</mark> : <span key={i}>{w.text}</span>)
+                    : view.texts[team.id][q.id] || '–'}</span>
                   {judgingOpen(t, view.phase)
                     ? <VerdictButtons half={t !== 'final'} value={view.judgments[team.id]?.[q.id]} suggested={view.suggestions?.[team.id]?.[q.id]} onPick={verdict => act({ type: 'judgeText', teamId: team.id, questionId: q.id, verdict })} />
                     : <span className={`verdict verdict-${view.judgments[team.id]?.[q.id] ?? 'wrong'} on`}>{view.judgments[team.id]?.[q.id] === 'right' ? 'Rätt' : 'Fel'}</span>}

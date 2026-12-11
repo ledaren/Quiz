@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { grinchHow, holdGrinchNote, NOTE_AT_S, OMEN_START_MS, omenAt, omenHoldMs } from '../src/rounds/Grinch';
+import { grinchHow, holdGrinchNote, stealLabel, NOTE_AT_S, OMEN_START_MS, omenAt, omenHoldMs } from '../src/rounds/Grinch';
 
 describe('holdGrinchNote', () => {
   it('the phone waits for the build-up only at the first entrance it saw happen', () => {
@@ -35,5 +35,14 @@ describe('grinchHow – Grinchen får veta hur man stjäl', () => {
   it('i pausen utan rundord, under spelet med rundans ord', () => {
     expect(grinchHow()).not.toMatch(/låten|frågan|resan/);
     expect(grinchHow('journey')).toBe('En gång före nästa paus: tryck ”Stjäl på den här resan” och välj ett lag – ni får allt de får på resan.');
+  });
+});
+
+describe('stealLabel – poängen i stöldvalet (K8)', () => {
+  it('namn, poäng vid pausen och placering', () => {
+    expect(stealLabel('Tomtarna', { score: 31, place: 1 })).toBe('Tomtarna · 31 p · leder');
+    expect(stealLabel('Renarna', { score: 20, place: 2 })).toBe('Renarna · 20 p · 2:a');
+    expect(stealLabel('Kusinerna', { score: 5, place: 3 })).toBe('Kusinerna · 5 p · 3:e');
+    expect(stealLabel('Mormors gäng')).toBe('Mormors gäng');
   });
 });

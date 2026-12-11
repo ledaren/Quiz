@@ -1331,3 +1331,6 @@ em.pts-burst.pts-stolen s { opacity: .65; text-decoration-thickness: .12em; }
 .snippet-next { margin: .6em auto 0; color: var(--muted); font-weight: 700; }
 .screen .snippet-next { font-size: clamp(1.1rem, 1.8vw, 1.8rem); }
 .snippet-next-now { color: var(--saffron); }
+
+/* Rättningen i Fortsätt texten: ord som skiljer sig från facit. */
+.word-off { background: color-mix(in srgb, var(--saffron) 35%, transparent); color: var(--snow); border-radius: 4px; padding: 0 .15em; text-decoration: underline wavy var(--saffron); }

@@ -42,3 +42,12 @@ export function grinchScript(v: HostView): GrinchScript | undefined {
   if (v.grinchAway === 'final') return { say: 'Grinchen har gått hem. I finalen gäller bara kunskap!' };
   return undefined;
 }
+
+/**
+ * Pausmanuset: en person håller ofta lagets mobil hela kvällen. Raden kommer när Grinchen inte väntar på sin
+ * entré (där ska quizmastern vara tyst), och inte före finalen, där laget satsar tillsammans.
+ */
+export function phoneSwapSay(v: Pick<HostView, 'intermission' | 'grinchWaiting' | 'grinchAway'>): string | undefined {
+  if (!v.intermission || v.grinchWaiting || v.grinchAway === 'final') return undefined;
+  return 'Byt vem som håller i mobilen – nu får någon annan i laget trycka!';
+}

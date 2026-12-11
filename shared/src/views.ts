@@ -65,6 +65,8 @@ export interface GrinchView {
   steal?: { targetId?: string; current: boolean };
   /** Grinchen får stjäla just nu */
   canSteal: boolean;
+  /** Ställningen vid förra pausen, för stöldvalet ("Tomtarna · 31 p · leder"). Bara Grinchen och quizmastern. */
+  pauseStandings?: Record<string, { score: number; place: number }>;
 }
 
 /** Finalen: ett avslöjat lag. */
@@ -344,11 +346,19 @@ function grinchView(s: GameState, g: NonNullable<GameState['grinch']>, secret: b
   };
 }
 
+/** Poäng och placering vid förra pausen: det alla såg på TV:n, så inget avslöjas. */
+function pauseStandings(s: GameState): Pick<GrinchView, 'pauseStandings'> {
+  const scores = s.lastPauseScores;
+  const placesAt = s.lastPausePlaces;
+  if (!scores || !placesAt) return {};
+  return { pauseStandings: Object.fromEntries(Object.entries(scores).filter(([t]) => placesAt[t] !== undefined).map(([t, score]) => [t, { score, place: placesAt[t] }])) };
+}
+
 /** Grinchen och stöldscenen som Grinchen själv och quizmastern ser dem: med det bestulna laget. */
 function grinchInTheKnow(s: GameState): Pick<PublicView, 'grinch' | 'effect'> {
   const g = s.grinch;
   return {
-    ...(g && !g.pending ? { grinch: grinchView(s, g, false) } : {}),
+    ...(g && !g.pending ? { grinch: { ...grinchView(s, g, false), ...pauseStandings(s) } } : {}),
     effect: s.effect && { ...s.effect },
   };
 }

@@ -9,8 +9,8 @@ import { HostJudge, teamAnswerText } from '../rounds/HostRound';
 import { secs } from '../rounds/Snippet';
 import { winnersText } from '../podium';
 import { itemWord, pointsLabel } from '../taskText';
-import { finalRevealStep, questionStep } from '../questionStep';
-import { grinchScript } from '../grinchScript';
+import { finalRevealStep, questionStep, useAutoNextQuestion } from '../questionStep';
+import { grinchScript, phoneSwapSay } from '../grinchScript';
 import { earlyCloseLabel, notWagered, notWageredLabel, skipLabel, stillWaiting } from '../earlyClose';
 import { netLine } from '../netPoints';
 import { sackWaitingFor } from '../rounds/Sack';
@@ -34,13 +34,13 @@ const withUnjudged = (label: string, v: HostView) => (unjudged(v) ? `${label} ($
  * Quizmasterns nästa steg. `sackLeft`: sekunder kvar av valet stanna eller fortsätta i Tomtesäcken
  * (knappen väntar på valen, annars blir "Nästa runda" fel när ett lag sedan trycker Fortsätt).
  */
-export function primaryStep(v: HostView, sackLeft?: number): Step {
+export function primaryStep(v: HostView, sackLeft?: number, nextQuestionIn?: number): Step {
   switch (v.phase) {
     // Lagen presenteras på TV:n först (när det finns lag), sedan börjar runda 1.
     case 'lobby': return v.teams.length && v.presentAt === undefined ? { label: 'Presentera lagen', action: { type: 'presentTeams' } } : { label: 'Starta runda 1', action: { type: 'startRound' } };
     case 'roundIntro': return { label: v.roundType === 'film' ? 'Visa första bilden' : v.roundType === 'journey' ? 'Visa första ledtråden' : v.roundType === 'final' ? 'Visa frågan (låser insatserna)' : v.roundType === 'sack' ? 'Visa första frågan' : v.roundType === 'snippet' ? 'Spela första klippet' : 'Spela första låten', action: { type: 'play' } };
     case 'playing':
-      if (v.roundType === 'questions') return questionStep(v);
+      if (v.roundType === 'questions') return questionStep(v, nextQuestionIn);
       if (v.roundType === 'journey') {
         if (onLastClue(v)) return { label: withUnjudged('Visa facit', v), action: { type: 'reveal' } };
         return { label: `Nästa ledtråd (${cluePointsAt(v.cluePoints ?? [0], (v.clueStep ?? 0) + 1)} p)`, action: { type: 'nextClue' } };
@@ -129,6 +129,14 @@ export default function Host() {
   const [spotifyOpen, setSpotifyOpen] = useState(false);
   // Stänga svaren innan alla har svarat kräver två tryck, så att ett tryck i stressen inte avgör frågan.
   const [confirmEarly, setConfirmEarly] = useState(false);
+  // Sekundärknappen Stäng svaren kräver två tryck när lag inte är klara, precis som huvudknappen.
+  const [confirmClose, setConfirmClose] = useState(false);
+  useEffect(() => { setConfirmClose(false); }, [view?.phase, view?.itemNo, view?.roundNo]);
+  useEffect(() => {
+    if (!confirmClose) return;
+    const t = setTimeout(() => setConfirmClose(false), 4000);
+    return () => clearTimeout(t);
+  }, [confirmClose]);
   // Visa facit direkt mitt i resan eller steg-introt kräver också två tryck.
   const [confirmSkip, setConfirmSkip] = useState(false);
   useEffect(() => { setConfirmSkip(false); }, [view?.phase, view?.itemNo, view?.clueStep, view?.roundNo]);
@@ -191,6 +199,8 @@ export default function Host() {
 
   const secondsLeft = useSecondsLeft(view?.phase === 'answering' ? view.answersClosesAt : undefined);
   const sackLeft = useSecondsLeft(view?.phase === 'revealed' ? view.sackChoiceUntil : undefined);
+  // Följdfrågor: nästa fråga öppnas av sig själv när svaret har stått en stund (K9).
+  const nextQuestionIn = useAutoNextQuestion(view, act);
   const joinBase = useJoinBase();
 
   if (!authed) {
@@ -209,7 +219,7 @@ export default function Host() {
   }
   if (!view) return <main className="page"><p className="muted">Laddar…</p></main>;
 
-  const step = primaryStep(view, sackLeft);
+  const step = primaryStep(view, sackLeft, nextQuestionIn);
   const item = view.item;
   const sorted = [...view.teams].sort((a, b) => b.score - a.score);
   const canPause = !view.intermission && (view.phase === 'roundIntro' || view.phase === 'playing' || view.phase === 'revealed');
@@ -330,7 +340,13 @@ export default function Host() {
               setConfirmSkip(false); void act({ type: 'reveal' });
             }}>{confirmSkip ? skipLabel(view) : 'Visa facit direkt'}</button>
           )}
-          {view.phase === 'answering' && view.roundType !== 'questions' && view.roundType !== 'nearYear' && view.roundType !== 'timeline' && <button className="btn btn-quiet" onClick={() => act({ type: 'closeAnswers' })}>Stäng svaren</button>}
+          {view.phase === 'answering' && view.roundType !== 'questions' && view.roundType !== 'nearYear' && view.roundType !== 'timeline' && (
+            // Samma dubbeltryck som huvudknappen när lag inte är klara (K10).
+            <button className={`btn btn-quiet${confirmClose ? ' btn-wrong' : ''}`} onClick={() => {
+              if (stillWaiting(view).length > 0 && !confirmClose) { setConfirmClose(true); return; }
+              setConfirmClose(false); void act({ type: 'closeAnswers' });
+            }}>{confirmClose ? earlyCloseLabel(view) : 'Stäng svaren'}</button>
+          )}
         </div>
       )}
 
@@ -384,6 +400,7 @@ export default function Host() {
       {view.intermission ? (
         <div className="sticky-action">
           <GrinchScriptBox view={view} />
+          {phoneSwapSay(view) && <div className="host-script"><p className="host-script-say"><span>Säg:</span> ”{phoneSwapSay(view)}”</p></div>}
           <div className="sticky-row">
             <p className="muted">{view.grinchWaiting ? 'Paus – när ställningen är klar på TV:n släpper du in Grinchen.'
               : view.grinch?.shows === 1 ? 'Grinchens regler står på TV:n tills du trycker Fortsätt.' : 'Paus – ställningen visas på TV:n.'}</p>

@@ -555,6 +555,12 @@ export function grinchHow(t?: PublicView['roundType']): string {
   return `En gång före nästa paus: tryck ”Stjäl på den här ${u}” och välj ett lag – ni får allt de får på ${u}.`;
 }
 
+/** Stöldvalet: laget med poängen och placeringen vid förra pausen ("Tomtarna · 31 p · leder"). */
+export function stealLabel(name: string, at?: { score: number; place: number }): string {
+  if (!at) return name;
+  return `${name} · ${at.score} p · ${at.place === 1 ? 'leder' : `${at.place}:${at.place === 2 ? 'a' : 'e'}`}`;
+}
+
 /** Mobilen: Grinchens läge för laget och stöldknappen. */
 export function GrinchBar({ view, act }: { view: TeamView; act: Act }) {
   const [picking, setPicking] = useState(false);
@@ -598,9 +604,9 @@ export function GrinchBar({ view, act }: { view: TeamView; act: Act }) {
       {!g.canSteal && <p className="muted">Stölden väljs innan låten avgörs – vänta på nästa låt.</p>}
       {picking && (
         <div className="block-picker" role="group" aria-label="Välj lag att stjäla från">
-          <p className="muted">Ni får allt laget får på den här {unitWord(view.roundType, 'steal')}, och de får inget. Får de inga poäng går ni tomhänta.</p>
+          <p className="muted">Ni får allt laget får på den här {unitWord(view.roundType, 'steal')}, och de får inget. Får de inga poäng går ni tomhänta.{g.pauseStandings ? ' Poängen är från förra pausen.' : ''}</p>
           {view.teams.filter(t => t.id !== me).map(t => (
-            <button key={t.id} type="button" className="btn" style={{ background: colorHex(t.color) }} onClick={() => steal(t.id)}>Stjäl från {t.name}</button>
+            <button key={t.id} type="button" className="btn" style={{ background: colorHex(t.color) }} onClick={() => steal(t.id)}>Stjäl från {stealLabel(t.name, g.pauseStandings?.[t.id])}</button>
           ))}
           <button type="button" className="btn btn-quiet" onClick={() => setPicking(false)}>Avbryt</button>
         </div>

@@ -250,6 +250,8 @@ export interface GameState {
   presentAt?: number;
   /** placeringar vid förra pausen (för pilarna) */
   lastPausePlaces?: Record<string, number>;
+  /** poängen vid förra pausen (Grinchens stöldval visar dem: de är redan kända för alla) */
+  lastPauseScores?: Record<string, number>;
   /** finalens insatser, summerade över finalens låtar (visas först i slutställningen) */
   finalWagers?: Record<string, number>;
   /** Finalen: lagen i avslöjandeordning (lägst poäng före finalen först), satt vid facit. */
