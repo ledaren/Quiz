@@ -51,8 +51,12 @@ export const sackRules: RoundRules = {
   },
   handle(s, a) {
     if (a.type === 'submitTexts') {
-      if (!inSack(s, a.teamId)) throw new GameError('Ni är inte med i säcken längre');
-      return questionRules.handle(s, a);
+      // Lag som stannat eller spruckit svarar "för äran": svaret sparas och rättas, men ger inga poäng (score hoppar över dem).
+      const st = s.sack?.[a.teamId];
+      if (!st) throw new GameError('Ni är inte med i säcken');
+      const handled = questionRules.handle(s, a);
+      if (st.status !== 'in') st.honorAt = s.itemIndex;
+      return handled;
     }
     if (a.type === 'sackChoice') {
       requirePhase(s, 'revealed');
@@ -101,6 +105,16 @@ export const sackRules: RoundRules = {
   },
   roundOver: s => !Object.values(s.sack ?? {}).some(st => st.status === 'in'),
 };
+
+/** Lag som svarade rätt för äran på aktuell fråga: de hade inte säcken på spel (stannat eller spruckit tidigare). */
+export function sackGhosts(s: GameState): string[] {
+  if (currentRound(s)?.type !== 'sack' || s.phase !== 'revealed') return [];
+  const qid = currentItem(s)?.questions?.[0]?.id;
+  if (!qid) return [];
+  return Object.entries(s.sack ?? {})
+    .filter(([t, st]) => st.honorAt === s.itemIndex && s.judgments[t]?.[qid] === 'right')
+    .map(([t]) => t);
+}
 
 /** Lag som kan välja stanna eller fortsätta på aktuell fråga (rätt svar, inte sista frågan). */
 export function sackChoosers(s: GameState): string[] {

@@ -34,4 +34,4 @@ Efter generalrepet rättas bara fel.
 
 ## Efteråt
 - [ ] Skriv ned allt som krånglade och rätta det före julafton.
-- [ ] **Notera rundornas tider** ("Så lång tid tog rundorna" hos quizmastern när quizet är slut) och justera antalet låtar så att quizet håller sig inom 30–45 minuter.
+- [ ] **Notera rundornas tider** ("Så lång tid tog rundorna" hos quizmastern när quizet är slut) och justera antalet låtar så att quizet håller sig inom 30–60 minuter.

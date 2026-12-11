@@ -133,6 +133,11 @@ export function ItemForm({ item, type, onChange, snippetSteps, cluePoints }: { i
   const questionFields = hasQuestions && (
         <div className="questions">
           <h3>{lyrics ? 'Facit' : 'Frågor'}</h3>
+          {lyrics && (
+            <label className="field"><span>Raden före (valfri – TV:n visar den medan lagen svarar)</span>
+              <input value={item.lineBefore ?? ''} onChange={e => set({ lineBefore: e.target.value || undefined })} placeholder="Nu tändas tusen juleljus" maxLength={200} />
+            </label>
+          )}
           {questions.map((q, i) => (
             <fieldset key={q.id} className="question">
               {!lyrics && (

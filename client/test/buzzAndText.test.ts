@@ -23,3 +23,11 @@ describe('textButtonLabel – två lägen i fritext (B12)', () => {
     expect(textButtonLabel('final', 1, true, true)).toBe('Klara ✓ – väntar på de andra');
   });
 });
+
+describe('nedräkningen mellan klippen (K5)', () => {
+  it('räknar ned och säger sedan strax', async () => {
+    const { nextClipText } = await import('../src/rounds/Snippet');
+    expect(nextClipText(10)).toBe('Nästa klipp om 10 s');
+    expect(nextClipText(0)).toBe('Nästa klipp strax…');
+  });
+});

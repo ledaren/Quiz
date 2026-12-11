@@ -300,6 +300,8 @@ export default function Screen() {
         {!special && view.phase === 'answering' && (
           <div className="screen-center">
             <p className="task-small">{view.roundType === 'lyrics' ? 'Hur fortsätter texten?' : task}</p>
+            {/* Närmast året: poängskalan syns medan lagen svarar (svaren öppnas direkt när låten börjar). */}
+            {view.roundType === 'nearYear' && view.scoring && <p className="task-hint">{view.scoring}</p>}
             <Answered view={view} />
             <p className="screen-sub">{view.answeredTeamIds.length} av {view.teams.length} lag {view.roundType === 'lyrics' || view.roundType === 'film' || view.roundType === 'final' ? 'är klara' : 'har svarat'}</p>
           </div>

@@ -1318,3 +1318,16 @@ em.pts-burst.pts-stolen s { opacity: .65; text-decoration-thickness: .12em; }
 .wrong-flash p { margin: 0 4vw; font: clamp(2.6rem, 6vw, 6.5rem)/1.1 var(--display); color: var(--snow); text-align: center; text-wrap: balance; text-shadow: 0 0 .3em var(--team), 0 .06em 0 rgba(0,0,0,.5); animation: pop .35s cubic-bezier(.2,.8,.3,1.4) both; }
 @keyframes wrong-flash { 0% { opacity: 0; } 5% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .wrong-flash, .wrong-flash p { animation: none; } }
+
+/* Fortsätt texten: raden före tystnaden, medan lagen svarar. */
+.lyric-before { opacity: .9; margin-bottom: .4em; }
+
+/* Facit: lag som inte gissade (Närmast året, Steg-intro). */
+.no-guess { list-style: none; padding: 0; margin: .8em auto 0; display: flex; flex-wrap: wrap; justify-content: center; gap: .3em 1.2em; color: var(--muted); font-size: 1.1em; }
+.no-guess li { display: inline-flex; align-items: center; gap: .4em; }
+.no-guess .dot { background: var(--team); opacity: .7; }
+
+/* Steg-intro: nedräkningen mellan klippen – diskret på TV:n, tydligare när tiden är ute. */
+.snippet-next { margin: .6em auto 0; color: var(--muted); font-weight: 700; }
+.screen .snippet-next { font-size: clamp(1.1rem, 1.8vw, 1.8rem); }
+.snippet-next-now { color: var(--saffron); }

@@ -60,7 +60,8 @@ export function PowerupBar({ view, act }: { view: TeamView; act: Act }) {
 
   const can: Record<PowerupKind, boolean> = {
     joker: view.phase === 'roundIntro' && !view.final && !view.jokers.includes(me),
-    fifty: live && !clues && !view.myFifty && inSack(me),
+    // Servern säger när 50/50 inte kan ge poäng (utelåst, redan gissat eller svarat, ute ur säcken).
+    fifty: live && !clues && !view.myFifty && !view.fiftyOff && inSack(me),
   };
   const use = (kind: PowerupKind) => {
     setError('');

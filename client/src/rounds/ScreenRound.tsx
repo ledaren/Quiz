@@ -58,6 +58,8 @@ export function ScreenPlaying({ view }: { view: PublicView }) {
   if ((t === 'questions' || t === 'lyrics') && view.phase === 'answering') {
     return (
       <div className="screen-center">
+        {/* Fortsätt texten: raden som sjöngs före tystnaden, så att alla minns var låten stannade. */}
+        {view.lineBefore && <p className="lyric-line lyric-before">♪ {view.lineBefore.replace(/[.…\s]+$/, '')}… ?</p>}
         <Questions view={view} />
         <Answered view={view} />
       </div>

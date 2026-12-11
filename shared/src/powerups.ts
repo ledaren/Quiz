@@ -16,16 +16,32 @@ function joker(s: GameState, a: Use) {
   s.jokers.push(a.teamId);
 }
 
+/**
+ * Varför 50/50 inte kan hjälpa laget just nu (undefined = den går att använda). Samma regel stoppar knappen i
+ * mobilen (teamView.fiftyOff) och servern, så att ingen bränner en 50/50 som inte kan ge poäng.
+ */
+export function fiftyBlocked(s: GameState, teamId: string): string | undefined {
+  if (s.phase !== 'playing' && s.phase !== 'answering') return '50/50 går bara medan låten spelar';
+  const type = currentRound(s)?.type;
+  const item = currentItem(s);
+  if (type === 'journey') return '50/50 går inte i Vart är vi på väg';
+  if ((type === 'lyrics' || type === 'film') && !item?.questions?.some(q => q.wrong)) return `Den här ${type === 'film' ? 'bilden' : 'låten'} har ingen 50/50`;
+  if (type === 'sack' && !inSack(s, teamId)) return 'Ni är inte med i säcken längre';
+  if (type === 'intro' && s.buzz.lockedOut.includes(teamId)) return 'Ni är utelåsta på den här låten';
+  if (type === 'snippet' && s.clueGuesses[teamId]) return 'Ni har redan gissat';
+  if (type === 'questions' || type === 'sack') {
+    const qid = item?.questions?.[s.questionNo ?? 0]?.id;
+    if (qid && s.texts[teamId]?.[qid] !== undefined) return 'Ni har redan svarat';
+  }
+  if (s.fifty.includes(teamId)) return `Ni har redan 50/50 på den här ${type === 'questions' || type === 'sack' ? 'frågan' : type === 'film' ? 'bilden' : 'låten'}`;
+  return undefined;
+}
+
 /** 50/50: ledtråd för aktuell låt, bara för laget självt (se teamView). */
 function fifty(s: GameState, a: Use) {
   requirePhase(s, 'playing', 'answering');
-  const type = currentRound(s)?.type;
-  if (type === 'journey') throw new GameError('50/50 går inte i Vart är vi på väg');
-  if ((type === 'lyrics' || type === 'film') && !currentItem(s)?.questions?.some(q => q.wrong)) {
-    throw new GameError('Den här låten har ingen 50/50');
-  }
-  if (type === 'sack' && !inSack(s, a.teamId)) throw new GameError('Ni är inte med i säcken längre');
-  if (s.fifty.includes(a.teamId)) throw new GameError(`Ni har redan 50/50 på den här ${type === 'questions' || type === 'sack' ? 'frågan' : 'låten'}`);
+  const why = fiftyBlocked(s, a.teamId);
+  if (why) throw new GameError(why);
   s.fifty.push(a.teamId);
 }
 

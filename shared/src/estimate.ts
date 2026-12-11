@@ -44,8 +44,8 @@ export const pointsPerMinute = (e: RoundEstimate) =>
 export const ROUND_OVERHEAD_S = 45;
 /** Paus med ställning och Grinchen. */
 export const PAUSE_S = 120;
-/** Målet för hela quizet. */
-export const TARGET_MINUTES = { min: 30, max: 45 } as const;
+/** Målet för hela quizet: 30–60 minuter (en kväll med blandade åldrar). */
+export const TARGET_MINUTES = { min: 30, max: 60 } as const;
 
 const num = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
 const list = (v: unknown, d: number[]) => (Array.isArray(v) && v.length && v.every(x => typeof x === 'number') ? v as number[] : d);

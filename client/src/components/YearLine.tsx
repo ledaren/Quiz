@@ -78,6 +78,20 @@ export function YearLine({ view }: { view: PublicView }) {
         })}
       </div>
       <p className="reveal-song">{r.artist} – {r.title}</p>
+      <NoGuess view={view} ids={view.teams.filter(t => r.answers[t.id] === undefined).map(t => t.id)} />
     </div>
+  );
+}
+
+/** Lag som inte gissade, så att ingen tror att deras svar försvann. */
+export function NoGuess({ view, ids }: { view: PublicView; ids: string[] }) {
+  if (!ids.length) return null;
+  return (
+    <ul className="no-guess">
+      {ids.map(id => {
+        const t = view.teams.find(x => x.id === id);
+        return t ? <li key={id} style={{ ['--team' as string]: colorHex(t.color) }}><span className="dot" aria-hidden /> {t.name} – ingen gissning</li> : null;
+      })}
+    </ul>
   );
 }

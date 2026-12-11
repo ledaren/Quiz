@@ -49,12 +49,14 @@ describe('estimateRound', () => {
     }
   });
 
-  it('adds the pauses to the quiz time and checks the 30–45 min target', () => {
+  it('adds the pauses to the quiz time and checks the 30–60 min target', () => {
     const r = { type: 'nearYear', items: songs(6) };
     const one = estimateRound(r).seconds;
     expect(estimateQuiz([r, { ...r, pauseBefore: true }]).minutes).toBe(Math.round((2 * one + PAUSE_S) / 60));
     expect(estimateQuiz([r]).inTarget).toBe(false);
     expect(estimateQuiz(Array(5).fill(r)).inTarget).toBe(true);
+    // 50 minuter ligger inom målet (tidigare varnade editorn redan över 45).
+    expect(estimateQuiz(Array(Math.ceil(50 * 60 / one)).fill(r)).inTarget).toBe(true);
   });
 });
 

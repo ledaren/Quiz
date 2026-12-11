@@ -46,10 +46,10 @@ export function SackRowBoard({ view }: { view: PublicView }) {
         const state = row?.status === 'bust' ? 'sack-bust' : thinking ? 'sack-think' : row?.status === 'stayed' && !row.canChoose ? 'sack-home' : row?.status === 'stayed' ? 'sack-stay' : 'sack-in';
         return (
           <div key={t.id} className={`sack ${state}`} style={{ ['--team' as string]: colorHex(t.color) }}>
-            <span className="sack-icon" aria-hidden>{row?.status === 'bust' ? '💥' : '🎅'}</span>
+            <span className="sack-icon" aria-hidden>{row?.ghost ? '👻' : row?.status === 'bust' ? '💥' : '🎅'}</span>
             <span className="sack-name">{t.name}</span>
             <strong className="sack-pot">{row?.status === 'bust' ? 0 : row?.pot ?? 0} p</strong>
-            <span className="sack-state">{sackStatus(row, view.phase, choosing)}</span>
+            <span className="sack-state">{row?.ghost ? 'Rätt för äran 👻' : sackStatus(row, view.phase, choosing)}</span>
           </div>
         );
       })}
@@ -87,10 +87,14 @@ export function SackAnswer({ view, act, head }: { view: TeamView; act: Act; head
       </section>
     );
   }
+  // Utan säck på spel svarar laget för äran: inga poäng, men ett 👻 på TV:n vid rätt svar.
+  if (!row) return null;
   return (
-    <section className="wait">
-      <h2>{row?.status === 'bust' ? 'Säcken sprack' : 'Ni har stannat'}</h2>
-      <p>{row?.status === 'bust' ? 'Ni är ute ur Tomtesäcken. Håll tummarna för de andra – eller emot dem.' : `${row?.pot ?? 0} p är era. Se hur det går för de andra på TV:n.`}</p>
+    <section className="answer">
+      {head}
+      <p className="muted sack-mine sack-honor">{row.status === 'bust' ? 'Er säck sprack' : `Ni har stannat med ${row.pot} p`} – svara ändå, för äran! Rätt svar ger inga poäng, men ett 👻 på TV:n.</p>
+      {/* Utan sackValue visar frågan inga poäng: för äran ger inget. */}
+      <ChoiceAnswers view={{ ...view, sackValue: undefined }} act={act} />
     </section>
   );
 }
@@ -135,7 +139,8 @@ export function SackReveal({ view, act }: { view: TeamView; act: Act }) {
       </section>
     );
   }
-  const title = row.status === 'bust' ? (row.lost === undefined ? 'Säcken sprack' : 'Fel – säcken sprack!')
+  const title = row.ghost ? '👻 Rätt – för äran!' : row.honor ? 'Fel – men bara äran stod på spel'
+    : row.status === 'bust' ? (row.lost === undefined ? 'Säcken sprack' : 'Fel – säcken sprack!')
     : row.status === 'stayed' ? `${row.pot} p i hamn` : 'Ni står över';
   return (
     <section className="wait">

@@ -45,8 +45,9 @@ describe('Tomtesäcken', () => {
     expect(score(s, 'a')).toBe(0);
     expect(s.lastAwards).toEqual({ b: 1 });
     s = run(s, next);
-    // b stannade: bara a svarar, och frågan stängs när a har svarat.
-    expect(() => applyAction(s, pick('b'))).toThrow(/inte med i säcken/);
+    // b stannade: b får svara för äran (0 p), men frågan väntar bara på a.
+    s = run(s, pick('b'));
+    expect(s.phase).toBe('answering');
     s = run(s, pick('a'));
     expect(s.phase).toBe('revealed');
     expect(sackOf(s, 'a')).toMatchObject({ pot: 3, status: 'stayed' });
@@ -147,5 +148,25 @@ describe('Tomtesäcken', () => {
       stampSackChoice(last, 1);
       expect(publicView(last).sackChoiceUntil).toBeUndefined();
     });
+  });
+});
+
+describe('för äran (K2)', () => {
+  it('a team out of the sack answers for honour: 0 p, a ghost on the TV, not counted as waiting', () => {
+    let s = run(sack(), play(), pick('a'), pick('b', false));
+    expect(sackOf(s, 'b').status).toBe('bust');
+    s = run(s, choose('a', false), next);
+    const before = score(s, 'b');
+    s = run(s, pick('b'));
+    expect(s.phase).toBe('answering');
+    expect(publicView(s).answeredTeamIds).toEqual([]);
+    s = run(s, pick('a', false));
+    expect(score(s, 'b')).toBe(before);
+    expect(publicView(s).sack?.b.ghost).toBe(true);
+    expect(publicView(s).sack?.a.ghost).toBeUndefined();
+  });
+  it('a wrong honour answer is no ghost', () => {
+    const s = run(sack(), play(), pick('a'), pick('b', false), choose('a', false), next, pick('b', false), pick('a'));
+    expect(publicView(s).sack?.b.ghost).toBeUndefined();
   });
 });

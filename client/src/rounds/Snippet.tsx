@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { NoGuess } from '../components/YearLine';
 import type { HostActionIn, HostView, PublicView, TeamView } from '@julquiz/shared';
 import { TeamDot } from '../shared-ui';
 import { clueStepPoints } from './TeamRound';
@@ -8,6 +9,35 @@ type HostAct = (action: HostActionIn) => void;
 
 /** "1 s", "2,5 s". */
 export const secs = (ms: number) => `${(ms / 1000).toLocaleString('sv-SE')} s`;
+
+/** Steg-intro: tänketiden efter varje klipp, innan quizmastern spelar nästa (bara en vägledning – quizmastern trycker). */
+export const SNIPPET_GAP_S = 10;
+
+/** Texten för nedräkningen mellan klippen. */
+export const nextClipText = (left: number) => (left > 0 ? `Nästa klipp om ${left} s` : 'Nästa klipp strax…');
+
+/**
+ * Sekunder kvar av tänketiden efter klippet: undefined medan klippet spelar, på sista steget och utanför spelet.
+ * Räknas från när steget syns (klippet startar samtidigt) plus klippets längd.
+ */
+export function useNextClipIn(view: PublicView): number | undefined {
+  const step = view.clueStep ?? 0;
+  const active = view.roundType === 'snippet' && view.phase === 'playing' && step < (view.clueCount ?? 0) - 1;
+  const clip = view.snippetSteps?.[step] ?? 0;
+  const key = `${view.roundNo}-${view.itemNo}-${step}`;
+  const [start, setStart] = useState(() => Date.now());
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { setStart(Date.now()); setNow(Date.now()); }, [key]);
+  useEffect(() => {
+    if (!active) return;
+    const t = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(t);
+  }, [active, key]);
+  if (!active) return undefined;
+  const sinceClipEnd = now - start - clip;
+  if (sinceClipEnd < 0) return undefined;
+  return Math.max(0, Math.ceil(SNIPPET_GAP_S - sinceClipEnd / 1000));
+}
 
 /** Stegen som en rad: klippets längd och poängen, där passerade steg är släckta och aktuellt steg lyser. */
 export function SnippetLadder({ view, small }: { view: PublicView; small?: boolean }) {
@@ -37,9 +67,17 @@ export function SnippetScreen({ view, eq, answered }: { view: PublicView; eq: Re
       <h1 className="task-title">Vilken låt är det?</h1>
       {eq}
       <SnippetLadder view={view} />
+      <NextClip view={view} />
       {answered}
     </div>
   );
+}
+
+/** TV och quizmaster: diskret nedräkning mellan klippen. */
+export function NextClip({ view, host }: { view: PublicView; host?: boolean }) {
+  const left = useNextClipIn(view);
+  if (left === undefined) return null;
+  return <p className={`snippet-next${left === 0 ? ' snippet-next-now' : ''}`} role="timer">{nextClipText(left)}{host ? (left > 0 ? ' – tryck Nästa klipp när du vill' : ' – tryck Nästa klipp') : ''}</p>;
 }
 
 /** TV:ns facit: låten och alla lags gissningar med steget de låste på. */
@@ -63,6 +101,7 @@ export function SnippetReveal({ view, head, burst }: { view: PublicView; head: R
           })}
         </ul>
       )}
+      <NoGuess view={view} ids={view.teams.filter(t => !guesses[t.id]).map(t => t.id)} />
     </div>
   );
 }
@@ -105,6 +144,7 @@ export function SnippetHost({ view, act }: { view: HostView; act: HostAct }) {
   return (
     <section className="panel">
       <h2>Gissningar <span className="muted">{guesses.length} av {view.teams.length} lag</span></h2>
+      {!journey && <NextClip view={view} host />}
       <p className="muted">Rättas automatiskt mot {journey ? 'resmålet' : 'titeln'}{accept.length ? ` (och ${accept.join(', ')})` : ''}; småfel{journey ? '' : ' och "the"'} går bra. Tryck för att ändra domen.{journey ? ' Lagen ser domen först vid facit.' : ''}</p>
       {guesses.length === 0 && <p className="muted">Inga gissningar än.</p>}
       <ul className="judge-list">

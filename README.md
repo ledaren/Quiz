@@ -36,7 +36,7 @@ Bygg quizet på datorn i **/editor** (länk längst ned på startsidan).
 - **Balans:** varje runda visar ungefär hur lång tid den tar och hur många poäng den kan ge (≈ 6 min · max 36 p).
   Quizinställningarna har en tabell med alla rundor. Den visar också ungefär hur många poäng per minut ett ganska bra
   lag får. Sikta på ungefär lika många poäng per minut i alla rundor (1,2–3 p). Rundor utanför det markeras med ↑ eller ↓.
-  Hela quizets tid visas med pauserna inräknade, och en varning syns om den hamnar utanför 30–45 minuter.
+  Hela quizets tid visas med pauserna inräknade, och en varning syns om den hamnar utanför 30–60 minuter.
   Tiderna är uppskattningar. När ett quiz är slut ser quizmastern hur lång tid varje runda faktiskt tog, utan pauser,
   bredvid uppskattningen. Använd det efter genrepet för att justera antalet låtar.
 - **Exportera JSON** laddar ned quizet. **Importera JSON** på quizlistan skapar ett nytt sparat quiz från en fil.

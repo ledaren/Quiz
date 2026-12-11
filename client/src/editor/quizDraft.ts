@@ -8,6 +8,8 @@ export interface DraftStep { clue: string; spotifyUri?: string; startMs: number;
 export interface DraftItem {
   id: string; spotifyUri?: string; title: string; artist: string; year?: number; album?: string;
   startMs?: number; clipMs?: number; pauseMs?: number; questions?: DraftQuestion[];
+  /** Fortsätt texten: raden före tystnaden (valfri) */
+  lineBefore?: string;
   /** Gissa filmen */
   image?: string;
   /** YouTube-länk som kan visas på TV:n */

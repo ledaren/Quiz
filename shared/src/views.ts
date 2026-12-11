@@ -6,8 +6,9 @@ import { closestTeams } from './rounds/nearYear';
 import { fullHouseTeams } from './rounds/questions';
 import { maxWager } from './rounds/final';
 import { lineVerdict } from './titleMatch';
-import { sackChoiceUntil, sackValueAt } from './rounds/sack';
+import { sackChoiceUntil, sackGhosts, sackValueAt } from './rounds/sack';
 import { wrongBuzzCost } from './rounds/intro';
+import { fiftyBlocked } from './powerups';
 import { choicesFor } from './choices';
 import { canSteal, grinchSecret, lastBeforePause, unmaskedHere } from './grinch';
 import { estimateRound } from './estimate';
@@ -114,7 +115,8 @@ export interface PublicView {
   /** intro: buzzen dömdes rätt med artisten */
   buzzArtist?: boolean;
   /** Tomtesäcken: varje lags säck; canChoose när laget just svarat rätt och får välja stanna eller fortsätta */
-  sack?: Record<string, { pot: number; status: 'in' | 'stayed' | 'bust'; lost?: number; canChoose?: true; chose?: true }>;
+  /** ghost: laget svarade rätt för äran (utan säck på spel) – 0 p men ett 👻 på TV:n */
+  sack?: Record<string, { pot: number; status: 'in' | 'stayed' | 'bust'; lost?: number; canChoose?: true; chose?: true; ghost?: true; honor?: true }>;
   /** sack: valet stanna eller fortsätta pågår till den här tiden (serverns klocka) */
   sackChoiceUntil?: number;
   /** Tomtesäcken: vad aktuell fråga lägger i säcken, och värdet för varje fråga i rundan */
@@ -141,6 +143,8 @@ export interface PublicView {
   yearRange?: { min: number; max: number };
   /** nearYear: poängskalan */
   nearScale?: NearStep[];
+  /** lyrics: raden som sjöngs före tystnaden, medan lagen svarar */
+  lineBefore?: string;
   /** finalen: kategorin, från rundintrot */
   category?: string;
   /** finalen: de lag som avslöjats hittills, i ordning */
@@ -212,6 +216,8 @@ export interface TeamView extends PublicView {
   myPlacement?: number;
   /** clues: lagets egen gissning på rebusen */
   myClueGuess?: ClueGuess;
+  /** 50/50 kan inte hjälpa laget just nu: varför (knappen är då avstängd) */
+  fiftyOff?: string;
   myFifty?: FiftyHint;
   /** intro: laget har buzzat fel på låten */
   myWrongBuzz?: boolean;
@@ -309,7 +315,8 @@ function answered(s: GameState): string[] {
   const rtype = s.quiz.rounds[s.roundIndex]?.type;
   if (rtype === 'questions' || rtype === 'sack') {
     const qid = currentItem(s)?.questions?.[s.questionNo ?? 0]?.id;
-    return Object.keys(s.texts).filter(t => qid !== undefined && s.texts[t][qid] !== undefined);
+    // Säcken: svar för äran (lag utan säck på spel) räknas inte – de väntar ingen på.
+    return Object.keys(s.texts).filter(t => qid !== undefined && s.texts[t][qid] !== undefined && (rtype !== 'sack' || s.sack?.[t]?.honorAt !== s.itemIndex));
   }
   // Fritext sparas medan laget skriver: laget är klart först när det trycker Vi är klara (eller när svaren har stängts).
   if ((rtype === 'lyrics' || rtype === 'film' || rtype === 'final') && s.phase === 'answering') return [...(s.ready ?? [])].filter(t => s.texts[t]);
@@ -411,15 +418,19 @@ export function publicView(s: GameState): PublicView {
     }
   }
   if (type === 'film' && item?.image && (s.phase === 'playing' || s.phase === 'answering' || s.phase === 'revealed')) v.image = item.image;
+  if (type === 'lyrics' && item?.lineBefore && s.phase === 'answering') v.lineBefore = item.lineBefore;
   if (type === 'sack' && round) {
     const last = s.itemIndex >= round.items.length - 1;
     v.sackLadder = round.items.map((_, i) => sackValueAt(round.settings.sackPoints, i));
     v.sackValue = v.sackLadder[s.itemIndex];
+    const ghosts = sackGhosts(s);
     v.sack = Object.fromEntries(Object.entries(s.sack ?? {}).map(([t, st]) => [t, {
       pot: st.pot, status: st.status,
       ...(st.lost !== undefined ? { lost: st.lost } : {}),
       ...(s.phase === 'revealed' && !last && st.status !== 'bust' && st.rightAt === s.itemIndex ? { canChoose: true as const } : {}),
       ...(s.phase === 'revealed' && st.choseAt === s.itemIndex ? { chose: true as const } : {}),
+      ...(ghosts.includes(t) ? { ghost: true as const } : {}),
+      ...(s.phase === 'revealed' && st.honorAt === s.itemIndex ? { honor: true as const } : {}),
     }]));
     const until = sackChoiceUntil(s);
     if (until !== undefined) v.sackChoiceUntil = until;
@@ -530,6 +541,7 @@ export function teamView(s: GameState, teamId: string): TeamView {
     // Domen syns i mobilen först vid facit, som för alla andra.
     ...(myClue ? { myClueGuess: s.phase === 'revealed' ? { ...myClue } : { text: myClue.text, step: myClue.step } } : {}),
     myFifty: s.fifty.includes(teamId) ? fiftyHint(s) : undefined,
+    ...((s.phase === 'playing' || s.phase === 'answering') && !s.fifty.includes(teamId) && fiftyBlocked(s, teamId) ? { fiftyOff: fiftyBlocked(s, teamId) } : {}),
     myWrongBuzz: s.buzz.wrong?.includes(teamId) || undefined,
     ...(s.buzz.wrong?.includes(teamId) && s.quiz.rounds[s.roundIndex]?.type === 'intro' ? { myWrongCost: wrongBuzzCost(s, teamId) } : {}),
     myWager: s.wagers[teamId],

@@ -30,6 +30,8 @@ export interface Item {
   clipMs?: number;
   /** Fortsätt texten: absolut position i låten där musiken pausas. */
   pauseMs?: number;
+  /** Fortsätt texten: raden som sjungs precis före tystnaden (valfri). TV:n visar den medan lagen svarar. */
+  lineBefore?: string;
   /** Låt + följdfrågor / fortsätt texten. */
   questions?: Question[];
   /** Steg-intro, Gissa filmen och Vart är vi på väg: andra svar som också godkänns (t.ex. svensk titel eller förkortning). */
@@ -175,6 +177,8 @@ export interface SackTeam {
   lost?: number;
   /** frågan (itemIndex) där laget själv tryckte Stanna eller Fortsätt; annars gäller förvalet stanna */
   choseAt?: number;
+  /** Frågan (itemIndex) där laget svarade för äran, utan säck på spel. */
+  honorAt?: number;
 }
 
 export interface GameState {

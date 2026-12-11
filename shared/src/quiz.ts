@@ -164,6 +164,7 @@ function validateSong(v: Record<string, unknown>, where: string, type: RoundType
   if (type === 'lyrics') {
     item.pauseMs = num(v.pauseMs, `${where}: paustid (pauseMs)`);
     if (item.pauseMs <= item.startMs) throw new Error(`${where}: pauseMs måste vara efter startMs`);
+    if (typeof v.lineBefore === 'string' && v.lineBefore.trim()) item.lineBefore = v.lineBefore.trim().slice(0, 200);
   }
   return item;
 }
