@@ -2,7 +2,7 @@ import type { PublicView, SfxSetting } from '@julquiz/shared';
 
 /** TV:ns ljudeffekter. Filerna ligger i public/sfx/. */
 export const CUES = [
-  'join', 'jingle', 'buzzer', 'bonk', 'swoosh', 'tick', 'gong', 'drumroll', 'cymbal', 'tada', 'nobody', 'lockin',
+  'join', 'jingle', 'buzzer', 'bonk', 'swoosh', 'tick', 'gong', 'drumroll', 'drumrollLoop', 'cymbal', 'tada', 'nobody', 'lockin',
   'joker', 'fifty', 'applause', 'fanfare', 'grinch', 'grinchLurk', 'steal', 'heart', 'omen', 'brake',
 ] as const;
 export type Cue = typeof CUES[number];
@@ -13,7 +13,7 @@ export type Cue = typeof CUES[number];
  */
 export const FILES: Record<Cue, string> = {
   join: 'join.wav', jingle: 'jingle.wav', buzzer: 'buzzer.ogg', bonk: 'bonk.wav', swoosh: 'swoosh.ogg', tick: 'tick.ogg',
-  gong: 'gong.wav', drumroll: 'drumroll.mp3', cymbal: 'cymbal.wav', tada: 'tada.wav', nobody: 'nobody.wav', lockin: 'lockin.wav',
+  gong: 'gong.wav', drumroll: 'drumroll.mp3', drumrollLoop: 'drumroll-loop.wav', cymbal: 'cymbal.wav', tada: 'tada.wav', nobody: 'nobody.wav', lockin: 'lockin.wav',
   joker: 'joker.wav', fifty: 'fifty.wav', applause: 'applause.mp3', fanfare: 'fanfare.wav',
   grinch: 'grinch.wav', grinchLurk: 'grinch-lurk.wav', steal: 'steal.wav', heart: 'heart.wav', omen: 'omen.wav',
   brake: 'brake.wav',
@@ -22,15 +22,19 @@ export const FILES: Record<Cue, string> = {
 /** Volymstegen gäller bara effekterna; musiken sänks aldrig. */
 export const VOLUME: Record<SfxSetting['volume'], number> = { 1: 0.35, 2: 0.65, 3: 1 };
 /**
- * Nivåjustering per fil, så att alla låter ungefär lika starkt (mål ≈ −15 dB i det starkaste 0,3 s-fönstret,
- * uppmätt i webbläsaren 2026-12-07). Klockan för svar är avsiktligt lite svagare: den hörs ofta.
+ * Nivåjustering per fil i tre klasser, mätt som upplevd ljudstyrka (LUFS, starkaste 0,4 s) genom ett filter som
+ * liknar TV-högtalare (inget under 150 Hz), 2026-12-11:
+ * - höjdpunkt ≈ −11: fanfaren och applåderna (vinnaren ska vara kvällens starkaste ögonblick);
+ * - händelse ≈ −15: facit, buzz, power-ups, stöld; cymbalen ligger under ta-da och bonken är mjuk med flit (barn i rummet);
+ * - bakgrund ≈ −20: det som hörs ofta eller länge (låsklick, tick, förebud, virvelns rullning).
+ * Tidigare var alla utjämnade i rå signalnivå, och då blev facit starkare än vinnaren och basiga ljud försvann i TV:n.
  */
 export const GAIN: Record<Cue, number> = {
-  join: 1, jingle: 0.58, buzzer: 0.95, bonk: 0.3, swoosh: 0.9, tick: 1, gong: 0.51, drumroll: 1, cymbal: 0.78,
-  tada: 0.87, nobody: 0.3, lockin: 0.35, joker: 0.69, fifty: 0.48, applause: 0.67, fanfare: 0.7,
-  grinch: 0.82, grinchLurk: 0.7, steal: 0.83, heart: 0.69,
-  // Förebudet ska knappt höras: man ska undra om man hörde rätt.
-  omen: 0.3,
+  join: 0.8, jingle: 0.58, buzzer: 0.95, bonk: 0.3, swoosh: 0.65, tick: 1, gong: 0.51, drumroll: 1, drumrollLoop: 1, cymbal: 0.5,
+  tada: 0.8, nobody: 0.42, lockin: 0.23, joker: 0.69, fifty: 0.48, applause: 0.9, fanfare: 1,
+  grinch: 1, grinchLurk: 0.7, steal: 0.83, heart: 0.69,
+  // Förebudet ska knappt höras: man ska undra om man hörde rätt. Med 0,3 hördes det inte alls i ett rum med prat.
+  omen: 0.55,
   brake: 0.6,
 };
 

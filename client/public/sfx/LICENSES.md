@@ -35,8 +35,15 @@ Räknas fram av [`client/scripts/make-sfx.mjs`](../../scripts/make-sfx.mjs) (`no
 | tick | tick.ogg | [Kenney Interface Sounds](https://kenney.nl/assets/interface-sounds) | tick_004.ogg | Kenney (kenney.nl) | CC0 1.0 |
 | drumroll | drumroll.mp3 | [Mixkit: Drum Roll](https://mixkit.co/free-sound-effects/drum-roll/) | 566-preview.mp3 | Mixkit | Mixkit Sound Effects Free License (fri användning, ingen attribution krävs; inte CC0) |
 | applause | applause.mp3 | [Mixkit: Small crowd ovation](https://mixkit.co/free-sound-effects/applause/) | 437-preview.mp3 | Mixkit | Mixkit Sound Effects Free License (fri användning, ingen attribution krävs; inte CC0) |
+| drumrollLoop | drumroll-loop.wav | utklipp ur drumroll.mp3 ovan (2026-12-11) | 566-preview.mp3 | Mixkit | Mixkit Sound Effects Free License, som originalet |
 
 CC0: https://creativecommons.org/publicdomain/zero/1.0/ · Mixkit: https://mixkit.co/license/
 
 Mixkit-filerna godkändes uttryckligen av användaren trots att de inte är CC0 och är något större än riktmärket på 150 kB.
-Trumvirveln (5,9 s) loopas under ställningen och stoppas med ett cymbalslag när ledaren visas.
+Trumvirveln (5,9 s) spelas vid facit och stoppas efter 1,5 s, före sitt eget avslutande slag.
+
+drumroll-loop.wav loopas under ställningen och stoppas med ett cymbalslag när ledaren visas. Den är bara rullningen ur
+drumroll.mp3, utan anslaget i början och slaget efter 2,8 s (som annars kom mitt i ställningen, före ledaren):
+0,30–2,70 s blir en loop på 2,25 s där de sista 150 ms överblendas in i början (lika effekt), mono, 32 kHz, 16 bitar, +10 dB (topp −4,9 dBFS, cirka −20 LUFS
+genom TV-högtalarfiltret). Avkodad med Web Audio i Chrome. Samma källa som drumroll.mp3; utklippet var punkt M4 i
+docs/granskning-utseende-och-ljud.md och valdes av användaren 2026-12-11.

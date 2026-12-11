@@ -19,8 +19,8 @@ afterEach(async () => { sock?.close(); await srv?.close(); srv = undefined; });
 
 const call = (s: Socket, ev: string, p: unknown): Promise<any> => new Promise(r => s.emit(ev, p, r));
 
-async function setup(fetchFn: typeof fetch, playCheckMs?: number) {
-  srv = await startServer({ port: 0, dataDir: mkdtempSync(join(tmpdir(), 'julquiz-')), fetchFn, ...(playCheckMs !== undefined ? { playCheckMs } : {}) });
+async function setup(fetchFn: typeof fetch, playCheckMs?: number, soundcheckGapMs = 0) {
+  srv = await startServer({ port: 0, dataDir: mkdtempSync(join(tmpdir(), 'julquiz-')), fetchFn, soundcheckGapMs, ...(playCheckMs !== undefined ? { playCheckMs } : {}) });
   sock = ioc(`http://127.0.0.1:${srv.port}`, { transports: ['websocket'], forceNew: true });
   const { code } = await call(sock, 'host:create', { quiz, pin: '1234' });
   await call(sock, 'host:auth', { code, pin: '1234' });
@@ -176,6 +176,27 @@ describe('server spotify integration', () => {
         expect(r.ok).toBe(true);
         expect(r.spotify).toEqual({ ok: true, text: 'Wham! – Last Christmas spelar på högtalaren – hördes den?' });
         expect(r.tv.ok).toBe(true);
+      } finally { screen.close(); }
+    });
+
+    it('plays the TV effect first and the song on the speaker after a pause, so each can be heard alone', async () => {
+      let playAt = 0;
+      const fetchFn = (async (url: string, init: RequestInit = {}) => {
+        if (init.method === 'PUT' && url.includes('/me/player/play')) playAt = Date.now();
+        return (playing as any)(url, init);
+      }) as unknown as typeof fetch;
+      const code = await setup(fetchFn, 20, 300);
+      await call(sock!, 'host:spotify', { code, tokens });
+      const screen = ioc(`http://127.0.0.1:${srv!.port}`, { transports: ['websocket'], forceNew: true });
+      try {
+        let tvAt = 0;
+        screen.on('soundcheck', (ack: (r: { started: boolean }) => void) => { tvAt = Date.now(); ack({ started: true }); });
+        await call(screen, 'screen:watch', { code });
+        const r = await call(sock!, 'host:soundcheck', { code });
+        expect(r.spotify.ok).toBe(true);
+        expect(r.tv.text).toMatch(/facit-ljudet/);
+        expect(tvAt).toBeGreaterThan(0);
+        expect(playAt - tvAt).toBeGreaterThanOrEqual(250);
       } finally { screen.close(); }
     });
 

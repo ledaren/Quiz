@@ -23,6 +23,8 @@ export interface ServerOptions {
   editorPassword?: string;
   /** Så länge servern väntar efter Spela innan den kollar att låten verkligen startade (standard 2500 ms). */
   playCheckMs?: number;
+  /** Ljudkollen: väntan mellan TV:ns effekt och låten på högtalaren, så att de hörs var för sig (standard 2500 ms). */
+  soundcheckGapMs?: number;
   /** Väntan innan bakgrundsmusiken startar när quizet är slut, efter fanfar och applåd (standard 7000 ms). */
   musicDelayMs?: number;
   /** Backa Spela/Nästa låt en gång när musiken inte startar (standard på; tester av spelflödet utan Spotify stänger av det). */
@@ -39,8 +41,9 @@ const stamp = <T extends object>(v: T) => ({ ...v, serverNow: Date.now() });
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-/** Ljudkollen: så länge TV:n får på sig att svara, och hur länge låten spelar. */
+/** Ljudkollen: så länge TV:n får på sig att svara, hur länge låten väntar efter TV:ns effekt och hur länge den spelar. */
 const SOUNDCHECK_TV_MS = 2000;
+const SOUNDCHECK_GAP_MS = 2500;
 const SOUNDCHECK_PLAY_MS = 5000;
 
 /** Quizets första låt (även ett resmåls steg), för ljudkollen. */
@@ -408,7 +411,8 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
       return {};
     }));
 
-    // Ljudkollen i lobbyn: TV:ns effekter och några sekunder av quizets första låt på den valda högtalaren.
+    // Ljudkollen i lobbyn: först TV:ns facit-ljud, sedan några sekunder av quizets första låt på den valda högtalaren.
+    // Var för sig, så att quizmastern hör vilken källa som är för stark eller för svag.
     s.on('host:soundcheck', safe(async ({ code }) => {
       const c = requireHost(s, code);
       const state = rooms.get(c).state;
@@ -417,7 +421,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
         (io.to(`screen:${c}`).timeout(SOUNDCHECK_TV_MS) as any).emit('soundcheck', (_err: unknown, replies: { started?: boolean }[] = []) => {
           if (!replies.length) done({ ok: false, text: 'TV-vyn är inte öppen (eller har tappat kontakten) – öppna den via länken längst upp' });
           else if (!replies.some(r => r?.started)) done({ ok: false, text: 'Tryck Starta TV-vyn på TV:n, annars hörs inga effekter' });
-          else done({ ok: true, text: 'TV:n spelade en effekt – hördes den?' });
+          else done({ ok: true, text: 'TV:n spelade facit-ljudet (cymbal och ta-da) – hördes det tydligt?' });
         });
       });
       const spotify = (async (): Promise<SoundCheck['spotify']> => {
@@ -425,6 +429,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
         if (!song) return { ok: true, text: 'Quizet har inga låtar att spela' };
         const sp = spotifyFor(c);
         if (!sp) return { ok: false, text: 'Spotify är inte kopplat – koppla det ovan' };
+        await new Promise(r => setTimeout(r, opts.soundcheckGapMs ?? SOUNDCHECK_GAP_MS));
         try {
           clearTimeout(clipTimers.get(c));
           playlistOn.delete(c);

@@ -139,9 +139,10 @@ export default function Screen() {
   const holdTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [standingsSound, setStandingsSound] = useState(false);
   // Ljudkollen: quizmastern frågar om TV:ns ljud fungerar. Effekten spelas bara när ljudet är upplåst.
+  // Facit-ljudet (cymbal och ta-da) är kvällens vanligaste starka ljud, så TV:ns volym ställs efter det.
   useEffect(() => {
     const h = (ack: (r: { started: boolean }) => void) => {
-      if (started && view) sfx.play('fanfare', view.sfx);
+      if (started && view) { sfx.play('cymbal', view.sfx); sfx.play('tada', view.sfx); }
       ack({ started });
     };
     socket.on('soundcheck', h);
@@ -167,11 +168,12 @@ export default function Screen() {
     if (standingsStart(prev, view)) {
       // En enda virvel som rullar tills ledaren visas (Standings anropar onStep med last).
       setStandingsSound(true);
-      if (started && !reducedMotion()) sfx.play('drumroll', view.sfx, { loop: true });
+      // Loopfilen har bara rullningen: drumroll.mp3 har ett eget slag efter 3 s, som kom före ledaren.
+      if (started && !reducedMotion()) sfx.play('drumrollLoop', view.sfx, { loop: true });
     } else if (!view.standings) {
       setStandingsSound(false);
       // Ställningen lämnades innan ledaren visats: virveln får inte loopa vidare.
-      if (prev?.standings) sfx.stop('drumroll');
+      if (prev?.standings) sfx.stop('drumrollLoop');
     }
     if (holdCancelled(prev, view) && holdTimer.current) {
       // Facit-väntan avbröts (Ångra eller nästa steg): trumvirveln tystnar och ta-da spelas inte.
@@ -233,7 +235,7 @@ export default function Screen() {
     // Virveln startade när ställningen kom; när ledaren visas blir det cymbal och applåd.
     const onStep = started && standingsSound && !view.video ? (_i: number, last: boolean) => {
       if (!last) return;
-      sfx.stop('drumroll');
+      sfx.stop('drumrollLoop');
       sfx.play('cymbal', view.sfx);
       sfx.play('applause', view.sfx);
       // Slutställningen: fanfaren när vinnarskärmen kommer (Standings visar den 900 ms efter ledaren).

@@ -268,7 +268,7 @@ export default function Host() {
           <p>Lagen scannar koden eller går till <strong>{joinBase.replace(/^https?:\/\//, '')}/join</strong> och skriver <strong>{code}</strong>.</p>
           <div className="soundcheck">
             <button className="btn" disabled={checking} onClick={runCheck}>{checking ? 'Kollar ljudet…' : check ? 'Kör ljudkollen igen' : 'Ljudkoll'}</button>
-            {!check && !checking && <p className="muted">Spelar några sekunder av första låten på högtalaren och en effekt på TV:n.</p>}
+            {!check && !checking && <p className="muted">Först facit-ljudet på TV:n, sedan några sekunder av första låten på högtalaren. Ställ TV:n så att facit hörs tydligt och musiken under det.</p>}
             {check && (
               <ul className="soundcheck-result" aria-live="polite">
                 <li className={check.spotify.ok ? 'ok' : 'nok'}>{check.spotify.ok ? '✅' : '❌'} <strong>Högtalaren:</strong> {check.spotify.text}</li>
