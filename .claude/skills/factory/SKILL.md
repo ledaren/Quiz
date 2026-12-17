@@ -197,9 +197,13 @@ user that the main checkout is busy; they run
 
 ```bash
 git merge --no-ff factory/<job-id> -m "Merge factory/<job-id>"
+rm -rf <worktree>/node_modules
 git worktree remove <worktree>
 git branch -d factory/<job-id>
 ```
+
+`node_modules` goes first because git on Windows can't delete the junctions npm
+creates for workspaces.
 
 Set `stage: "merged"`. If the merge fails, run `git merge --abort` (when a merge
 is in progress), set `stage: "needs-human"` and tell the user why. If removing the
