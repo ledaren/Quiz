@@ -2,16 +2,19 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
 // Dev: http://127.0.0.1:5173 (Spotify kräver 127.0.0.1, inte localhost). Socket.IO proxas till servern på 3000.
+// CLIENT_PORT och PORT byter portar, så att flera utvecklingsservrar kan köra samtidigt.
+const api = `http://127.0.0.1:${process.env.PORT ?? 3000}`;
+
 export default defineConfig({
   plugins: [react()],
   server: {
     host: true,
-    port: 5173,
+    port: Number(process.env.CLIENT_PORT ?? 5173),
     strictPort: true,
     proxy: {
-      '/socket.io': { target: 'http://127.0.0.1:3000', ws: true },
-      '/api': { target: 'http://127.0.0.1:3000' },
-      '/media': { target: 'http://127.0.0.1:3000' },
+      '/socket.io': { target: api, ws: true },
+      '/api': { target: api },
+      '/media': { target: api },
     },
   },
 });

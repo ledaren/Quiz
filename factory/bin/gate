@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# The test gate: factory/bin/gate <job-id> <round>
+# Runs the main checkout's checks.sh inside the job's worktree, so a branch can't
+# change the checks it is judged by. Writes round-N/checks.md. Exit 0 = PASS.
+set -uo pipefail
+[ $# -eq 2 ] || { echo "usage: factory/bin/gate <job-id> <round>" >&2; exit 2; }
+repo="$(cd "$(dirname "$0")/../.." && pwd)"
+worktree="$repo/.worktrees/$1"
+round="$repo/factory/jobs/$1/round-$2"
+[ -e "$worktree/.git" ] || { echo "gate: no worktree at $worktree" >&2; exit 2; }
+mkdir -p "$round"
+cd "$worktree" || exit 2
+
+start=$SECONDS
+dirty="$(git status --porcelain)"
+if [ -n "$dirty" ]; then
+  printf 'Uncommitted changes in the worktree:\n%s\n' "$dirty" > "$round/checks.log"
+  code=1
+else
+  bash "$repo/factory/checks.sh" > "$round/checks.log" 2>&1
+  code=$?
+fi
+verdict=PASS; [ $code -eq 0 ] || verdict=FAIL
+{
+  echo "GATE: $verdict"
+  echo
+  echo "checks.sh exit $code in $((SECONDS - start))s, commit $(git rev-parse --short HEAD)."
+  echo
+  echo '```'
+  tail -n 80 "$round/checks.log" | sed 's/\x1b\[[0-9;]*m//g'
+  echo '```'
+} > "$round/checks.md"
+echo "GATE: $verdict ($1 round $2, exit $code)"
+[ "$verdict" = PASS ]

@@ -1,6 +1,7 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "julquiz", "runtimeExecutable": "cmd", "runtimeArgs": ["/c", "set PORT=3000&& npm run dev"], "port": 5173, "url": "http://127.0.0.1:5173" }
+    { "name": "julquiz", "runtimeExecutable": "cmd", "runtimeArgs": ["/c", "set PORT=3000&& npm run dev"], "port": 5173, "url": "http://127.0.0.1:5173" },
+    { "name": "factory-board", "runtimeExecutable": "python", "runtimeArgs": ["-m", "http.server", "8020", "--bind", "127.0.0.1", "--directory", "factory"], "port": 8020, "url": "http://127.0.0.1:8020" }
   ]
 }

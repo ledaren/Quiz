@@ -6,5 +6,7 @@ data
 .git
 .superpowers
 .claude
+.worktrees
+factory
 spike
 *.png
