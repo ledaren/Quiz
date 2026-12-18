@@ -8,6 +8,7 @@ import { ruleText, TeamFinalReveal, TeamReveal, TeamRound, TimelineList } from '
 import { waitText } from '../waitText';
 import { GrinchBar, GrinchPauseNote, omenFor, omenHoldMs } from '../rounds/Grinch';
 import { fmtPts, POWERUP_INTRO, PowerupBar, PowerupStatus, WagerForm } from '../rounds/Powerups';
+import { roomCodeError, roomCodeInput } from '../roomCode';
 import { taskText } from '../taskText';
 import { sfxCues } from '../sfx';
 import { useWakeLock } from '../wakeLock';
@@ -91,9 +92,9 @@ export default function Join() {
     return (
       <main className="page narrow">
         <h1 className="logo">Julquiz</h1>
-        <form className="panel" onSubmit={e => { e.preventDefault(); if (codeInput.length === 4) nav(`/join/${codeInput}`); else setError('Rumskoden har fyra tecken – den står på TV:n.'); }}>
+        <form className="panel" onSubmit={e => { e.preventDefault(); const problem = roomCodeError(codeInput); if (problem) setError(problem); else nav(`/join/${codeInput}`); }}>
           <label className="field"><span>Rumskod</span>
-            <input className="code-input" value={codeInput} onChange={e => { setCodeInput(e.target.value.toUpperCase().trim().slice(0, 4)); setError(''); }} autoFocus />
+            <input className="code-input" value={codeInput} onChange={e => { setCodeInput(roomCodeInput(e.target.value)); setError(''); }} autoFocus />
           </label>
           {error && <p className="error" role="alert">{error}</p>}
           <button className="btn btn-big">Gå med</button>

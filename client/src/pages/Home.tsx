@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { roomCodeError, roomCodeInput } from '../roomCode';
 import { call } from '../socket';
 
 export default function Home() {
@@ -7,6 +8,7 @@ export default function Home() {
   const [quizText, setQuizText] = useState('');
   const [pin, setPin] = useState('');
   const [joinCode, setJoinCode] = useState('');
+  const [joinError, setJoinError] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -26,16 +28,22 @@ export default function Home() {
     } finally { setBusy(false); }
   };
 
+  const join = () => {
+    const problem = roomCodeError(joinCode);
+    if (problem) setJoinError(problem); else nav(`/join/${joinCode}`);
+  };
+
   return (
     <main className="page narrow">
       <h1 className="logo">Julquiz</h1>
 
       <section className="panel">
         <h2>Gå med i ett quiz</h2>
-        <form className="row" onSubmit={e => { e.preventDefault(); if (joinCode.trim()) nav(`/join/${joinCode.trim().toUpperCase()}`); }}>
-          <input className="code-input" value={joinCode} onChange={e => setJoinCode(e.target.value.toUpperCase().slice(0, 4))}
+        <form className="row" onSubmit={e => { e.preventDefault(); join(); }}>
+          <input className="code-input" value={joinCode} onChange={e => { setJoinCode(roomCodeInput(e.target.value)); setJoinError(''); }}
             placeholder="KOD" aria-label="Rumskod" autoCapitalize="characters" />
           <button className="btn">Gå med</button>
+          {joinError && <p className="error" role="alert">{joinError}</p>}
         </form>
       </section>
 
