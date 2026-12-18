@@ -451,11 +451,11 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 :root { --stage: #1a0609; --stage-2: #3a0f16; --stage-3: #0b0204; --bulb: #fff6c9; --gold-glow: rgba(242, 178, 51, .55); }
 .screen { position: relative; overflow: hidden; background: radial-gradient(circle at 50% 35%, var(--stage-2) 0%, var(--stage) 60%, var(--stage-3) 100%); }
 .screen-main { position: relative; z-index: 1; }
+/* Strålarna står stilla: två roterande lager större än skärmen var det tyngsta på TV:n, i varje bildruta. */
 .beams { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
-.beams::before, .beams::after { content: ''; position: absolute; inset: -20%; transform-origin: 50% 0; animation: beam 14s ease-in-out infinite alternate; }
+.beams::before, .beams::after { content: ''; position: absolute; inset: -20%; }
 .beams::before { background: conic-gradient(from 200deg at 15% 0%, transparent 0deg, rgba(242,178,51,.16) 12deg, transparent 24deg); }
-.beams::after { background: conic-gradient(from 140deg at 85% 0%, transparent 0deg, rgba(242,178,51,.16) 12deg, transparent 24deg); animation-delay: -7s; }
-@keyframes beam { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+.beams::after { background: conic-gradient(from 140deg at 85% 0%, transparent 0deg, rgba(242,178,51,.16) 12deg, transparent 24deg); }
 
 /* Glödlampsskylten */
 .marquee { position: relative; display: inline-block; padding: 1.8vw 3.6vw; margin: 0 auto 1.5vw; border-radius: 1.6vw; background: var(--lingon); box-shadow: 0 0 0 .55vw #8f1a25, 0 0 5vw rgba(212,49,63,.55); }
@@ -619,7 +619,7 @@ em.pts-burst.pts-stolen s { opacity: .65; text-decoration-thickness: .12em; }
 
 /* ---- Jultema på TV:n: snö, släden och tomten (bara mellan frågorna) ---- */
 .festive { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
-.flake { position: absolute; top: -2vh; border-radius: 50%; background: #fff; box-shadow: 0 0 6px rgba(255,255,255,.6); animation: snow-fall linear infinite; }
+.flake { position: absolute; top: -2vh; border-radius: 50%; background: #fff; animation: snow-fall linear infinite; }
 @keyframes snow-fall { from { transform: translate(0, -2vh); } to { transform: translate(var(--drift), 106vh); } }
 .sleigh { position: absolute; top: 1vh; left: 0; width: 26vw; min-width: 200px; transform: translateX(110vw); }
 .sleigh-once { animation: sleigh-fly 7s ease-in-out .6s 1 both; }

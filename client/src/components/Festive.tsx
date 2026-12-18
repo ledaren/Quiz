@@ -3,7 +3,7 @@ import { festive } from '../festive';
 import { reducedMotion } from '../shared-ui';
 
 /** Fasta "slumpvärden", så att flingorna inte hoppar runt när TV:n ritas om. */
-const FLAKES = Array.from({ length: 42 }, (_, i) => {
+const FLAKES = Array.from({ length: 27 }, (_, i) => {
   const r = (n: number) => ((Math.sin(i * 12.9898 + n * 78.233) * 43758.5453) % 1 + 1) % 1;
   return { left: r(1) * 100, size: 3 + r(2) * 7, dur: 9 + r(3) * 12, delay: -r(4) * 20, drift: (r(5) - .5) * 12, op: .35 + r(6) * .55 };
 });
