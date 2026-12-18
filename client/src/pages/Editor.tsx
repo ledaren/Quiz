@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, ApiError, savePendingSpotify, type EditorStatus, type QuizDoc } from '../editorApi';
-import { moveItem, type DraftQuiz, type DraftRound } from '../editor/quizDraft';
+import { moveItem, updateItem, updateRound, type DraftQuiz, type DraftRound } from '../editor/quizDraft';
 import { AutoSaver, type SaveState } from '../editor/autosave';
 import { RoundList, type Selection } from '../editor/RoundList';
 import { selectionFor } from '../editor/problemTarget';
@@ -29,6 +29,8 @@ export default function Editor() {
 
   const saver = useRef<AutoSaver<DraftQuiz>>(undefined);
   const unsaved = useRef(false);
+  // Quizet som det är just nu, för ändringar som kommer senare (en uppladdad bild, en hämtad låt).
+  const latest = useRef<DraftQuiz>(undefined);
 
   useEffect(() => {
     let live = true;
@@ -55,6 +57,7 @@ export default function Editor() {
           },
           SAVE_DELAY_MS,
         );
+        latest.current = q;
         setQuiz(q); setProblems(doc.problems); setSpotify(st.spotify);
       } catch (e) {
         if (e instanceof ApiError && e.status === 401) return nav('/editor', { replace: true });
@@ -73,6 +76,7 @@ export default function Editor() {
   }, []);
 
   const change = (q: DraftQuiz) => {
+    latest.current = q;
     setQuiz(q);
     saver.current?.change(q);
   };
@@ -202,9 +206,9 @@ export default function Editor() {
             </>
           ) : item ? (
             <ItemForm key={`${selected.kind}-${round.id}-${item.id}`} item={item} type={round.type} snippetSteps={round.settings?.snippetSteps as number[] | undefined} cluePoints={round.settings?.cluePoints as number[] | undefined}
-              onChange={it => setRound(selected.round, { ...round, items: round.items.map((x, i) => (i === (selected as { item: number }).item ? it : x)) })} />
+              onChange={fn => change(updateItem(latest.current!, { id: round.id, at: selected.round }, { id: item.id, at: (selected as { item: number }).item }, fn))} />
           ) : (
-            <RoundForm key={round.id} round={round} isFirst={selected.round === 0} isLast={selected.round === quiz.rounds.length - 1} onChange={r => setRound(selected.round, r)} />
+            <RoundForm key={round.id} round={round} isFirst={selected.round === 0} isLast={selected.round === quiz.rounds.length - 1} onChange={r => change(updateRound(latest.current!, { id: round.id, at: selected.round }, typeof r === 'function' ? r : () => r))} />
           )}
         </div>
       </div>

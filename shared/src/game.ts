@@ -1,6 +1,6 @@
 import { POWERUP_KINDS, type Action, type GameState, type Powerups, type Quiz } from './types';
 import { validateQuiz } from './quiz';
-import { allJudged, currentItem, currentRound, everyoneGuessed, GameError, jokerFactor, requirePhase, requireTeam, resetItemState, RULES } from './rounds';
+import { allJudged, currentItem, currentRound, everyoneGuessed, GameError, jokerFactor, LATE_TEXT_MS, requirePhase, requireTeam, resetItemState, RULES } from './rounds';
 import { everyoneAnswered } from './rounds/questions';
 import { maxWager } from './rounds/final';
 import { handlePowerup } from './powerups';
@@ -125,6 +125,7 @@ function undoLast(s: GameState, now: number): GameState {
   }
   r.sfx = s.sfx;
   r.videoSeq = s.videoSeq;
+  if (s.revealCount !== undefined) r.revealCount = s.revealCount;
   if (s.video) r.video = s.video; else delete r.video;
   for (const t of r.teams) {
     const cur = s.teams.find(x => x.id === t.id);
@@ -173,6 +174,7 @@ function doReveal(s: GameState) {
     for (const [t, w] of Object.entries(s.wagers)) s.finalWagers[t] = (s.finalWagers[t] ?? 0) + w;
   }
   s.answersClosesAt = undefined;
+  s.revealCount = (s.revealCount ?? 0) + 1;
   s.phase = 'revealed';
 }
 
@@ -189,7 +191,7 @@ export function closeLeadsOn(s: GameState): boolean {
  * Svarsfönstret stängs (tiden ute, alla har svarat eller quizmastern stänger). Flödet går vidare av sig självt:
  * flervalet visar svaret, årtal och tidslinje går till facit. Fritext väntar på quizmasterns dom (Visa facit).
  */
-function closeWindow(s: GameState) {
+function closeWindow(s: GameState, now?: number) {
   s.answersClosesAt = undefined;
   const type = currentRound(s)?.type ?? '';
   if (type === 'questions') {
@@ -199,6 +201,8 @@ function closeWindow(s: GameState) {
     doReveal(s);
   } else {
     s.phase = 'playing';
+    // Lagens sista tangenttryckningar är kanske på väg.
+    if (now !== undefined) s.lateTextsUntil = now + LATE_TEXT_MS;
   }
 }
 
@@ -210,6 +214,7 @@ function closeIfEveryoneAnswered(s: GameState) {
 
 function openAnswers(s: GameState, now: number) {
   s.phase = 'answering';
+  delete s.lateTextsUntil;
   s.answersOpened = true;
   s.answersClosesAt = now + currentRound(s)!.settings.answerSeconds * 1000;
 }
@@ -352,7 +357,7 @@ function reduce(prev: GameState, a: Action): GameState {
       return s;
     case 'closeAnswers':
       requirePhase(s, 'answering');
-      closeWindow(s);
+      closeWindow(s, a.now);
       return s;
     case 'showAnswer':
       requirePhase(s, 'playing', 'answering');

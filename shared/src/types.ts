@@ -193,6 +193,10 @@ export interface GameState {
   answersClosesAt?: number; // epoch ms
   /** Svaren har öppnats på aktuell låt (finalens insats låses då, även om svaren stängs igen). */
   answersOpened?: boolean;
+  /** Fritext: till dess (serverns klocka) tas lagens sista text emot, fast svaren har stängts. */
+  lateTextsUntil?: number;
+  /** antal facit hittills i spelet (TV:ns förebud räknas ur det); minskar inte vid Ångra */
+  revealCount?: number;
   lastAwards?: Record<string, number>; // teamId -> poäng för aktuell låt
   /** questions/lyrics: teamId -> questionId -> svar */
   texts: Record<string, Record<string, string>>;
@@ -282,7 +286,7 @@ export type Action =
   | { type: 'play'; now?: number }
   | { type: 'openAnswers'; now: number }
   | { type: 'submitYear'; teamId: string; year: number; now: number }
-  | { type: 'closeAnswers'; auto?: true }
+  | { type: 'closeAnswers'; auto?: true; now?: number }
   | { type: 'reveal' }
   | { type: 'next'; now?: number }
   | { type: 'adjustScore'; teamId: string; delta: number }

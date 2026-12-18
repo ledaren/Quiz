@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { cluePointsAt, itemNet, type TeamView } from '@julquiz/shared';
 import { grinchTouched, netLine } from '../netPoints';
 import YearSlider from '../components/YearSlider';
@@ -61,7 +61,7 @@ export function TeamRound({ view, act, secondsLeft }: { view: TeamView; act: Act
  */
 export function lockedText(view: Pick<TeamView, 'myWrongBuzz' | 'myWrongCost'>): string {
   if (!view.myWrongBuzz) return 'Ni får vänta till nästa låt.';
-  return view.myWrongCost ? `Fel svar (−${view.myWrongCost} p) – ni är utelåsta resten av låten.` : 'Fel – ni är utelåsta resten av låten.';
+  return view.myWrongCost ? `Fel svar (−${fmtPts(view.myWrongCost, false)} p) – ni är utelåsta resten av låten.` : 'Fel – ni är utelåsta resten av låten.';
 }
 
 /** Mobilen hos laget som buzzat: samma klocka som TV:n. */
@@ -114,6 +114,10 @@ function TextAnswers({ view, act }: { view: TeamView; act: Act }) {
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [texts]);
+  // Rutan försvinner när svaren stängs. Det som inte hunnit sparas skickas då; servern tar emot det en kort stund.
+  const unsent = useRef<() => void>(undefined);
+  unsent.current = changed ? () => { act({ type: 'submitTexts', texts }).catch(() => { /* för sent, eller utan nät */ }); } : undefined;
+  useEffect(() => () => unsent.current?.(), []);
   const any = Object.values(sent).some(Boolean);
   return (
     <form className="stack" onSubmit={e => { e.preventDefault(); void submit(); }}>

@@ -793,14 +793,16 @@ em.pts-burst.pts-stolen s { opacity: .65; text-decoration-thickness: .12em; }
 .btn.btn-done:disabled { background: #2E8B57; box-shadow: 0 3px 0 #1D5E3A; color: var(--snow); opacity: 1; cursor: default; }
 
 /* Flerval: fyra färgade alternativ med symboler, som i ett frågesportsprogram. */
-.choices { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
-.choice { display: flex; align-items: center; gap: .6em; min-height: 4.5rem; padding: .6em .8em; border: 0; border-radius: 14px; font: 800 1.1rem var(--body); color: var(--snow); text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+.choice { display: flex; align-items: center; gap: .6em; min-height: 4.5rem; padding: .6em .8em; border: 0; border-radius: 14px; font: 800 1.1rem var(--body); color: var(--snow); text-align: left; cursor: pointer; overflow-wrap: break-word; }
 .choice-0 { background: #C8323E; }
 .choice-1 { background: #2F6FB5; }
 .choice-2 { background: #C98E12; color: #1B0A0D; }
 .choice-3 { background: #2E8A55; }
 .choice-sym { font-size: 1.5em; line-height: 1; flex: none; }
 .choice-text { flex: 1; }
+/* Mobilen: ordet får bara brytas om det är längre än hela knappen. På TV:n flyttas lagens brickor ner i stället. */
+.choices .choice-text { min-width: 0; }
 .choices .choice.on { box-shadow: 0 0 0 4px var(--snow), 0 0 1.4em rgba(255, 253, 247, .45); }
 .choices:has(.on) .choice:not(.on) { opacity: .55; }
 .choice:disabled { opacity: .25; cursor: default; }
@@ -923,6 +925,11 @@ em.pts-burst.pts-stolen s { opacity: .65; text-decoration-thickness: .12em; }
 .choice-legend { font-weight: 800; font-size: 1.2rem; margin: 0 0 .7rem; overflow-wrap: anywhere; }
 .choice-legend .q-of { display: block; color: var(--saffron); font-size: .8em; margin-bottom: .2em; }
 .choice-q .choices .choice { min-height: clamp(4.5rem, 16vh, 8rem); font-size: 1.2rem; }
+/* Små mobiler: mindre text och luft, så att långa ord ryms på en rad. */
+@media (max-width: 360px) {
+  .choices { gap: .4rem; }
+  .choice-q .choices .choice { font-size: .95rem; gap: .35em; padding: .5em; }
+}
 .choices .choice.on:disabled { opacity: 1; }
 .choices .choice.choice-dim:disabled { opacity: .3; }
 /* TV:n scrollar aldrig: innehållet får plats i skärmens höjd. */

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { cluePointsAt, DEFAULT_CLUE_POINTS, DEFAULT_SNIPPET_STEPS, youtubeId } from '@julquiz/shared';
 import { api, uploadImage, type ImportedTrack } from '../editorApi';
-import { addStep, formatTime, MAX_STEPS, MIN_STEPS, newQuestion, removeStep, type DraftItem, type DraftQuestion, type DraftStep } from './quizDraft';
+import { addStep, formatTime, MAX_STEPS, MIN_STEPS, newQuestion, patched, removeStep, type DraftItem, type DraftQuestion, type DraftStep } from './quizDraft';
 import { TimeField } from './TimeField';
 import { VideoCheck } from '../components/VideoCheck';
 
@@ -27,6 +27,7 @@ function usePlayer() {
 }
 
 type Run = (fn: () => Promise<void>) => Promise<void>;
+type SetItem = (patch: Partial<DraftItem> | ((it: DraftItem) => Partial<DraftItem>)) => void;
 
 /** Laddar upp en vald eller inklistrad bild och lämnar adressen till onChange. */
 function useImageUpload(run: Run, setInfo: (s: string) => void, setError: (s: string) => void, onChange: (url: string) => void) {
@@ -77,7 +78,7 @@ function JourneyStepBox({ legend, clue, image, n, run, setInfo, setError, onImag
   );
 }
 
-export function ItemForm({ item, type, onChange, snippetSteps, cluePoints }: { item: DraftItem; type: string; onChange: (i: DraftItem) => void; snippetSteps?: number[]; cluePoints?: number[] }) {
+export function ItemForm({ item, type, onChange, snippetSteps, cluePoints }: { item: DraftItem; type: string; onChange: (update: (i: DraftItem) => DraftItem) => void; snippetSteps?: number[]; cluePoints?: number[] }) {
   const player = usePlayer();
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
@@ -86,11 +87,8 @@ export function ItemForm({ item, type, onChange, snippetSteps, cluePoints }: { i
     setError(''); setInfo('');
     try { await fn(); } catch (e) { setError((e as Error).message); }
   };
-  const set = (patch: Partial<DraftItem>) => {
-    const next = { ...item, ...patch };
-    for (const k of Object.keys(patch) as (keyof DraftItem)[]) if (patch[k] === undefined) delete next[k];
-    onChange(next);
-  };
+  // Ändringen läggs på låten som den ser ut när den kommer: en uppladdad bild får inte skriva över det som skrivits under tiden.
+  const set: SetItem = patch => onChange(it => patched(it, typeof patch === 'function' ? patch(it) : patch));
   const start = item.startMs ?? 0;
   const lyrics = type === 'lyrics';
   const film = type === 'film';
@@ -309,7 +307,7 @@ export function ItemForm({ item, type, onChange, snippetSteps, cluePoints }: { i
 
 /** Steg-intro och Gissa filmen: andra titlar som också räknas som rätt, en per rad. Texten hålls lokalt så att man kan skriva klart. */
 function AcceptField({ item, set, placeholder = 'T.ex. en svensk titel eller en vanlig förkortning', what = 'titeln' }: {
-  item: DraftItem; set: (p: Partial<DraftItem>) => void; placeholder?: string; what?: string;
+  item: DraftItem; set: SetItem; placeholder?: string; what?: string;
 }) {
   const [text, setText] = useState((item.accept ?? []).join('\n'));
   const change = (raw: string) => {
@@ -369,18 +367,13 @@ export function clueHint(i: number, count: number): string {
 }
 
 function JourneyForm({ item, set, run, playAt, pause, setInfo, setError, videoField, status, cluePoints }: {
-  item: DraftItem; set: (p: Partial<DraftItem>) => void; run: (fn: () => Promise<void>) => Promise<void>;
+  item: DraftItem; set: SetItem; run: (fn: () => Promise<void>) => Promise<void>;
   playAt: (uri: string, ms: number) => void; pause: () => void; setInfo: (s: string) => void; setError: (s: string) => void;
   videoField: React.ReactNode; status: React.ReactNode; cluePoints: number[];
 }) {
   const steps = item.steps ?? [];
   const setStep = (i: number, patch: Partial<DraftStep>) => {
-    set({ steps: steps.map((st, j) => {
-      if (j !== i) return st;
-      const n = { ...st, ...patch };
-      for (const k of Object.keys(patch) as (keyof DraftStep)[]) if (patch[k] === undefined) delete n[k];
-      return n;
-    }) });
+    set(it => ({ steps: (it.steps ?? []).map((st, j) => (j === i ? patched(st, patch) : st)) }));
   };
   return (
     <section className="panel form-grid">

@@ -130,6 +130,39 @@ export function changeType(round: DraftRound, type: string): DraftRound {
   return { ...rest, type, category: round.category ?? '', items: [item] };
 }
 
+/** Vad som försvinner om rundan görs om till final (frågan till quizmastern), eller inget om allt ryms. */
+export function finalLoss(round: DraftRound): string | undefined {
+  const [one, many] = ({ film: ['film', 'filmer'], journey: ['resmål', 'resmål'], sack: ['fråga', 'frågor'] } as Record<string, string[]>)[round.type] ?? ['låt', 'låtar'];
+  const items = round.items.length - 1;
+  const questions = (round.items[0]?.questions?.length ?? 0) - 1;
+  const parts = [
+    ...(items > 0 ? [`${items} ${items === 1 ? one : many}`] : []),
+    ...(questions > 0 ? [`${questions} ${questions === 1 ? 'följdfråga' : 'följdfrågor'}`] : []),
+  ];
+  return parts.length ? `Göra om rundan till final? Finalen har bara en fråga, så ${parts.join(' och ')} tas bort.` : undefined;
+}
+
+/** Byter ut ett element med visst id. Platsen provas först, så att två element med samma id inte blandas ihop. */
+function updateById<T extends { id: string }>(list: T[], id: string, at: number, fn: (x: T) => T): T[] {
+  const i = list[at]?.id === id ? at : list.findIndex(x => x.id === id);
+  return i < 0 ? list : list.map((x, j) => (j === i ? fn(x) : x));
+}
+
+/** Ändrar en runda i quizet som det ser ut nu. Finns rundan inte kvar händer inget. */
+export const updateRound = (quiz: DraftQuiz, round: { id: string; at: number }, fn: (r: DraftRound) => DraftRound): DraftQuiz =>
+  ({ ...quiz, rounds: updateById(quiz.rounds, round.id, round.at, fn) });
+
+/** Ändrar en låt i quizet som det ser ut nu. Finns låten inte kvar händer inget. */
+export const updateItem = (quiz: DraftQuiz, round: { id: string; at: number }, item: { id: string; at: number }, fn: (i: DraftItem) => DraftItem): DraftQuiz =>
+  updateRound(quiz, round, r => ({ ...r, items: updateById(r.items, item.id, item.at, fn) }));
+
+/** Lägger på ändringar; undefined tar bort fältet. */
+export function patched<T extends object>(x: T, patch: Partial<T>): T {
+  const next = { ...x, ...patch };
+  for (const k of Object.keys(patch) as (keyof T)[]) if (patch[k] === undefined) delete next[k];
+  return next;
+}
+
 /** "10, 8, 6" → [10, 8, 6]. Tomt eller något som inte är tal → undefined (standardstegen gäller). */
 export function parseCluePoints(text: string): number[] | undefined {
   const parts = text.split(',').map(p => p.trim()).filter(Boolean);

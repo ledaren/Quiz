@@ -365,9 +365,13 @@ export function GrinchSteal({ view }: { view: PublicView }) {
     if (e.kind !== 'steal') return;
     // teamId saknas när Grinchen är hemlig: då vet TV:n inte heller vem som stjäl.
     setShown({ teamId: e.teamId });
+  }, [view.effect]);
+  // Egen effekt: varje utsändning ger en ny view.effect, och dess städning fick timern att försvinna.
+  useEffect(() => {
+    if (!shown) return;
     const t = setTimeout(() => setShown(undefined), STEAL_MS);
     return () => clearTimeout(t);
-  }, [view.effect]);
+  }, [shown]);
   if (!shown) return null;
   return (
     <div className={`grinch-steal${reducedMotion() ? ' grinch-still' : ''}`} role="status"
@@ -389,19 +393,29 @@ export function GrinchSteal({ view }: { view: PublicView }) {
 /** Grinchens förebud på TV:n innan den har visat sig: julslingan fladdrar, ögon i ett hörn, en hand som plockar en lampa. */
 export type OmenKind = 'flicker' | 'eyes' | 'hand';
 
+/** Grinchen plockar högst så här många lampor ur slingan. */
+const MAX_PLUCKED = 4;
+
 /** Vilket förebud TV:n visar vid n:te facit (räknat från 1) – allt tydligare: fladder, ögon, sedan en hand varannan gång. */
 export function omenAt(n: number): OmenKind | undefined {
   if (n === 2) return 'flicker';
   if (n === 3) return 'eyes';
-  if (n >= 5 && n % 2 === 1) return 'hand';
+  if (n >= 5 && n < 5 + 2 * MAX_PLUCKED && n % 2 === 1) return 'hand';
   return undefined;
+}
+
+/**
+ * Förebudet vid det här facit, om det blir något. Räknas ur vyn, så att TV:n och mobilerna är överens om hur
+ * länge svaret dröjer även när någon av dem har laddats om mitt i spelet.
+ */
+export function omenFor(view: Pick<PublicView, 'revealCount' | 'grinchShows' | 'final' | 'video'> & { teams: unknown[] }): OmenKind | undefined {
+  if (view.grinchShows > 0 || view.final || view.teams.length < 2 || view.video) return undefined;
+  return omenAt(view.revealCount);
 }
 
 /** Förebudet börjar en kort stund in i "Och svaret är…", när alla tittar på TV:n. */
 export const OMEN_START_MS = 400;
 const OMEN_MS: Record<OmenKind, number> = { flicker: 1800, eyes: 3000, hand: 2000 };
-/** Grinchen plockar högst så här många lampor ur slingan. */
-const MAX_PLUCKED = 4;
 
 /** Hur länge "Och svaret är…" ska stå när ett förebud visas mitt i den: hela förebudet, och sedan facit. */
 export const omenHoldMs = (kind: OmenKind | undefined, holdMs: number) => (kind ? Math.max(holdMs, OMEN_START_MS + OMEN_MS[kind]) : holdMs);
@@ -413,7 +427,6 @@ export const omenHoldMs = (kind: OmenKind | undefined, holdMs: number) => (kind 
  * tills Grinchen kommer: fotspår längs nederkanten, och en grön tuss där en lampa plockats.
  */
 export function useGrinchOmen(onOmen?: (kind: OmenKind) => void) {
-  const reveals = useRef(0);
   const pluckedRef = useRef(0);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const [omen, setOmen] = useState<OmenKind>();
@@ -425,10 +438,8 @@ export function useGrinchOmen(onOmen?: (kind: OmenKind) => void) {
   useEffect(() => stop, []);
   /** Ett nytt facit: vilket förebud som visas (det startar av sig självt), eller undefined. */
   const atReveal = (view: PublicView): OmenKind | undefined => {
-    reveals.current++;
-    const kind = omenAt(reveals.current);
-    if (!kind || (kind === 'hand' && pluckedRef.current >= MAX_PLUCKED)) return undefined;
-    if (reducedMotion() || view.grinchShows > 0 || view.final || view.teams.length < 2 || view.video) return undefined;
+    const kind = omenFor(view);
+    if (!kind || reducedMotion() || (kind === 'hand' && pluckedRef.current >= MAX_PLUCKED)) return undefined;
     stop();
     timers.current.push(setTimeout(() => {
       if (kind === 'hand') setPlucked(pluckedRef.current += 1);
@@ -558,7 +569,7 @@ export function grinchHow(t?: PublicView['roundType']): string {
 /** Stöldvalet: laget med poängen och placeringen vid förra pausen ("Tomtarna · 31 p · leder"). */
 export function stealLabel(name: string, at?: { score: number; place: number }): string {
   if (!at) return name;
-  return `${name} · ${at.score} p · ${at.place === 1 ? 'leder' : `${at.place}:${at.place === 2 ? 'a' : 'e'}`}`;
+  return `${name} · ${fmtPts(at.score, false)} p · ${at.place === 1 ? 'leder' : `${at.place}:${at.place === 2 ? 'a' : 'e'}`}`;
 }
 
 /** Mobilen: Grinchens läge för laget och stöldknappen. */

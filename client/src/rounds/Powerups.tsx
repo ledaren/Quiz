@@ -177,9 +177,13 @@ export function ScreenEffect({ view }: { view: PublicView }) {
     seen.current = e.id;
     if (e.kind === 'steal') return; // Grinchens stöld har en egen scen (GrinchSteal)
     setShown(e);
+  }, [view.effect]);
+  // Egen effekt: varje utsändning ger en ny view.effect, och dess städning fick timern att försvinna.
+  useEffect(() => {
+    if (!shown) return;
     const t = setTimeout(() => setShown(undefined), 3000);
     return () => clearTimeout(t);
-  }, [view.effect]);
+  }, [shown]);
   if (!shown) return null;
   const who = nameOf(view, shown.teamId);
   const text = shown.kind === 'steal' ? `${who} stjäl från ${nameOf(view, shown.targetId)}!`

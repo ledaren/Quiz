@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { api, type ImportedTrack } from '../editorApi';
 import { DEFAULT_CLUE_POINTS, DEFAULT_NEAR_SCALE, DEFAULT_SNIPPET_POINTS, type NearStep } from '@julquiz/shared';
-import { addFilm, addJourney, addSackQuestion, addTracks, changeType, parseCluePoints, setNearStep, typeOptions, type DraftRound } from './quizDraft';
+import { addFilm, addJourney, addSackQuestion, addTracks, changeType, finalLoss, parseCluePoints, setNearStep, typeOptions, type DraftRound } from './quizDraft';
 import { TYPE_NAMES } from './RoundList';
 
 /** Inställningar som rundtypen använder, med spelets standardvärden. */
@@ -36,7 +36,7 @@ const SETTINGS: Record<string, { key: string; label: string; dflt: number }[]> =
   ],
 };
 
-export function RoundForm({ round, isFirst, isLast, onChange }: { round: DraftRound; isFirst: boolean; isLast: boolean; onChange: (r: DraftRound) => void }) {
+export function RoundForm({ round, isFirst, isLast, onChange }: { round: DraftRound; isFirst: boolean; isLast: boolean; onChange: (r: DraftRound | ((r: DraftRound) => DraftRound)) => void }) {
   const [link, setLink] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ error?: string; info?: string }>({});
@@ -47,11 +47,16 @@ export function RoundForm({ round, isFirst, isLast, onChange }: { round: DraftRo
     onChange({ ...round, settings: next });
   };
 
+  const setType = (type: string) => {
+    const loss = type === 'final' && round.type !== 'final' ? finalLoss(round) : undefined;
+    if (!loss || confirm(loss)) onChange(changeType(round, type));
+  };
+
   const importLink = async () => {
     setBusy(true); setMsg({});
     try {
       const { tracks } = await api<{ tracks: ImportedTrack[] }>('POST', '/api/editor/import', { link });
-      onChange(addTracks(round, tracks));
+      onChange(r => addTracks(r, tracks)); // rundan kan ha ändrats medan länken hämtades
       setLink('');
       setMsg({ info: tracks.length ? `${tracks.length} ${tracks.length === 1 ? 'låt' : 'låtar'} tillagda sist i rundan` : 'Spellistan hade inga låtar att importera' });
     } catch (e) { setMsg({ error: (e as Error).message }); } finally { setBusy(false); }
@@ -62,7 +67,7 @@ export function RoundForm({ round, isFirst, isLast, onChange }: { round: DraftRo
       <h2>Runda</h2>
       <label className="field">
         <span>Typ</span>
-        <select value={round.type} onChange={e => onChange(changeType(round, e.target.value))}>
+        <select value={round.type} onChange={e => setType(e.target.value)}>
           {typeOptions(isLast, round.type).map(k => <option key={k} value={k}>{TYPE_NAMES[k]}</option>)}
         </select>
       </label>

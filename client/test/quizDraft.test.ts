@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { addTracks, formatTime, moveItem, parseTime } from '../src/editor/quizDraft';
+import { addTracks, finalLoss, formatTime, moveItem, parseTime, patched, updateItem, updateRound } from '../src/editor/quizDraft';
 
 const track = (id: string) => ({ spotifyId: id, spotifyUri: `spotify:track:${id}`, title: `T${id}`, artist: 'A', year: 1984, album: 'Alb', durationMs: 1000 });
 
@@ -113,5 +113,51 @@ describe('journey and final drafts', () => {
     expect(parseCluePoints('10,,8')).toEqual([10, 8]);
     expect(parseCluePoints('  ')).toBeUndefined();
     expect(parseCluePoints('a')).toBeUndefined();
+  });
+});
+
+describe('sena ändringar i editorn', () => {
+  const quiz = () => ({ id: 'q', title: 'Q', rounds: [{ id: 'r1', type: 'film', title: 'R', items: [{ id: 'f1', title: 'Gammal', artist: '' }, { id: 'f2', title: 'Två', artist: '' }] }] });
+  const R = { id: 'r1', at: 0 };
+
+  it('en bild som laddats upp läggs på låten som den ser ut nu', () => {
+    const typed = updateItem(quiz(), R, { id: 'f1', at: 0 }, it => patched(it, { title: 'Ensam hemma' }));
+    const done = updateItem(typed, R, { id: 'f1', at: 0 }, it => patched(it, { image: '/media/a.png' }));
+    expect(done.rounds[0].items[0]).toMatchObject({ title: 'Ensam hemma', image: '/media/a.png' });
+  });
+
+  it('följer låten om den har flyttats, och gör inget om den är borttagen', () => {
+    const q = quiz();
+    q.rounds[0].items.reverse();
+    expect(updateItem(q, R, { id: 'f1', at: 0 }, it => patched(it, { image: 'x' })).rounds[0].items.map(i => (i as { image?: string }).image)).toEqual([undefined, 'x']);
+    q.rounds[0].items = q.rounds[0].items.filter(i => i.id !== 'f1');
+    expect(updateItem(q, R, { id: 'f1', at: 0 }, it => patched(it, { image: 'x' }))).toEqual(q);
+    expect(updateRound(q, { id: 'borta', at: 0 }, r => ({ ...r, title: 'X' }))).toEqual(q);
+  });
+
+  it('två låtar med samma id blandas inte ihop', () => {
+    const q = quiz();
+    q.rounds[0].items[1].id = 'f1';
+    expect(updateItem(q, R, { id: 'f1', at: 1 }, it => patched(it, { title: 'Ny' })).rounds[0].items.map(i => i.title)).toEqual(['Gammal', 'Ny']);
+  });
+
+  it('undefined tar bort fältet', () => {
+    expect(patched<{ a: number; b?: number }>({ a: 1, b: 2 }, { b: undefined })).toEqual({ a: 1 });
+  });
+});
+
+describe('finalLoss', () => {
+  const it2 = (id: string, n: number) => ({ id, title: '', artist: '', questions: Array.from({ length: n }, (_, i) => ({ id: `q${i}` })) });
+  const round = (type: string, ...items: ReturnType<typeof it2>[]) => ({ id: 'r', type, title: 'R', items });
+
+  it('säger vad som försvinner när rundan blir final', () => {
+    expect(finalLoss(round('questions', it2('a', 2), it2('b', 2)))).toContain('så 1 låt och 1 följdfråga tas bort');
+    expect(finalLoss(round('film', it2('a', 1), it2('b', 1), it2('c', 1)))).toContain('så 2 filmer tas bort');
+    expect(finalLoss(round('questions', it2('a', 3)))).toContain('så 2 följdfrågor tas bort');
+  });
+
+  it('frågar inte när inget försvinner', () => {
+    expect(finalLoss(round('nearYear'))).toBeUndefined();
+    expect(finalLoss(round('film', it2('a', 1)))).toBeUndefined();
   });
 });

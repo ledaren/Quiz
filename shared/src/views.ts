@@ -182,6 +182,8 @@ export interface PublicView {
   grinch?: GrinchView;
   /** antal gånger Grinchen har visats; 0 = inte än (TV:n visar förvarningar) */
   grinchShows: number;
+  /** antal facit hittills i spelet; styr förebuden och därmed hur länge svaret dröjer */
+  revealCount: number;
   /** pausen utan Grinch, fast det har funnits en: alla ligger lika ('tied') eller finalen är nästa ('final') */
   grinchAway?: 'tied' | 'final';
   /** pausen: det finns en Grinch som väntar på att släppas in */
@@ -399,6 +401,7 @@ export function publicView(s: GameState): PublicView {
     sfx: { ...s.sfx },
     undoCount: s.undoCount ?? 0,
     grinchShows: s.grinchShows ?? 0,
+    revealCount: s.revealCount ?? 0,
     ...(s.video ? { video: { ...s.video } } : {}),
   };
   if (scoresVisible(s)) v.standings = standings(s);

@@ -262,7 +262,7 @@ export function PointsBurst({ view, teamId, delay = 0, half = false }: { view: P
   const n = itemNet(view.reveal?.grinch, teamId, p);
   if (n.stolen) {
     return (
-      <em className="pts-burst pts-stolen" style={{ animationDelay: `${delay}ms` }} aria-label={`${fmtPts(p)} – Grinchen tog ${n.stolen}, kvar ${n.net}`}>
+      <em className="pts-burst pts-stolen" style={{ animationDelay: `${delay}ms` }} aria-label={`${fmtPts(p)} – Grinchen tog ${fmtPts(n.stolen, false)}, kvar ${fmtPts(n.net, false)}`}>
         <s>{fmtPts(p)}</s> 😈 {n.net ? fmtPts(n.net) : '0'}
       </em>
     );
@@ -371,7 +371,7 @@ export function FinalReveal({ view }: { view: PublicView }) {
                 <p className="fc-name"><TeamDot team={team} /> {team.name}</p>
                 <p className="fc-answer">{row.answer || '–'}</p>
                 <p className="fc-verdict">{row.correct ? 'Rätt' : 'Fel'} · insats {row.wager}</p>
-                <p className="fc-score">{row.before} → <strong>{row.after}</strong></p>
+                <p className="fc-score">{fmtPts(row.before, false)} → <strong>{fmtPts(row.after, false)}</strong></p>
               </li>
             );
           })}
@@ -383,7 +383,7 @@ export function FinalReveal({ view }: { view: PublicView }) {
               <li key={`${team.id}-wager`} className="final-card final-pending" style={{ ['--team' as string]: colorHex(team.color) }}>
                 <p className="fc-name"><TeamDot team={team} /> {team.name}</p>
                 <p className="fc-wager">satsade … <strong>{view.finalWager.wager}</strong>!</p>
-                <p className="fc-score">{view.finalWager.before} p · svaret?</p>
+                <p className="fc-score">{fmtPts(view.finalWager.before, false)} p · svaret?</p>
               </li>
             );
           })()}
@@ -391,7 +391,7 @@ export function FinalReveal({ view }: { view: PublicView }) {
         <ol className="final-board">
           {board.map(t => (
             <li key={t.id} className={shown.has(t.id) ? 'fb-shown' : ''} style={{ ['--team' as string]: colorHex(t.color) }}>
-              <span className="fb-name">{t.name}</span> <strong className="fb-score">{t.score}</strong>
+              <span className="fb-name">{t.name}</span> <strong className="fb-score">{fmtPts(t.score, false)}</strong>
             </li>
           ))}
         </ol>

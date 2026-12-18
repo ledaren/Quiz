@@ -38,6 +38,16 @@ export function requireOpenAnswers(s: GameState, now: number) {
   if (s.answersClosesAt !== undefined && now > s.answersClosesAt) throw new GameError('Tiden är ute');
 }
 
+/** Fritext: så länge efter stängningen tas det som redan stod i rutan emot. Mobilen skickar det när rutan försvinner. */
+export const LATE_TEXT_MS = 1500;
+
+/** Som requireOpenAnswers, men med LATE_TEXT_MS extra. Aldrig efter facit. */
+export function requireOpenTexts(s: GameState, now: number) {
+  if (s.phase === 'playing' && s.lateTextsUntil !== undefined && now <= s.lateTextsUntil) return;
+  requirePhase(s, 'answering');
+  if (s.answersClosesAt !== undefined && now > s.answersClosesAt + LATE_TEXT_MS) throw new GameError('Tiden är ute');
+}
+
 /** Kvar av svarstiden när alla lag har svarat: tid att ändra sig, men ingen väntan i onödan. */
 export const HURRY_MS = 5000;
 
@@ -62,6 +72,7 @@ export function resetItemState(s: GameState) {
   s.lastAwards = undefined;
   s.answersClosesAt = undefined;
   s.answersOpened = undefined;
+  delete s.lateTextsUntil;
   s.fifty = [];
   s.wagers = {};
   s.clueStep = 0;

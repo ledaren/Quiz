@@ -6,15 +6,15 @@ import { colorHex, TEAM_COLORS, useSecondsLeft } from '../shared-ui';
 import { useCountdownCues } from '../countdown';
 import { ruleText, TeamFinalReveal, TeamReveal, TeamRound, TimelineList } from '../rounds/TeamRound';
 import { waitText } from '../waitText';
-import { GrinchBar, GrinchPauseNote } from '../rounds/Grinch';
+import { GrinchBar, GrinchPauseNote, omenFor, omenHoldMs } from '../rounds/Grinch';
 import { fmtPts, POWERUP_INTRO, PowerupBar, PowerupStatus, WagerForm } from '../rounds/Powerups';
 import { taskText } from '../taskText';
 import { sfxCues } from '../sfx';
-import { reducedMotion } from '../shared-ui';
 import { useWakeLock } from '../wakeLock';
 
-/** Lika länge som TV:ns trumvirvel, så att mobilen inte avslöjar svaret före TV:n. */
+/** Lika länge som TV:ns trumvirvel och en liten marginal, så att mobilen inte avslöjar svaret före TV:n. */
 const HOLD_MS = 1500;
+const HOLD_MARGIN_MS = 200;
 
 interface Saved { token: string; name: string; color: string; mascot?: string; motto?: string }
 const key = (code: string) => `julquiz:${code}`;
@@ -72,11 +72,12 @@ export default function Join() {
     const prev = prevView.current;
     prevView.current = view;
     if (view.phase !== 'revealed') { clearTimeout(holdTimer.current); setHolding(false); return; }
-    if (reducedMotion() || !prev || !sfxCues(prev, view).includes('drumroll')) return;
+    // Gäller även med minskad rörelse: det är bara en text som byts, och TV:n trummar ändå.
+    if (!prev || !sfxCues(prev, view).includes('drumroll')) return;
     // Timern ligger utanför effektens städning: andra uppdateringar under väntan får inte stoppa den.
     setHolding(true);
     clearTimeout(holdTimer.current);
-    holdTimer.current = setTimeout(() => setHolding(false), HOLD_MS);
+    holdTimer.current = setTimeout(() => setHolding(false), omenHoldMs(omenFor(view), HOLD_MS) + HOLD_MARGIN_MS);
   }, [view]);
   useEffect(() => () => clearTimeout(holdTimer.current), []);
 
@@ -90,10 +91,11 @@ export default function Join() {
     return (
       <main className="page narrow">
         <h1 className="logo">Julquiz</h1>
-        <form className="panel" onSubmit={e => { e.preventDefault(); if (codeInput.length === 4) nav(`/join/${codeInput}`); }}>
+        <form className="panel" onSubmit={e => { e.preventDefault(); if (codeInput.length === 4) nav(`/join/${codeInput}`); else setError('Rumskoden har fyra tecken – den står på TV:n.'); }}>
           <label className="field"><span>Rumskod</span>
-            <input className="code-input" value={codeInput} onChange={e => setCodeInput(e.target.value.toUpperCase().slice(0, 4))} autoFocus />
+            <input className="code-input" value={codeInput} onChange={e => { setCodeInput(e.target.value.toUpperCase().trim().slice(0, 4)); setError(''); }} autoFocus />
           </label>
+          {error && <p className="error" role="alert">{error}</p>}
           <button className="btn btn-big">Gå med</button>
         </form>
       </main>

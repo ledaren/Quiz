@@ -1,7 +1,7 @@
 import type { GameState, Verdict } from '../types';
 import { choicesFor } from '../choices';
 import { titleMatches } from '../titleMatch';
-import { currentItem, currentRound, GameError, hurryWhenEveryoneAnswered, requireOpenAnswers, requirePhase, requireTeam, type RoundRules } from './common';
+import { currentItem, currentRound, GameError, hurryWhenEveryoneAnswered, requireOpenAnswers, requireOpenTexts, requirePhase, requireTeam, type RoundRules } from './common';
 
 const FACTOR: Record<Verdict, number> = { right: 1, half: 0.5, wrong: 0 };
 const MAX_LEN = 200;
@@ -52,11 +52,11 @@ export const questionRules: RoundRules = {
   usesAnswerWindow: true,
   handle(s, a) {
     if (a.type === 'submitTexts') {
-      requireOpenAnswers(s, a.now);
+      const mc = currentRound(s)?.type === 'questions' || currentRound(s)?.type === 'sack';
+      if (mc) requireOpenAnswers(s, a.now); else requireOpenTexts(s, a.now);
       requireTeam(s, a.teamId);
       const item = currentItem(s)!;
       const byId = new Map((item.questions ?? []).map(q => [q.id, q]));
-      const mc = currentRound(s)?.type === 'questions' || currentRound(s)?.type === 'sack';
       const mine = { ...(s.texts[a.teamId] ?? {}) };
       let changed = false;
       for (const [qid, text] of Object.entries(a.texts ?? {})) {

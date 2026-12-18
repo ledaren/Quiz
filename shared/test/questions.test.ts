@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { applyAction, GameError, normalizeState } from '../src/game';
 import { choicesFor, hostView, publicView, teamView } from '../src';
+import type { Action } from '../src/types';
 import { validateQuiz } from '../src/quiz';
+import { LATE_TEXT_MS } from '../src/rounds/common';
 import { gameWith, item, run, score } from './helpers';
 
 // Fritt svar med dömning finns kvar i Gissa julfilmen och Fortsätt texten.
@@ -43,7 +45,34 @@ describe('free-text answers (film)', () => {
   });
 
   it('rejects answers after the deadline', () => {
-    expect(() => applyAction(answering(), { type: 'submitTexts', teamId: 'a', texts: { film: 'x' }, now: 60_001 })).toThrow(/Tiden/);
+    const closes = answering().answersClosesAt!;
+    const late = (now: number) => applyAction(answering(), { type: 'submitTexts', teamId: 'a', texts: { film: 'x' }, now });
+    expect(late(closes + LATE_TEXT_MS).texts.a.film).toBe('x');
+    expect(() => late(closes + LATE_TEXT_MS + 1)).toThrow(/Tiden/);
+  });
+
+  it('takes the last keystrokes for a moment after closing, but never after the reveal', () => {
+    const text = (now: number): Action => ({ type: 'submitTexts', teamId: 'a', texts: { film: 'Love Actually' }, now });
+    const closed = run(answering(), { type: 'closeAnswers', now: 5000 });
+    const s = applyAction(closed, text(5000 + LATE_TEXT_MS));
+    expect(s.phase).toBe('playing');
+    expect(s.judgments.a.film).toBe('right');
+    expect(() => applyAction(closed, text(5001 + LATE_TEXT_MS))).toThrow(GameError);
+    expect(() => run(closed, { type: 'reveal' }, text(5001))).toThrow(GameError);
+    expect(() => run(closed, { type: 'reveal' }, { type: 'next' }, text(5001))).toThrow(GameError);
+  });
+
+  it('multiple choice has no extra time', () => {
+    const mc = run(gameWith({ type: 'questions', items: [item('a', 1990, { questions: [{ id: 'q', text: 'Vem?', answer: 'A', wrongs: ['B', 'C', 'D'] }] })] }), { type: 'play' }, { type: 'openAnswers', now: 0 });
+    expect(() => applyAction(mc, { type: 'submitTexts', teamId: 'a', texts: { q: 'A' }, now: mc.answersClosesAt! + 1 })).toThrow(/Tiden/);
+    expect(() => run(mc, { type: 'closeAnswers', now: 5000 }, { type: 'submitTexts', teamId: 'a', texts: { q: 'A' }, now: 5001 })).toThrow(GameError);
+  });
+
+  it('counts the reveals, and undo does not count backwards', () => {
+    const s = run(answering(), { type: 'reveal' });
+    expect(publicView(s).revealCount).toBe(1);
+    const undone = run(s, { type: 'undo', now: 1 });
+    expect([undone.phase, publicView(undone).revealCount]).toEqual(['answering', 1]);
   });
 
   it('judging after reveal adjusts the score', () => {
