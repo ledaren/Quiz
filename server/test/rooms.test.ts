@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -24,8 +24,8 @@ afterEach(async () => {
   servers = []; sockets = [];
 });
 
-async function boot(dataDir = mkdtempSync(join(tmpdir(), 'julquiz-'))) {
-  const srv = await startServer({ port: 0, dataDir, backOnSilence: false });
+async function boot(dataDir = mkdtempSync(join(tmpdir(), 'julquiz-')), disconnectGraceMs = 0) {
+  const srv = await startServer({ port: 0, dataDir, backOnSilence: false, disconnectGraceMs });
   servers.push(srv);
   return { srv, dataDir };
 }
@@ -49,6 +49,37 @@ async function setup(port: number) {
 }
 
 describe('rooms over sockets', () => {
+  it('a phone that is gone for a moment keeps its team in the question', async () => {
+    const { srv } = await boot(undefined, 300);
+    const { code } = await setup(srv.port);
+    const phone = connect(srv.port);
+    const a = await call(phone, 'team:join', { code, name: 'Tomtarna', color: 'red' });
+    const online = () => srv.rooms.get(code).state.teams[0].connected;
+    phone.close();
+    await new Promise(r => setTimeout(r, 100));
+    expect(online()).toBe(true);
+    const back = connect(srv.port);
+    await call(back, 'team:join', { code, name: 'Tomtarna', color: 'red', token: a.token });
+    await new Promise(r => setTimeout(r, 400));
+    expect(online()).toBe(true);
+    back.close();
+    await vi.waitFor(() => expect(online()).toBe(false), 3000);
+  });
+
+  it('stops PIN guessing, but the quizmaster can reconnect', async () => {
+    const { srv } = await boot();
+    const { host, code } = await setup(srv.port);
+    const { token } = await call(host, 'host:auth', { code, pin: '1234' });
+    const guess = (pin: string, t?: string) => call(connect(srv.port), 'host:auth', { code: code.toLowerCase(), pin, token: t });
+    // Samma fel PIN om och om igen räknas en gång.
+    for (let i = 0; i < 12; i++) expect((await guess('0000')).error).toBe('Fel PIN');
+    for (let i = 1; i < 10; i++) expect((await guess(`000${i}`)).error).toBe('Fel PIN');
+    expect((await guess('1234')).error).toMatch(/För många fel PIN/);
+    expect((await guess('1234', 'påhittat')).error).toMatch(/För många fel PIN/);
+    expect((await guess('1234', token)).ok).toBe(true);
+    expect((await guess('9999', token)).error).toBe('Fel PIN');
+  });
+
   it('teams join and host sees them', async () => {
     const { srv } = await boot();
     const { host, code } = await setup(srv.port);

@@ -128,12 +128,18 @@ function undoLast(s: GameState, now: number): GameState {
   if (s.video) r.video = s.video; else delete r.video;
   for (const t of r.teams) {
     const cur = s.teams.find(x => x.id === t.id);
-    if (cur) Object.assign(t, { connected: cur.connected, name: cur.name, color: cur.color });
+    if (!cur) continue;
+    Object.assign(t, { connected: cur.connected, name: cur.name, color: cur.color });
+    // Maskot och motto är lagets egna val, som namnet.
+    if (cur.mascot) t.mascot = cur.mascot; else delete t.mascot;
+    if (cur.motto) t.motto = cur.motto; else delete t.motto;
   }
   for (const t of s.teams) {
     if (r.teams.some(x => x.id === t.id)) continue;
     r.teams.push({ ...t, score: t.score });
     r.powerups[t.id] = { ...s.powerups[t.id] };
+    // Laget gick med efter steget: det behöver rundans startläge (startkort, säck), som när det gick med.
+    if (r.phase !== 'lobby' && r.phase !== 'finished') rulesFor(r).onJoin?.(r, t.id);
   }
   if (r.phase === 'answering' && (r.answersClosesAt ?? 0) <= now) {
     r.phase = 'playing';

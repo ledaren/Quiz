@@ -28,7 +28,7 @@ export interface SpotifyDevice { id: string; name: string; type: string; isActiv
 
 export interface ClientToServer {
   'host:create': (p: { quiz: unknown; pin: string }, ack: Ack<{ code: string }>) => void;
-  'host:auth': (p: { code: string; pin: string }, ack: Ack) => void;
+  'host:auth': (p: { code: string; pin: string; token?: string }, ack: Ack<{ token: string }>) => void;
   'host:action': (p: { code: string; action: HostActionIn }, ack: Ack) => void;
   'host:spotify': (p: { code: string; tokens: SpotifyTokensIn }, ack: Ack) => void;
   'host:devices': (p: { code: string }, ack: Ack<{ devices: SpotifyDevice[]; deviceId?: string }>) => void;

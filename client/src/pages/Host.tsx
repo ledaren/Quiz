@@ -171,7 +171,10 @@ export default function Host() {
   const auth = useCallback(async (p: string) => {
     if (!p) return;
     try {
-      await call('host:auth', { code, pin: p });
+      // Kvittot från förra inloggningen gör att en återanslutning går förbi spärren mot PIN-gissning.
+      const token = sessionStorage.getItem(`julquiz:host:${code}`) ?? undefined;
+      const r = await call<{ token: string }>('host:auth', { code, pin: p, token });
+      if (r.token) sessionStorage.setItem(`julquiz:host:${code}`, r.token);
       sessionStorage.setItem(`julquiz:pin:${code}`, p);
       setAuthed(true); setError('');
       const pending = takePendingTokens();

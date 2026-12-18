@@ -37,6 +37,23 @@ describe('undo', () => {
     expect(u.teams.find(t => t.id === 'a')!.connected).toBe(false);
   });
 
+  it('undo keeps mascot and motto chosen after the step', () => {
+    const join = (extra: object): Action => ({ type: 'join', teamId: 'a', name: 'A', color: 'lingon', ...extra });
+    const u = run(answered(), { type: 'reveal' }, join({ mascot: 'ren', motto: 'Hej' }), undo());
+    expect(u.teams[0]).toMatchObject({ mascot: 'ren', motto: 'Hej' });
+    expect(run(answered(), join({ motto: 'Hej' }), { type: 'reveal' }, join({}), undo()).teams[0].motto).toBeUndefined();
+  });
+
+  it('a team that joined after the step gets its start card and sack', () => {
+    const c: Action = { type: 'join', teamId: 'c', name: 'C', color: 'gran' };
+    const tl = gameWith({ type: 'timeline', items: [item('s', 1990), item('x', 1984), item('y', 2000)] });
+    expect(run(tl, { type: 'play', now: 0 }, c, undo()).timelines.c).toEqual([1990]);
+    const q = (id: string) => ({ id, questions: [{ id: 'q', text: 'F?', answer: 'R', wrongs: ['1', '2', '3'] }] });
+    const sack = run(gameWith({ type: 'sack', items: [q('1'), q('2')] }), { type: 'play', now: 0 }, c, undo());
+    expect(sack.sack!.c).toEqual({ pot: 0, status: 'in' });
+    expect(() => run(sack, { type: 'play', now: 2 }, { type: 'submitTexts', teamId: 'c', texts: { q: 'R' }, now: 3 })).not.toThrow();
+  });
+
   it('undo keeps sfx and video', () => {
     const g = gameWith({ type: 'nearYear', items: [item('x', 1990, { video: 'https://youtu.be/dQw4w9WgXcQ' })] });
     const s = run(g, { type: 'play' }, { type: 'setSfx', on: false, volume: 3 }, { type: 'showVideo' });

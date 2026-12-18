@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -262,6 +262,34 @@ describe('server spotify integration', () => {
     const j = await r.json();
     expect(r.status).toBe(200);
     expect(j.address === null || /^\d+\.\d+\.\d+\.\d+$/.test(j.address)).toBe(true);
+  });
+
+  it('a clip still stops after a wrong buzz, and stays silent if it was already over', async () => {
+    const calls: string[] = [];
+    const fetchFn = (async (url: string, init: RequestInit = {}) => {
+      if (init.method === 'PUT') calls.push(/(play|pause)/.exec(url.split('/').pop()!)?.[0] ?? 'annat');
+      return new Response(null, { status: 204 });
+    }) as unknown as typeof fetch;
+    srv = await startServer({ port: 0, dataDir: mkdtempSync(join(tmpdir(), 'julquiz-')), fetchFn });
+    sock = ioc(`http://127.0.0.1:${srv.port}`, { transports: ['websocket'], forceNew: true });
+    const song = (id: string) => ({ id, spotifyUri: `spotify:track:${id}`, title: id, artist: 'X', year: 1990, clipMs: 500 });
+    const { code } = await call(sock, 'host:create', { quiz: { id: 'q', title: 'Q', rounds: [{ id: 'r', type: 'intro', title: 'I', items: [song('a'), song('b')] }] }, pin: '1234' });
+    await call(sock, 'host:auth', { code, pin: '1234' });
+    await call(sock, 'host:spotify', { code, tokens });
+    for (const t of ['a', 'b', 'c']) srv.rooms.dispatch(code, { type: 'join', teamId: t, name: t, color: t });
+    await call(sock, 'host:action', { code, action: { type: 'startRound' } });
+    await call(sock, 'host:action', { code, action: { type: 'play' } });
+    await vi.waitFor(() => expect(calls).toEqual(['play']));
+    const wrongBuzz = async (teamId: string) => {
+      srv!.rooms.dispatch(code, { type: 'buzz', teamId, now: Date.now() });
+      await new Promise(r => setTimeout(r, 30));
+      await call(sock!, 'host:action', { code, action: { type: 'judgeBuzz', correct: false } });
+    };
+    await wrongBuzz('a');
+    await vi.waitFor(() => expect(calls).toEqual(['play', 'pause', 'play', 'pause']), 3000);
+    await wrongBuzz('b');
+    await new Promise(r => setTimeout(r, 100));
+    expect(calls).toEqual(['play', 'pause', 'play', 'pause', 'pause']);
   });
 
   it('a buzz pauses spotify and a wrong answer resumes it', async () => {

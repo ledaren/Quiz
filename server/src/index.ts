@@ -11,6 +11,7 @@ import {
 } from '@julquiz/shared';
 import { Store } from './store';
 import { RoomManager } from './rooms';
+import { PinGuard } from './pinGuard';
 import { SpotifyClient } from './spotify';
 import { registerEditor, tokensFrom } from './editor';
 import { currentItem, playbackFor, youtubeErrorText, type Item } from '@julquiz/shared';
@@ -29,6 +30,8 @@ export interface ServerOptions {
   musicDelayMs?: number;
   /** Backa Spela/Nästa låt en gång när musiken inte startar (standard på; tester av spelflödet utan Spotify stänger av det). */
   backOnSilence?: boolean;
+  /** Så länge en mobil får vara borta innan laget räknas som frånkopplat (standard 10 000 ms). */
+  disconnectGraceMs?: number;
 }
 export interface RunningServer { port: number; close(): Promise<void>; rooms: RoomManager; io: Server }
 
@@ -111,6 +114,14 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     return rec.deviceId ?? (rec.sharedSpotify ? editor.deviceId() : undefined);
   };
   const clipTimers = new Map<string, NodeJS.Timeout>();
+  /** Klippet som spelas: när det ska stoppas, och hur mycket som var kvar när en buzz avbröt det. */
+  const clips = new Map<string, { stop: () => void; endsAt: number; left?: number }>();
+  const startClip = (code: string, ms: number, stop: () => void) => {
+    clearTimeout(clipTimers.get(code));
+    clips.set(code, { stop, endsAt: Date.now() + ms });
+    clipTimers.set(code, setTimeout(stop, ms));
+  };
+  const disconnectTimers = new Map<string, NodeJS.Timeout>();
   // Spotify svarar OK även på låtar som inte finns och spelar då ingenting, så servern kollar efteråt.
   const playChecks = new Map<string, NodeJS.Timeout>();
   /** Rum vars senaste kontroll fortfarande gäller (ingen ny låt har startats sedan). */
@@ -211,6 +222,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
   };
   const onPlay = async (code: string, state: GameState, action?: Action) => {
     clearTimeout(clipTimers.get(code));
+    clips.delete(code);
     clearTimeout(playChecks.get(code));
     playChecksOk.delete(code);
     const item = currentItem(state);
@@ -256,14 +268,14 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
         : item.pauseMs !== undefined ? item.pauseMs - item.startMs : item.clipMs;
       if (stopAfter) {
         const at = { round: state.roundIndex, item: state.itemIndex };
-        clipTimers.set(code, setTimeout(() => {
+        startClip(code, stopAfter, () => {
           sp.pause().catch(e => notifyHost(code, 'error', errText(e)));
           // Fortsätt texten: svaren öppnas i samma stund som musiken tystnar (första gången).
           const now = rooms.get(code).state;
           if (round?.type === 'lyrics' && now.phase === 'playing' && !now.answersOpened && now.roundIndex === at.round && now.itemIndex === at.item) {
             try { rooms.dispatch(code, { type: 'openAnswers', now: Date.now() }); } catch (e) { notifyHost(code, 'error', errText(e)); }
           }
-        }, stopAfter));
+        });
       }
     } catch (e) {
       notifyHost(code, 'error', errText(e));
@@ -301,6 +313,8 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     } else if (action?.type === 'buzz' || pauseStarted || action?.type === 'showVideo') {
       playlistOn.delete(code);
       clearTimeout(clipTimers.get(code));
+      const clip = clips.get(code);
+      if (clip) clip.left ??= Math.max(0, clip.endsAt - Date.now());
       clearTimeout(musicTimers.get(code));
       spotifyFor(code)?.pause().catch(e => notifyHost(code, 'error', errText(e)));
     }
@@ -317,7 +331,10 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
       if (sp) void sp.pause().then(() => restoreVolume(code, sp)).catch(e => notifyHost(code, 'error', errText(e)));
     }
     if (action?.type === 'judgeBuzz' && !action.correct) {
-      spotifyFor(code)?.resume(deviceFor(code)).catch(e => notifyHost(code, 'error', errText(e)));
+      // Klippet spelar bara det som var kvar vid buzzen. Hade det redan tagit slut förblir det tyst.
+      const clip = clips.get(code);
+      if (clip?.left !== 0) spotifyFor(code)?.resume(deviceFor(code)).catch(e => notifyHost(code, 'error', errText(e)));
+      if (clip?.left) startClip(code, clip.left, clip.stop);
     }
     if (action?.type === 'next') {
       clearTimeout(clipTimers.get(code));
@@ -354,6 +371,8 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
   };
   const sendLater = (s: Sock, fn: () => object) => setImmediate(() => s.emit('view', stamp(fn())));
 
+  let closing = false;
+  const pinGuard = new PinGuard();
   io.on('connection', (s: Sock) => {
     s.data.hostCodes = new Set();
 
@@ -364,13 +383,13 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
       return { code };
     }));
 
-    s.on('host:auth', safe(({ code, pin }) => {
-      if (!rooms.checkPin(code, pin)) throw new Error('Fel PIN');
+    s.on('host:auth', safe(({ code, pin, token }) => {
       const c = rooms.get(code).state.code;
+      const hostToken = pinGuard.check(c, pin, token, p => rooms.checkPin(c, p));
       s.data.hostCodes.add(c);
       s.join(`host:${c}`);
       sendLater(s, () => hostView(rooms.get(c).state));
-      return {};
+      return { token: hostToken };
     }));
 
     s.on('host:action', safe(({ code, action }) => {
@@ -518,13 +537,19 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
       return {};
     }));
 
-    s.on('disconnect', async () => {
+    // En mobil som bara tappar nätet en stund ska inte räknas bort: då stängs frågan för laget när de andra har svarat.
+    s.on('disconnect', () => {
       const t = s.data.team;
-      if (!t) return;
-      try {
-        const left = await io.in(`team:${t.code}:${t.teamId}`).fetchSockets();
-        if (left.length === 0) rooms.dispatch(t.code, { type: 'setConnected', teamId: t.teamId, connected: false });
-      } catch { /* servern stängs */ }
+      if (!t || closing) return;
+      const room = `team:${t.code}:${t.teamId}`;
+      clearTimeout(disconnectTimers.get(room));
+      disconnectTimers.set(room, setTimeout(async () => {
+        disconnectTimers.delete(room);
+        try {
+          const left = await io.in(room).fetchSockets();
+          if (left.length === 0) rooms.dispatch(t.code, { type: 'setConnected', teamId: t.teamId, connected: false });
+        } catch { /* servern stängs */ }
+      }, opts.disconnectGraceMs ?? 10_000));
     });
   });
 
@@ -532,7 +557,9 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
   return {
     port, rooms, io: io as unknown as Server,
     async close() {
+      closing = true;
       rooms.close();
+      disconnectTimers.forEach(t => clearTimeout(t));
       clipTimers.forEach(t => clearTimeout(t));
       playChecks.forEach(t => clearTimeout(t));
       await new Promise<void>(r => io.close(() => r()));
