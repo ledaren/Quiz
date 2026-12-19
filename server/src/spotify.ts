@@ -61,7 +61,12 @@ export class SpotifyClient {
   /** Fortsätter där musiken pausades. */
   async resume(deviceId?: string): Promise<void> {
     const q = deviceId ? `?device_id=${encodeURIComponent(deviceId)}` : '';
-    await this.call('PUT', `/me/player/play${q}`);
+    try {
+      await this.call('PUT', `/me/player/play${q}`);
+    } catch (e) {
+      // Musiken spelar redan (någon tryckte i Spotify); då är målet nått.
+      if (!/Restriction violated/i.test(String((e as Error).message))) throw e;
+    }
   }
 
   async pause(): Promise<void> {

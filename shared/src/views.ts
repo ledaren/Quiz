@@ -253,8 +253,6 @@ export interface HostView extends PublicView {
   awards: Record<string, number>;
   /** det finns ett steg att ångra */
   canUndo: boolean;
-  /** quizet har bakgrundsmusik (spellista) */
-  hasMusic: boolean;
   /** finalen: avslöjandeordningen och hur många som visats */
   finalOrder?: string[];
   finalShown?: number;
@@ -592,7 +590,6 @@ export function hostView(s: GameState): HostView {
     allClueGuesses: structuredClone(s.clueGuesses ?? {}),
     wagers: { ...s.wagers },
     canUndo: !!s.undo,
-    hasMusic: !!s.quiz.backgroundMusic,
     ...(s.finalOrder ? { finalOrder: [...s.finalOrder], finalShown: s.finalShown ?? 0 } : {}),
     ...(s.phase === 'finished' ? { roundTimes: s.quiz.rounds.map((r, i) => ({ title: r.title, seconds: s.roundSeconds?.[i] ?? undefined, estimate: estimateRound(r).seconds })) } : {}),
   };

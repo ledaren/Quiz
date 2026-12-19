@@ -34,6 +34,11 @@ export interface ClientToServer {
   'host:devices': (p: { code: string }, ack: Ack<{ devices: SpotifyDevice[]; deviceId?: string }>) => void;
   'host:setDevice': (p: { code: string; deviceId: string }, ack: Ack) => void;
   'host:pause': (p: { code: string }, ack: Ack) => void;
+  'host:musicStatus': (p: { code: string }, ack: Ack<{ music: HostMusic }>) => void;
+  /** Fortsätter där musiken pausades (ett klipp med stopptid spelar bara det som är kvar). */
+  'host:resume': (p: { code: string }, ack: Ack) => void;
+  /** Sätter väntemusikens spellista för det här spelet (länk eller spotify:playlist:…). */
+  'host:playlist': (p: { code: string; playlist: string }, ack: Ack) => void;
   'host:music': (p: { code: string; on: boolean }, ack: Ack) => void;
   /** Ljudkollen i lobbyn: några sekunder av quizets första låt på högtalaren och en effekt på TV:n. */
   'host:soundcheck': (p: { code: string }, ack: Ack<SoundCheck>) => void;
@@ -51,8 +56,19 @@ export interface SoundCheck {
   tv: { ok: boolean; text: string };
 }
 
+/** Musiken just nu. Går bara till quizmastern: `label` är låtens titel, alltså facit. */
+export interface HostMusic {
+  spotify: boolean;
+  playlist: boolean;
+  /** ended: klippet är slut och kan bara spelas om från början. */
+  state: 'off' | 'playing' | 'paused' | 'ended';
+  what?: 'song' | 'playlist';
+  label?: string;
+}
+
 export interface ServerToClient {
   view: (v: unknown) => void;
+  music: (m: HostMusic) => void;
   notice: (n: { level: 'info' | 'error'; text: string }) => void;
   /** TV:n spelar en testeffekt och svarar om ljudet är upplåst (Starta TV-vyn är tryckt). */
   soundcheck: (ack: (r: { started: boolean }) => void) => void;

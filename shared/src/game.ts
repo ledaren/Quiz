@@ -124,6 +124,8 @@ function undoLast(s: GameState, now: number): GameState {
     if (r.grinch && s.grinch?.steal && r.grinch.teamId === s.grinch.teamId && !r.grinch.pending) r.grinch.steal = { ...s.grinch.steal };
   }
   r.sfx = s.sfx;
+  // Quizet ändras bara när quizmastern väljer väntemusik; det valet ska inte ångras på köpet.
+  r.quiz = s.quiz;
   r.videoSeq = s.videoSeq;
   if (s.revealCount !== undefined) r.revealCount = s.revealCount;
   if (s.video) r.video = s.video; else delete r.video;

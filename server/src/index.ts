@@ -7,14 +7,14 @@ import { fileURLToPath } from 'node:url';
 import { Server, type Socket } from 'socket.io';
 import {
   HOST_ACTIONS, SERVER_CLOCK, MAX_TEAMS, POWERUP_KINDS, TEAM_ACTIONS, hostView, publicView, teamView, type PowerupKind,
-  type Action, type Ack, type ClientToServer, type GameState, type ServerToClient, type SoundCheck,
+  type Action, type Ack, type ClientToServer, type GameState, type HostMusic, type ServerToClient, type SoundCheck,
 } from '@julquiz/shared';
 import { Store } from './store';
 import { RoomManager } from './rooms';
 import { PinGuard } from './pinGuard';
 import { SpotifyClient } from './spotify';
 import { registerEditor, tokensFrom } from './editor';
-import { currentItem, playbackFor, youtubeErrorText, type Item } from '@julquiz/shared';
+import { currentItem, playbackFor, playlistUri, youtubeErrorText, type Item } from '@julquiz/shared';
 import { join } from 'node:path';
 
 export interface ServerOptions {
@@ -93,6 +93,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     io.to(`host:${code}`).emit('view', stamp(hostView(state)));
     io.to(`screen:${code}`).emit('view', stamp(publicView(state)));
     for (const t of state.teams) io.to(`team:${code}:${t.id}`).emit('view', stamp(teamView(state, t.id)));
+    sendMusic(code, state);
   };
   const editor = registerEditor(app, store, { createRoom: (quiz, pin) => rooms.create(quiz, pin, { sharedSpotify: true }), fetchFn: opts.fetchFn, initialPassword: opts.editorPassword, mediaDir });
   const notifyHost = (code: string, level: 'info' | 'error', text: string) => io.to(`host:${code}`).emit('notice', { level, text });
@@ -113,13 +114,41 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     const rec = rooms.get(code);
     return rec.deviceId ?? (rec.sharedSpotify ? editor.deviceId() : undefined);
   };
+  /** Det som servern senast startade. `held`: quizmastern pausade själv, så nästa ledtråd startar det inte igen. */
+  interface Sound { what: 'song' | 'playlist'; state: 'playing' | 'paused' | 'ended'; label?: string; held?: boolean }
+  const sounds = new Map<string, Sound>();
+  /** Musikläget går bara till quizmastern: låtens titel är facit. */
+  const musicStatus = (code: string, state: GameState): HostMusic => {
+    const s = sounds.get(code);
+    return {
+      spotify: !!spotifyFor(code), playlist: !!state.quiz.backgroundMusic,
+      // Efter facit får ett klipp som tagit slut spela vidare; före facit hade det avslöjat svaret.
+      state: !s ? 'off' : s.state === 'ended' && state.phase === 'revealed' ? 'paused' : s.state,
+      ...(s ? { what: s.what } : {}), ...(s?.label ? { label: s.label } : {}),
+    };
+  };
+  const sendMusic = (code: string, state: GameState) => { io.to(`host:${code}`).emit('music', musicStatus(code, state)); };
+  const setSound = (code: string, sound: Sound | undefined) => {
+    if (sound) sounds.set(code, sound); else sounds.delete(code);
+    sendMusic(code, rooms.get(code).state);
+  };
+  /** Räknas upp vid varje ny musikorder, så att ett långsamt svar från Spotify inte skriver över en senare order. */
+  const orders = new Map<string, number>();
+  const newOrder = (code: string) => { const n = (orders.get(code) ?? 0) + 1; orders.set(code, n); return () => orders.get(code) === n; };
+
   const clipTimers = new Map<string, NodeJS.Timeout>();
-  /** Klippet som spelas: när det ska stoppas, och hur mycket som var kvar när en buzz avbröt det. */
+  /** Klippet som spelas: när det ska stoppas, och hur mycket som är kvar när det är pausat (eller inte har hunnit starta). */
   const clips = new Map<string, { stop: () => void; endsAt: number; left?: number }>();
   const startClip = (code: string, ms: number, stop: () => void) => {
     clearTimeout(clipTimers.get(code));
-    clips.set(code, { stop, endsAt: Date.now() + ms });
-    clipTimers.set(code, setTimeout(stop, ms));
+    const clip: { stop: () => void; endsAt: number; left?: number } = { stop, endsAt: Date.now() + ms };
+    clips.set(code, clip);
+    clipTimers.set(code, setTimeout(() => {
+      clip.left = 0;
+      const s = sounds.get(code);
+      if (s) setSound(code, { ...s, state: 'ended' });
+      stop();
+    }, ms));
   };
   const disconnectTimers = new Map<string, NodeJS.Timeout>();
   // Spotify svarar OK även på låtar som inte finns och spelar då ingenting, så servern kollar efteråt.
@@ -146,35 +175,88 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
   // Bakgrundsmusik (quizets spellista) i lobbyn, pausen och efter slutet, på sänkt volym.
   const MUSIC_LEVEL = 0.65;
   const musicTimers = new Map<string, NodeJS.Timeout>();
-  /** Rum där spellistan spelar just nu (så att Vart är vi på väg inte börjar om den på varje steg). */
-  const playlistOn = new Set<string>();
   /** Startar bakgrundsmusiken. Returnerar false om quizet inte har någon (eller Spotify saknas). */
   const startMusic = async (code: string): Promise<boolean> => {
-    clearTimeout(musicTimers.get(code));
-    clearTimeout(clipTimers.get(code));
-    const rec = rooms.get(code);
-    const uri = rec.state.quiz.backgroundMusic;
+    const uri = rooms.get(code).state.quiz.backgroundMusic;
     const sp = spotifyFor(code);
     if (!uri || !sp) return false;
+    const current = newOrder(code);
+    clearSound(code);
+    setSound(code, { what: 'playlist', state: 'playing' });
     try {
       await sp.playContext(uri, deviceFor(code));
-      playlistOn.add(code);
-      // Sänk bara en gång: är volymen redan sänkt sparas inte den sänkta som "riktig".
-      if (rooms.get(code).musicVolume === undefined) {
-        const v = await sp.volume().catch(() => undefined);
-        if (v !== undefined && v > 0) {
-          rooms.update(code, r => { r.musicVolume = v; });
-          await sp.setVolume(v * MUSIC_LEVEL, deviceFor(code)).catch(() => {});
-        }
-      }
+      if (!current()) return true;
+      await lower(code, sp, MUSIC_LEVEL, current);
     } catch (e) {
+      if (current()) setSound(code, undefined);
       notifyHost(code, 'error', errText(e));
     }
     return true;
   };
+  /** Glömmer klippet, väntande starter och låtkontrollen från det som spelade förut. */
+  const clearSound = (code: string) => {
+    clearTimeout(musicTimers.get(code));
+    clearTimeout(clipTimers.get(code));
+    clips.delete(code);
+    clearTimeout(playChecks.get(code));
+    playChecksOk.delete(code);
+  };
+  /** Sänker volymen. Är den redan sänkt händer inget, så att den sänkta aldrig sparas som den riktiga. */
+  const lower = async (code: string, sp: SpotifyClient, level: number, current: () => boolean = () => true) => {
+    if (rooms.get(code).musicVolume !== undefined) return;
+    const v = await sp.volume().catch(() => undefined);
+    if (v === undefined || v <= 0 || !current() || rooms.get(code).musicVolume !== undefined) return;
+    rooms.update(code, r => { r.musicVolume = v; });
+    await sp.setVolume(v * level, deviceFor(code)).catch(() => {});
+  };
+  /** Pausar så att musiken kan fortsätta där den stannade. Ett klipp kommer ihåg hur mycket som är kvar. */
+  const pauseSound = async (code: string, held = false) => {
+    newOrder(code);
+    clearTimeout(clipTimers.get(code));
+    clearTimeout(musicTimers.get(code));
+    const clip = clips.get(code);
+    if (clip) clip.left ??= Math.max(0, clip.endsAt - Date.now());
+    const s = sounds.get(code);
+    if (s && s.state !== 'ended') setSound(code, { ...s, state: clip?.left === 0 ? 'ended' : 'paused', held: held || s.held });
+    await spotifyFor(code)?.pause();
+  };
+  /** Fortsätter där musiken pausades. Ett klipp med stopptid spelar bara det som är kvar. */
+  const resumeSound = async (code: string) => {
+    const s = sounds.get(code);
+    const sp = spotifyFor(code);
+    if (!sp) throw new Error('Koppla Spotify först');
+    if (!s) throw new Error('Det finns ingen pausad musik att fortsätta');
+    if (s.state === 'playing') return;
+    const clip = clips.get(code);
+    if (clip?.left === 0) {
+      if (rooms.get(code).state.phase !== 'revealed') throw new Error('Klippet är slut – tryck Spela igen för att höra det en gång till');
+      clips.delete(code);
+    }
+    const current = newOrder(code);
+    setSound(code, { ...s, state: 'playing', held: false });
+    try {
+      await sp.resume(deviceFor(code));
+    } catch (e) {
+      if (current()) setSound(code, s);
+      throw e;
+    }
+    if (!current()) return;
+    if (clip?.left) startClip(code, clip.left, clip.stop);
+    if (s.what === 'playlist') await lower(code, sp, MUSIC_LEVEL, current);
+  };
+  /** Tystnad: inget finns kvar att fortsätta, och volymen är tillbaka. */
+  const stopSound = async (code: string) => {
+    newOrder(code);
+    clearSound(code);
+    setSound(code, undefined);
+    const sp = spotifyFor(code);
+    if (!sp) return;
+    await sp.pause();
+    // Hann väntemusiken starta under tiden ska den ligga kvar på sin låga volym.
+    if (sounds.get(code)?.what !== 'playlist') await restoreVolume(code, sp);
+  };
   /** Återställer volymen som bakgrundsmusiken sänkte. */
   const restoreVolume = async (code: string, sp: SpotifyClient) => {
-    clearTimeout(musicTimers.get(code));
     const v = rooms.get(code).musicVolume;
     if (v === undefined) return;
     rooms.update(code, r => { delete r.musicVolume; });
@@ -183,13 +265,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
 
   // Låt + följdfrågor: musiken sänks medan en fråga är öppen, så att lagen kan läsa och prata.
   const DUCK_LEVEL = 0.6;
-  const duck = async (code: string, sp: SpotifyClient) => {
-    if (rooms.get(code).musicVolume !== undefined) return;
-    const v = await sp.volume().catch(() => undefined);
-    if (v === undefined || v <= 0 || rooms.get(code).musicVolume !== undefined) return;
-    rooms.update(code, r => { r.musicVolume = v; });
-    await sp.setVolume(v * DUCK_LEVEL, deviceFor(code)).catch(() => {});
-  };
+  const duck = (code: string, sp: SpotifyClient) => lower(code, sp, DUCK_LEVEL);
   const questionOpen = (state: GameState) => state.quiz.rounds[state.roundIndex]?.type === 'questions' && state.phase === 'answering' && !state.intermission;
 
   const LYRICS_LEAD_MS = 3000;
@@ -221,10 +297,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     }
   };
   const onPlay = async (code: string, state: GameState, action?: Action) => {
-    clearTimeout(clipTimers.get(code));
-    clips.delete(code);
-    clearTimeout(playChecks.get(code));
-    playChecksOk.delete(code);
+    const fail = (e: unknown) => notifyHost(code, 'error', errText(e));
     const item = currentItem(state);
     const sp = spotifyFor(code);
     if (!item) return;
@@ -239,46 +312,55 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     const travelMusic = round?.type === 'journey' && state.phase === 'playing';
     // Finalen: musiken spelar medan lagen funderar, och tystnar när svaren stängs.
     const finalMusic = round?.type === 'final' && (state.phase === 'answering' || (state.phase === 'playing' && !state.answersOpened));
+    // Tomtesäcken: musiken spelar genom hela rundan, medan lagen svarar och väljer.
+    const sackMusic = round?.type === 'sack';
     if (!uri) {
-      // Resmusiken spelar vidare från steg till steg utan att börja om.
-      if (travelMusic && state.quiz.backgroundMusic && playlistOn.has(code)) return;
-      if ((filmMusic || travelMusic || finalMusic) && state.quiz.backgroundMusic && await startMusic(code)) return;
-      playlistOn.delete(code);
+      // Väntemusiken spelar vidare från steg till steg utan att börja om, och förblir tyst om quizmastern har pausat den.
+      const now = sounds.get(code);
+      if (now?.what === 'playlist' && (now.state === 'playing' || now.held)) return;
+      if ((filmMusic || travelMusic || finalMusic || sackMusic) && await startMusic(code)) return;
       // Annars tystnad, och låten från förra facit ska tystna.
-      sp?.pause().catch(e => notifyHost(code, 'error', errText(e)));
+      stopSound(code).catch(fail);
       return;
     }
     if (!sp) return playFailed(code, state, action, 'Koppla Spotify först för att spela låtar', true);
+    const current = newOrder(code);
+    clearSound(code);
+    // Efter facit spelas låten vidare så att alla får höra fortsättningen.
+    // Steg-intro: varje steg spelar ett allt längre klipp från samma ställe.
+    // Fortsätt texten pausar vid pauseMs; annars ev. klipplängd.
+    const stopAfter = state.phase === 'revealed' ? undefined
+      : round?.type === 'snippet' ? round.settings.snippetSteps[state.clueStep]
+      : item.pauseMs !== undefined ? item.pauseMs - item.startMs : item.clipMs;
+    const stop = () => {
+      sp.pause().catch(fail);
+      // Fortsätt texten: svaren öppnas i samma stund som musiken tystnar (första gången).
+      const now = rooms.get(code).state;
+      if (round?.type === 'lyrics' && now.phase === 'playing' && !now.answersOpened && now.roundIndex === state.roundIndex && now.itemIndex === state.itemIndex) {
+        try { rooms.dispatch(code, { type: 'openAnswers', now: Date.now() }); } catch (e) { fail(e); }
+      }
+    };
+    // Klippet finns redan innan Spotify har svarat: pausar quizmastern under tiden är hela klippet kvar.
+    if (stopAfter) clips.set(code, { stop, endsAt: 0, left: stopAfter });
+    const label = round?.type === 'journey' ? item.steps?.[state.clueStep]?.song : [item.artist, item.title].filter(Boolean).join(' – ');
+    setSound(code, { what: 'song', state: 'playing', ...(label ? { label } : {}) });
     try {
-      playlistOn.delete(code);
       await restoreVolume(code, sp);
+      if (!current()) return;
       try {
         await sp.play(uri, startMs, deviceFor(code));
       } catch (e) {
+        if (current()) { clips.delete(code); setSound(code, undefined); }
         return playFailed(code, state, action, `Musiken startade inte: ${errText(e)}`);
       }
+      // Pausad eller stoppad medan Spotify startade låten: se till att det blev tyst.
+      if (!current()) { if (sounds.get(code)?.state !== 'playing') sp.pause().catch(fail); return; }
       checkPlaying(code, sp, { ...item, spotifyUri: uri });
+      if (stopAfter) startClip(code, stopAfter, stop);
       // Första frågan öppnades när låten startade.
       if (questionOpen(state) || filmMusic) await duck(code, sp);
-      // Fortsätt texten pausar vid pauseMs; annars ev. klipplängd.
-      // Efter facit spelas låten vidare så att alla får höra fortsättningen.
-      // Steg-intro: varje steg spelar ett allt längre klipp från samma ställe.
-      const stopAfter = state.phase === 'revealed' ? undefined
-        : round?.type === 'snippet' ? round.settings.snippetSteps[state.clueStep]
-        : item.pauseMs !== undefined ? item.pauseMs - item.startMs : item.clipMs;
-      if (stopAfter) {
-        const at = { round: state.roundIndex, item: state.itemIndex };
-        startClip(code, stopAfter, () => {
-          sp.pause().catch(e => notifyHost(code, 'error', errText(e)));
-          // Fortsätt texten: svaren öppnas i samma stund som musiken tystnar (första gången).
-          const now = rooms.get(code).state;
-          if (round?.type === 'lyrics' && now.phase === 'playing' && !now.answersOpened && now.roundIndex === at.round && now.itemIndex === at.item) {
-            try { rooms.dispatch(code, { type: 'openAnswers', now: Date.now() }); } catch (e) { notifyHost(code, 'error', errText(e)); }
-          }
-        });
-      }
     } catch (e) {
-      notifyHost(code, 'error', errText(e));
+      fail(e);
     }
   };
   const rooms = new RoomManager(store, (code, state, action) => {
@@ -293,30 +375,24 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     if (action?.type === 'reveal' && state.quiz.rounds[state.roundIndex]?.type === 'lyrics') void onPlay(code, state);
     // Steg-intro: vid facit spelas låten från början, utan stopp (av quizmastern eller när alla har gissat).
     if (state.quiz.rounds[state.roundIndex]?.type === 'snippet' && state.phase === 'revealed' && (action?.type === 'reveal' || action?.type === 'guessClue')) void onPlay(code, state);
-    // Finalen: bakgrundsmusiken tystnar när svaren stängs (av tiden eller quizmastern), så att trumvirveln får ta plats.
-    if (state.quiz.rounds[state.roundIndex]?.type === 'final' && state.answersOpened && state.phase !== 'answering' && playlistOn.has(code)) {
-      const sp = spotifyFor(code);
-      playlistOn.delete(code);
-      if (sp) void sp.pause().then(() => restoreVolume(code, sp)).catch(e => notifyHost(code, 'error', errText(e)));
-    }
+    const fail = (e: unknown) => notifyHost(code, 'error', errText(e));
+    const playlistOn = sounds.get(code)?.what === 'playlist';
+    // Finalen: väntemusiken tystnar när svaren stängs (av tiden eller quizmastern), så att trumvirveln får ta plats.
+    // Bara just då: startar quizmastern den igen under rättningen får den spela.
+    if (state.quiz.rounds[state.roundIndex]?.type === 'final' && was === 'answering' && state.phase !== 'answering' && playlistOn) stopSound(code).catch(fail);
     // Gissa filmen: musiken tystnar vid facit.
-    if (action?.type === 'reveal' && state.quiz.rounds[state.roundIndex]?.type === 'film') {
-      const sp = spotifyFor(code);
-      playlistOn.delete(code);
-      if (sp) void sp.pause().then(() => restoreVolume(code, sp)).catch(e => notifyHost(code, 'error', errText(e)));
-    }
+    if (action?.type === 'reveal' && state.quiz.rounds[state.roundIndex]?.type === 'film') stopSound(code).catch(fail);
     // Pausen börjar av quizmastern eller av körschemat (Nästa runda med paus före).
     const pauseStarted = action?.type === 'startIntermission' || (action?.type === 'next' && !!state.intermission);
     if (pauseStarted && state.quiz.backgroundMusic) {
       // Pausen får bakgrundsmusik i stället för tystnad.
       void startMusic(code);
+    } else if (action?.type === 'next' && (state.phase === 'roundIntro' || state.phase === 'finished')) {
+      // Ny runda eller slut: låten från förra rundan ska inte följa med.
+      if (sounds.get(code)?.state === 'playing') stopSound(code).catch(fail);
+      else { clearSound(code); setSound(code, undefined); }
     } else if (action?.type === 'buzz' || pauseStarted || action?.type === 'showVideo') {
-      playlistOn.delete(code);
-      clearTimeout(clipTimers.get(code));
-      const clip = clips.get(code);
-      if (clip) clip.left ??= Math.max(0, clip.endsAt - Date.now());
-      clearTimeout(musicTimers.get(code));
-      spotifyFor(code)?.pause().catch(e => notifyHost(code, 'error', errText(e)));
+      pauseSound(code).catch(fail);
     }
     if (action?.type === 'next' && state.phase === 'finished' && state.quiz.backgroundMusic) {
       // Fanfaren och applåden först, sedan musik medan alla firar.
@@ -324,27 +400,16 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
       musicTimers.set(code, setTimeout(() => { void startMusic(code); }, opts.musicDelayMs ?? 7000));
     }
     if (action?.type === 'undo') clearTimeout(musicTimers.get(code));
-    if (action?.type === 'endIntermission' && state.quiz.backgroundMusic && state.phase !== 'roundIntro') {
-      // Pausen mitt i en runda: musiken tystnar när spelet fortsätter (inför en ny runda får den spela under introt).
-      const sp = spotifyFor(code);
-      playlistOn.delete(code);
-      if (sp) void sp.pause().then(() => restoreVolume(code, sp)).catch(e => notifyHost(code, 'error', errText(e)));
-    }
-    if (action?.type === 'judgeBuzz' && !action.correct) {
-      // Klippet spelar bara det som var kvar vid buzzen. Hade det redan tagit slut förblir det tyst.
-      const clip = clips.get(code);
-      if (clip?.left !== 0) spotifyFor(code)?.resume(deviceFor(code)).catch(e => notifyHost(code, 'error', errText(e)));
-      if (clip?.left) startClip(code, clip.left, clip.stop);
-    }
-    if (action?.type === 'next') {
-      clearTimeout(clipTimers.get(code));
-      if (state.phase === 'playing' || state.phase === 'answering') void onPlay(code, state, action); // nästa låt i rundan startar direkt
-    }
+    // Pausen mitt i en runda: musiken tystnar när spelet fortsätter (inför en ny runda får den spela under introt).
+    if (action?.type === 'endIntermission' && playlistOn && state.phase !== 'roundIntro') stopSound(code).catch(fail);
+    // Klippet spelar bara det som var kvar vid buzzen. Hade det redan tagit slut förblir det tyst.
+    if (action?.type === 'judgeBuzz' && !action.correct && sounds.has(code) && clips.get(code)?.left !== 0) resumeSound(code).catch(fail);
+    if (action?.type === 'next' && (state.phase === 'playing' || state.phase === 'answering')) void onPlay(code, state, action); // nästa låt i rundan startar direkt
     if (state.quiz.rounds[state.roundIndex]?.type === 'questions' && !state.intermission && action && action.type !== 'play' && action.type !== 'next') {
       // Play och next sänker själva efter att låten startat (onPlay).
       const sp = spotifyFor(code);
       if (sp && questionOpen(state)) void duck(code, sp);
-      else if (sp && (state.phase === 'playing' || state.phase === 'revealed') && rooms.get(code).musicVolume !== undefined) void restoreVolume(code, sp);
+      else if (sp && (state.phase === 'playing' || state.phase === 'revealed') && sounds.get(code)?.what !== 'playlist' && rooms.get(code).musicVolume !== undefined) void restoreVolume(code, sp);
     }
     if (action && opts.onAction) opts.onAction(code, state, action, io);
   });
@@ -405,6 +470,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
       const t = tokensFrom(tokens);
       rooms.update(c, r => { r.spotify = t; });
       spotifyClients.delete(c);
+      sendMusic(c, rooms.get(c).state);
       return {};
     }));
 
@@ -423,10 +489,27 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
 
     s.on('host:pause', safe(async ({ code }) => {
       const c = requireHost(s, code);
-      clearTimeout(clipTimers.get(c));
-      clearTimeout(musicTimers.get(c));
-      playlistOn.delete(c);
-      await spotifyFor(c)?.pause();
+      await pauseSound(c, true);
+      return {};
+    }));
+
+    s.on('host:musicStatus', safe(({ code }) => {
+      const c = requireHost(s, code);
+      return { music: musicStatus(c, rooms.get(c).state) };
+    }));
+
+    s.on('host:resume', safe(async ({ code }) => {
+      await resumeSound(requireHost(s, code));
+      return {};
+    }));
+
+    // Väntemusik mitt i kvällen: quizet saknade spellista, eller så vill quizmastern byta. Gäller bara det här spelet.
+    s.on('host:playlist', safe(({ code, playlist }) => {
+      const c = requireHost(s, code);
+      const uri = playlistUri(String(playlist ?? ''));
+      if (!uri) throw new Error('Det där är ingen spellista från Spotify. Öppna spellistan i Spotify, välj Dela och kopiera länken');
+      rooms.update(c, r => { r.state = { ...r.state, quiz: { ...r.state.quiz, backgroundMusic: uri } }; });
+      broadcast(c, rooms.get(c).state);
       return {};
     }));
 
@@ -450,16 +533,18 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
         if (!sp) return { ok: false, text: 'Spotify är inte kopplat – koppla det ovan' };
         await new Promise(r => setTimeout(r, opts.soundcheckGapMs ?? SOUNDCHECK_GAP_MS));
         try {
-          clearTimeout(clipTimers.get(c));
-          playlistOn.delete(c);
+          const current = newOrder(c);
+          clearSound(c);
+          setSound(c, { what: 'song', state: 'playing', label: song.label });
           await restoreVolume(c, sp);
           await sp.play(song.uri, song.startMs, deviceFor(c));
-          clipTimers.set(c, setTimeout(() => { sp.pause().catch(() => {}); }, SOUNDCHECK_PLAY_MS));
+          if (current()) clipTimers.set(c, setTimeout(() => { setSound(c, undefined); sp.pause().catch(() => {}); }, SOUNDCHECK_PLAY_MS));
           await new Promise(r => setTimeout(r, opts.playCheckMs ?? 2500));
           const st = await sp.playerState();
           if (st?.uri !== song.uri && st?.linkedUri !== song.uri) return { ok: false, text: `Spotify svarade, men ${song.label} spelar inte – kontrollera enheten och låten` };
           return { ok: true, text: `${song.label} spelar på högtalaren – hördes den?` };
         } catch (e) {
+          setSound(c, undefined);
           return { ok: false, text: errText(e) };
         }
       })();
@@ -473,12 +558,13 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
       if (!rooms.get(c).state.quiz.backgroundMusic) throw new Error('Quizet har ingen bakgrundsmusik – lägg till en spellista i editorn');
       const sp = spotifyFor(c);
       if (!sp) throw new Error('Koppla Spotify först');
-      if (on) await startMusic(c);
-      else {
-        clearTimeout(musicTimers.get(c));
-        await sp.pause();
+      const now = sounds.get(c);
+      if (on && now?.what === 'playlist' && now.state === 'paused') await resumeSound(c);
+      else if (on) await startMusic(c);
+      else if (now?.what === 'playlist') {
+        await pauseSound(c, true);
         await restoreVolume(c, sp);
-      }
+      } else await stopSound(c);
       return {};
     }));
 
@@ -561,6 +647,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
       rooms.close();
       disconnectTimers.forEach(t => clearTimeout(t));
       clipTimers.forEach(t => clearTimeout(t));
+      musicTimers.forEach(t => clearTimeout(t));
       playChecks.forEach(t => clearTimeout(t));
       await new Promise<void>(r => io.close(() => r()));
       await app.close().catch(() => {});

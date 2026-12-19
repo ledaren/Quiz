@@ -14,6 +14,7 @@ import { grinchScript, phoneSwapSay } from '../grinchScript';
 import { earlyCloseLabel, notWagered, notWageredLabel, skipLabel, stillWaiting } from '../earlyClose';
 import { netLine } from '../netPoints';
 import { sackWaitingFor } from '../rounds/Sack';
+import { MusicBar } from '../components/MusicBar';
 
 /** Vart är vi på väg: quizmastern är på resmålets sista ledtråd. */
 const onLastClue = (v: HostView) => (v.clueStep ?? 0) >= (v.clueCount ?? 1) - 1;
@@ -227,6 +228,9 @@ export default function Host() {
   const sorted = [...view.teams].sort((a, b) => b.score - a.score);
   const canPause = !view.intermission && (view.phase === 'roundIntro' || view.phase === 'playing' || view.phase === 'revealed');
 
+  // Alltid på samma ställe: närmast ovanför huvudknappen, i alla rundor och faser.
+  const music = <MusicBar view={view} code={code} onReplay={() => act({ type: 'play' })} onError={setNotice} />;
+
   return (
     <main className="page host">
       <header className="host-bar">
@@ -321,10 +325,6 @@ export default function Host() {
             <ul className="facit-qs">{item.questions.map(q => <li key={q.id}>{q.text} <strong>{q.answer}</strong> <span className="muted">{pointsLabel(view, q.points)}</span></li>)}</ul>
           )}
           {!view.intermission && <div className="row">
-            {view.roundType !== 'journey' && (view.roundType !== 'final' || item.spotifyUri) && (
-              <button className="btn btn-quiet" onClick={() => act({ type: 'play' })}>{view.roundType === 'film' ? 'Visa bilden' : 'Spela igen'}</button>
-            )}
-            {view.roundType !== 'film' && ((view.roundType !== 'journey' && view.roundType !== 'final') || item.spotifyUri || item.steps?.some(st => st.spotifyUri)) && <button className="btn btn-quiet" onClick={() => call('host:pause', { code }).catch(e => setNotice(e.message))}>Pausa musiken</button>}
             {item.video && !view.video && !view.intermission && (view.roundType === 'journey' ? ['revealed'] : ['roundIntro', 'playing', 'revealed']).includes(view.phase) && (
               <button className="btn btn-quiet" onClick={() => act({ type: 'showVideo' })}>Visa video</button>
             )}
@@ -379,15 +379,6 @@ export default function Host() {
       {view.phase === 'finished' && <section className="panel"><h2>Quizet är slut</h2><p>Vinnare: {winnersText(view.standings?.teams ?? []) || '–'}</p></section>}
       {view.phase === 'finished' && view.roundTimes && <RoundTimes times={view.roundTimes} />}
 
-      {view.hasMusic && (
-        <section className="panel music-panel" aria-label="Bakgrundsmusik">
-          <span><strong>Bakgrundsmusik</strong> <span className="muted">spelar av sig själv i pausen och efter slutet</span></span>
-          <span className="row">
-            <button className="btn btn-quiet" onClick={() => call('host:music', { code, on: true }).catch(e => setNotice((e as Error).message))}>Spela</button>
-            <button className="btn btn-quiet" onClick={() => call('host:music', { code, on: false }).catch(e => setNotice((e as Error).message))}>Tysta</button>
-          </span>
-        </section>
-      )}
       <section className="panel sfx-panel" aria-label="Ljudeffekter på TV:n">
         <label className="check">
           <input type="checkbox" checked={view.sfx.on} onChange={e => act({ type: 'setSfx', on: e.target.checked, volume: view.sfx.volume })} />
@@ -412,11 +403,12 @@ export default function Host() {
             {view.canUndo && <button className="btn btn-quiet" onClick={() => act({ type: 'undo' })}>Ångra</button>}
             {view.grinchWaiting && <button className="btn btn-quiet" onClick={() => act({ type: 'endIntermission' })}>Fortsätt utan entré</button>}
           </div>
+          {music}
           {view.grinchWaiting
             ? <button className="btn btn-big btn-grinch" onClick={() => act({ type: 'revealGrinch' })}>Släpp in Grinchen 😈</button>
             : <button className="btn btn-big" onClick={() => act({ type: 'endIntermission' })}>Fortsätt</button>}
         </div>
-      ) : (step || canPause || view.canUndo || view.phase === 'buzzed') && (
+      ) : (
         <div className="sticky-action">
           {/* Rundintrot: reglerna att säga högt – den som inte läser TV:n förstår ändå. */}
           {view.say && <div className="host-script"><p className="host-script-say"><span>Säg:</span> ”{view.say}”</p></div>}
@@ -426,6 +418,7 @@ export default function Host() {
               {canPause && <button className="btn btn-quiet" onClick={() => act({ type: 'startIntermission' })}>Paus – visa ställningen</button>}
             </div>
           )}
+          {music}
           {step && (() => {
             const unchecked = step.action.type === 'startRound' && !(check?.spotify.ok && check?.tv.ok);
             // Finalen: Visa frågan låser insatserna – med ett lag som inte satsat kräver den två tryck.
