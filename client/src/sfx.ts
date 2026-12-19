@@ -3,7 +3,7 @@ import type { PublicView, SfxSetting } from '@julquiz/shared';
 /** TV:ns ljudeffekter. Filerna ligger i public/sfx/. */
 export const CUES = [
   'join', 'jingle', 'buzzer', 'bonk', 'swoosh', 'tick', 'gong', 'drumroll', 'drumrollLoop', 'cymbal', 'tada', 'nobody', 'lockin',
-  'joker', 'fifty', 'applause', 'fanfare', 'grinch', 'grinchLurk', 'steal', 'heart', 'omen', 'brake',
+  'joker', 'fifty', 'applause', 'fanfare', 'grinch', 'grinchLurk', 'steal', 'heart', 'omen', 'brake', 'omenDark',
 ] as const;
 export type Cue = typeof CUES[number];
 
@@ -16,7 +16,7 @@ export const FILES: Record<Cue, string> = {
   gong: 'gong.wav', drumroll: 'drumroll.mp3', drumrollLoop: 'drumroll-loop.wav', cymbal: 'cymbal.wav', tada: 'tada.wav', nobody: 'nobody.wav', lockin: 'lockin.wav',
   joker: 'joker.wav', fifty: 'fifty.wav', applause: 'applause.mp3', fanfare: 'fanfare.wav',
   grinch: 'grinch.wav', grinchLurk: 'grinch-lurk.wav', steal: 'steal.wav', heart: 'heart.wav', omen: 'omen.wav',
-  brake: 'brake.wav',
+  brake: 'brake.wav', omenDark: 'omen-dark.wav',
 };
 
 /** Volymstegen gäller bara effekterna; musiken sänks aldrig. */
@@ -36,6 +36,8 @@ export const GAIN: Record<Cue, number> = {
   // Förebudet ska knappt höras: man ska undra om man hörde rätt. Med 0,3 hördes det inte alls i ett rum med prat.
   omen: 0.55,
   brake: 0.6,
+  // Första förebudet: det enda som ska få folk att hoppa till.
+  omenDark: 0.8,
 };
 
 /** Ljuden som väntar tills trumvirveln är slut (facit vänds fram). */

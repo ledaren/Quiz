@@ -1,81 +1,97 @@
-import { useEffect, useRef, useState } from 'react';
-import { mascotEmoji, PRESENT_INTRO_MS, PRESENT_TEAM_MS, presentationMs, type PublicView } from '@julquiz/shared';
-import { colorHex, fitName, reducedMotion } from '../shared-ui';
+import { useEffect, useRef } from 'react';
+import { PRESENT_INTRO_MS, type PresentationStep, type PublicView, type Team } from '@julquiz/shared';
+import { galaSounds, usePresentationStep } from '../gala';
+import { MascotFigure } from '../mascots/MascotFigure';
+import { fitText } from '../resultRows';
+import { colorHex, reducedMotion } from '../shared-ui';
 import { clockOffset } from '../socket';
 import type { Cue } from '../sfx';
 
-/** Var presentationen är just nu: introt (-1), ett lag (index) eller klar (teams.length). */
-function stepAt(presentAt: number, teams: number): number {
-  const t = Date.now() + clockOffset - presentAt;
-  if (t < PRESENT_INTRO_MS) return -1;
-  return Math.min(teams, Math.floor((t - PRESENT_INTRO_MS) / PRESENT_TEAM_MS));
-}
+/** Display-typsnittet är brett: ungefär 0,8 em per tecken. */
+const DISPLAY = 0.8;
+const u = (n: number) => `calc(${n} * var(--u))`;
+const teamColor = (t: Team) => ({ ['--team' as string]: colorHex(t.color) });
+
+interface Sound { play(c: Cue, loop?: boolean): void; stop(c: Cue): void }
 
 /**
- * TV:ns lagpresentation i lobbyn: "Kvällens lag", sedan ett lag i taget med maskot, namn och stridsrop,
- * och till sist alla lag på rad. Räknas från serverns presentAt, så att en omladdad TV hamnar rätt.
+ * TV:ns lagpresentation i lobbyn. Varje lag står först som siluett i mörkret, sedan smäller ljuset på i lagfärgen,
+ * figuren gör sin entré och stridsropet fyller scenen. Till sist står alla lag på varsitt podium.
+ * Räknas från serverns presentAt, så att en omladdad TV hamnar rätt.
  */
-export function TeamPresentation({ view, onCue }: { view: PublicView; onCue?: (c: Cue) => void }) {
-  const at = view.presentAt!;
+export function TeamPresentation({ view, presentAt, sound }: { view: PublicView; presentAt: number; sound: Sound }) {
   const teams = view.teams;
-  const [step, setStep] = useState(() => (reducedMotion() ? teams.length : stepAt(at, teams.length)));
-  const cue = useRef(onCue);
-  cue.current = onCue;
-  useEffect(() => {
-    if (reducedMotion()) { setStep(teams.length); return; }
-    const tick = () => setStep(stepAt(at, teams.length));
-    tick();
-    const t = setInterval(tick, 200);
-    return () => clearInterval(t);
-  }, [at, teams.length]);
+  const live = usePresentationStep(presentAt, teams.length)!;
+  const step: PresentationStep = reducedMotion() ? { stage: 'lineup', team: teams.length } : live;
 
-  // Ljuden hör till stegen, bara när de börjar medan TV:n tittar (inte efter en omladdning mitt i).
-  const last = useRef<number | undefined>(undefined);
+  const out = useRef(sound);
+  out.current = sound;
+  const prev = useRef<PresentationStep>(undefined);
   useEffect(() => {
-    const prev = last.current;
-    last.current = step;
-    if (prev === undefined && Date.now() + clockOffset - at > 1500) return;
-    if (prev === step) return;
-    if (step === -1) cue.current?.('jingle');
-    else if (step < teams.length) { cue.current?.('swoosh'); setTimeout(() => cue.current?.('cymbal'), 650); }
-    else if (prev !== undefined) cue.current?.('applause');
-  }, [step, at, teams.length]);
+    const late = Date.now() + clockOffset - presentAt > PRESENT_INTRO_MS / 2;
+    const s = galaSounds(prev.current, step, late);
+    prev.current = step;
+    if (s.stop) out.current.stop(s.stop);
+    if (s.play) out.current.play(s.play, s.loop);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step.stage, step.team, presentAt]);
+  // Quizmastern går vidare mitt i: virveln får inte rulla in i runda 1.
+  useEffect(() => () => out.current.stop('drumrollLoop'), []);
 
-  if (step === -1) {
+  if (step.stage === 'intro') {
     return (
-      <div className="screen-center present-intro">
-        <p className="screen-kicker">Dags att möta</p>
-        <h1 className="present-title">Kvällens lag!</h1>
+      <div className="gala gala-intro">
+        <Spotlights />
+        <p className="gala-kicker">Dags att möta</p>
+        <h1 className="gala-title">Kvällens lag!</h1>
       </div>
     );
   }
-  if (step < teams.length) {
-    const t = teams[step];
-    return (
-      <div key={t.id} className="screen-center present-team" style={{ ['--team' as string]: colorHex(t.color) }}>
-        <p className="screen-kicker">Lag {step + 1} av {teams.length}</p>
-        {t.mascot && <p className="present-mascot" aria-hidden>{mascotEmoji(t.mascot)}</p>}
-        <h1 className="present-name" style={{ fontSize: fitName(t.name, 11) }}>{t.name}</h1>
-        {t.motto && <p className="present-motto">”{t.motto}”</p>}
-      </div>
-    );
-  }
+  const team = teams[step.team];
+  return team ? <Entrance key={team.id} team={team} stage={step.stage} no={step.team + 1} of={teams.length} /> : <Lineup teams={teams} />;
+}
+
+const Spotlights = () => <div className="gala-spots" aria-hidden><i /><i /></div>;
+
+/** Ett lags ögonblick. Figuren byggs om vid smällen, så att entrén börjar just då. */
+function Entrance({ team, stage, no, of }: { team: Team; stage: PresentationStep['stage']; no: number; of: number }) {
+  const dark = stage === 'dark';
+  const cls = ['gala', dark ? 'gala-dark' : 'gala-lit', stage === 'motto' && 'gala-cheer', !team.motto && 'gala-nomotto', team.motto && team.name.length <= 15 && team.motto.length <= 25 && 'gala-short', team.mascot && `gala-m-${team.mascot}`];
   return (
-    <div className="screen-center present-all">
-      <p className="screen-kicker">Kvällens lag</p>
-      <ul className="present-row">
-        {teams.map(t => (
-          <li key={t.id} style={{ ['--team' as string]: colorHex(t.color) }}>
-            {t.mascot && <span className="present-row-mascot" aria-hidden>{mascotEmoji(t.mascot)}</span>}
-            <span className="present-row-name">{t.name}</span>
-          </li>
-        ))}
-      </ul>
-      <p className="screen-sub">Lycka till!</p>
+    <div className={cls.filter(Boolean).join(' ')} style={teamColor(team)} role="status">
+      {dark ? <><div className="gala-backlight" aria-hidden /><Spotlights /></> : <><div className="gala-rays" aria-hidden /><div className="gala-glow" aria-hidden /></>}
+      <div className="gala-shake">
+        <p className="gala-kicker">Lag {no} av {of}</p>
+        {(team.mascot || dark) && (
+          <div className="gala-figure" key={dark ? 'dark' : 'lit'} aria-hidden>
+            <div className="gala-floor" />
+            {team.mascot ? <MascotFigure id={team.mascot} /> : <span className="gala-unknown">?</span>}
+          </div>
+        )}
+        {/* Texterna tar plats redan i mörkret (osynliga), så att siluetten och figuren står på samma ställe. */}
+        <h1 className="gala-name" style={{ fontSize: u(fitText(team.name, team.mascot ? 6 : 11, 86, 2, DISPLAY)) }}>{team.name}</h1>
+        {team.motto && <p className="gala-motto" style={{ fontSize: u(fitText(team.motto, 3.8, 84, 2, DISPLAY)) }}>”{team.motto}”</p>}
+      </div>
+      {!dark && <div className="gala-flash" aria-hidden />}
     </div>
   );
 }
 
-/** Hur länge presentationen pågår (för quizmasterns knapp). */
-export const presentationDone = (view: Pick<PublicView, 'presentAt' | 'teams'>) =>
-  view.presentAt !== undefined && Date.now() + clockOffset - view.presentAt >= presentationMs(view.teams.length);
+/** Alla lag sida vid sida på varsitt podium. Står kvar tills quizmastern startar runda 1. */
+function Lineup({ teams }: { teams: Team[] }) {
+  const width = Math.min(26, 92 / Math.max(1, teams.length) - 2);
+  return (
+    <div className="gala gala-lineup">
+      <Spotlights />
+      <h1 className="gala-title">{teams.length > 1 ? 'Vem tar hem julen?' : 'Då kör vi!'}</h1>
+      <ul className="gala-row">
+        {teams.map((t, i) => (
+          <li key={t.id} style={{ ...teamColor(t), width: u(width), animationDelay: `${.15 + i * .18}s` }}>
+            {t.mascot && <div className="gala-figure" aria-hidden><MascotFigure id={t.mascot} /></div>}
+            <div className="gala-podium"><span style={{ fontSize: u(fitText(t.name, 2.6, width - 2, 3, DISPLAY, .9)) }}>{t.name}</span></div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

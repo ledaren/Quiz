@@ -25,6 +25,7 @@ Räknas fram av [`client/scripts/make-sfx.mjs`](../../scripts/make-sfx.mjs) (`no
 | fifty | fifty.wav | två mjuka celestatoner |
 | fanfare | fanfare.wav | mässingsfanfar med rörklocka och bjällror (quizet slut) |
 | brake | brake.wav | nödbromsen: gnissel, tryckluft och en duns (ett lag gissar i Vart är vi på väg) |
+| omenDark | omen-dark.wav | det allra första förebudet: lamporna slocknar en efter en, två dova slag i mörkret, ett svagt fniss och så tänds allt |
 
 ## Hämtade 2026-12-06, efter användarens godkännande av varje fil
 

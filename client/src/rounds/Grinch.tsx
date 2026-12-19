@@ -2,7 +2,9 @@ import { type ReactNode, type Ref, useEffect, useLayoutEffect, useRef, useState 
 import type { PublicView, TeamView } from '@julquiz/shared';
 import { colorHex, fitName, reducedMotion, TeamDot } from '../shared-ui';
 import type { Cue } from '../sfx';
-import { bulbAt, BULBS } from '../components/Festive';
+import { BULB_COLORS, PLUCK_ORDER, bulbAt } from '../components/Festive';
+import { GrinchArm, GrinchFigure } from './GrinchFigure';
+import { HEART_MS } from './GrinchHeist';
 import { fmtPts } from './Powerups';
 import { unitWord } from '../taskText';
 
@@ -14,111 +16,6 @@ export function suspectsText(names: string[]): string {
 }
 const suspectNames = (v: PublicView, ids: string[] = [], me?: string) =>
   suspectsText([...ids.filter(id => id !== me).map(id => nameOf(v, id)), ...(me && ids.includes(me) ? ['er'] : [])]);
-
-/** Lurviga tofsar runt huvudet (inte under luvan): spetsiga trianglar längs en ellips, omväxlande långa. */
-function furTufts(cx: number, cy: number, rx: number, ry: number, from: number, to: number, step: number): string {
-  const pt = (deg: number, r: number) => {
-    const a = (deg * Math.PI) / 180;
-    return `${(cx + Math.cos(a) * rx * r).toFixed(1)} ${(cy + Math.sin(a) * ry * r).toFixed(1)}`;
-  };
-  let d = '';
-  for (let deg = from, i = 0; deg <= to; deg += step, i++) {
-    const tip = i % 3 === 0 ? 1.2 : i % 3 === 1 ? 1.1 : 1.15;
-    const lean = i % 2 ? 3 : -3;
-    d += `M${pt(deg - step * 0.6, 0.9)} L${pt(deg + lean, tip)} L${pt(deg + step * 0.6, 0.9)} Z `;
-  }
-  return d;
-}
-const HEAD_FUR = furTufts(104, 140, 72, 64, -28, 208, 11);
-const BODY_FUR = furTufts(104, 238, 96, 40, 192, 348, 10);
-const BELLY_FUR = furTufts(104, 292, 84, 42, 12, 168, 13);
-
-/** Ett smalt, lurvigt ben med spetsig tåsko (tån åt höger), från höften (hx, hy). side: vilket ben, för stegen i theme.css. */
-function Leg({ hx, hy, side }: { hx: number; hy: number; side: 'l' | 'r' }) {
-  const leg = `M${hx} ${hy} C${hx - 5} ${hy + 24} ${hx - 4} ${hy + 46} ${hx} ${hy + 66}`;
-  const foot = `M${hx - 8} ${hy + 62} C${hx + 2} ${hy + 72} ${hx + 18} ${hy + 80} ${hx + 34} ${hy + 78} C${hx + 40} ${hy + 76} ${hx + 40} ${hy + 70} ${hx + 34} ${hy + 72} C${hx + 22} ${hy + 86} ${hx - 2} ${hy + 86} ${hx - 10} ${hy + 72} Z`;
-  return (
-    <g className={`grinch-leg grinch-leg-${side}`} style={{ transformOrigin: `${hx}px ${hy}px` }}>
-      <path d={leg} stroke="#5A8226" strokeWidth="17" fill="none" strokeLinecap="round" />
-      <path d={leg} stroke="#6E9A2F" strokeWidth="11" fill="none" strokeLinecap="round" />
-      <path d={`M${hx - 7} ${hy + 20} l-6 -2 M${hx + 6} ${hy + 34} l6 -1 M${hx - 6} ${hy + 48} l-6 1`} stroke="#5A8226" strokeWidth="3" strokeLinecap="round" />
-      <path d={foot} fill="#D4313F" stroke="#8E1D27" strokeWidth="3" strokeLinejoin="round" />
-      <circle cx={hx + 38} cy={hy + 70} r="5" fill="#FFFDF7" />
-    </g>
-  );
-}
-
-/** Quizets egen julsura figur: grön och lurvig, med sned flin, tomteluva på sned och en stulen julklappssäck över axeln. */
-/** full: hela kroppen med mage, ben och tåskor (entrén, där han tassar in); annars bara bysten. */
-export function GrinchFigure({ className = '', heart = false, full = false }: { className?: string; heart?: boolean; full?: boolean }) {
-  return (
-    <svg className={`grinch-figure ${className}`} viewBox={full ? '-66 -14 276 420' : '-66 -14 276 258'} aria-hidden>
-      {full && (
-        <g className="grinch-lower">
-          <Leg hx={82} hy={318} side="l" />
-          <Leg hx={124} hy={318} side="r" />
-          <path d={BELLY_FUR} fill="#5A8226" />
-          <path d="M22 230 C10 280 34 330 104 332 C174 330 198 280 186 230 Z" fill="#6E9A2F" />
-          <path d="M60 262 l-4 10 M92 284 l0 10 M132 268 l3 10 M150 300 l2 9 M74 306 l-2 9" stroke="#4E7420" strokeWidth="3" strokeLinecap="round" />
-        </g>
-      )}
-      {/* säcken över axeln, med stulen julklapp och polkagris i öppningen */}
-      <g className="grinch-sack">
-        <path d="M26 30 L34 2 C36 -10 52 -10 53 2" stroke="#FFFDF7" strokeWidth="7" fill="none" strokeLinecap="round" />
-        <path d="M26 30 L34 2 C36 -10 52 -10 53 2" stroke="#D4313F" strokeWidth="7" fill="none" strokeDasharray="5 5" />
-        <g transform="rotate(-14 10 22)">
-          <rect x="-2" y="8" width="24" height="22" rx="2" fill="#3FA46A" />
-          <path d="M10 8 V30 M-2 19 H22" stroke="#F2B233" strokeWidth="4" />
-          <path d="M10 8 C4 0 -2 2 2 7 Z M10 8 C16 0 22 2 18 7 Z" fill="#F2B233" />
-        </g>
-        <path d="M-6 40 C-2 26 34 22 44 34 C48 42 40 50 30 50 C14 52 -4 52 -6 40 Z" fill="#B07A40" stroke="#6E4520" strokeWidth="3" />
-        <path d="M4 50 C6 62 8 72 6 80 L36 84 C32 72 32 60 34 48 Z" fill="#9C6A36" stroke="#6E4520" strokeWidth="3" />
-        <path d="M2 64 C12 58 28 60 38 66" stroke="#E8D7A0" strokeWidth="6" fill="none" strokeLinecap="round" />
-        <path d="M-50 176 C-68 128 -46 82 2 76 C26 72 44 80 52 96 C70 128 62 176 34 200 C4 222 -38 214 -50 176 Z" fill="#9C6A36" stroke="#6E4520" strokeWidth="3" />
-        <path d="M-36 112 C-28 104 -14 100 -4 102 M-44 150 C-30 140 -12 138 4 142 M-30 186 C-14 180 4 182 18 190" stroke="#6E4520" strokeWidth="3" fill="none" opacity=".7" />
-        <path d="M-26 126 l20 -5 l4 20 l-20 5 Z" fill="#C49A5C" stroke="#6E4520" strokeWidth="2" strokeDasharray="3 3" />
-      </g>
-      {/* axlar och kropp, lurviga */}
-      <path d={BODY_FUR} fill="#5A8226" />
-      <path d="M8 244 C12 214 52 198 104 200 C156 198 196 214 200 244 Z" fill="#6E9A2F" />
-      {/* armen upp till säckens hals, och handen som håller i den */}
-      <path d="M40 222 C8 196 -4 134 16 76" stroke="#5A8226" strokeWidth="26" fill="none" strokeLinecap="round" />
-      <path d="M40 222 C8 196 -4 134 16 76" stroke="#6E9A2F" strokeWidth="19" fill="none" strokeLinecap="round" />
-      <path d="M4 150 l-9 -2 M2 124 l-9 -4 M8 100 l-8 -6" stroke="#5A8226" strokeWidth="3" strokeLinecap="round" />
-      <ellipse cx="18" cy="68" rx="16" ry="13" fill="#6E9A2F" stroke="#5A8226" strokeWidth="3" />
-      <path d="M8 60 C4 66 6 74 12 76 M18 58 C14 64 16 74 22 76 M28 60 C24 66 26 74 31 74" stroke="#4E7420" strokeWidth="3" fill="none" strokeLinecap="round" />
-      {/* luvan */}
-      <path d="M58 62 C70 18 128 4 170 30 C182 38 188 54 184 70 C160 54 120 50 58 62 Z" fill="#D4313F" />
-      <path d="M170 30 C186 40 196 60 190 86" stroke="#D4313F" strokeWidth="14" fill="none" strokeLinecap="round" />
-      <circle cx="190" cy="92" r="12" fill="#FFFDF7" />
-      {/* huvudet: tofsar runt om, sedan ansiktet */}
-      <path d={HEAD_FUR} fill="#5A8226" />
-      <path d="M48 84 C30 96 26 128 36 150 C28 156 30 166 40 164 C50 192 80 206 104 206 C134 206 162 190 170 160 C180 162 182 150 172 146 C182 122 176 96 160 84 C126 70 84 70 48 84 Z" fill="#6E9A2F" />
-      {/* lurv i ansiktet: kinder, panna och haka */}
-      <path d="M40 136 l10 4 M38 146 l11 2 M42 156 l10 0 M168 132 l-10 4 M170 142 l-11 2 M166 152 l-10 0 M90 196 l4 8 M104 198 l0 9 M118 196 l-4 8 M84 88 l4 7 M100 86 l1 8 M116 86 l-1 8 M130 88 l-3 7"
-        stroke="#4E7420" strokeWidth="3" strokeLinecap="round" />
-      <path d="M50 66 C90 50 150 50 190 70 L186 84 C146 66 94 66 54 82 Z" fill="#FFFDF7" />
-      {/* ögonbryn och ögon */}
-      {/* buskiga, sura ögonbryn */}
-      <path d="M52 104 C66 96 84 98 98 112 C86 106 70 104 52 104 Z M110 112 C124 96 144 92 158 100 C142 100 126 104 110 112 Z"
-        fill="#2E4413" stroke="#2E4413" strokeWidth="8" strokeLinejoin="round" />
-      <path d="M58 100 l-2 -6 M70 97 l0 -6 M82 100 l2 -6 M128 98 l-2 -6 M140 95 l0 -6 M152 97 l2 -6" stroke="#2E4413" strokeWidth="4" strokeLinecap="round" />
-      <ellipse cx="78" cy="124" rx="15" ry="10" fill="#F2D23A" />
-      <ellipse cx="132" cy="122" rx="15" ry="10" fill="#F2D23A" />
-      <circle cx="82" cy="125" r="5" fill="#B0161E" />
-      <circle cx="136" cy="123" r="5" fill="#B0161E" />
-      <path d="M62 118 C72 114 88 114 94 120 M116 118 C124 112 140 112 148 116" stroke="#5A8226" strokeWidth="5" fill="none" />
-      {/* näsa och flin */}
-      <path d="M100 132 C96 142 106 146 112 140" stroke="#2E4413" strokeWidth="4" fill="none" strokeLinecap="round" />
-      {heart
-        ? <path d="M70 160 C88 178 126 178 144 160" stroke="#2E4413" strokeWidth="6" fill="none" strokeLinecap="round" />
-        : <path d="M58 150 C80 176 130 178 158 146 C140 160 96 166 58 150 Z" fill="#2E4413" />}
-      {!heart && <path d="M80 160 L86 168 L92 162 L100 170 L108 163 L116 169 L124 161 L132 165" stroke="#F4F0C8" strokeWidth="3" fill="none" />}
-      {/* hjärtat växer på bröstet, så att det inte täcker leendet */}
-      {heart && <g transform="translate(40 34)"><path d="M100 196 C86 182 78 176 84 168 C90 162 98 166 100 172 C102 166 110 162 116 168 C122 176 114 182 100 196 Z" fill="#E43B5A" stroke="#FFFDF7" strokeWidth="2" className="grinch-heart" /></g>}
-    </svg>
-  );
-}
 
 /** Hur länge uppbyggnaden före Grinchens första entré pågår (s). Samma som LURK i client/scripts/make-sfx.mjs. */
 const LURK_S = 5.5;
@@ -138,10 +35,13 @@ const AGAIN_MS = 7500;
  * TV:n: ett Grinch-ögonblick. Tar hela skärmen några sekunder och försvinner sedan helt; under spelet står
  * ingen Grinch-skylt kvar. Figuren, en rubrik som stämplas in, och det som hör till.
  */
-function GrinchScene({ title, children, className = '', onClick }: { title: string; children?: ReactNode; className?: string; onClick?: () => void }) {
+function GrinchScene({ title, children, className = '', onClick, heart = false, out }: {
+  title: string; children?: ReactNode; className?: string; onClick?: () => void; heart?: boolean; /** När scenen tonar ut (ms) */ out?: number;
+}) {
   return (
-    <div className={`grinch-scene ${className}${reducedMotion() ? ' grinch-still' : ''}`} role="status" onClick={onClick}>
-      <GrinchFigure className="grinch-scene-figure" />
+    <div className={`grinch-scene ${className}${reducedMotion() ? ' grinch-still' : ''}`} role="status" onClick={onClick}
+      style={out ? { ['--out' as string]: `${out}ms` } : undefined}>
+      <GrinchFigure className="grinch-scene-figure" heart={heart} />
       <p className="grinch-scene-title">{title}</p>
       {children}
     </div>
@@ -330,27 +230,8 @@ export function GrinchAway({ view }: { view: PublicView }) {
   );
 }
 
-/** Grinchens långa, lurviga arm med en klohand, som sträcker sig in från vänster. */
-function GrinchArm() {
-  return (
-    <svg className="grinch-arm" viewBox="0 0 600 120" preserveAspectRatio="xMaxYMid meet" aria-hidden>
-      <path d="M-20 70 C160 58 330 74 492 60" stroke="#5A8226" strokeWidth="40" fill="none" strokeLinecap="round" />
-      <path d="M-20 70 C160 58 330 74 492 60" stroke="#6E9A2F" strokeWidth="30" fill="none" strokeLinecap="round" />
-      <path d="M60 50 l-8 -12 M130 48 l-6 -13 M200 52 l-4 -13 M270 54 l-6 -12 M340 52 l-4 -13 M410 48 l-6 -12 M95 88 l-6 12 M240 90 l-4 12 M380 86 l-6 12"
-        stroke="#5A8226" strokeWidth="5" strokeLinecap="round" />
-      <ellipse cx="510" cy="60" rx="30" ry="25" fill="#6E9A2F" stroke="#5A8226" strokeWidth="4" />
-      {/* tre långa fingrar med krökta klor, och en tumme */}
-      <path d="M528 44 C556 28 580 30 590 44 M532 60 C562 54 584 60 592 74 M526 76 C552 82 568 94 572 108 M498 40 C500 22 512 14 524 18"
-        stroke="#5A8226" strokeWidth="13" fill="none" strokeLinecap="round" />
-      <path d="M528 44 C556 28 580 30 590 44 M532 60 C562 54 584 60 592 74 M526 76 C552 82 568 94 572 108 M498 40 C500 22 512 14 524 18"
-        stroke="#6E9A2F" strokeWidth="8" fill="none" strokeLinecap="round" />
-      <path d="M590 44 l6 8 M592 74 l4 9 M572 108 l-2 9" stroke="#2E4413" strokeWidth="4" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-/** Hur länge stöldscenen står på TV:n. */
-const STEAL_MS = 5000;
+/** Hur länge stöldscenen står på TV:n. Kortare medan lagen svarar: då täcker den frågan och klockan går. */
+export const stealMs = (phase: PublicView['phase']) => (phase === 'answering' ? 3200 : 5000);
 
 /**
  * TV:n när Grinchen stjäl: en namnskylt med ett frågetecken står mitt på skärmen, en lurvig arm far in,
@@ -358,22 +239,23 @@ const STEAL_MS = 5000;
  */
 export function GrinchSteal({ view }: { view: PublicView }) {
   const seen = useRef(view.effect?.id);
-  const [shown, setShown] = useState(false);
+  // Hur länge den visas; 0 = syns inte.
+  const [shown, setShown] = useState(0);
   useEffect(() => {
     const e = view.effect;
     if (!e || e.id === seen.current) return;
     seen.current = e.id;
-    if (e.kind === 'steal') setShown(true);
+    if (e.kind === 'steal') setShown(stealMs(view.phase));
   }, [view.effect]);
   // Egen effekt: varje utsändning ger en ny view.effect, och dess städning fick timern att försvinna.
   useEffect(() => {
     if (!shown) return;
-    const t = setTimeout(() => setShown(false), STEAL_MS);
+    const t = setTimeout(() => setShown(0), shown);
     return () => clearTimeout(t);
   }, [shown]);
   if (!shown) return null;
   return (
-    <div className={`grinch-scene grinch-steal${reducedMotion() ? ' grinch-still' : ''}`} role="status">
+    <div className={`grinch-scene grinch-steal${reducedMotion() ? ' grinch-still' : ''}`} role="status" style={{ ['--out' as string]: `${shown - 500}ms` }}>
       <div className="grinch-steal-top" aria-hidden>
         <GrinchFigure className="grinch-scene-figure" />
         <div className="grinch-steal-grab">
@@ -389,13 +271,17 @@ export function GrinchSteal({ view }: { view: PublicView }) {
   );
 }
 
-/** Grinchens förebud på TV:n innan den har visat sig: julslingan fladdrar, ögon i ett hörn, en hand som plockar en lampa. */
+/**
+ * Grinchens förebud på TV:n innan den har visat sig. flicker: lamporna slocknar en efter en, och i mörkret skymtar
+ * något två gånger (den första gången ska folk haja till, men inte kunna säga vad de såg). eyes: ögon som tittar fram
+ * ur ett mörkt hörn. hand: en hand som smyger fram och skruvar loss en lampa.
+ */
 export type OmenKind = 'flicker' | 'eyes' | 'hand';
 
 /** Grinchen plockar högst så här många lampor ur slingan. */
-const MAX_PLUCKED = 4;
+const MAX_PLUCKED = PLUCK_ORDER.length;
 
-/** Vilket förebud TV:n visar vid n:te facit (räknat från 1) – allt tydligare: fladder, ögon, sedan en hand varannan gång. */
+/** Vilket förebud TV:n visar vid n:te facit (räknat från 1) – allt tydligare: mörker, ögon, sedan en hand varannan gång. */
 export function omenAt(n: number): OmenKind | undefined {
   if (n === 2) return 'flicker';
   if (n === 3) return 'eyes';
@@ -414,7 +300,7 @@ export function omenFor(view: Pick<PublicView, 'revealCount' | 'grinchShows' | '
 
 /** Förebudet börjar en kort stund in i "Och svaret är…", när alla tittar på TV:n. */
 export const OMEN_START_MS = 400;
-const OMEN_MS: Record<OmenKind, number> = { flicker: 1800, eyes: 3000, hand: 2000 };
+const OMEN_MS: Record<OmenKind, number> = { flicker: 5200, eyes: 4600, hand: 3600 };
 
 /** Hur länge "Och svaret är…" ska stå när ett förebud visas mitt i den: hela förebudet, och sedan facit. */
 export const omenHoldMs = (kind: OmenKind | undefined, holdMs: number) => (kind ? Math.max(holdMs, OMEN_START_MS + OMEN_MS[kind]) : holdMs);
@@ -423,7 +309,7 @@ export const omenHoldMs = (kind: OmenKind | undefined, holdMs: number) => (kind 
  * Grinchens förebud innan den har visat sig första gången (med minst två lag, utanför finalen och utan video).
  * TV:n anropar atReveal vid varje nytt facit den ser hända. Förebudet börjar mitt i "Och svaret är…" (som
  * förlängs så att det hinns med), när alla tittar på TV:n. Varje förebud lämnar ett spår som ligger kvar
- * tills Grinchen kommer: fotspår längs nederkanten, och en grön tuss där en lampa plockats.
+ * tills Grinchen kommer: snöiga fotspår längs nederkanten, och en grön tuss där en lampa plockats.
  */
 export function useGrinchOmen(onOmen?: (kind: OmenKind) => void) {
   const pluckedRef = useRef(0);
@@ -454,47 +340,55 @@ export function useGrinchOmen(onOmen?: (kind: OmenKind) => void) {
 
 /** TV:n: förebudet som pågår. Julslingans fladder och den plockade lampan ritas av Garland. */
 export function GrinchOmen({ omen, plucked }: { omen?: OmenKind; plucked: number }) {
-  if (omen === 'flicker') return <div className="grinch-omen-dim" aria-hidden />;
+  // Skuggan skymtar först långt bort och sedan nära. Helt svart: luvan och säcken kan lika gärna vara tomtens.
+  if (omen === 'flicker') return (
+    <div className="omen-dark" aria-hidden>
+      <div className="omen-dark-room" />
+      <div className="omen-flash omen-flash-far"><GrinchFigure full className="omen-shadow" /></div>
+      <div className="omen-flash omen-flash-near"><GrinchFigure full className="omen-shadow" /></div>
+    </div>
+  );
   if (omen === 'eyes') return <div className="grinch-omen-eyes" aria-hidden><GrinchEyes /></div>;
   if (omen !== 'hand') return null;
-  const b = bulbAt(BULBS - plucked);
+  const b = bulbAt(PLUCK_ORDER[plucked - 1]);
   return (
     <div className="grinch-omen-reach" aria-hidden>
       <div className="grinch-omen-arm" style={{ left: `${(b.x - 1.4).toFixed(2)}vw`, top: `${(b.y * 0.045 - 4).toFixed(2)}vw`, ['--from' as string]: `${(103 - b.x).toFixed(2)}vw` }}>
         <GrinchArm />
+        {/* Lampan följer med i handen när den lossnat. */}
+        <i className="omen-bulb" style={{ background: BULB_COLORS[PLUCK_ORDER[plucked - 1] % BULB_COLORS.length] }} />
       </div>
     </div>
   );
 }
 
-/** Högst så här många fotspår längs nederkanten (två per förebud). */
-const MAX_STEPS = 8;
+/** Så många fotspår lämnar varje förebud, och så många får det plats längs nederkanten. */
+const STEPS = 3, MAX_STEPS = 15;
 
-/** Ett grönt tassavtryck: trampdyna, tre tår med klor, tårna åt vänster. */
+/** Ett avtryck av en snöig, hårig fot med långa tår, på väg åt vänster, med lite snö som rasat av bredvid. */
 function Footprint() {
   return (
-    <svg viewBox="0 0 60 34" className="grinch-step-print">
-      <path d="M56 17c0 6-6 10-14 10-6 0-11-2-14-5-2-2-2-8 0-10 3-3 8-5 14-5 8 0 14 4 14 10z" />
-      <ellipse cx="17" cy="6.5" rx="5" ry="3.6" />
-      <ellipse cx="14" cy="17" rx="5.5" ry="3.8" />
-      <ellipse cx="17" cy="27.5" rx="5" ry="3.6" />
-      <path d="M12.5 5.5 5 2.5M9 17H1M12.5 28.5 5 31.5" className="grinch-step-claw" />
+    <svg viewBox="0 0 90 40" className="grinch-step-print">
+      <path d="M86 21c0 6-5 10-12 10-8 0-13-4-21-4-9 0-14 5-22 4-7-1-9-7-8-13 1-7 6-11 13-11 9 0 14 4 22 4 7 0 10-3 17-2 7 1 11 6 11 12z" />
+      <path d="M22 11C15 4 7 3 4 6c-2 3 3 6 9 8zM19 18C11 15 3 16 2 20c0 4 8 4 16 3zM21 27c-7 1-13 5-12 8 2 3 9 1 15-3z" />
+      <path d="M40 35l3-2 2 3-3 1zM62 5l3-1 1 3-3 1zM74 35l2-1 2 2-3 1zM30 3l2-1 1 2-2 1z" />
     </svg>
   );
 }
 
 /**
- * TV:n: spåren efter Grinchens förebud ligger kvar tills Grinchen visar sig – gröna fotspår som smyger in
- * från högerkanten, två till för varje förebud. Den som missade själva förebudet ser spåren efteråt.
+ * TV:n: spåren efter Grinchens förebud ligger kvar tills Grinchen visar sig – snöiga fotspår som smyger in
+ * från högerkanten, ett steg i taget, och kommer längre in för varje förebud. Den som missade själva förebudet ser spåren.
  */
 export function GrinchTraces({ view, traces }: { view: PublicView; traces: number }) {
   if (!traces || view.grinchShows > 0 || view.standings) return null;
-  const steps = Math.min(traces * 2, MAX_STEPS);
+  const steps = Math.min(traces * STEPS, MAX_STEPS);
   return (
     <div className="grinch-steps" aria-hidden>
       {Array.from({ length: steps }, (_, i) => (
+        // De första stegen tas i mörkret och syns när lamporna tänds igen; de andra ett i taget när förebudet är över.
         <span key={i} className={`grinch-step${i % 2 ? ' grinch-step-alt' : ''}`}
-          style={{ right: `${1.5 + i * 4.2}vw`, animationDelay: `${(i % 2) * 0.35}s` }}>
+          style={{ right: `${(1 + i * 5.2).toFixed(1)}vw`, animationDelay: `${(i < STEPS ? 3.5 : 2.6) + (i % STEPS) * 0.4}s` }}>
           <Footprint />
         </span>
       ))}
@@ -503,7 +397,7 @@ export function GrinchTraces({ view, traces }: { view: PublicView; traces: numbe
 }
 
 /** Hur länge TV:n visar vem som var Grinchen innan resultattavlan kommer. */
-export const UNVEIL_MS = 4500;
+export const UNVEIL_MS = 4000;
 
 /**
  * Hur länge facit väntar efter att quizmastern tryckt: först "Och svaret är…" (bara med trumvirvel), sedan Grinchens
@@ -515,16 +409,30 @@ export function facitWait(cues: readonly Cue[], view: Pick<PublicView, 'reveal'>
   return { roll, unveil: revealed && view.reveal?.grinch?.targetId ? UNVEIL_MS : 0 };
 }
 
-/** TV:n vid facit, före resultattavlan: vem som var Grinchen och vad den tog. Försvinner av sig själv. */
+/**
+ * TV:n vid facit, före resultattavlan: vem som var Grinchen och vem den gick på. Svaret har inte visats än, så
+ * om stölden gav något sägs inte här – det visar armen på tavlan.
+ */
 export function GrinchUnveil({ view }: { view: PublicView }) {
   const r = view.reveal?.grinch;
   if (!r?.targetId) return null;
   const victim = nameOf(view, r.targetId);
   return (
     <GrinchScene className="grinch-scene-unveil" title={`${nameOf(view, r.teamId)} ${view.grinch?.unmasked ? 'var Grinchen!' : 'slog till!'}`}>
-      <p className="grinch-scene-text">{r.stolen
-        ? <>De tog <strong>{fmtPts(r.stolen, false)} poäng</strong> från {victim}.</>
-        : <>De försökte stjäla från {victim}, men {victim} fick inga poäng att ta!</>}</p>
+      <p className="grinch-scene-text">Offret är <strong>{victim}</strong>. Finns det några poäng att ta?</p>
+    </GrinchScene>
+  );
+}
+
+/** TV:n när Grinchens hjärta växer, en stund efter att resultattavlan visat att laget vann låten ensamt. */
+export function GrinchHeartScene({ view }: { view: PublicView }) {
+  const r = view.reveal?.grinch;
+  if (r?.heart === undefined) return null;
+  const who = nameOf(view, r.teamId);
+  return (
+    <GrinchScene heart className="grinch-scene-heart" title="Grinchens hjärta växer!" out={HEART_MS - 500}>
+      <p className="grinch-scene-text">{view.grinch?.unmasked ? <>Det var <strong>{who}</strong> som var Grinchen. De</> : <strong>{who}</strong>} vann låten ensamma:
+        {' '}<strong>dubbla poäng</strong>, och de stjäl inte mer.</p>
     </GrinchScene>
   );
 }
@@ -556,20 +464,20 @@ export function GrinchBar({ view, act, waiting = false }: { view: TeamView; act:
   const r = view.phase === 'revealed' ? view.reveal?.grinch : undefined;
 
   if (g.teamId !== me) {
-    if (r?.targetId === me && r.stolen) return <p className="grinch-banner grinch-robbed">😈 Grinchen {nameOf(view, r.teamId)} stal {fmtPts(r.stolen, false)} poäng från er!</p>;
+    if (r?.targetId === me && r.stolen) return <p className="grinch-banner grinch-robbed" role="status"><GrinchFigure />Grinchen {nameOf(view, r.teamId)} stal {fmtPts(r.stolen, false)} poäng från er!</p>;
     // Stölden är hemlig till facit: alla andra lag vet bara att Grinchen har slagit till (och, om Grinchen är hemlig, inte ens vem).
-    if (g.steal?.current && view.phase !== 'revealed') return <p className="grinch-banner grinch-robbed">😈 {g.teamId ? `Grinchen ${nameOf(view, g.teamId)}` : 'Grinchen'} har valt ett offer på den här {unitWord(view.roundType, 'steal')}… är det ni?</p>;
-    if (g.hidden && view.phase !== 'revealed') return <p className="grinch-banner grinch-other">😈 Grinchen gömmer sig bland {suspectNames(view, g.suspects, me)}…</p>;
+    if (g.steal?.current && view.phase !== 'revealed') return <p className="grinch-banner grinch-robbed"><GrinchFigure />{g.teamId ? `Grinchen ${nameOf(view, g.teamId)}` : 'Grinchen'} har valt ett offer på den här {unitWord(view.roundType, 'steal')}… är det ni?</p>;
+    if (g.hidden && view.phase !== 'revealed') return <p className="grinch-banner grinch-other"><GrinchFigure />Grinchen gömmer sig bland {suspectNames(view, g.suspects, me)}…</p>;
     return null;
   }
   // Hjärtat: hela beskedet vid facit där det växte, sedan bara en liten påminnelse.
   if (g.heart) return r?.heart
-    ? <p className="grinch-banner grinch-banner-heart">💚 Ert hjärta har vuxit tre storlekar! Ni stjäl inte längre.</p>
+    ? <p className="grinch-banner grinch-banner-heart"><GrinchFigure heart />Ert hjärta har vuxit tre storlekar! Ni stjäl inte längre.</p>
     : <p className="grinch-banner grinch-banner-heart grinch-banner-small" aria-label="Grinchens hjärta har vuxit">💚</p>;
-  if (r?.targetId) return <p className="grinch-banner">{r.stolen ? `😈 Ni stal ${fmtPts(r.stolen, false)} poäng från ${nameOf(view, r.targetId)}!` : `😈 ${nameOf(view, r.targetId)} fick inga poäng – stölden gick tomhänt.`}</p>;
-  if (g.steal?.current) return <p className="grinch-banner">😈 Ni stjäl från {nameOf(view, g.steal.targetId)} på den här {unitWord(view.roundType, 'steal')} – det är hemligt tills facit.</p>;
+  if (r?.targetId) return <p className="grinch-banner"><GrinchFigure />{r.stolen ? `Ni stal ${fmtPts(r.stolen, false)} poäng från ${nameOf(view, r.targetId)}!` : `${nameOf(view, r.targetId)} fick inga poäng – stölden gick tomhänt.`}</p>;
+  if (g.steal?.current) return <p className="grinch-banner"><GrinchFigure />Ni stjäl från {nameOf(view, g.steal.targetId)} på den här {unitWord(view.roundType, 'steal')} – det är hemligt tills facit.</p>;
   // Efter stölden: inte presens ("ni stjäl"), som om Grinchen stjäl igen.
-  if (g.steal) return <p className="grinch-banner">😈 Stölden är gjord – ni kan inte stjäla mer före nästa paus.</p>;
+  if (g.steal) return <p className="grinch-banner"><GrinchFigure />Stölden är gjord – ni kan inte stjäla mer före nästa paus.</p>;
   const steal = (targetId: string) => {
     setError('');
     act({ type: 'grinchSteal', targetId }).then(() => setPicking(false)).catch(e => setError((e as Error).message));
@@ -584,7 +492,7 @@ export function GrinchBar({ view, act, waiting = false }: { view: TeamView; act:
         </div>
       </div>
       {g.lastChance && !picking && <p className="grinch-last">⏳ Sista chansen – nästa paus kommer efter den här {unitWord(view.roundType, 'steal')}!</p>}
-      {g.canSteal && !picking && <button type="button" className="btn btn-grinch" onClick={() => setPicking(true)}>Stjäl på den här {unitWord(view.roundType, 'steal')} 😈</button>}
+      {g.canSteal && !picking && <button type="button" className="btn btn-grinch" onClick={() => setPicking(true)}>Stjäl på den här {unitWord(view.roundType, 'steal')}</button>}
       {!g.canSteal && <p className="muted">Stölden väljs innan låten avgörs – vänta på nästa låt.</p>}
       {picking && (
         <div className="block-picker" role="group" aria-label="Välj lag att stjäla från">

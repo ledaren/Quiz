@@ -6,11 +6,13 @@ import { colorHex, TEAM_COLORS, useSecondsLeft } from '../shared-ui';
 import { useCountdownCues } from '../countdown';
 import { ruleText, TeamFinalReveal, TeamReveal, TeamRound, TimelineList } from '../rounds/TeamRound';
 import { waitText } from '../waitText';
+import { grinchBeat } from '../rounds/GrinchHeist';
 import { GrinchBar, GrinchPauseNote, facitWait, omenFor, omenHoldMs } from '../rounds/Grinch';
 import { fmtPts, POWERUP_INTRO, PowerupBar, PowerupStatus, WagerForm } from '../rounds/Powerups';
 import { roomCodeError, roomCodeInput } from '../roomCode';
 import { taskText } from '../taskText';
 import { sfxCues } from '../sfx';
+import { usePresentationStep } from '../gala';
 import { useWakeLock } from '../wakeLock';
 
 /** Lika länge som TV:ns trumvirvel och en liten marginal, så att mobilen inte avslöjar svaret före TV:n. */
@@ -67,21 +69,44 @@ export default function Join() {
   const prevView = useRef<TeamView>(undefined);
   const [holding, setHolding] = useState(false);
   const holdTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // TV:n har visat facit men Grinchen har inte varit framme på tavlan än: mobilen visar bara det laget själva fick.
+  const [grinchAway, setGrinchAway] = useState(false);
+  const [robbed, setRobbed] = useState(false);
+  const grinchTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   // Layout-effekt: väntan slås på innan webbläsaren ritar, så att facit inte blinkar fram först.
   useLayoutEffect(() => {
     if (!view) return;
     const prev = prevView.current;
     prevView.current = view;
-    if (view.phase !== 'revealed') { clearTimeout(holdTimer.current); setHolding(false); return; }
+    if (view.phase !== 'revealed') {
+      clearTimeout(holdTimer.current); clearTimeout(grinchTimer.current);
+      setHolding(false); setGrinchAway(false); setRobbed(false);
+      return;
+    }
     // Gäller även med minskad rörelse: det är bara en text som byts, och TV:n trummar ändå.
-    const wait = facitWait(prev ? sfxCues(prev, view) : [], view, omenHoldMs(omenFor(view), HOLD_MS));
+    const cues = prev ? sfxCues(prev, view) : [];
+    const wait = facitWait(cues, view, omenHoldMs(omenFor(view), HOLD_MS));
+    const beat = cues.includes('tada') || cues.includes('nobody') ? grinchBeat(view) : undefined;
+    if (beat) {
+      // Offret får veta det när armen rycker på TV:n, alla andra när poängen har landat.
+      const g = view.reveal?.grinch;
+      const victim = g?.targetId === view.me.id;
+      setGrinchAway(true);
+      clearTimeout(grinchTimer.current);
+      grinchTimer.current = setTimeout(() => {
+        setGrinchAway(false);
+        if (!victim || !g?.stolen) return;
+        setRobbed(true);
+        try { navigator.vibrate?.([60, 40, 350]); } catch { /* inte alla webbläsare */ }
+      }, wait.roll + wait.unveil + (victim ? beat.taken : beat.done) + HOLD_MARGIN_MS);
+    }
     if (wait.roll + wait.unveil === 0) return;
     // Timern ligger utanför effektens städning: andra uppdateringar under väntan får inte stoppa den.
     setHolding(true);
     clearTimeout(holdTimer.current);
     holdTimer.current = setTimeout(() => setHolding(false), wait.roll + wait.unveil + HOLD_MARGIN_MS);
   }, [view]);
-  useEffect(() => () => clearTimeout(holdTimer.current), []);
+  useEffect(() => () => { clearTimeout(holdTimer.current); clearTimeout(grinchTimer.current); }, []);
 
   const secondsLeft = useSecondsLeft(view?.phase === 'answering' ? view.answersClosesAt : undefined);
   const cueActive = !!view?.me && view.phase === 'answering' && !view.answeredTeamIds.includes(view.me.id);
@@ -153,7 +178,7 @@ export default function Join() {
   const act = (action: Record<string, unknown>) => call('team:action', { code, token: saved.token, action });
   const active = TeamRound({ view, act, secondsLeft });
   return (
-    <main className={`page team${pulse ? ' countdown-pulse' : ''}`} style={{ ['--team' as string]: colorHex(me.color) }}>
+    <main className={`page team${pulse ? ' countdown-pulse' : ''}${robbed ? ' team-robbed' : ''}`} style={{ ['--team' as string]: colorHex(me.color) }}>
       <header className="team-bar">
         <span className="team-name">{me.mascot && <span className="team-mascot" aria-hidden>{mascotEmoji(me.mascot)} </span>}{me.name}</span>
         {!connected && <span className="badge badge-warn">Återansluter…</span>}
@@ -165,14 +190,14 @@ export default function Join() {
       {view.phase === 'roundIntro' && <RoundIntro view={view} />}
       <WagerForm view={view} act={act} />
       {view.phase === 'revealed' && view.roundType === 'final' ? <TeamFinalReveal view={view} />
-        : view.phase === 'revealed' && view.reveal && (holding ? <Wait title="Och svaret är…" text="Titta på TV:n!" /> : <TeamReveal view={view} act={act} />)}
+        : view.phase === 'revealed' && view.reveal && (holding ? <Wait title="Och svaret är…" text="Titta på TV:n!" /> : <TeamReveal view={grinchAway ? { ...view, reveal: { ...view.reveal, grinch: undefined } } : view} act={act} />)}
       {active ?? ((view.phase === 'playing' || view.phase === 'buzzed' || view.phase === 'answering') && (
         <Listening view={view} />
       ))}
       {view.roundType === 'timeline' && view.phase === 'playing' && (
         <section className="answer"><p className="muted">Er tidslinje</p><TimelineList years={view.timelines[me.id] ?? []} /></section>
       )}
-      <GrinchBar view={view} act={act} waiting={holding} />
+      <GrinchBar view={view} act={act} waiting={holding || grinchAway} />
       <PowerupBar view={view} act={act} />
       {view.phase === 'finished' && <FinalStandings view={view} />}
       </>}
@@ -180,10 +205,31 @@ export default function Join() {
   );
 }
 
+/** Lagpresentationen: sant från att TV:n har visat laget tills nästa lag börjar. Mobilen surrar till när det blir deras tur. */
+function useOurTurn(view: TeamView): boolean {
+  const step = usePresentationStep(view.presentAt, view.teams.length, HOLD_MARGIN_MS);
+  const turn = !!step && (step.stage === 'hit' || step.stage === 'motto') && view.teams[step.team]?.id === view.me.id;
+  const before = useRef(turn);
+  useEffect(() => {
+    if (turn && !before.current) { try { navigator.vibrate?.([80, 60, 200]); } catch { /* inte alla webbläsare */ } }
+    before.current = turn;
+  }, [turn]);
+  return turn;
+}
+
 /** Lobbyn: vem som är med och vad power-upsen gör. */
 function Lobby({ view }: { view: TeamView }) {
   const left = view.powerups[view.me.id];
   const counts = left ? [left.joker, left.fifty] : [];
+  const turn = useOurTurn(view);
+  if (turn) {
+    return (
+      <section className="wait our-turn" role="status" style={{ ['--team' as string]: colorHex(view.me.color) }}>
+        <h2>Nu är det er tur – {view.me.motto ? 'ropa' : 'jubla'}!</h2>
+        {view.me.motto && <p className="our-turn-motto">”{view.me.motto}”</p>}
+      </section>
+    );
+  }
   return (
     <section className="wait">
       <h2>Ni är med!</h2>

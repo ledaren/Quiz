@@ -395,13 +395,48 @@ const sounds = {
     }
     return mix(b, thud, 0, 0.9);
   },
+
+  // Grinchens allra första förebud (OMEN_DARK i Grinch.tsx): lamporna slocknar en efter en, det blir tyst och mörkt,
+  // två dova slag när något skymtar, ett fniss, och så tänds allt igen. Sist, så att ljuden före inte ändras.
+  'omen-dark': () => {
+    const b = buf(5.4);
+    for (let i = 0; i < 24; i++) mix(b, struck(1900 - i * 45, [[1, 1, 0.025], [2.7, 0.5, 0.012]], 0.12), i * 0.06, 0.4);
+    // Strömmen som dör: en ton som sjunker och tystnar.
+    const dying = buf(1.9);
+    let ph = 0;
+    for (let i = 0; i < dying.length; i++) {
+      const t = i / RATE;
+      ph += TAU * (190 - 70 * t) / RATE;
+      dying[i] = (Math.sin(ph) + 0.5 * Math.sin(2 * ph) + 0.25 * Math.sin(3 * ph)) * Math.min(1, t / 0.2) * Math.max(0, 1 - t / 1.9);
+    }
+    mix(b, dying, 0, 0.3);
+    // Slagen har övertoner, så att de hörs även i små TV-högtalare.
+    for (const [at, gain] of [[2.4, 0.6], [3.3, 1]]) {
+      const hit = buf(0.9);
+      let p = 0;
+      for (let i = 0; i < hit.length; i++) {
+        const t = i / RATE;
+        p += TAU * (70 + 120 * Math.exp(-t / 0.05)) / RATE;
+        hit[i] = (Math.sin(p) + 0.6 * Math.sin(2 * p) + 0.35 * Math.sin(3 * p)) * Math.exp(-t / 0.2) * Math.min(1, t / 0.004);
+      }
+      mix(b, hit, at, gain);
+      mix(b, noise(0.5, 0.08, 0.6), at, 0.25 * gain);
+    }
+    mix(b, giggle().subarray(0, Math.floor(0.62 * RATE)), 3.75, 0.45);
+    const on = buf(0.7);
+    for (let i = 0; i < on.length; i++) {
+      const t = i / RATE;
+      on[i] = (Math.sin(TAU * 100 * t) + 0.6 * Math.sin(TAU * 200 * t) + 0.4 * Math.sin(TAU * 400 * t)) * (Math.sin(TAU * 7 * t) > -0.2 ? 1 : 0.1) * Math.sin(Math.PI * i / on.length);
+    }
+    return mix(b, on, 4.5, 0.35);
+  },
 };
 
 /**
  * Ljud med egen nivå eller halv samplingstakt (så att långa filer håller sig små).
  * Uppbyggnaden är mest låga toner, och ska ligga under insmygningen (som når 0,89 i grinch.wav).
  */
-const SPECIAL = { 'grinch-lurk': { peak: 0.5, half: true }, grinch: { half: true } };
+const SPECIAL = { 'grinch-lurk': { peak: 0.5, half: true }, grinch: { half: true }, 'omen-dark': { half: true } };
 
 /** Halva samplingstakten: medel av två och två värden (enkel lågpass). */
 function halve(b) {

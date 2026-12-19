@@ -11,9 +11,21 @@ describe('TV-sidans ram', () => {
     expect(own).not.toMatch(/position:\s*relative/);
     expect(own).not.toMatch(/dvh/);
   });
-  it('släden och ljusslingan har inga filter: de animeras hela tiden och ritades om i varje bildruta', () => {
-    const heavy = rules.filter(r => /sleigh|deer|garland-bulb/.test(r.sel) && /filter:/.test(r.body)).map(r => r.sel);
+  it('figurerna och ljusslingan har inga filter: de rör sig och ritades om i varje bildruta', () => {
+    const moving = /\.mf\b|\.gala|sleigh|deer|santa|gnome|garland-bulb|grinch-(sneak|scene-figure|arm|hand|fur|hat|head|sack|squash|grin\b|lid|wink|brow|thigh|shin)/;
+    const heavy = rules.filter(r => moving.test(r.sel) && /filter:(?!\s*none)/.test(r.body)).map(r => r.sel);
     expect(heavy).toEqual([]);
+  });
+  it('figurernas rörelser ändrar bara transform och opacity, som TV:n klarar utan att rita om', () => {
+    const frames = [...css.matchAll(/@keyframes ((?:mf-|gala-|deer|sleigh|santa|grinch-(?:thigh|shin|head|hat|sack|fur|arm|squash|look|lid|wink|brow|grin|hand|reach|yank|squeeze|tiptoe|rise))[\w-]*)\s*\{((?:[^{}]*\{[^{}]*\})*)/g)];
+    expect(frames.length).toBeGreaterThan(20);
+    const props = frames.flatMap(([, name, body]) => [...body!.matchAll(/([\w-]+):/g)].map(m => `${name}: ${m[1]}`));
+    expect(props.filter(p => !/: (transform|opacity|animation-timing-function)$/.test(p))).toEqual([]);
+  });
+  it('varje animation har sina keyframes', () => {
+    const defined = new Set([...css.matchAll(/@keyframes ([\w-]+)/g)].map(m => m[1]));
+    const used = rules.flatMap(r => [...r.body.matchAll(/animation(?:-name)?:([^;]*)/g)].flatMap(m => [...m[1]!.matchAll(/(?:mf|gala|grinch|santa|deer|sleigh)-[\w-]+/g)].map(n => n[0])));
+    expect(used.filter(n => !defined.has(n))).toEqual([]);
   });
   it('buzz-skenet gör inte scenen bredare: då krymps facit till hälften', () => {
     const body = rules.filter(r => r.sel === '.buzz-flash').map(r => r.body).join(';');

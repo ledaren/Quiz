@@ -1,8 +1,9 @@
-import type { ReactNode } from 'react';
+import { useContext, type ReactNode } from 'react';
 import type { PublicView } from '@julquiz/shared';
 import { colorHex, TeamDot } from '../shared-ui';
 import { fitText, resultRows, type ResultRow } from '../resultRows';
-import { GrinchFigure } from './Grinch';
+import { GrinchFigure } from './GrinchFigure';
+import { GrinchStageContext } from './GrinchHeist';
 import { revealMarks, TimelineList } from './TeamRound';
 
 /** Svarskolumnens bredd i tavlans enhet, med tavlan i full bredd respektive bredvid en bild eller ledtrådar. */
@@ -18,6 +19,8 @@ export function ResultBoard({ view, rows = resultRows(view), narrow = false }: {
   const width = narrow ? ANSWER_W_NARROW : ANSWER_W;
   // Närmast året: rätt år faller ner på linjen först, sedan kommer lagens rader.
   const wait = view.roundType === 'nearYear' ? 1300 : 0;
+  // Innan Grinchen varit framme visar tavlan vad lagen själva fick. Dess rad tar plats från början, så att inget hoppar.
+  const stage = useContext(GrinchStageContext);
   return (
     <ol className={`rb${narrow ? ' rb-narrow' : ''}`}>
       {rows.map((row, i) => {
@@ -26,6 +29,10 @@ export function ResultBoard({ view, rows = resultRows(view), narrow = false }: {
         const u = (n: number) => `calc(var(--u) * ${n})`;
         // Tilläggsraden ("efter 3 s") står efter svaret och tar av samma bredd. Får den inte plats hamnar den under.
         const room = width - (row.sub ? Math.min(width / 2, row.sub.length * 0.95) : 0);
+        const robbed = view.reveal?.grinch?.targetId === team.id;
+        const waiting = stage === 'before' || (stage === 'taken' && !robbed);
+        const pill = (waiting && row.before) || row.pill;
+        const swapped = !!row.before && !waiting;
         const cards = view.roundType === 'timeline' ? (view.timelines[team.id]?.length ?? 0) + 1 : 0;
         const answer = row.parts ? row.parts.map(p => p.text).join(' · ') : row.answer;
         // Fyra eller fem lag bredvid en bild: raderna är låga, så ett svar på två rader får mindre text.
@@ -44,10 +51,11 @@ export function ResultBoard({ view, rows = resultRows(view), narrow = false }: {
                   : <span className="rb-text">{row.answer}</span>}
               {row.sub && <small className="rb-sub">{row.sub}</small>}
             </span>
-            <em className="rb-pill" aria-label={row.pill.label} style={{ animationDelay: `${wait + 350 + i * 120}ms` }}>
-              {row.pill.struck && <s>{row.pill.struck}</s>} {row.pill.text}
+            <em key={swapped ? 'efter' : 'egna'} data-team={team.id} className={`rb-pill${pill.loot ? ' rb-pill-loot' : ''}${pill.struck ? ' rb-pill-struck' : ''}`} aria-label={pill.label}
+              style={{ animationDelay: swapped ? '0s' : `${wait + 350 + i * 120}ms` }}>
+              {pill.struck && <s>{pill.struck}</s>} {pill.text}
             </em>
-            {row.grinch && <span className={`rb-loot${row.grinch.heart ? ' rb-loot-heart' : ''}`}><GrinchFigure heart={row.grinch.heart} />{row.grinch.text}</span>}
+            {row.grinch && <span className={`rb-loot${row.grinch.heart ? ' rb-loot-heart' : ''}${waiting ? ' rb-loot-wait' : ''}`} aria-hidden={waiting}><GrinchFigure heart={row.grinch.heart} />{row.grinch.text}</span>}
           </li>
         );
       })}

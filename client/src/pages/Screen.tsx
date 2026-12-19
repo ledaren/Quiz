@@ -5,7 +5,8 @@ import { colorHex, Qr, reducedMotion, teamLabel, useJoinBase, useSecondsLeft } f
 import { Answered, FinalReveal, ScreenPlaying, ScreenReveal, WrongBuzzFlash } from '../rounds/ScreenRound';
 import { RULE_TEXT } from '../rounds/TeamRound';
 import { ScreenEffect } from '../rounds/Powerups';
-import { GrinchAway, GrinchEntrance, GrinchOmen, GrinchSteal, GrinchTraces, GrinchUnveil, facitWait, omenHoldMs, useGrinchOmen } from '../rounds/Grinch';
+import { GrinchHeist, GrinchStageContext, HEART_MS, HEIST_MS, grinchBeat, type GrinchStage } from '../rounds/GrinchHeist';
+import { GrinchAway, GrinchEntrance, GrinchHeartScene, GrinchOmen, GrinchSteal, GrinchTraces, GrinchUnveil, facitWait, omenHoldMs, useGrinchOmen } from '../rounds/Grinch';
 import { EndingScreen } from '../components/Ending';
 import { Standings } from '../components/Standings';
 import { YouTubeOverlay } from '../components/YouTubeOverlay';
@@ -136,6 +137,11 @@ export default function Screen() {
   const [holding, setHolding] = useState(false);
   // Grinchens helskärm mellan "Och svaret är…" och resultattavlan, när den slog till på låten.
   const [unveil, setUnveil] = useState(false);
+  // Grinchens ögonblick ovanpå resultattavlan: armen som rycker poängen, eller hjärtat. Tavlan följer med i stage.
+  const [beat, setBeat] = useState<'heist' | 'heart'>();
+  const [stage, setStage] = useState<GrinchStage>('after');
+  const beatTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const endBeat = () => { beatTimers.current.forEach(clearTimeout); beatTimers.current = []; setBeat(undefined); setStage('after'); };
   const holdTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [standingsSound, setStandingsSound] = useState(false);
   // Ljudkollen: quizmastern frågar om TV:ns ljud fungerar. Effekten spelas bara när ljudet är upplåst.
@@ -150,10 +156,10 @@ export default function Screen() {
   }, [started, view?.sfx, sfx]);
   // Grinchens förebud innan den har visat sig första gången.
   // Trumvirveln tystnar mitt i "Och svaret är…" och förebudets ljud tar över; facit kommer när det är klart.
-  const { omen, plucked, traces, atReveal, cancel: cancelOmen } = useGrinchOmen(() => {
+  const { omen, plucked, traces, atReveal, cancel: cancelOmen } = useGrinchOmen(kind => {
     if (!started || !prevView.current) return;
     sfx.stop('drumroll');
-    sfx.play('omen', prevView.current.sfx);
+    sfx.play(kind === 'flicker' ? 'omenDark' : 'omen', prevView.current.sfx);
   });
 
   // Ljud vid övergångar som TV:n själv ser. Föregående vy uppdateras alltid, så missade ljud spelas aldrig i efterhand.
@@ -187,11 +193,14 @@ export default function Screen() {
       sfx.stop('drumroll');
       cancelOmen();
     }
+    if (prev?.phase === 'revealed' && (view.phase !== 'revealed' || view.itemNo !== prev.itemNo || view.roundNo !== prev.roundNo)) endBeat();
     if (!started) return;
     const wait = facitWait(cues, view, omenHoldMs(omenNow, HOLD_MS));
     // Utan rörelse hoppas Grinchens helskärm över: raden på resultattavlan säger samma sak.
     if (reducedMotion()) wait.unveil = 0;
-    const later = wait.roll + wait.unveil > 0;
+    const revealed = cues.includes('tada') || cues.includes('nobody');
+    const plan = revealed && !reducedMotion() ? grinchBeat(view) : undefined;
+    const later = wait.roll + wait.unveil > 0 || !!plan;
     // Utan rörelse blir Grinchens första entré en stillbild direkt: då hoppar ljudet också över uppbyggnaden.
     for (const c of cues) if (!later || !AFTER_DRUMROLL.includes(c)) sfx.play(c === 'grinchLurk' && reducedMotion() ? 'grinch' : c, view.sfx);
     // Trumvirvel före facit, sedan Grinchens helskärm om den slog till, sedan cymbal och jubel (eller trombon).
@@ -199,6 +208,8 @@ export default function Screen() {
     if (later) {
       if (!reducedMotion()) setHolding(true);
       clearTimeout(holdTimer.current);
+      endBeat();
+      if (plan) setStage('before');
       const still = () => { const cur = prevView.current; return cur?.phase === 'revealed' && !cur.video ? cur : undefined; };
       const board = () => {
         holdTimer.current = undefined;
@@ -208,14 +219,27 @@ export default function Screen() {
         if (!cur) return;
         sfx.play('cymbal', cur.sfx);
         if (cur.roundType !== 'final') sfx.play(cur.reveal?.winners.length ? 'tada' : 'nobody', cur.sfx);
-        if (cur.reveal?.grinch?.heart !== undefined) { const s = cur.sfx; setTimeout(() => sfx.play('heart', s), 1200); }
+        // Räknas om här: en dom kan ha ändrats medan virveln gick.
+        const p = plan && grinchBeat(cur);
+        if (!p) {
+          setStage('after');
+          if (cur.reveal?.grinch?.heart !== undefined) sfx.play('heart', cur.sfx);
+          return;
+        }
+        const then = (ms: number, f: () => void) => beatTimers.current.push(setTimeout(f, ms));
+        then(p.at, () => { setBeat(p.kind); if (p.kind === 'heist') sfx.play('steal', cur.sfx); });
+        // Hjärtat slår i takt med heart.wav, när figuren har hunnit dyka upp.
+        if (p.kind === 'heart') then(p.at + 600, () => sfx.play('heart', cur.sfx));
+        if (p.taken < p.done) then(p.taken, () => setStage('taken'));
+        then(p.done, () => setStage('after'));
+        then(p.at + (p.kind === 'heart' ? HEART_MS : HEIST_MS), () => setBeat(undefined));
       };
       const grinch = () => {
         sfx.stop('drumroll');
         const cur = still();
         if (!wait.unveil || !cur) { board(); return; }
         setUnveil(true);
-        sfx.play('steal', cur.sfx);
+        sfx.play('omen', cur.sfx);
         holdTimer.current = setTimeout(board, wait.unveil);
       };
       if (wait.roll) holdTimer.current = setTimeout(grinch, wait.roll);
@@ -223,7 +247,7 @@ export default function Screen() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view]);
-  useEffect(() => () => clearTimeout(holdTimer.current), []);
+  useEffect(() => () => { clearTimeout(holdTimer.current); beatTimers.current.forEach(clearTimeout); }, []);
 
   // Tick de sista fem sekunderna, med samma klocka som mobilernas nedräkning.
   useEffect(() => {
@@ -252,6 +276,21 @@ export default function Screen() {
     return (
       <main className="screen screen-ending">
         <EndingScreen view={view} />
+        <Festive view={view} />
+        {garland}
+        {video}
+        {gate}
+      </main>
+    );
+  }
+  // Lagpresentationen ritas utanför Stage: figurer som kommer in från sidan får inte räknas in i scenens bredd.
+  if (view.phase === 'lobby' && view.presentAt !== undefined) {
+    return (
+      <main className="screen screen-gala">
+        <TeamPresentation key={view.presentAt} view={view} presentAt={view.presentAt} sound={{
+          play: (c, loop) => { if (started) sfx.play(c, view.sfx, { loop }); },
+          stop: c => sfx.stop(c),
+        }} />
         <Festive view={view} />
         {garland}
         {video}
@@ -294,7 +333,7 @@ export default function Screen() {
     : ScreenPlaying({ view }));
   const task = taskText(view);
   // Varje ny scen tonar in; en ny ledtråd i samma resmål är inte en ny scen.
-  const scene = `${view.phase}-${view.roundNo}-${view.itemNo}-${hold ? 'hold' : ''}-${view.presentAt ?? ''}`;
+  const scene = `${view.phase}-${view.roundNo}-${view.itemNo}-${hold ? 'hold' : ''}`;
 
   return (
     <main className="screen">
@@ -302,11 +341,9 @@ export default function Screen() {
       <Festive view={view} />
       {garland}
       {IN_PLAY.has(view.phase) && <StageHead view={view} secondsLeft={secondsLeft} />}
+      <GrinchStageContext.Provider value={stage}>
       <Stage key={scene}>
-        {view.phase === 'lobby' && view.presentAt !== undefined && (
-          <TeamPresentation view={view} onCue={c => { if (started) sfx.play(c, view.sfx); }} />
-        )}
-        {view.phase === 'lobby' && view.presentAt === undefined && (
+        {view.phase === 'lobby' && (
           <div className="screen-lobby">
             <div className="marquee"><h1 className="logo logo-huge">{view.quizTitle}</h1></div>
             <div className="join-box">
@@ -355,7 +392,10 @@ export default function Screen() {
           </div>
         )}
       </Stage>
+      </GrinchStageContext.Provider>
       {unveil && view.phase === 'revealed' && <GrinchUnveil view={view} />}
+      {beat === 'heist' && view.phase === 'revealed' && <GrinchHeist view={view} />}
+      {beat === 'heart' && view.phase === 'revealed' && <GrinchHeartScene view={view} />}
       <WrongBuzzFlash view={view} />
       <GrinchSteal view={view} />
       <GrinchOmen omen={omen} plucked={plucked} />

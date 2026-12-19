@@ -110,3 +110,23 @@ describe('fitText', () => {
     expect(fitText('ord '.repeat(400), 2.9, 44)).toBe(1.3);
   });
 });
+
+describe('Grinchens poäng på tavlan', () => {
+  it('Grinchens lag får hela summan med bytet, och det egna pillret sparas till innan', () => {
+    const v = view('nearYear', {}, { answers: { a: 1984, b: 1985 }, points: { a: 3, b: 1 }, grinch: { teamId: 'b', targetId: 'a', stolen: 3 } });
+    expect(resultPill(v, 'b', 'right')).toMatchObject({ text: '+4', loot: true });
+    const rows = resultRows(v);
+    expect(rows.find(r => r.teamId === 'a')!.before).toMatchObject({ text: expect.stringContaining('+3') });
+    expect(rows.find(r => r.teamId === 'a')!.before!.struck).toBeUndefined();
+    expect(rows.find(r => r.teamId === 'b')!.before!.text).toContain('+1');
+  });
+  it('hjärtat räknas in', () => {
+    const v = view('film', {}, { points: { b: 6 }, grinch: { teamId: 'b', heart: 6 } });
+    expect(resultPill(v, 'b', 'right')).toMatchObject({ text: '+12', loot: true });
+  });
+  it('utan byte ändras inget', () => {
+    const v = view('nearYear', {}, { answers: { a: 1950, b: 1984 }, points: { a: 0, b: 3 }, grinch: { teamId: 'b', targetId: 'a', stolen: 0 } });
+    expect(resultPill(v, 'b', 'right').text).toBe('✓ +3');
+    expect(resultRows(v).every(r => !r.before)).toBe(true);
+  });
+});

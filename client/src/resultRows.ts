@@ -20,7 +20,9 @@ export interface ResultRow {
   /** Liten rad under svaret: "efter 3 s", "2 år fel". */
   sub?: string;
   /** Pillret längst ut. `struck` är poängen som Grinchen tog. */
-  pill: { text: string; struck?: string; label: string };
+  pill: { text: string; struck?: string; label: string; loot?: true };
+  /** Pillret innan Grinchen har varit framme: det laget själv fick. Saknas när Grinchen inte rörde laget. */
+  before?: ResultRow['pill'];
   /** Grinchens rad längst ner: hos det bestulna laget, eller hos Grinchen själv när hjärtat växte. */
   grinch?: { text: string; heart: boolean };
 }
@@ -28,12 +30,20 @@ export interface ResultRow {
 const MARK: Record<Verdict, string> = { right: '✓', half: '½', wrong: '✗', none: '' };
 const WORD: Record<Verdict, string> = { right: 'rätt', half: 'halvrätt', wrong: 'fel', none: 'inget svar' };
 
-/** "✓ +3", "½ +1,5", "✗ 0". Har Grinchen tagit poängen står de överstrukna med det laget fick kvar bredvid. */
+/**
+ * "✓ +3", "½ +1,5", "✗ 0". Har Grinchen tagit poängen står de överstrukna med det laget fick kvar bredvid,
+ * och Grinchens eget lag får hela summan med bytet eller hjärtat inräknat.
+ */
 export function resultPill(view: PublicView, teamId: string, verdict: Verdict): ResultRow['pill'] {
   const own = view.reveal?.points?.[teamId] ?? 0;
   const penalty = view.reveal?.penalties?.[teamId];
+  const { stolen, loot, heart } = itemNet(view.reveal?.grinch, teamId, own);
+  if (loot || heart) {
+    const sum = own + (penalty ?? 0) + loot + heart;
+    const total = sum ? fmtPts(sum) : '0';
+    return { text: total, loot: true, label: `${total} poäng, varav ${fmtPts(loot || heart, false)} ${loot ? 'stulna' : 'för hjärtat'}` };
+  }
   if (penalty) return { text: `✗ ${fmtPts(penalty)}`, label: `fel, ${fmtPts(penalty)} poäng` };
-  const { stolen } = itemNet(view.reveal?.grinch, teamId, own);
   if (stolen) {
     const left = own - stolen;
     const text = left ? fmtPts(left) : '0';
@@ -42,6 +52,13 @@ export function resultPill(view: PublicView, teamId: string, verdict: Verdict): 
   const joker = own > 0 && view.jokers.includes(teamId) && !view.final ? ' 🃏' : '';
   const pts = own ? fmtPts(own) : '0';
   return { text: `${MARK[verdict]} ${pts}${joker}`.trim(), label: `${WORD[verdict]}, ${pts} poäng${joker ? ' med joker' : ''}` };
+}
+
+/** Pillret innan Grinchen varit framme, för lagen den rör. */
+function pillBefore(view: PublicView, teamId: string, verdict: Verdict): ResultRow['pill'] | undefined {
+  const n = itemNet(view.reveal?.grinch, teamId, 0);
+  if (!view.reveal || !(n.stolen || n.loot || n.heart)) return undefined;
+  return resultPill({ ...view, reveal: { ...view.reveal, grinch: undefined } }, teamId, verdict);
 }
 
 /** Raden om Grinchen på resultattavlan, hos laget den gäller. */
@@ -77,7 +94,7 @@ export function resultRows(view: PublicView): ResultRow[] {
   const qs = view.questions ?? [];
   return view.teams.map(({ id }): ResultRow => {
     const pts = r.points?.[id] ?? 0;
-    const row = (verdict: Verdict, answer: string, more: Partial<ResultRow> = {}): ResultRow => ({ teamId: id, verdict, answer, pill: resultPill(view, id, verdict), grinch: grinchLine(view, id), ...more });
+    const row = (verdict: Verdict, answer: string, more: Partial<ResultRow> = {}): ResultRow => ({ teamId: id, verdict, answer, pill: resultPill(view, id, verdict), before: pillBefore(view, id, verdict), grinch: grinchLine(view, id), ...more });
     switch (view.roundType) {
       case 'intro':
         if (r.winners.includes(id)) return row('right', view.buzzArtist ? 'Tog titeln och artisten' : 'Buzzade och tog den');
@@ -107,8 +124,10 @@ export function resultRows(view: PublicView): ResultRow[] {
         const verdict: Verdict = !pick ? 'none' : pick === r.questionAnswers?.[q.id] ? 'right' : 'wrong';
         const pot = s?.status === 'bust' ? 0 : s?.pot ?? 0;
         // Säcken betalas ut när den tas hem, så pillret visar vad som ligger i den.
+        // Har Grinchen rört poängen är det den uträkningen som gäller; säcken är då det som stod där innan.
+        const touched = !!pillBefore(view, id, verdict);
         return row(verdict, pick ? `${symbolFor(q, pick)} ${pick}` : 'Inget svar', {
-          pill: { text: `${s?.status === 'bust' ? '💥' : '🎅'} ${fmtPts(pot, false)} p`, label: `${WORD[verdict]}, ${fmtPts(pot, false)} poäng i säcken` },
+          [touched ? 'before' : 'pill']: { text: `${s?.status === 'bust' ? '💥' : '🎅'} ${fmtPts(pot, false)} p`, label: `${WORD[verdict]}, ${fmtPts(pot, false)} poäng i säcken` },
         });
       }
       default: {

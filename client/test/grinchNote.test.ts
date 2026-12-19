@@ -36,9 +36,9 @@ describe('omenAt', () => {
 describe('omenHoldMs', () => {
   it('"Och svaret är…" stays until the omen in it is over, and is untouched without one', () => {
     expect(omenHoldMs(undefined, 1500)).toBe(1500);
-    expect(omenHoldMs('eyes', 1500)).toBe(OMEN_START_MS + 3000);
-    expect(omenHoldMs('flicker', 1500)).toBe(OMEN_START_MS + 1800);
-    expect(omenHoldMs('hand', 5000)).toBe(5000);
+    expect(omenHoldMs('eyes', 1500)).toBe(OMEN_START_MS + 4600);
+    expect(omenHoldMs('flicker', 1500)).toBe(OMEN_START_MS + 5200);
+    expect(omenHoldMs('hand', 6000)).toBe(6000);
   });
 });
 
