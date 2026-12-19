@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react';
-import { NoGuess } from '../components/YearLine';
 import type { HostActionIn, HostView, PublicView, TeamView } from '@julquiz/shared';
-import { TeamDot } from '../shared-ui';
 import { clueStepPoints } from './TeamRound';
 
 type Act = (action: Record<string, unknown>) => Promise<unknown>;
@@ -39,32 +37,6 @@ export function SnippetScreen({ view, eq, answered }: { view: PublicView; eq: Re
       {eq}
       <SnippetLadder view={view} />
       {answered}
-    </div>
-  );
-}
-
-/** TV:ns facit: låten och alla lags gissningar med steget de låste på. */
-export function SnippetReveal({ view, head, burst }: { view: PublicView; head: React.ReactNode; burst: (teamId: string) => React.ReactNode }) {
-  const guesses = view.reveal?.clueGuesses ?? {};
-  const order = view.teams.filter(t => guesses[t.id]).sort((a, b) => guesses[a.id].step - guesses[b.id].step);
-  return (
-    <div className="screen-center reveal">
-      {head}
-      {order.length === 0 ? <p className="screen-sub">Ingen vågade gissa!</p> : (
-        <ul className="guesses">
-          {order.map(team => {
-            const g = guesses[team.id];
-            return (
-              <li key={team.id} className={g.verdict === 'right' ? 'win' : ''}>
-                <TeamDot team={team} /> <span className="guess-name">{team.name}</span> <span>{g.text}</span>
-                <span className="muted clue-step">efter {secs(view.snippetSteps?.[g.step] ?? 0)}</span>
-                {g.verdict === 'right' ? <><em>✓</em>{burst(team.id)}</> : null}
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      <NoGuess view={view} ids={view.teams.filter(t => !guesses[t.id]).map(t => t.id)} />
     </div>
   );
 }

@@ -57,19 +57,15 @@ export function SackRowBoard({ view }: { view: PublicView }) {
   );
 }
 
-/** TV:n: frågan, alternativen och säckarna – medan lagen svarar och vid svaret. */
+/** TV:n: frågan, alternativen och säckarna medan lagen svarar. Svaret visas på resultattavlan (SackFacit). */
 export function SackScreen({ view }: { view: PublicView }) {
   const q = view.questions?.[0];
-  const left = useSackChoiceLeft(view);
   return (
     <div className="screen-center sack-screen">
       {/* "Fråga N av M" står redan i studioskylten. */}
       <p className="screen-kicker sack-value">+{valueNow(view)} p i säcken</p>
       {q && <h1 className="task-title sack-q">{q.text}</h1>}
-      {q && <ChoiceBoard view={view} q={q} />}
-      {view.phase === 'revealed' && !isLast(view) && Object.values(view.sack ?? {}).some(r => r.canChoose) && (
-        <p className="sack-ask">Stanna eller fortsätta? Nästa fråga ger +{valueNext(view)} p{left ? <span className="sack-clock" role="timer" aria-label={`${left} sekunder kvar att välja`}> · ⏱ {left} s</span> : null}</p>
-      )}
+      {q && <ChoiceBoard q={q} />}
       <SackRowBoard view={view} />
     </div>
   );

@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
-import { itemNet, type PublicView } from '@julquiz/shared';
+import type { PublicView } from '@julquiz/shared';
 import { colorHex, fitName, TeamDot, teamLabel } from '../shared-ui';
-import { clueStepPoints, revealMarks, TimelineList } from './TeamRound';
-import { revealLeadsWithYear } from '../revealHead';
+import { clueStepPoints, TimelineList } from './TeamRound';
+import { questionRows, resultRows, sackSub } from '../resultRows';
 import { lastClueWarning, pointsLabel, taskText } from '../taskText';
 import { BUZZ_ANSWER_S, buzzClockText, useBuzzClock, useFreshLockout, wrongFlashText } from '../buzzClock';
-import { ChoiceBoard, ChoiceSummary, questionOf } from './choices';
+import { YearLine } from '../components/YearLine';
+import { ChoiceBoard, questionOf, symbolFor } from './choices';
 import { fmtPts } from './Powerups';
 import { JourneyMap } from './JourneyMap';
-import { SackScreen } from './Sack';
-import { SnippetReveal, SnippetScreen } from './Snippet';
+import { RevealScene } from './ResultBoard';
+import { SackScreen, useSackChoiceLeft } from './Sack';
+import { SnippetScreen } from './Snippet';
 
 const nameOf = (v: PublicView, id: string) => v.teams.find(t => t.id === id);
 const Eq = ({ small }: { small?: boolean }) => <div className={`equalizer${small ? ' equalizer-small' : ''}`} aria-hidden><span /><span /><span /><span /><span /></div>;
@@ -20,7 +22,7 @@ function Questions({ view }: { view: PublicView }) {
     return (
       <div className="screen-mc">
         {questionOf(view) && <p className="screen-kicker">{questionOf(view)}</p>}
-        {view.questions?.map(q => <div key={q.id} className="screen-mc-q"><p className="screen-q">{q.text} <small className="q-pts">{q.points} p</small></p><ChoiceBoard view={view} q={q} /></div>)}
+        {view.questions?.map(q => <div key={q.id} className="screen-mc-q"><p className="screen-q">{q.text} <small className="q-pts">{q.points} p</small></p><ChoiceBoard q={q} /></div>)}
       </div>
     );
   }
@@ -47,11 +49,12 @@ export function ScreenPlaying({ view }: { view: PublicView }) {
     );
   }
   if ((t === 'questions' || t === 'lyrics') && view.phase === 'playing' && !view.final) {
+    if (view.questionReveal) return <QuestionFacit view={view} />;
     return t === 'lyrics' ? null : (
       <div className="screen-center task">
-        {!view.questionReveal && <p className="task-small">{taskText(view)}</p>}
+        <p className="task-small">{taskText(view)}</p>
         <Questions view={view} />
-        {!view.questionReveal && <Eq small />}
+        <Eq small />
       </div>
     );
   }
@@ -132,155 +135,83 @@ export function WrongBuzzFlash({ view }: { view: PublicView }) {
   return <div className="wrong-flash" role="status" style={{ ['--team' as string]: colorHex(team?.color ?? '') }}><p>{wrongFlashText(team?.name ?? '?')}</p></div>;
 }
 
-/** TV-vyns facit för grentyper utöver årtal. */
+/** TV-vyns facit, i alla rundor utom finalen: rätt svar överst och lagen på resultattavlan. */
 export function ScreenReveal({ view }: { view: PublicView }) {
   const r = view.reveal!;
   const t = view.roundType;
-  const head = t === 'film' ? (
-    <>
-      {view.image && <div className="monitor"><img className="film-still film-still-small" src={view.image} alt="Bild från filmen" /></div>}
-      <h1 className="logo logo-huge">{r.title}</h1>
-    </>
-  ) : !revealLeadsWithYear(t) ? (
-    <>
-      <h1 className="reveal-title">{r.title}</h1>
-      <p className="reveal-song">{r.artist} <span className="muted">({r.year})</span></p>
-    </>
-  ) : (
-    <>
-      <p className="year-flip">{String(r.year).split('').map((d, i) => <span key={i} style={{ animationDelay: `${i * 120}ms` }}>{d}</span>)}</p>
-      <p className="reveal-song">{r.artist} – {r.title}</p>
-    </>
-  );
-  if (t === 'sack') return <SackScreen view={view} />;
-  if (t === 'snippet') return <SnippetReveal view={view} head={head} burst={id => <PointsBurst view={view} teamId={id} delay={400} />} />;
-  if (t === 'questions') {
-    return (
-      <div className="screen-center reveal">
-        {head}
-        <Rights view={view} />
-        {r.fullHouse && <p className="full-house">🎉 Fullt hus – alla rätt: {r.fullHouse.map(id => nameOf(view, id)?.name ?? '?').join(', ')}</p>}
-        <ChoiceSummary view={view} />
-      </div>
-    );
-  }
-  if (t === 'lyrics' || t === 'film') {
-    const qs = view.questions ?? [];
-    const line = t === 'lyrics' && qs[0] ? r.questionAnswers?.[qs[0].id] : undefined;
-    // Svaret står redan stort överst (textraden eller filmtiteln). Då upprepas det inte i frågeraden ovanför lagens svar.
-    const big = (t === 'film' ? r.title : line)?.trim().toLowerCase();
-    const repeats = (id: string) => qs.length === 1 && !!big && r.questionAnswers?.[id]?.trim().toLowerCase() === big;
-    // Poängen står på lagets rad i listan, så brickraden (Rights) behövs inte: den gjorde scenen så hög att TV:n krympte den.
-    return (
-      <div className="screen-center reveal">
-        {line && <p className="lyric-line">♪ {line} ♪</p>}
-        {head}
-        <div className={`screen-qas${qs.length > 1 ? ' screen-qas-cols' : ''}`}>
-          {qs.map(q => (
-            <div key={q.id} className="screen-qa">
-              {!repeats(q.id) && <p className="screen-q">{q.text} <strong>{r.questionAnswers?.[q.id]}</strong></p>}
-              <ul className={`guesses guesses-text${t === 'film' && qs.length === 1 ? ' guesses-film' : ''}`}>
-                {view.teams.map((team, i) => {
-                  const v = r.judgments?.[team.id]?.[q.id];
-                  // Med en enda fråga är lagets poäng frågans poäng; med flera står ✓ och ½ per fråga.
-                  // Halvrätt: "½ +2", så att ingen tror att quizmastern snålade.
-                  const mark = qs.length === 1 && v !== 'wrong' && r.points?.[team.id] ? <PointsBurst view={view} teamId={team.id} delay={350 + i * 120} half={v === 'half'} />
-                    : v === 'right' ? <em>✓</em> : v === 'half' ? <em>½</em> : null;
-                  return (
-                    <li key={team.id} className={v === 'right' ? 'win' : v === 'half' ? 'half' : ''}>
-                      <TeamDot team={team} /> <span className="guess-name">{team.name}</span> <span>{r.texts?.[team.id]?.[q.id] || '–'}</span>
-                      {mark}
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  }
-  // Poängen står i lagets egen kolumn (ingen brickrad ovanför: den gjorde scenen för hög).
-  if (t === 'timeline') return <div className="screen-center reveal reveal-timeline">{head}<Timelines view={view} highlight={r.year} /></div>;
+  const qs = view.questions ?? [];
+  const song = `${r.title} – ${r.artist} (${r.year})`;
+  const artist = `${r.artist} (${r.year})`;
+  if (t === 'sack') return <SackFacit view={view} />;
+  if (t === 'nearYear') return <RevealScene view={view}><YearLine view={view} /></RevealScene>;
+  if (t === 'timeline') return <RevealScene view={view} answer={String(r.year)} song={`${r.title} – ${r.artist}`} />;
   if (t === 'journey') {
-    const guesses = r.clueGuesses ?? {};
+    const clues = view.clues ?? [];
     return (
-      <div className="screen-center reveal reveal-journey">
-        <JourneyMap key={`${view.roundNo}-${view.itemNo}`} step={view.clueStep ?? 0} count={view.clueCount ?? (view.clues ?? []).length} points={view.cluePoints ?? []} arrived destination={r.title} itemKey={`${view.roundNo}-${view.itemNo}`} />
-        <p className="screen-kicker">Vi var på väg till</p>
-        <h1 className="reveal-title">{r.title}</h1>
-        {/* Ledtrådarna och lagen bredvid varandra: under varandra blev facit så högt att scenen krymptes till hälften. */}
-        <div className="journey-cols">
-        <ol className="clue-lines clue-lines-done">{(view.clues ?? []).map((c, i) => {
+      <RevealScene view={view} answer={r.title} aside={(
+        <ol className="rb-clues">{clues.map((c, i) => {
           const img = view.clueImages?.[i];
-          return <li key={i}>{img && <img className="clue-thumb" src={img} alt="" />}{c}</li>;
+          return <li key={i}>{img && <img src={img} alt="" />}<span>{c}</span></li>;
         })}</ol>
-        <ul className="guesses guesses-journey">
-          {view.teams.filter(team => guesses[team.id]).map(team => {
-            const g = guesses[team.id];
-            return (
-              <li key={team.id} className={g.verdict === 'right' ? 'win' : ''}>
-                <TeamDot team={team} /> <span className="guess-name">{team.name}</span> <span>{g.text}</span>
-                <span className="muted clue-step">ledtråd {g.step + 1} · {clueStepPoints(view, g.step)} p</span>
-                {g.verdict === 'right' ? <><em>✓</em><PointsBurst view={view} teamId={team.id} delay={400} /></> : null}
-              </li>
-            );
-          })}
-        </ul>
-        </div>
-      </div>
+      )}>
+        <JourneyMap key={`${view.roundNo}-${view.itemNo}`} step={view.clueStep ?? 0} count={view.clueCount ?? clues.length} points={view.cluePoints ?? []} arrived destination={r.title} itemKey={`${view.roundNo}-${view.itemNo}`} />
+      </RevealScene>
     );
   }
   if (t === 'intro') {
     const winner = r.winners[0] ? nameOf(view, r.winners[0]) : undefined;
     return (
-      <div className="screen-center reveal" style={winner ? { ['--team' as string]: colorHex(winner.color) } : undefined}>
-        {winner ? <>
-          <div className="buzz-flash" aria-hidden />
-          <p className="screen-kicker right-kicker">{view.buzzArtist ? 'RÄTT – MED ARTIST!' : 'RÄTT!'}</p>
-          <p className="intro-winner" style={{ fontSize: fitName(winner.name, 7) }}>{winner.name}</p>
-          <p className="intro-points"><PointsBurst view={view} teamId={winner.id} delay={300} /></p>
-        </> : <p className="screen-kicker">Ingen kunde den!</p>}
-        {r.penalties && (
-          <p className="intro-penalties">Fel buzz: {Object.entries(r.penalties).map(([id, p]) => `${nameOf(view, id)?.name ?? '?'} ${fmtPts(p)}`).join(' · ')}</p>
-        )}
-        {head}
+      <div style={winner ? { ['--team' as string]: colorHex(winner.color) } : undefined}>
+        {winner && <div className="buzz-flash" aria-hidden />}
+        <RevealScene view={view} kicker={winner ? (view.buzzArtist ? 'Rätt – med artist!' : 'Rätt!') : 'Ingen kunde den!'} answer={r.title} song={artist} />
       </div>
     );
   }
+  if (t === 'film') {
+    const still = view.image && <div className="monitor"><img className="film-still film-still-small" src={view.image} alt="Bild från filmen" /></div>;
+    // Filmtiteln är oftast själva svaret. Frågar man om något annat står frågan och svaret under titeln.
+    const extra = qs.length > 1 || (qs[0] && !same(r.questionAnswers?.[qs[0].id], r.title));
+    return <RevealScene view={view} answer={r.title} aside={still || undefined}>{extra && <Facit view={view} />}</RevealScene>;
+  }
+  const only = qs.length === 1 ? r.questionAnswers?.[qs[0].id] : undefined;
+  if (t === 'lyrics' && only) return <RevealScene view={view} answer={`♪ ${only} ♪`} song={song} />;
+  if (t === 'questions' && only) return <RevealScene view={view} kicker={qs[0].text} answer={`${symbolFor(qs[0], only)} ${only}`} song={song} />;
+  if (t === 'questions' || t === 'lyrics') return <RevealScene view={view} answer={r.title} song={artist}><Facit view={view} /></RevealScene>;
+  if (t === 'snippet') return <RevealScene view={view} answer={r.title} song={artist} />;
   return null;
 }
 
-/**
- * "+N" som poppar upp vid facit; jokern syns som 🃏. Har Grinchen stulit lagets poäng stryks de över
- * och det laget faktiskt fick står bredvid ("+3 😈 0"), så att TV:n inte visar ett plus som ställningen inte har.
- */
-export function PointsBurst({ view, teamId, delay = 0, half = false }: { view: PublicView; teamId: string; delay?: number; half?: boolean }) {
-  const p = view.reveal?.points?.[teamId];
-  if (!p) return null;
-  const joker = view.jokers.includes(teamId) && !view.final;
-  const n = itemNet(view.reveal?.grinch, teamId, p);
-  if (n.stolen) {
-    return (
-      <em className="pts-burst pts-stolen" style={{ animationDelay: `${delay}ms` }} aria-label={`${fmtPts(p)} – Grinchen tog ${fmtPts(n.stolen, false)}, kvar ${fmtPts(n.net, false)}`}>
-        <s>{fmtPts(p)}</s> 😈 {n.net ? fmtPts(n.net) : '0'}
-      </em>
-    );
-  }
-  return <em className="pts-burst" style={{ animationDelay: `${delay}ms` }} {...(half ? { 'aria-label': `halvrätt ${fmtPts(p)}` } : {})}>{half ? '½ ' : ''}{fmtPts(p)}{joker ? ' 🃏' : ''}</em>;
+const same = (a = '', b = '') => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** Flera frågor på samma låt: varje fråga med rätt svar på en rad. */
+function Facit({ view }: { view: PublicView }) {
+  return (
+    <ul className="rb-qa">
+      {(view.questions ?? []).map(q => {
+        const a = view.reveal?.questionAnswers?.[q.id] ?? '';
+        return <li key={q.id}>{q.text} <strong>{symbolFor(q, a)} {a}</strong></li>;
+      })}
+    </ul>
+  );
 }
 
-/** Facit i studiostil: lag med poäng lyser i guld med sina poäng, övriga är släckta. */
-export function Rights({ view }: { view: PublicView }) {
-  const winners = view.reveal?.winners ?? [];
+/** Låt + följdfrågor: svaret på den aktuella frågan, innan låtens facit. */
+function QuestionFacit({ view }: { view: PublicView }) {
+  const qr = view.questionReveal!;
+  const q = view.questions?.find(x => x.id === qr.questionId);
+  return <RevealScene view={view} kicker={<>{questionOf(view) && `${questionOf(view)}: `}{q?.text}</>} answer={`${q ? symbolFor(q, qr.answer) : ''} ${qr.answer}`.trim()} rows={questionRows(view)} />;
+}
+
+/** Tomtesäcken vid svaret: lagens val, säckarna och valet att stanna eller fortsätta. */
+function SackFacit({ view }: { view: PublicView }) {
+  const left = useSackChoiceLeft(view);
+  const q = view.questions?.[0];
+  const a = q ? view.reveal?.questionAnswers?.[q.id] ?? '' : '';
+  const asking = view.itemNo < view.itemCount && Object.values(view.sack ?? {}).some(r => r.canChoose);
   return (
-    <div className="rights">
-      {view.teams.map((t, i) => (
-        <span key={t.id} className={winners.includes(t.id) ? 'yes' : 'no'}>
-          {t.name}<PointsBurst view={view} teamId={t.id} delay={350 + i * 120} />
-        </span>
-      ))}
-    </div>
+    <RevealScene view={view} kicker={q?.text} answer={q ? `${symbolFor(q, a)} ${a}` : undefined} rows={resultRows(view).map(r => ({ ...r, sub: sackSub(view, r.teamId, !!left) }))}>
+      {asking && <p className="sack-ask">Stanna eller fortsätta? Nästa fråga ger +{view.sackLadder?.[view.itemNo] ?? 0} p{left ? <span className="sack-clock" role="timer" aria-label={`${left} sekunder kvar att välja`}> · ⏱ {left} s</span> : null}</p>}
+    </RevealScene>
   );
 }
 
@@ -336,16 +267,14 @@ function Brakes({ view }: { view: PublicView }) {
   );
 }
 
-function Timelines({ view, highlight }: { view: PublicView; highlight?: number }) {
+function Timelines({ view }: { view: PublicView }) {
   return (
-    // Alla lag på en rad: radbrytna tidslinjer gjorde scenen så hög att TV:n krympte den till hälften.
+    // Alla lag på en rad: radbrutna tidslinjer gjorde scenen så hög att TV:n krympte den till hälften.
     <div className="screen-timelines" style={{ ['--n' as string]: view.teams.length }}>
-      {view.teams.map((t, i) => (
-        <div key={t.id} className={`screen-timeline${highlight !== undefined && view.reveal?.winners.includes(t.id) ? ' tl-won' : ''}`} style={{ ['--team' as string]: colorHex(t.color) }}>
+      {view.teams.map(t => (
+        <div key={t.id} className="screen-timeline" style={{ ['--team' as string]: colorHex(t.color) }}>
           <p className="name">{t.name}</p>
-          <TimelineList years={view.timelines[t.id] ?? []} {...(highlight !== undefined ? revealMarks(view.reveal, t.id) : {})} />
-          {highlight !== undefined && (view.reveal?.winners.includes(t.id) ? <p className="won">Rätt!<PointsBurst view={view} teamId={t.id} delay={350 + i * 120} /></p>
-            : view.reveal?.placements?.[t.id] !== undefined ? <p className="missed">Fel plats</p> : <p className="missed">Inget svar</p>)}
+          <TimelineList years={view.timelines[t.id] ?? []} />
         </div>
       ))}
     </div>

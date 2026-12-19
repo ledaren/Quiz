@@ -190,8 +190,6 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
   animation: flip .5s cubic-bezier(.2,.8,.3,1.2) both;
 }
 @keyframes flip { from { transform: rotateX(-90deg); opacity: 0; } to { transform: none; opacity: 1; } }
-.reveal-song { font-size: 1.75em; font-weight: 800; }
-.reveal-title { font-family: var(--display); font-size: clamp(2.5rem, 5.5vw, 6rem); line-height: 1.05; color: var(--saffron); margin: 0 0 .4em; text-wrap: balance; animation: pop .5s ease-out both; }
 /* Närmast året: tidslinjen vid facit */
 .yl { width: min(88vw, 110rem); text-align: center; }
 /* Banans höjd och linjens läge (--up) sätts av YearLine efter hur många etikettrader som behövs. */
@@ -204,23 +202,13 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .yl-stem { position: absolute; z-index: 1; width: 2px; margin-left: -1px; background: color-mix(in srgb, var(--team) 70%, var(--snow)); opacity: .8; animation: yl-fade .35s ease-out both; }
 .yl-spot { position: absolute; z-index: 2; height: 1.5em; display: flex; align-items: center; transform: translateX(-50%); white-space: nowrap; animation: yl-fade .35s ease-out both; }
 .yl-label { font-size: .9em; background: rgba(11, 2, 4, .85); padding: .1em .5em; border-radius: 99px; border: 2px solid color-mix(in srgb, var(--team) 80%, transparent); }
-.yl-label em { font-style: normal; font-weight: 800; color: var(--saffron); }
-.yl-best { display: inline-block; margin-right: .4em; padding: 0 .45em; border-radius: 99px; background: var(--saffron); color: #1b0a0d; font-weight: 800; }
-.yl-closest .yl-label { border-color: var(--saffron); box-shadow: 0 0 0 2px var(--saffron); }
 .yl-dot.yl-hit { animation: yl-pop .35s ease-out both, yl-glow 1s ease-in-out 1.4s 2 both; }
-.yl-hit .yl-label em { animation: yl-fade .4s ease-out 1.4s both; }
 @keyframes yl-drop { from { transform: translateY(-60vh); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes yl-pop { from { transform: scale(0); } to { transform: scale(1); } }
 @keyframes yl-glow { 50% { box-shadow: 0 0 0 .6em color-mix(in srgb, var(--team) 45%, transparent); } }
 @keyframes yl-fade { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .yl-correct, .yl-dot, .yl-stem, .yl-spot, .yl-hit, .yl-hit .yl-label em, .yl-year span { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .yl-correct, .yl-dot, .yl-stem, .yl-spot, .yl-hit, .yl-year span { animation: none !important; } }
 
-.guesses { list-style: none; padding: 0; margin: 1.5vw auto 0; display: grid; gap: .4em; width: min(40rem, 100%); font-size: 1.25em; }
-.guesses li { display: flex; align-items: center; gap: .6em; padding: .3em .8em; border-radius: 10px; background: var(--spruce-2); }
-.guesses .guess-name { flex: 1; text-align: left; }
-.guesses strong { font-family: var(--display); font-weight: 400; }
-.guesses em { font-style: normal; color: var(--saffron); font-weight: 800; }
-.guesses li.win { background: var(--spruce-3); box-shadow: inset 4px 0 0 var(--saffron); }
 
 @media (max-width: 800px) {
   .screen { grid-template-columns: 1fr; }
@@ -285,9 +273,7 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .screen-timelines { display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 20rem)); gap: 1.2vw; justify-content: center; align-items: start; margin-top: 1vw; }
 .screen-timeline { min-width: 0; padding: .6em; border-radius: 12px; background: var(--spruce-2); border-top: .4em solid var(--team); }
 .screen-timeline .name { font-weight: 800; margin: 0 0 .3em; line-height: 1.2; text-wrap: balance; overflow-wrap: anywhere; }
-.screen-timeline.tl-won { box-shadow: 0 0 0 3px var(--saffron), 0 0 1.5em rgba(242, 178, 51, .3); }
 .screen-timeline .card-year { font-size: 1.25em; }
-.screen-timeline .won { color: var(--saffron); font-weight: 800; }
 
 /* ---------- Fas 3: power-ups och final ---------- */
 .powerups { margin: .75rem 0; }
@@ -496,44 +482,7 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .reveal-hold .drum { width: 9vw; height: 9vw; margin: 2vw auto 0; border-radius: 50%; background: radial-gradient(circle at 40% 35%, var(--snow), #d9d4c7 60%, #8d8778); box-shadow: 0 0 0 .8vw var(--lingon), 0 0 4vw var(--gold-glow); animation: drum .09s linear infinite alternate; }
 @keyframes drum { from { transform: translateY(-.25vw) rotate(-2deg); } to { transform: translateY(.25vw) rotate(2deg); } }
 .year-flip span { box-shadow: 0 0 2vw var(--gold-glow); }
-.rights { display: flex; gap: .7vw; justify-content: center; flex-wrap: wrap; margin: 1vw 0; }
-.rights span { padding: .25em .75em; border-radius: .6em; font-weight: 800; font-size: 1em; white-space: nowrap; border: .2em solid var(--saffron); color: var(--saffron); box-shadow: 0 0 1.2em rgba(242,178,51,.45); animation: pop .4s ease-out both; }
-/* Lag utan poäng: neutral och läsbar, guldet är förbehållet dem som fick rätt. */
-.rights span.no { border-color: rgba(255, 253, 247, .22); color: rgba(255, 253, 247, .72); box-shadow: none; }
-/* "+N" vid facit: poppar upp efter lagnamnet, i guld. */
-.pts-burst, .guesses em.pts-burst, .rights .pts-burst { display: inline-block; margin-left: .45em; padding: 0 .45em; border-radius: .5em; font: 400 1.1em/1.2 var(--display); font-style: normal; color: var(--spruce); background: var(--saffron); box-shadow: 0 0 .8em var(--gold-glow, rgba(242,178,51,.6)); animation: pts-up .7s cubic-bezier(.2,.8,.3,1.4) both; }
-em.pts-burst.pts-stolen { color: var(--snow); background: #4E6B2A; box-shadow: 0 0 .8em rgba(160,200,90,.5); }
-em.pts-burst.pts-stolen s { opacity: .65; text-decoration-thickness: .12em; }
-.intro-points { margin: 0 0 .6em; font-size: clamp(1.6rem, 3.2vw, 3rem); }
-.intro-points .pts-burst { margin: 0; }
-.intro-penalties { margin: 0 0 .6em; font-size: clamp(1.1rem, 2vw, 1.8rem); color: var(--muted); }
 @keyframes pts-up { 0% { transform: translateY(.8em) scale(.3); opacity: 0; } 60% { transform: translateY(-.25em) scale(1.25); opacity: 1; } 100% { transform: none; opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .pts-burst { animation: none; } }
-.screen .guesses li { background: rgba(11, 2, 4, .55); }
-/* TV:ns facit: brett och i två kolumner. En smal lista i en kolumn bröt namn och svar i två rader, och då blev
-   scenen så hög att Stage krympte allt till ungefär 60 %. Två kolumner håller facit lågt och texten stor. */
-.screen .guesses { width: min(110rem, 94vw); grid-template-columns: repeat(auto-fit, minmax(min(30rem, 100%), 1fr)); gap: .4em 1em; font-size: 1.1em; }
-/* Fritextsvar (Fortsätt texten, filmen) kan vara långa: en rad per lag, svaret får hela bredden. */
-.screen .guesses-text { grid-template-columns: 1fr; }
-.screen .guesses-text li { display: grid; grid-template-columns: auto 13em 1fr auto; }
-.screen .guesses.guesses-text li > span:not(.guess-name, .dot) { text-align: left; padding-left: .6em; }
-.screen .guesses-text .guess-name { max-width: 16em; }
-/* Gissa filmen: korta svar (filmtitlar), så två spalter går bra. Fortsätt texten har långa svar och behåller en. */
-.screen .guesses-text.guesses-film { grid-template-columns: repeat(auto-fit, minmax(min(30rem, 100%), 1fr)); }
-.screen .guesses-film li { grid-template-columns: auto minmax(0, 11em) 1fr auto; }
-.screen .guesses li > span:not(.guess-name) { text-align: right; }
-/* Med "ledtråd 1 · 10 p" eller "efter 4 s" blir raden för trång. Den hamnar då under svaret, och svaret behåller sin
-   fulla bredd. Lagnamnet bryts bara mellan ord. */
-.screen .guesses li:has(.clue-step) { display: grid; grid-template-columns: auto minmax(min-content, 1fr) minmax(0, max-content) auto; column-gap: .6em; }
-.screen .guesses li:has(.clue-step) > .dot { grid-area: 1 / 1 / 3 / 2; }
-.screen .guesses li:has(.clue-step) > .guess-name { grid-area: 1 / 2 / 3 / 3; }
-.screen .guesses li:has(.clue-step) > span:not(.dot, .guess-name, .clue-step) { grid-area: 1 / 3; align-self: end; overflow-wrap: break-word; }
-.screen .guesses li:has(.clue-step) > .clue-step { grid-area: 2 / 3; justify-self: end; align-self: start; line-height: 1.2; }
-.screen .guesses li:has(.clue-step) > em { grid-area: 1 / 4 / 3 / 5; }
-/* Resans facit: "ledtråd 1 · 10 p" ska gå att läsa från soffan. */
-.screen .guesses .clue-step { font-size: .85em; color: var(--snow); opacity: .85; }
-.screen .guesses.guesses-journey { font-size: 1.5em; }
-.screen .guesses li.win { background: rgba(242, 178, 51, .14); box-shadow: inset 4px 0 0 var(--saffron), 0 0 1.2em rgba(242,178,51,.25); }
 
 /* Monitorram för filmbilden */
 .monitor { display: inline-block; padding: .9vw; border-radius: 1.4vw; background: linear-gradient(#2a2a2e, #111114); box-shadow: 0 0 0 .3vw #000, 0 1.5vw 4vw rgba(0,0,0,.6), inset 0 0 0 .2vw #3d3d44; }
@@ -669,13 +618,11 @@ em.pts-burst.pts-stolen s { opacity: .65; text-decoration-thickness: .12em; }
 .clue-lines li { font-size: clamp(2.2rem, 5vw, 4.6rem); line-height: 1.15; padding: .15em .4em; border-radius: 12px; background: rgba(11, 2, 4, .45); overflow-wrap: anywhere; }
 .clue-lines li.clue-new { animation: clue-in .55s cubic-bezier(.2, .9, .3, 1.2) both; box-shadow: inset 0 0 0 3px var(--saffron); }
 @keyframes clue-in { from { transform: translateX(-12vw) scale(.8); opacity: 0; } to { transform: none; opacity: 1; } }
-.clue-lines-done li { font-size: clamp(1.2rem, 2.4vw, 2rem); opacity: .8; }
 .clue-lines-small { width: 100%; gap: .3em; margin: .5em 0 1em; }
 .clue-lines-small li { font-size: 1.6rem; background: var(--spruce-2); }
 .clue-lines-host { width: 100%; text-align: left; gap: .25em; margin: .5em 0; }
 .clue-lines-host li { font-size: 1.15rem; background: none; opacity: .45; }
 .clue-lines-host li.clue-shown { opacity: .85; }
-.guesses .clue-step { white-space: nowrap; }
 .clue-lines-host li.clue-now { opacity: 1; box-shadow: inset 4px 0 0 var(--saffron); background: var(--spruce-2); }
 @media (prefers-reduced-motion: reduce) { .clue-lines li.clue-new, .clue-points { animation: none; } }
 
@@ -726,21 +673,15 @@ em.pts-burst.pts-stolen s { opacity: .65; text-decoration-thickness: .12em; }
 .screen-questions { counter-reset: q; width: min(60rem, 92vw); margin: 0 auto; }
 .screen-questions li { display: flex; align-items: center; justify-content: center; gap: .6em; padding: .25em .8em; border-radius: 12px; background: rgba(11, 2, 4, .45); }
 .q-pts { font-size: .6em; padding: .2em .7em; border-radius: 99px; border: 1.5px solid var(--saffron); color: var(--saffron); white-space: nowrap; }
-.screen-qas-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); gap: 0 2vw; width: min(90rem, 94vw); }
-.screen-qas-cols .guesses { width: 100%; grid-template-columns: 1fr; }
-.screen .guesses li.half { background: rgba(242, 178, 51, .08); box-shadow: inset 4px 0 0 rgba(242, 178, 51, .5); }
-.guess-off { font-size: .75em; white-space: nowrap; }
 
 /* Intro: rätt buzz firas direkt */
 .right-kicker { font: clamp(2.5rem, 5vw, 5rem) var(--display) !important; color: var(--saffron); text-shadow: 0 0 .4em var(--gold-glow); animation: burst .8s cubic-bezier(.2,.8,.3,1.4) both; margin: 0; }
-.intro-winner { font: clamp(3rem, 7vw, 7rem)/1.1 var(--display); color: var(--snow); text-shadow: 0 0 .15em var(--team), 0 0 .5em var(--team); margin: 0 0 .3em; }
 
 /* Gissa filmen */
 .film-caption { margin: 0; font: clamp(1.6rem, 3vw, 3.2rem) var(--display); color: var(--snow); text-shadow: 0 0 .35em var(--gold-glow); }
 .screen-film .film-still { height: 54vh; }
 
 /* Tidslinjen vid facit */
-.screen-timeline .missed { color: #FFB3AA; font-weight: 800; }
 /* Tidslinjens facit: det vunna kortet glider in, ett felplacerat ligger överstruket där laget lade det. */
 /* Finalen: vad insatsen betyder. */
 .wager-outcome { display: flex; justify-content: space-between; gap: .5rem; flex-wrap: wrap; font-weight: 800; margin: .5rem 0; }
@@ -825,16 +766,6 @@ em.pts-burst.pts-stolen s { opacity: .65; text-decoration-thickness: .12em; }
 .choice-board .choice { min-height: 0; font-size: clamp(1.3rem, 2.6vw, 2.4rem); padding: .35em .8em; cursor: default; flex-wrap: wrap; }
 /* Fel alternativ mörkas med ett lager över brickan, inte med opacity: då skulle lagens chips mörkas med och bli oläsliga. */
 .choice-board .choice { position: relative; }
-.choice-board .choice-out::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgba(11, 2, 4, .62); pointer-events: none; }
-.choice-board .choice-out .choice-teams { position: relative; z-index: 1; }
-/* Den gula brickan har mörk text, men utslagen (mörkad) behöver den ljus text som de andra. */
-.choice-board .choice-2.choice-out { color: var(--snow); }
-.choice-board .choice-right { box-shadow: 0 0 0 .2em var(--saffron), 0 0 2em var(--gold-glow); animation: pop .5s ease-out both; }
-.choice-teams { display: flex; flex-wrap: wrap; gap: .3em; width: 100%; font-size: .7em; }
-/* TV:n: lagen får stå på samma rad som svaret när det finns plats. På egen rad blev brickorna dubbelt så höga
-   och Tomtesäckens facit krymptes till 0,64. */
-.choice-board .choice-teams { width: auto; flex: 1 1 auto; justify-content: flex-end; }
-.choice-teams .chip { padding: .2em .7em; }
 
 /* Vart är vi på väg: aktuell ledtråd stort, tidigare mindre ovanför. */
 /* Lagen behöver läsa alla ledtrådar för att gissa. Tidigare ledtrådar hade 70 % opacitet och blev runt 23 px på TV:n
@@ -846,17 +777,6 @@ em.pts-burst.pts-stolen s { opacity: .65; text-decoration-thickness: .12em; }
 
 /* Vart är vi på väg: kartan med bilen */
 .journey-map { display: block; width: min(80rem, 94vw); height: auto; max-height: 24vh; margin: 0 auto 1.2vw; overflow: hidden; -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); }
-.reveal .journey-map { max-height: 18vh; }
-/* Resans facit: ledtrådarna till vänster, lagen till höger. Under varandra krympte fem lag scenen till hälften (text runt 15 px). */
-.reveal-journey .journey-map { max-height: 11vh; margin-bottom: .5vw; }
-.reveal-journey .reveal-title { font-size: clamp(2.2rem, 4.2vw, 5rem); margin-bottom: .3em; }
-.journey-cols { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 1.5vw; align-items: start; width: min(110rem, 94vw); margin: 0 auto; text-align: left; }
-.journey-cols .clue-lines-done { width: auto; margin: 0; gap: .3em; text-align: left; }
-.journey-cols .clue-lines-done li { font-size: 1.15em; line-height: 1.3; padding: .2em .6em; opacity: .9; }
-.screen .journey-cols .guesses { width: auto; margin: 0; grid-template-columns: minmax(0, 1fr); }
-.screen .journey-cols .guesses.guesses-journey { font-size: 1.2em; }
-.screen .journey-cols .guesses li { padding: .15em .7em; line-height: 1.2; }
-.screen .journey-cols .guesses .clue-step { font-size: .8em; }
 .jm-hills ellipse { fill: var(--spruce-2); }
 .jm-tree path { fill: var(--spruce-3); stroke: var(--snow); stroke-width: 1.5; stroke-opacity: .35; }
 .jm-trunk { fill: #6b4a2b; }
@@ -944,11 +864,6 @@ em.pts-burst.pts-stolen s { opacity: .65; text-decoration-thickness: .12em; }
 .choices .choice.choice-dim:disabled { opacity: .3; }
 /* TV:n scrollar aldrig: innehållet får plats i skärmens höjd. */
 .screen { height: 100vh; height: 100dvh; min-height: 0; }
-.mc-summary { list-style: none; padding: 0; margin: 1.5vw auto 0; width: min(70rem, 92vw); display: grid; gap: .8vw; text-align: left; font-size: clamp(1rem, 1.8vw, 1.8rem); }
-.mc-summary li { display: grid; grid-template-columns: 1fr auto; gap: .2em 1em; padding: .5em .8em; border-radius: 12px; background: var(--spruce-2); }
-.mc-summary .mc-a { color: var(--saffron); font-weight: 800; }
-.mc-summary .mc-teams { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .3em; font-size: .9em; }
-.mc-summary .mc-teams:empty { display: none; }
 /* Långa quiznamn på mobilen: krymp och radbryt i stället för att klippas. */
 .page .logo { font-size: clamp(1.6rem, 9vw, 2.5rem); overflow-wrap: anywhere; }
 /* Lagets mobil har inget fast fält längst ned; utfyllnaden ska inte ge en scroll. */
@@ -1325,14 +1240,9 @@ em.pts-burst.pts-stolen s { opacity: .65; text-decoration-thickness: .12em; }
 .snippet-auto { font-size: .75rem; margin-left: .4rem; }
 @media (prefers-reduced-motion: reduce) { .snippet-ladder li { transition: none; } }
 
-/* Låt + följdfrågor: alla rätt på låten */
-.full-house { margin: .5vw 0 0; font: clamp(1.4rem, 3vw, 2.6rem) var(--display); color: var(--saffron); animation: pop .5s .6s ease-out both; }
-@media (prefers-reduced-motion: reduce) { .full-house { animation: none; } }
 
 /* Fortsätt texten: raden vid facit, och quizmasterns förslag */
-.lyric-line { margin: 0 0 1.5vw; font: clamp(1.8rem, 4.2vw, 3.8rem) var(--display); color: var(--saffron); text-align: center; animation: pop .5s ease-out both; }
 .verdict.suggested { box-shadow: inset 0 0 0 2px var(--saffron); }
-@media (prefers-reduced-motion: reduce) { .lyric-line { animation: none; } }
 
 /* Ljudkollen i lobbyn */
 .soundcheck { display: grid; gap: .5rem; justify-items: start; flex: 1 1 100%; border-top: 1px solid rgba(255,253,247,.15); padding-top: .75rem; }
@@ -1342,8 +1252,6 @@ em.pts-burst.pts-stolen s { opacity: .65; text-decoration-thickness: .12em; }
 .soundcheck-result .nok { color: #FFB3AA; }
 .soundcheck-result strong { color: inherit; }
 
-/* Tidslinjens facit: årtalet står också på korten, så det får vara mindre och lämna plats åt lagens linjer. */
-.reveal-timeline .year-flip span { font-size: clamp(3rem, 6.5vw, 7rem); }
 
 /* Resan: sista ledtråden – en varning på TV:n och i mobilen. */
 .clue-last { margin: .3em auto; padding: .25em .9em; border-radius: 99px; width: fit-content; font-weight: 800; color: var(--stage); background: var(--saffron); box-shadow: 0 0 1em var(--gold-glow); animation: clue-in .55s cubic-bezier(.2, .9, .3, 1.2) both; }
@@ -1367,12 +1275,66 @@ em.pts-burst.pts-stolen s { opacity: .65; text-decoration-thickness: .12em; }
 /* Fortsätt texten: raden före tystnaden, medan lagen svarar. */
 .lyric-before { opacity: .9; margin-bottom: .4em; }
 
-/* Facit: lag som inte gissade (Närmast året, Steg-intro). */
-.no-guess { list-style: none; padding: 0; margin: .8em auto 0; display: flex; flex-wrap: wrap; justify-content: center; gap: .3em 1.2em; color: var(--muted); font-size: 1.1em; }
-.no-guess li { display: inline-flex; align-items: center; gap: .4em; }
-.no-guess .dot { background: var(--team); opacity: .7; }
 
 /* Steg-intro: nedräkningen mellan klippen – diskret på TV:n, tydligare när tiden är ute. */
 
 /* Rättningen i Fortsätt texten: ord som skiljer sig från facit. */
 .word-off { background: color-mix(in srgb, var(--saffron) 35%, transparent); color: var(--snow); border-radius: 4px; padding: 0 .15em; text-decoration: underline wavy var(--saffron); }
+
+/* Resultattavlan: TV:ns facit i alla rundor. --u är en hundradel av skärmens bredd i 16:9, och mindre om höjden är trängst. */
+.screen { --u: min(1vw, 1.78vh); }
+.rb-scene { width: 94vw; }
+.rb-kicker { margin: 0 0 .3em; font-size: calc(var(--u) * 2.2); font-weight: 800; color: var(--saffron); text-wrap: balance; }
+.rb-facit { margin: 0; font-family: var(--display); font-weight: 400; line-height: 1.08; color: var(--saffron); text-wrap: balance; text-shadow: 0 0 .35em var(--gold-glow); animation: pop .5s ease-out both; }
+.rb-song { margin: .25em 0 0; font-size: calc(var(--u) * 2); font-weight: 600; color: #e6dcd8; text-wrap: balance; }
+.rb { list-style: none; margin: 2.2vh 0 0; padding: 0; display: grid; gap: 1.2vh; text-align: left; }
+.rb-row { display: grid; grid-template-columns: auto calc(var(--u) * 25) minmax(0, 1fr) auto; align-items: center; gap: 0 calc(var(--u) * 1.6); min-height: 9.6vh; padding: .8vh calc(var(--u) * 1.6); border-radius: calc(var(--u) * .8); border-left: calc(var(--u) * .8) solid var(--team); background: #ffffff12; animation: rb-in .4s ease-out both; }
+.rb-right, .rb-half { background: #f2b23330; }
+.rb-row .dot-mascot { width: 2em; height: 2em; font-size: calc(var(--u) * 1.8); }
+.rb-name { font-weight: 600; line-height: 1.15; color: #e6dcd8; text-wrap: balance; }
+.rb-answer { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1em 1.1em; font-weight: 800; line-height: 1.12; color: var(--snow); }
+.rb-text { text-wrap: balance; }
+.rb-wrong .rb-answer, .rb-none .rb-answer { font-weight: 600; color: #c9b6b4; }
+.rb-part b { color: var(--saffron); }
+.rb-part-no { font-weight: 600; color: #c9b6b4; }
+.rb-part-no b { color: inherit; }
+.rb-sub { white-space: nowrap; font-size: calc(var(--u) * 1.7); font-weight: 600; color: #e6dcd8; }
+.rb-pill { min-width: calc(var(--u) * 9); padding: .25em .6em; border-radius: 99px; font: 400 calc(var(--u) * 2.6)/1.15 var(--display); text-align: center; white-space: nowrap; background: var(--saffron); color: #0E3A2C; animation: pts-up .5s ease-out both; }
+.rb-wrong .rb-pill, .rb-none .rb-pill { background: #ffffff1c; color: #d9c8c6; }
+.rb-pill s { opacity: .6; text-decoration-thickness: .12em; }
+/* Bredvid en bild eller ledtrådar: namnet ovanför svaret i stället för framför. */
+.rb-cols { display: grid; grid-template-columns: minmax(0, 36fr) minmax(0, 58fr); gap: calc(var(--u) * 2); align-items: center; margin-top: 1.5vh; }
+.rb-cols .rb { margin: 0; }
+.rb-narrow .rb-row { grid-template-columns: auto minmax(0, 1fr) auto; }
+.rb-narrow .dot { grid-row: 1 / 3; }
+.rb-narrow .rb-name { grid-area: 1 / 2; align-self: end; }
+.rb-narrow .rb-answer { grid-area: 2 / 2; align-self: start; }
+.rb-narrow .rb-pill { grid-area: 1 / 3 / 3 / 4; }
+.rb-aside .monitor { max-width: 100%; box-sizing: border-box; }
+.rb-aside .film-still-small { max-width: 100%; max-height: 48vh; margin: 0; }
+.rb-clues { margin: 0; padding: 0; list-style: none; display: grid; gap: 1vh; text-align: left; font-size: calc(var(--u) * 1.7); line-height: 1.25; }
+.rb-clues li { display: flex; align-items: center; gap: .6em; padding: .4em .7em; border-radius: .5em; background: #ffffff12; }
+.rb-clues img { height: 2.4em; border-radius: .25em; }
+.rb-scene .journey-map { max-height: 13vh; margin: .5vh auto 0; }
+.rb-qa { margin: .8vh 0 0; padding: 0; list-style: none; font-size: calc(var(--u) * 1.9); font-weight: 600; line-height: 1.3; }
+.rb-qa strong { color: var(--saffron); }
+.rb-scene .yl { margin: 0 auto; font-size: calc(var(--u) * 1.6); }
+.rb-scene .year-flip { margin: 0; }
+.rb-scene .year-flip span { font-size: calc(var(--u) * 5.5); }
+.rb-tight .rb { margin-top: 1.4vh; gap: .8vh; }
+.rb-tight .rb-row { min-height: 8vh; padding-block: .4vh; }
+.rb-tight .rb-kicker { font-size: calc(var(--u) * 1.9); margin: 0; }
+.rb-tight .rb-song { font-size: calc(var(--u) * 1.7); margin: .1em 0 0; }
+.rb-tight .rb-pill { font-size: calc(var(--u) * 2.2); }
+.rb-tight .rb-cols { margin-top: .8vh; }
+.rb-tight .rb-cols .rb { margin: 0; }
+.rb-tight .journey-map { max-height: 9vh; }
+.rb-tight .rb-qa { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.6em; font-size: calc(var(--u) * 1.7); margin-top: .4vh; }
+.rb-tight .yl { font-size: calc(var(--u) * 1.3); }
+.rb-tight .yl-track { margin: .4em 3em; }
+.rb-tight .year-flip span { font-size: calc(var(--u) * 4); }
+.rb-scene .sack-ask { margin: .2em 0 0; font-size: calc(var(--u) * 1.9); }
+.rb-row .timeline { display: flex; margin: 0; gap: .35em; }
+.rb-row .card-year { font-size: 1em; padding: .3em .35em; white-space: nowrap; }
+@keyframes rb-in { from { transform: translateX(-2vw); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .rb-facit, .rb-row, .rb-pill { animation: none; } }

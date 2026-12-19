@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import type { PublicView, TeamView } from '@julquiz/shared';
-import { colorHex } from '../shared-ui';
 import { pointsLabel } from '../taskText';
 
 /** Flervalets fyra symboler, i alternativens ordning. */
@@ -12,7 +11,7 @@ type Act = (action: Record<string, unknown>) => Promise<unknown>;
 /** "Fråga 1 av 2" när låten har flera frågor, annars inget. */
 export const questionOf = (v: PublicView) => ((v.questionCount ?? 1) > 1 ? `Fråga ${v.questionNo} av ${v.questionCount}` : '');
 
-const symbolFor = (q: Q, choice: string) => CHOICE_SYMBOLS[(q.choices ?? []).indexOf(choice)] ?? '';
+export const symbolFor = (q: Q, choice: string) => CHOICE_SYMBOLS[(q.choices ?? []).indexOf(choice)] ?? '';
 
 /** Mobilen: aktuell fråga med fyra stora färgknappar. Första trycket låser svaret. */
 export function ChoiceAnswers({ view, act }: { view: TeamView; act: Act }) {
@@ -74,48 +73,16 @@ export function ChoiceResult({ view }: { view: TeamView }) {
   );
 }
 
-/** TV:n: alternativen som brickor. När svaret visas lyser rätt svar och lagen står vid det de valde. */
-export function ChoiceBoard({ view, q }: { view: PublicView; q: Q }) {
-  const qr = view.questionReveal?.questionId === q.id ? view.questionReveal : undefined;
-  const answer = qr ? qr.answer : view.reveal?.questionAnswers?.[q.id];
-  const pickOf = (teamId: string) => (qr ? qr.picks[teamId] : view.reveal?.texts?.[teamId]?.[q.id]);
+/** TV:n: alternativen som brickor medan lagen svarar. Svaren visas på resultattavlan. */
+export function ChoiceBoard({ q }: { q: Q }) {
   return (
     <div className="choice-board">
-      {(q.choices ?? []).map((c, i) => {
-        const teams = answer === undefined ? [] : view.teams.filter(t => pickOf(t.id) === c);
-        const state = answer === undefined ? '' : c === answer ? ' choice-right' : ' choice-out';
-        return (
-          <div key={c} className={`choice choice-${i}${state}`}>
-            <span className="choice-sym" aria-hidden>{CHOICE_SYMBOLS[i]}</span>
-            <span className="choice-text">{c}</span>
-            {teams.length > 0 && (
-              <span className="choice-teams">
-                {teams.map(t => <span key={t.id} className="chip chip-on" style={{ ['--team' as string]: colorHex(t.color) }}>{t.name}</span>)}
-              </span>
-            )}
-          </div>
-        );
-      })}
+      {(q.choices ?? []).map((c, i) => (
+        <div key={c} className={`choice choice-${i}`}>
+          <span className="choice-sym" aria-hidden>{CHOICE_SYMBOLS[i]}</span>
+          <span className="choice-text">{c}</span>
+        </div>
+      ))}
     </div>
-  );
-}
-
-/** TV:n vid låtens facit: frågorna i kortform med rätt svar och vilka lag som hade rätt. */
-export function ChoiceSummary({ view }: { view: PublicView }) {
-  const r = view.reveal;
-  return (
-    <ol className="mc-summary">
-      {(view.questions ?? []).map(q => {
-        const answer = r?.questionAnswers?.[q.id] ?? '';
-        const right = view.teams.filter(t => r?.texts?.[t.id]?.[q.id] === answer);
-        return (
-          <li key={q.id}>
-            <span className="mc-q">{q.text}</span>
-            <span className="mc-a">{symbolFor(q, answer)} {answer}</span>
-            <span className="mc-teams">{right.map(t => <span key={t.id} className="chip chip-on" style={{ ['--team' as string]: colorHex(t.color) }}>{t.name}</span>)}</span>
-          </li>
-        );
-      })}
-    </ol>
   );
 }

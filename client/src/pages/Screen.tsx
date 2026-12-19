@@ -1,18 +1,17 @@
 import { useParams } from 'react-router-dom';
 import type { PublicView } from '@julquiz/shared';
 import { call, socket, useOnConnect, useView } from '../socket';
-import { colorHex, Qr, reducedMotion, TeamDot, teamLabel, useJoinBase, useSecondsLeft } from '../shared-ui';
-import { Answered, FinalReveal, Rights, ScreenPlaying, ScreenReveal, WrongBuzzFlash } from '../rounds/ScreenRound';
+import { colorHex, Qr, reducedMotion, teamLabel, useJoinBase, useSecondsLeft } from '../shared-ui';
+import { Answered, FinalReveal, ScreenPlaying, ScreenReveal, WrongBuzzFlash } from '../rounds/ScreenRound';
 import { RULE_TEXT } from '../rounds/TeamRound';
 import { ScreenEffect } from '../rounds/Powerups';
 import { GrinchAway, GrinchEntrance, GrinchOmen, GrinchPeek, GrinchResult, GrinchSteal, GrinchTraces, omenHoldMs, useGrinchOmen } from '../rounds/Grinch';
 import { Standings } from '../components/Standings';
-import { YearLine } from '../components/YearLine';
 import { YouTubeOverlay } from '../components/YouTubeOverlay';
 import { Festive, Garland } from '../components/Festive';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { AFTER_DRUMROLL, createSfx, holdCancelled, sfxCues, standingsStart, tickCue } from '../sfx';
-import { itemLabel, jokerHint, taskText, yearWinLabel } from '../taskText';
+import { itemLabel, jokerHint, taskText } from '../taskText';
 import { festive } from '../festive';
 import { TeamPresentation } from '../components/TeamPresentation';
 
@@ -262,8 +261,7 @@ export default function Screen() {
       <div className="drum" aria-hidden />
     </div>
   );
-  const special = hold || (view.roundType === 'nearYear' ? (view.phase === 'revealed' && view.reveal ? <div className="screen-center reveal"><YearLine view={view} /></div> : null)
-    : view.roundType === 'final' && view.phase === 'revealed' ? <FinalReveal view={view} />
+  const special = hold || (view.roundType === 'final' && view.phase === 'revealed' ? <FinalReveal view={view} />
     : view.phase === 'revealed' && view.reveal ? ScreenReveal({ view })
     : ScreenPlaying({ view }));
   const task = taskText(view);
@@ -326,29 +324,6 @@ export default function Screen() {
             {view.roundType === 'nearYear' && view.scoring && <p className="task-hint">{view.scoring}</p>}
             <Answered view={view} />
             <p className="screen-sub">{view.answeredTeamIds.length} av {view.teams.length} lag {view.roundType === 'lyrics' || view.roundType === 'film' || view.roundType === 'final' ? 'är klara' : 'har svarat'}</p>
-          </div>
-        )}
-        {!special && view.phase === 'revealed' && view.reveal && (
-          <div className="screen-center reveal">
-            <p className="year-flip">{String(view.reveal.year).split('').map((d, i) => <span key={i} style={{ animationDelay: `${i * 120}ms` }}>{d}</span>)}</p>
-            <p className="reveal-song">{view.reveal.artist} – {view.reveal.title}</p>
-            <Rights view={view} />
-            <ul className="guesses">
-              {view.teams
-                .filter(t => view.reveal!.answers[t.id] !== undefined)
-                .sort((a, b) => Math.abs(view.reveal!.answers[a.id] - view.reveal!.year) - Math.abs(view.reveal!.answers[b.id] - view.reveal!.year))
-                .map(t => {
-                  const guess = view.reveal!.answers[t.id];
-                  const won = view.reveal!.winners.includes(t.id);
-                  return (
-                    <li key={t.id} className={won ? 'win' : ''}>
-                      <TeamDot team={t} /> <span className="guess-name">{t.name}</span> <strong>{guess}</strong>
-                      <span className="muted guess-off">{guess === view.reveal!.year ? '' : `${Math.abs(guess - view.reveal!.year)} år fel`}</span>
-                      {won ? <em>{yearWinLabel(guess, view.reveal!.year)}</em> : null}
-                    </li>
-                  );
-                })}
-            </ul>
           </div>
         )}
       </Stage>
