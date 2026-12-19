@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { PublicView } from '@julquiz/shared';
 import { colorHex, TeamDot } from '../shared-ui';
 import { fitText, resultRows, type ResultRow } from '../resultRows';
+import { GrinchFigure } from './Grinch';
 import { revealMarks, TimelineList } from './TeamRound';
 
 /** Svarskolumnens bredd i tavlans enhet, med tavlan i full bredd respektive bredvid en bild eller ledtrådar. */
@@ -46,6 +47,7 @@ export function ResultBoard({ view, rows = resultRows(view), narrow = false }: {
             <em className="rb-pill" aria-label={row.pill.label} style={{ animationDelay: `${wait + 350 + i * 120}ms` }}>
               {row.pill.struck && <s>{row.pill.struck}</s>} {row.pill.text}
             </em>
+            {row.grinch && <span className={`rb-loot${row.grinch.heart ? ' rb-loot-heart' : ''}`}><GrinchFigure heart={row.grinch.heart} />{row.grinch.text}</span>}
           </li>
         );
       })}

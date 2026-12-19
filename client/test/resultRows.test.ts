@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PublicView } from '@julquiz/shared';
-import { fitText, questionRows, resultPill, resultRows } from '../src/resultRows';
+import { fitText, grinchLine, questionRows, resultPill, resultRows } from '../src/resultRows';
 
 const teams = [{ id: 'a', name: 'Tomtarna' }, { id: 'b', name: 'Granbarren' }, { id: 'c', name: 'Pepparkakorna' }];
 const reveal = { title: 'Last Christmas', artist: 'Wham!', year: 1984, answers: {}, winners: [] as string[] };
@@ -69,6 +69,26 @@ describe('resultPill', () => {
     const v = view('film', { jokers: ['a', 'b'] }, { points: { a: 6 } });
     expect(resultPill(v, 'a', 'right').text).toBe('✓ +6 🃏');
     expect(resultPill(v, 'b', 'wrong').text).toBe('✗ 0');
+  });
+});
+
+describe('grinchLine', () => {
+  const g = (r: Record<string, unknown>, unmasked = false) => view('film', { grinch: { unmasked } }, { grinch: { teamId: 'b', ...r } });
+  it('står hos det bestulna laget och säger vem det var', () => {
+    const v = g({ targetId: 'a', stolen: 3 }, true);
+    expect(grinchLine(v, 'a')).toEqual({ text: 'Det var Granbarren som var Grinchen! De tog 3 poäng.', heart: false });
+    expect(grinchLine(v, 'b')).toBeUndefined();
+    expect(grinchLine(v, 'c')).toBeUndefined();
+  });
+  it('tomhänt: säger att Grinchen inte fick något', () => {
+    expect(grinchLine(g({ targetId: 'a', stolen: 0 }), 'a')?.text).toBe('Grinchen Granbarren försökte stjäla men fick ingenting.');
+  });
+  it('hjärtat står hos Grinchen själv', () => {
+    expect(grinchLine(g({ heart: 4 }), 'b')).toMatchObject({ heart: true, text: expect.stringContaining('+4') });
+    expect(grinchLine(g({ heart: 4 }), 'a')).toBeUndefined();
+  });
+  it('utan Grinch på låten står ingenting', () => {
+    expect(grinchLine(view('film'), 'a')).toBeUndefined();
   });
 });
 

@@ -21,6 +21,8 @@ export interface ResultRow {
   sub?: string;
   /** Pillret längst ut. `struck` är poängen som Grinchen tog. */
   pill: { text: string; struck?: string; label: string };
+  /** Grinchens rad längst ner: hos det bestulna laget, eller hos Grinchen själv när hjärtat växte. */
+  grinch?: { text: string; heart: boolean };
 }
 
 const MARK: Record<Verdict, string> = { right: '✓', half: '½', wrong: '✗', none: '' };
@@ -42,6 +44,20 @@ export function resultPill(view: PublicView, teamId: string, verdict: Verdict): 
   return { text: `${MARK[verdict]} ${pts}${joker}`.trim(), label: `${WORD[verdict]}, ${pts} poäng${joker ? ' med joker' : ''}` };
 }
 
+/** Raden om Grinchen på resultattavlan, hos laget den gäller. */
+export function grinchLine(view: PublicView, teamId: string): ResultRow['grinch'] {
+  const g = view.reveal?.grinch;
+  if (!g) return undefined;
+  const who = view.teams.find(t => t.id === g.teamId)?.name ?? '?';
+  const unmasked = !!view.grinch?.unmasked;
+  if (g.heart !== undefined && g.teamId === teamId) {
+    return { text: `${unmasked ? `Det var ${who} som var Grinchen! ` : ''}Grinchens hjärta växte: ${fmtPts(g.heart)} p extra. De stjäl inte mer.`, heart: true };
+  }
+  if (g.targetId !== teamId) return undefined;
+  const did = g.stolen ? `tog ${fmtPts(g.stolen, false)} poäng.` : 'försökte stjäla men fick ingenting.';
+  return { text: unmasked ? `Det var ${who} som var Grinchen! De ${did}` : `Grinchen ${who} ${did}`, heart: false };
+}
+
 /** Svaret på den aktuella frågan (Låt + följdfrågor) innan låtens facit: rätt eller fel, poängen kommer sist. */
 export function questionRows(view: PublicView): ResultRow[] {
   const qr = view.questionReveal;
@@ -61,7 +77,7 @@ export function resultRows(view: PublicView): ResultRow[] {
   const qs = view.questions ?? [];
   return view.teams.map(({ id }): ResultRow => {
     const pts = r.points?.[id] ?? 0;
-    const row = (verdict: Verdict, answer: string, more: Partial<ResultRow> = {}): ResultRow => ({ teamId: id, verdict, answer, pill: resultPill(view, id, verdict), ...more });
+    const row = (verdict: Verdict, answer: string, more: Partial<ResultRow> = {}): ResultRow => ({ teamId: id, verdict, answer, pill: resultPill(view, id, verdict), grinch: grinchLine(view, id), ...more });
     switch (view.roundType) {
       case 'intro':
         if (r.winners.includes(id)) return row('right', view.buzzArtist ? 'Tog titeln och artisten' : 'Buzzade och tog den');

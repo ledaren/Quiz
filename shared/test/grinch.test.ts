@@ -271,6 +271,9 @@ describe('hemlig Grinch från andra pausen', () => {
     s = run(s, steal(g, 'a'));
     expect(publicView(s).effect?.teamId).toBeUndefined();
     expect(publicView(s).grinch?.teamId).toBeUndefined();
+    // Offret är hemligt till facit: varken TV:n eller de andra lagen (inte heller offret) får veta vem det är.
+    expect(publicView(s).effect?.targetId).toBeUndefined();
+    expect(teamView(s, 'a').effect?.targetId).toBeUndefined();
     s = run(s, { type: 'play' }, { type: 'openAnswers', now: 0 }, { type: 'submitYear', teamId: 'a', year: 1990, now: 1 }, { type: 'closeAnswers' });
     expect(publicView(s).reveal?.grinch).toMatchObject({ teamId: g, targetId: 'a', stolen: 5 });
     expect(publicView(s).grinch?.teamId).toBe(g);

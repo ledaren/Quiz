@@ -6,7 +6,7 @@ import { colorHex, TEAM_COLORS, useSecondsLeft } from '../shared-ui';
 import { useCountdownCues } from '../countdown';
 import { ruleText, TeamFinalReveal, TeamReveal, TeamRound, TimelineList } from '../rounds/TeamRound';
 import { waitText } from '../waitText';
-import { GrinchBar, GrinchPauseNote, omenFor, omenHoldMs } from '../rounds/Grinch';
+import { GrinchBar, GrinchPauseNote, facitWait, omenFor, omenHoldMs } from '../rounds/Grinch';
 import { fmtPts, POWERUP_INTRO, PowerupBar, PowerupStatus, WagerForm } from '../rounds/Powerups';
 import { roomCodeError, roomCodeInput } from '../roomCode';
 import { taskText } from '../taskText';
@@ -74,11 +74,12 @@ export default function Join() {
     prevView.current = view;
     if (view.phase !== 'revealed') { clearTimeout(holdTimer.current); setHolding(false); return; }
     // Gäller även med minskad rörelse: det är bara en text som byts, och TV:n trummar ändå.
-    if (!prev || !sfxCues(prev, view).includes('drumroll')) return;
+    const wait = facitWait(prev ? sfxCues(prev, view) : [], view, omenHoldMs(omenFor(view), HOLD_MS));
+    if (wait.roll + wait.unveil === 0) return;
     // Timern ligger utanför effektens städning: andra uppdateringar under väntan får inte stoppa den.
     setHolding(true);
     clearTimeout(holdTimer.current);
-    holdTimer.current = setTimeout(() => setHolding(false), omenHoldMs(omenFor(view), HOLD_MS) + HOLD_MARGIN_MS);
+    holdTimer.current = setTimeout(() => setHolding(false), wait.roll + wait.unveil + HOLD_MARGIN_MS);
   }, [view]);
   useEffect(() => () => clearTimeout(holdTimer.current), []);
 
@@ -171,7 +172,7 @@ export default function Join() {
       {view.roundType === 'timeline' && view.phase === 'playing' && (
         <section className="answer"><p className="muted">Er tidslinje</p><TimelineList years={view.timelines[me.id] ?? []} /></section>
       )}
-      <GrinchBar view={view} act={act} />
+      <GrinchBar view={view} act={act} waiting={holding} />
       <PowerupBar view={view} act={act} />
       {view.phase === 'finished' && <FinalStandings view={view} />}
       </>}

@@ -1,6 +1,7 @@
-import { type Ref, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type ReactNode, type Ref, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { PublicView, TeamView } from '@julquiz/shared';
-import { colorHex, fitName, reducedMotion } from '../shared-ui';
+import { colorHex, fitName, reducedMotion, TeamDot } from '../shared-ui';
+import type { Cue } from '../sfx';
 import { bulbAt, BULBS } from '../components/Festive';
 import { fmtPts } from './Powerups';
 import { unitWord } from '../taskText';
@@ -131,7 +132,21 @@ const OUT_ORDER = [5, 11, 2, 8, 0, 13, 6, 3, 10, 1, 12, 7, 4, 9];
 const LURK_BULBS = ['#E8B04A', '#C8413B', '#3E8E5C', '#5B8BD4', '#D46FA8'];
 
 /** Hur länge TV:ns senare entréer pågår. Den första, med reglerna, står kvar tills pausen slutar (eller någon klickar). */
-const AGAIN_MS = 9000;
+const AGAIN_MS = 7500;
+
+/**
+ * TV:n: ett Grinch-ögonblick. Tar hela skärmen några sekunder och försvinner sedan helt; under spelet står
+ * ingen Grinch-skylt kvar. Figuren, en rubrik som stämplas in, och det som hör till.
+ */
+function GrinchScene({ title, children, className = '', onClick }: { title: string; children?: ReactNode; className?: string; onClick?: () => void }) {
+  return (
+    <div className={`grinch-scene ${className}${reducedMotion() ? ' grinch-still' : ''}`} role="status" onClick={onClick}>
+      <GrinchFigure className="grinch-scene-figure" />
+      <p className="grinch-scene-title">{title}</p>
+      {children}
+    </div>
+  );
+}
 
 /**
  * Uppbyggnaden före första entrén: julslingan fladdrar och rummet mörknar, lamporna slocknar en efter en,
@@ -220,7 +235,8 @@ function GrinchSpot({ victim }: { victim: Victim }) {
 
 /**
  * TV:n: Grinchens entré i pausen. Första gången: julslingan fladdrar och slocknar, ögon i mörkret,
- * sedan smyger Grinchen in och reglerna står kvar tills quizmastern trycker Fortsätt. Senare pauser: en kortare entré som visar vilket lag som tar över.
+ * sedan smyger Grinchen in och reglerna står kvar tills quizmastern trycker Fortsätt. Senare pauser: några sekunders
+ * helskärm som säger att någon har blivit Grinchen – med de misstänkta lagen, lika stora och i samma ordning, när den är hemlig.
  * onArrive: när Grinchen själv smyger in efter uppbyggnaden (TV:n spelar då grinch-ljudet).
  * onDismiss: när någon klickar bort scenen (TV:n tystar då entréns ljud).
  */
@@ -263,35 +279,39 @@ export function GrinchEntrance({ view, onArrive, onDismiss }: { view: PublicView
   useEffect(() => { if (!view.intermission) setShown(undefined); }, [view.intermission]);
   if (!shown) return null;
   const team = view.teams.find(t => t.id === shown.teamId);
-  const name = shown.hidden ? '???' : team?.name ?? '?';
-  // Senare pauser: Grinchen byter lag, stannar kvar – eller gömmer sig i hemlighet bland lagen i nedre halvan.
-  const kicker = shown.first ? 'Vem är det som smyger där…?' : shown.hidden ? 'Grinchen har bytt skepnad…' : shown.again ? 'Grinchen trivs där den är…' : 'Grinchen byter lag…';
-  const title = shown.first ? 'Grinchen är här!' : shown.hidden ? 'Grinchen gömmer sig!' : shown.again ? 'Grinchen stannar kvar' : 'Grinchen tar över';
+  const close = () => { setShown(undefined); onDismiss?.(); };
+  if (!shown.first) {
+    const teams = (shown.hidden ? shown.suspects : [shown.teamId]).flatMap(id => view.teams.filter(t => t.id === id));
+    return (
+      <GrinchScene className="grinch-scene-again" onClick={close}
+        title={!shown.hidden && shown.again ? 'Grinchen stannar kvar!' : 'Någon har blivit Grinchen!'}>
+        <p className="grinch-scene-text">{shown.hidden ? 'Det är ett av de här lagen:' : shown.again ? 'Det är fortfarande' : 'Det är'}</p>
+        <ul className="grinch-cards">
+          {teams.map(t => <li key={t.id}><TeamDot team={t} /> {t.name}</li>)}
+        </ul>
+        {shown.hidden && <p className="grinch-scene-text">Vem? Det är hemligt.</p>}
+      </GrinchScene>
+    );
+  }
+  const name = team?.name ?? '?';
   return (
-    <div className={`grinch-entrance${shown.first ? ' grinch-first' : ''}${still ? ' grinch-still' : ''}`} role="status"
-      style={{ ['--team' as string]: shown.hidden ? 'var(--grinch-dark)' : colorHex(team?.color ?? ''), ['--wait' as string]: `${LURK_S}s`, ['--stamp' as string]: `${STAMP_S}s` }}
-      onClick={() => { setShown(undefined); onDismiss?.(); }}>
+    <div className={`grinch-entrance grinch-first${still ? ' grinch-still' : ''}`} role="status"
+      style={{ ['--team' as string]: colorHex(team?.color ?? ''), ['--wait' as string]: `${LURK_S}s`, ['--stamp' as string]: `${STAMP_S}s` }}
+      onClick={close}>
       {lurk && <GrinchLurk />}
       <div className="grinch-dark" aria-hidden />
       {lurk && <GrinchEyes eyes={eyes} look={victim?.look} />}
       {lurk && victim && <GrinchSpot victim={victim} />}
       <GrinchFigure className="grinch-sneak" full />
       <div className="grinch-words">
-        <p className="grinch-kicker">{kicker}</p>
-        <p className="grinch-title">{title}</p>
+        <p className="grinch-kicker">Vem är det som smyger där…?</p>
+        <p className="grinch-title">Grinchen är här!</p>
         <p className="grinch-team" style={{ fontSize: fitName(name, 6, 44) }}>{name}</p>
-        {shown.hidden && (
-          <p className="grinch-suspects">
-            Någon av <strong>{suspectsText(shown.suspects.map(id => nameOf(view, id)))}</strong> är Grinchen. Bara de själva vet vem – tills Grinchen slår till.
-          </p>
-        )}
-        {shown.first && (
-          // Hjärtat står inte här: det ska komma som en överraskning första gången det växer (banderollen vid facit förklarar).
-          <ul className="grinch-rules">
-            <li>Laget som ligger sist blir Grinchen fram till nästa paus.</li>
-            <li>😈 En gång får Grinchen <strong>stjäla</strong>: välj ett lag före en låt och ta allt de får på den.</li>
-          </ul>
-        )}
+        {/* Hjärtat står inte här: det ska komma som en överraskning första gången det växer (raden vid facit förklarar). */}
+        <ul className="grinch-rules">
+          <li>Laget som ligger sist blir Grinchen fram till nästa paus.</li>
+          <li>😈 En gång får Grinchen <strong>stjäla</strong>: välj ett lag före en låt och ta allt de får på den.</li>
+        </ul>
       </div>
     </div>
   );
@@ -306,25 +326,6 @@ export function GrinchAway({ view }: { view: PublicView }) {
       <p>{view.grinchAway === 'final'
         ? 'Grinchen har gått hem – i finalen gäller bara kunskap.'
         : 'Alla ligger lika – Grinchen sover den här pausen. 😴'}</p>
-    </div>
-  );
-}
-
-/** TV:n under spelet: Grinchen kikar fram i hörnet med lagets namn. */
-export function GrinchPeek({ view, inHead }: { view: PublicView; inHead?: boolean }) {
-  const g = view.grinch;
-  if (!g || view.final || view.intermission || view.phase === 'lobby' || view.phase === 'finished') return null;
-  if (view.phase === 'revealed' && view.reveal?.grinch) return null; // banderollen vid facit berättar redan
-  const team = view.teams.find(t => t.id === g.teamId);
-  // Stölden är hemlig till facit: då saknas targetId, och TV:n säger bara att Grinchen har valt ett offer.
-  const text = g.heart ? 'har fått ett hjärta' : g.steal?.current ? (g.steal.targetId ? `stjäl från ${nameOf(view, g.steal.targetId)}` : 'har valt ett offer…') : g.steal ? 'har stulit' : 'kan stjäla';
-  // Hemlig Grinch: bara misstänkta lag, inget namn.
-  const who = g.teamId ? team?.name ?? '?' : 'Grinchen';
-  const hiding = !g.teamId && !g.steal?.current ? `gömmer sig bland ${suspectsText((g.suspects ?? []).map(id => nameOf(view, id)))}` : text;
-  return (
-    <div className={`grinch-peek${inHead ? ' grinch-peek-head' : ''}${g.heart ? ' grinch-peek-heart' : ''}`} style={{ ['--team' as string]: g.teamId ? colorHex(team?.color ?? '') : 'var(--grinch)' }}>
-      <GrinchFigure heart={g.heart} />
-      <span className="grinch-peek-text"><strong>{who}</strong> {g.teamId ? text : hiding}</span>
     </div>
   );
 }
@@ -349,7 +350,7 @@ function GrinchArm() {
 }
 
 /** Hur länge stöldscenen står på TV:n. */
-const STEAL_MS = 5200;
+const STEAL_MS = 5000;
 
 /**
  * TV:n när Grinchen stjäl: en namnskylt med ett frågetecken står mitt på skärmen, en lurvig arm far in,
@@ -357,34 +358,32 @@ const STEAL_MS = 5200;
  */
 export function GrinchSteal({ view }: { view: PublicView }) {
   const seen = useRef(view.effect?.id);
-  const [shown, setShown] = useState<{ teamId?: string }>();
+  const [shown, setShown] = useState(false);
   useEffect(() => {
     const e = view.effect;
     if (!e || e.id === seen.current) return;
     seen.current = e.id;
-    if (e.kind !== 'steal') return;
-    // teamId saknas när Grinchen är hemlig: då vet TV:n inte heller vem som stjäl.
-    setShown({ teamId: e.teamId });
+    if (e.kind === 'steal') setShown(true);
   }, [view.effect]);
   // Egen effekt: varje utsändning ger en ny view.effect, och dess städning fick timern att försvinna.
   useEffect(() => {
     if (!shown) return;
-    const t = setTimeout(() => setShown(undefined), STEAL_MS);
+    const t = setTimeout(() => setShown(false), STEAL_MS);
     return () => clearTimeout(t);
   }, [shown]);
   if (!shown) return null;
   return (
-    <div className={`grinch-steal${reducedMotion() ? ' grinch-still' : ''}`} role="status"
-      style={{ ['--team' as string]: shown.teamId ? colorHex(view.teams.find(t => t.id === shown.teamId)?.color ?? '') : 'var(--grinch)' }}>
-      <div className="grinch-steal-grab" aria-hidden>
-        <span className="grinch-steal-tag grinch-steal-secret">?</span>
-        <GrinchArm />
+    <div className={`grinch-scene grinch-steal${reducedMotion() ? ' grinch-still' : ''}`} role="status">
+      <div className="grinch-steal-top" aria-hidden>
+        <GrinchFigure className="grinch-scene-figure" />
+        <div className="grinch-steal-grab">
+          <span className="grinch-steal-tag">?</span>
+          <GrinchArm />
+        </div>
       </div>
       <div className="grinch-steal-words">
-        <p className="grinch-steal-title">😈 {shown.teamId ? nameOf(view, shown.teamId) : 'Grinchen'} har valt ett offer…</p>
-        <p className="grinch-steal-sub">{shown.teamId
-          ? `Någon blir av med allt den får på den här ${unitWord(view.roundType, 'steal')}. Vem? Det visar sig vid facit.`
-          : `Någon blir av med allt den får på den här ${unitWord(view.roundType, 'steal')}. Vem – och vem är Grinchen? Det visar sig vid facit.`}</p>
+        <p className="grinch-scene-title">Grinchen har valt ett offer!</p>
+        <p className="grinch-scene-text">Vem? Det visar sig vid facit.</p>
       </div>
     </div>
   );
@@ -503,56 +502,30 @@ export function GrinchTraces({ view, traces }: { view: PublicView; traces: numbe
   );
 }
 
-/** TV:n vid facit: vad Grinchen fick ihop på låten. */
-/** Hur många mynt som flyger från det bestulna laget till Grinchens säck. */
-const LOOT_COINS = 6;
+/** Hur länge TV:n visar vem som var Grinchen innan resultattavlan kommer. */
+export const UNVEIL_MS = 4500;
 
 /**
- * TV:n vid facit: vad Grinchen fick ihop på låten. Vid en stöld flyger mynt i en båge från det bestulna laget
- * in i Grinchens säck, och sedan poppar poängen upp vid Grinchen. Vid hjärtat slår det tre slag i takt med ljudet
- * och poängen stiger ur hjärtat.
+ * Hur länge facit väntar efter att quizmastern tryckt: först "Och svaret är…" (bara med trumvirvel), sedan Grinchens
+ * helskärm om den slog till på låten. TV:n och mobilerna räknar likadant, så att mobilen aldrig berättar före TV:n.
  */
-export function GrinchResult({ view }: { view: PublicView }) {
+export function facitWait(cues: readonly Cue[], view: Pick<PublicView, 'reveal'>, rollMs: number): { roll: number; unveil: number } {
+  const roll = cues.includes('drumroll') ? rollMs : 0;
+  const revealed = cues.includes('tada') || cues.includes('nobody');
+  return { roll, unveil: revealed && view.reveal?.grinch?.targetId ? UNVEIL_MS : 0 };
+}
+
+/** TV:n vid facit, före resultattavlan: vem som var Grinchen och vad den tog. Försvinner av sig själv. */
+export function GrinchUnveil({ view }: { view: PublicView }) {
   const r = view.reveal?.grinch;
-  const box = useRef<HTMLDivElement>(null);
-  const from = useRef<HTMLElement>(null);
-  const to = useRef<HTMLDivElement>(null);
-  const [flight, setFlight] = useState<{ x: number; y: number; dx: number; dy: number }>();
-  const show = !!r && view.phase === 'revealed';
-  const stolen = show && !!r!.stolen;
-  // Mät var det bestulna lagets namn och Grinchens säck står, så att mynten flyger mellan dem.
-  useLayoutEffect(() => {
-    if (!stolen || !box.current || !from.current || !to.current || reducedMotion()) { setFlight(undefined); return; }
-    const b = box.current.getBoundingClientRect();
-    const f = from.current.getBoundingClientRect();
-    const t = to.current.getBoundingClientRect();
-    const x = f.left + f.width / 2 - b.left, y = f.top + f.height / 2 - b.top;
-    setFlight({ x, y, dx: t.left + t.width * 0.3 - b.left - x, dy: t.top + t.height * 0.55 - b.top - y });
-  }, [stolen, r?.targetId, r?.stolen]);
-  if (!show) return null;
-  const who = nameOf(view, r!.teamId);
-  const heart = r!.heart !== undefined;
+  if (!r?.targetId) return null;
+  const victim = nameOf(view, r.targetId);
   return (
-    <div ref={box} className={`grinch-result${heart ? ' grinch-result-heart' : ''}${flight ? ' grinch-result-loot' : ''}`} role="status">
-      <div ref={to} className="grinch-result-who">
-        <GrinchFigure heart={heart} />
-        {heart && <span className="grinch-pts grinch-pts-heart" aria-hidden>+{fmtPts(r!.heart!, false)}</span>}
-        {flight && <span className="grinch-pts" aria-hidden>+{fmtPts(r!.stolen!, false)}</span>}
-      </div>
-      <p>
-        {view.grinch?.unmasked && <span className="grinch-unmask">Det var <strong>{who}</strong> som var Grinchen! </span>}
-        {heart ? <>Grinchen vann låten – och hjärtat växte tre storlekar! <strong>{who}</strong> får <em>{fmtPts(r!.heart!)}</em> extra och stjäl inte mer</>
-          : r!.stolen ? <><strong>{who}</strong> stal <em>{fmtPts(r!.stolen, false)}</em> poäng från <strong ref={from} className="grinch-robbed-name">{nameOf(view, r!.targetId)}</strong></>
-          : <><strong>{who}</strong> försökte stjäla från {nameOf(view, r!.targetId)} – men fick ingenting!</>}
-      </p>
-      {flight && Array.from({ length: LOOT_COINS }, (_, i) => (
-        <span key={i} className="grinch-coin" aria-hidden
-          style={{ left: flight.x, top: flight.y, ['--dx' as string]: `${flight.dx}px`, ['--dy' as string]: `${flight.dy}px`, ['--i' as string]: i }}>
-          <span>★</span>
-        </span>
-      ))}
-      {flight && <span className="grinch-minus" aria-hidden style={{ left: flight.x, top: flight.y }}>−{fmtPts(r!.stolen!, false)}</span>}
-    </div>
+    <GrinchScene className="grinch-scene-unveil" title={`${nameOf(view, r.teamId)} ${view.grinch?.unmasked ? 'var Grinchen!' : 'slog till!'}`}>
+      <p className="grinch-scene-text">{r.stolen
+        ? <>De tog <strong>{fmtPts(r.stolen, false)} poäng</strong> från {victim}.</>
+        : <>De försökte stjäla från {victim} – men fick ingenting!</>}</p>
+    </GrinchScene>
   );
 }
 
@@ -573,12 +546,12 @@ export function stealLabel(name: string, at?: { score: number; place: number }):
 }
 
 /** Mobilen: Grinchens läge för laget och stöldknappen. */
-export function GrinchBar({ view, act }: { view: TeamView; act: Act }) {
+export function GrinchBar({ view, act, waiting = false }: { view: TeamView; act: Act; /** TV:n har inte visat facit än */ waiting?: boolean }) {
   const [picking, setPicking] = useState(false);
   const [error, setError] = useState('');
   useEffect(() => { setPicking(false); setError(''); }, [view.phase, view.itemNo]);
   const g = view.grinch;
-  if (!g || view.final || view.phase === 'lobby' || view.phase === 'finished') return null;
+  if (!g || waiting || view.final || view.phase === 'lobby' || view.phase === 'finished') return null;
   const me = view.me.id;
   const r = view.phase === 'revealed' ? view.reveal?.grinch : undefined;
 

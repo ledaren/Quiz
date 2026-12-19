@@ -5,7 +5,7 @@ import { colorHex, Qr, reducedMotion, teamLabel, useJoinBase, useSecondsLeft } f
 import { Answered, FinalReveal, ScreenPlaying, ScreenReveal, WrongBuzzFlash } from '../rounds/ScreenRound';
 import { RULE_TEXT } from '../rounds/TeamRound';
 import { ScreenEffect } from '../rounds/Powerups';
-import { GrinchAway, GrinchEntrance, GrinchOmen, GrinchPeek, GrinchResult, GrinchSteal, GrinchTraces, omenHoldMs, useGrinchOmen } from '../rounds/Grinch';
+import { GrinchAway, GrinchEntrance, GrinchOmen, GrinchSteal, GrinchTraces, GrinchUnveil, facitWait, omenHoldMs, useGrinchOmen } from '../rounds/Grinch';
 import { Standings } from '../components/Standings';
 import { YouTubeOverlay } from '../components/YouTubeOverlay';
 import { Festive, Garland } from '../components/Festive';
@@ -29,8 +29,6 @@ function StageHead({ view, secondsLeft }: { view: PublicView; secondsLeft?: numb
     <header className="stage-head">
       {/* Finalen heter oftast "Finalen": då räcker rubriken, utan "FINAL" framför. */}
       <span className="stage-round">{view.final ? (/^final/i.test(view.roundTitle ?? '') ? '' : 'FINAL') : `Runda ${view.roundNo} av ${view.roundCount}`}<b>{view.roundTitle}</b></span>
-      {/* Grinchen i rubrikraden: där täcker den aldrig frågor, ledtrådar eller facitlistor. */}
-      <GrinchPeek view={view} inHead />
       <span className="stage-right">
         {view.phase === 'answering' && secondsLeft !== undefined && <span className={`stage-clock${secondsLeft <= 5 ? ' clock-hot' : ''}`} role="timer" aria-label={`${secondsLeft} sekunder kvar`}>⏱ {secondsLeft} s</span>}
         {view.roundType !== 'final' && <span className="stage-item">{itemLabel(view)}</span>}
@@ -135,6 +133,8 @@ export default function Screen() {
   const prevView = useRef<PublicView>(undefined);
   const prevSec = useRef<number>(undefined);
   const [holding, setHolding] = useState(false);
+  // Grinchens helskärm mellan "Och svaret är…" och resultattavlan, när den slog till på låten.
+  const [unveil, setUnveil] = useState(false);
   const holdTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [standingsSound, setStandingsSound] = useState(false);
   // Ljudkollen: quizmastern frågar om TV:ns ljud fungerar. Effekten spelas bara när ljudet är upplåst.
@@ -179,28 +179,43 @@ export default function Screen() {
       clearTimeout(holdTimer.current);
       holdTimer.current = undefined;
       setHolding(false);
+      setUnveil(false);
       sfx.stop('drumroll');
       cancelOmen();
     }
     if (!started) return;
-    const roll = cues.includes('drumroll');
+    const wait = facitWait(cues, view, omenHoldMs(omenNow, HOLD_MS));
+    // Utan rörelse hoppas Grinchens helskärm över: raden på resultattavlan säger samma sak.
+    if (reducedMotion()) wait.unveil = 0;
+    const later = wait.roll + wait.unveil > 0;
     // Utan rörelse blir Grinchens första entré en stillbild direkt: då hoppar ljudet också över uppbyggnaden.
-    for (const c of cues) if (!roll || !AFTER_DRUMROLL.includes(c)) sfx.play(c === 'grinchLurk' && reducedMotion() ? 'grinch' : c, view.sfx);
-    // Trumvirvel före facit, sedan cymbal och jubel (eller trombon om ingen fick poäng).
+    for (const c of cues) if (!later || !AFTER_DRUMROLL.includes(c)) sfx.play(c === 'grinchLurk' && reducedMotion() ? 'grinch' : c, view.sfx);
+    // Trumvirvel före facit, sedan Grinchens helskärm om den slog till, sedan cymbal och jubel (eller trombon).
     // En buzz som redan dömts rätt firas direkt (utan virvel).
-    if (roll) {
+    if (later) {
       if (!reducedMotion()) setHolding(true);
       clearTimeout(holdTimer.current);
-      holdTimer.current = setTimeout(() => {
+      const still = () => { const cur = prevView.current; return cur?.phase === 'revealed' && !cur.video ? cur : undefined; };
+      const board = () => {
         holdTimer.current = undefined;
+        setUnveil(false);
         setHolding(false);
-        const cur = prevView.current;
-        sfx.stop('drumroll');
-        if (cur?.phase !== 'revealed' || cur.video) return;
+        const cur = still();
+        if (!cur) return;
         sfx.play('cymbal', cur.sfx);
         if (cur.roundType !== 'final') sfx.play(cur.reveal?.winners.length ? 'tada' : 'nobody', cur.sfx);
         if (cur.reveal?.grinch?.heart !== undefined) { const s = cur.sfx; setTimeout(() => sfx.play('heart', s), 1200); }
-      }, omenHoldMs(omenNow, HOLD_MS));
+      };
+      const grinch = () => {
+        sfx.stop('drumroll');
+        const cur = still();
+        if (!wait.unveil || !cur) { board(); return; }
+        setUnveil(true);
+        sfx.play('steal', cur.sfx);
+        holdTimer.current = setTimeout(board, wait.unveil);
+      };
+      if (wait.roll) holdTimer.current = setTimeout(grinch, wait.roll);
+      else grinch();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view]);
@@ -327,8 +342,7 @@ export default function Screen() {
           </div>
         )}
       </Stage>
-      {!hold && <GrinchResult view={view} />}
-      {!IN_PLAY.has(view.phase) && <GrinchPeek view={view} />}
+      {unveil && view.phase === 'revealed' && <GrinchUnveil view={view} />}
       <WrongBuzzFlash view={view} />
       <GrinchSteal view={view} />
       <GrinchOmen omen={omen} plucked={plucked} />
