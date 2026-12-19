@@ -15,7 +15,7 @@ export { placementFits } from './timeline';
 export { cluePointsAt } from './journey';
 export { allJudged } from './final';
 export { sackValueAt, inSack, stampSackChoice, SACK_CHOICE_MS } from './sack';
-export { snippetStepCount, everyoneGuessed } from './snippet';
+export { snippetStepCount } from './snippet';
 
 export const RULES: Record<RoundType, RoundRules> = {
   intro: introRules,

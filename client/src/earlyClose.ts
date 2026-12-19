@@ -56,3 +56,8 @@ export function skipLabel(v: Pick<HostView, 'roundType' | 'clueStep' | 'clueCoun
   const what = v.roundType === 'journey' ? (left === 1 ? 'ledtråd' : 'ledtrådar') : 'klipp';
   return `Hoppa över ${left} ${what}? Tryck igen`;
 }
+
+/** Sista klippet eller ledtråden: huvudknappen har just bytt från nästa steg till facit, på samma ställe. */
+export const facitJustArrived = (v: Pick<HostView, 'roundType' | 'phase' | 'intermission' | 'clueStep' | 'clueCount'>) =>
+  v.phase === 'playing' && !v.intermission && (v.roundType === 'snippet' || v.roundType === 'journey')
+  && (v.clueCount ?? 1) > 1 && (v.clueStep ?? 0) >= (v.clueCount ?? 1) - 1;

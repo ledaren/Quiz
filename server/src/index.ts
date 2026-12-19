@@ -373,8 +373,8 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     if (action?.type === 'nextClue') void onPlay(code, state, action);
     // Fortsätt texten: facit spelar fortsättningen direkt.
     if (action?.type === 'reveal' && state.quiz.rounds[state.roundIndex]?.type === 'lyrics') void onPlay(code, state);
-    // Steg-intro: vid facit spelas låten från början, utan stopp (av quizmastern eller när alla har gissat).
-    if (state.quiz.rounds[state.roundIndex]?.type === 'snippet' && state.phase === 'revealed' && (action?.type === 'reveal' || action?.type === 'guessClue')) void onPlay(code, state);
+    // Steg-intro: vid facit spelas låten från början, utan stopp.
+    if (state.quiz.rounds[state.roundIndex]?.type === 'snippet' && state.phase === 'revealed' && action?.type === 'reveal') void onPlay(code, state);
     const fail = (e: unknown) => notifyHost(code, 'error', errText(e));
     const playlistOn = sounds.get(code)?.what === 'playlist';
     // Finalen: väntemusiken tystnar när svaren stängs (av tiden eller quizmastern), så att trumvirveln får ta plats.

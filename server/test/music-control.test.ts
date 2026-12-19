@@ -196,3 +196,20 @@ describe('waiting music in every round', () => {
     expect(urls).toContain(PLAYLIST);
   });
 });
+
+describe('Klippt och skuret', () => {
+  it('the answer and the full song wait for the quizmaster even when every team has guessed', async () => {
+    const g = await start([{ id: 's', type: 'snippet', title: 'Klipp', items: [song('a')] }]);
+    const team = g.connect();
+    const { token } = await call(team, 'team:join', { code: g.code, name: 'Lag', color: 'gran' });
+    await g.act('startRound', 'play');
+    urls = [];
+    expect(await call(team, 'team:action', { code: g.code, token, action: { type: 'guessClue', text: 'Titel a' } })).toMatchObject({ ok: true });
+    await wait();
+    expect(srv!.rooms.get(g.code).state.phase).toBe('playing');
+    expect(urls).toEqual([]);
+    await g.act('reveal');
+    expect(srv!.rooms.get(g.code).state.phase).toBe('revealed');
+    expect(urls.some(u => u.includes('spotify:track:a'))).toBe(true);
+  });
+});

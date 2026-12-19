@@ -11,7 +11,7 @@ import { winnersText } from '../podium';
 import { itemWord, pointsLabel } from '../taskText';
 import { finalRevealStep, questionStep, useAutoNextQuestion } from '../questionStep';
 import { grinchScript, phoneSwapSay } from '../grinchScript';
-import { earlyCloseLabel, notWagered, notWageredLabel, skipLabel, stillWaiting } from '../earlyClose';
+import { earlyCloseLabel, notWagered, notWageredLabel, skipLabel, stillWaiting, facitJustArrived } from '../earlyClose';
 import { netLine } from '../netPoints';
 import { sackWaitingFor } from '../rounds/Sack';
 import { MusicBar } from '../components/MusicBar';
@@ -30,6 +30,9 @@ export function unjudged(v: HostView): number {
   return 0;
 }
 const withUnjudged = (label: string, v: HostView) => (unjudged(v) ? `${label} (${unjudged(v)} odömda)` : label);
+
+/** Så länge är Visa facit spärrad när den ersätter Nästa klipp eller Nästa ledtråd. */
+const FACIT_GUARD_MS = 1500;
 
 /**
  * Quizmasterns nästa steg. `sackLeft`: sekunder kvar av valet stanna eller fortsätta i Tomtesäcken
@@ -159,6 +162,16 @@ export default function Host() {
     const t = setTimeout(() => setConfirmEarly(false), 4000);
     return () => clearTimeout(t);
   }, [confirmEarly]);
+
+  // Huvudknappen byter från nästa klipp till facit på samma ställe. Ett dubbeltryck får inte visa facit.
+  const facitKey = view && facitJustArrived(view) ? `${view.roundNo}-${view.itemNo}` : '';
+  const [readyKey, setReadyKey] = useState('');
+  useEffect(() => {
+    if (!facitKey) return;
+    const t = setTimeout(() => setReadyKey(facitKey), FACIT_GUARD_MS);
+    return () => { clearTimeout(t); setReadyKey(''); };
+  }, [facitKey]);
+  const facitGuard = facitKey !== '' && readyKey !== facitKey;
 
   const refreshDevices = useCallback(async () => {
     try {
@@ -426,7 +439,7 @@ export default function Host() {
             const early = stillWaiting(view).length > 0 || unchecked || unwagered;
             const asking = early && confirmEarly;
             return (
-              <button className={`btn btn-big${asking ? ' btn-wrong' : ''}`} disabled={step.disabled}
+              <button className={`btn btn-big${asking ? ' btn-wrong' : ''}`} disabled={step.disabled || facitGuard}
                 onClick={() => { if (early && !confirmEarly) { setConfirmEarly(true); return; } setConfirmEarly(false); void act(step.action); }}>
                 {asking ? (unchecked ? 'Ljudkollen är inte godkänd – tryck igen för att starta ändå' : unwagered ? notWageredLabel(view) : earlyCloseLabel(view)) : step.label}
               </button>

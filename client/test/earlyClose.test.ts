@@ -74,3 +74,14 @@ describe('skipLabel – Visa facit direkt mitt i resan', () => {
     expect(skipLabel({ roundType: 'nearYear' } as HostView)).toBe('');
   });
 });
+
+describe('facitJustArrived', () => {
+  it('is true only when the main button has turned from next step into the answer', async () => {
+    const { facitJustArrived } = await import('../src/earlyClose');
+    const v = (p: object) => ({ roundType: 'snippet', phase: 'playing', intermission: false, clueStep: 3, clueCount: 4, ...p }) as never;
+    expect(facitJustArrived(v({}))).toBe(true);
+    expect(facitJustArrived(v({ clueStep: 2 }))).toBe(false);
+    expect(facitJustArrived(v({ phase: 'revealed' }))).toBe(false);
+    expect(facitJustArrived(v({ roundType: 'lyrics' }))).toBe(false);
+  });
+});

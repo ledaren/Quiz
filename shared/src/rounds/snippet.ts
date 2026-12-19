@@ -8,12 +8,6 @@ const MAX_LEN = 120;
 /** Antal steg (allt längre klipp) i Steg-intro. */
 export const snippetStepCount = (s: GameState) => currentRound(s)?.settings.snippetSteps.length ?? 1;
 
-/** Alla anslutna lag har låst en gissning: då behöver ingen höra mer. */
-export const everyoneGuessed = (s: GameState) => {
-  const waiting = s.teams.filter(t => t.connected);
-  return waiting.length > 0 && waiting.every(t => s.clueGuesses[t.id]);
-};
-
 /**
  * Steg-intro: låten spelas i allt längre klipp. Varje lag låser en gissning på titeln,
  * rättas automatiskt (quizmastern kan ändra domen) och får poängen för steget där gissningen låstes.

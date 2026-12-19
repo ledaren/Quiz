@@ -1,6 +1,6 @@
 import { POWERUP_KINDS, type Action, type GameState, type Powerups, type Quiz } from './types';
 import { validateQuiz } from './quiz';
-import { allJudged, currentItem, currentRound, everyoneGuessed, GameError, jokerFactor, LATE_TEXT_MS, requirePhase, requireTeam, resetItemState, RULES } from './rounds';
+import { allJudged, currentItem, currentRound, GameError, jokerFactor, LATE_TEXT_MS, requirePhase, requireTeam, resetItemState, RULES } from './rounds';
 import { everyoneAnswered } from './rounds/questions';
 import { maxWager } from './rounds/final';
 import { handlePowerup } from './powerups';
@@ -440,8 +440,6 @@ function reduce(prev: GameState, a: Action): GameState {
     default:
       if (!currentItem(s) || !rules.handle(s, a)) throw new GameError('Går inte i den här rundan');
       if ((a.type === 'judgeText' || (a.type === 'judgeClue' && (currentRound(s)?.type === 'snippet' || currentRound(s)?.type === 'journey'))) && s.phase === 'revealed') rescore(s);
-      // Steg-intro: när alla lag har låst en gissning kommer facit direkt.
-      if (a.type === 'guessClue' && currentRound(s)?.type === 'snippet' && everyoneGuessed(s)) doReveal(s);
       // Introt: rätt dom på en buzz är facit.
       if (a.type === 'judgeBuzz' && a.correct) doReveal(s);
       // Tomtesäcken: när sista laget i säcken har svarat kommer svaret direkt.
