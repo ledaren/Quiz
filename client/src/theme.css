@@ -585,36 +585,81 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 
 /* ---- Jultema på TV:n: snö, släden och tomten (bara mellan frågorna) ---- */
 .festive { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+.festive-front { z-index: 3; } /* framför ljusslingan och skyltarna */
 .flake { position: absolute; top: -2vh; border-radius: 50%; background: #fff; animation: snow-fall linear infinite; }
 @keyframes snow-fall { from { transform: translate(0, -2vh); } to { transform: translate(var(--drift), 106vh); } }
-.sleigh { position: absolute; top: 1vh; left: 0; width: 26vw; min-width: 200px; transform: translateX(110vw); }
-.sleigh-once { animation: sleigh-fly 7s ease-in-out .6s 1 both; }
-.sleigh-loop { animation: sleigh-loop 26s ease-in-out 3s infinite both; }
-.sleigh-svg { width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 0 10px var(--gold-glow)); }
-.sleigh-shape { fill: var(--saffron); }
-.sleigh-shape .antler, .sleigh-shape .leg, .sleigh-shape .rein, .sleigh-shape .runner { fill: none; stroke: var(--saffron); stroke-width: 3; stroke-linecap: round; }
-.sleigh-shape .rein { stroke-width: 1.5; opacity: .8; }
-.sleigh-trail circle { fill: #fff6c9; animation: twinkle 1s ease-in-out infinite alternate; }
-.sleigh-trail circle:nth-child(2n) { animation-delay: -.5s; }
-@keyframes twinkle { from { opacity: .2; } to { opacity: 1; } }
+.sleigh { position: absolute; top: 0; left: 0; width: 34vw; min-width: 260px; transform: translateX(150vw); }
+.sleigh-svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 0 1vw var(--gold-glow)); }
+.sleigh-once { width: 25vw; animation: sleigh-fly 7s ease-in-out .6s 1 both; }
 /* Från höger till vänster, i en mjuk båge. */
 @keyframes sleigh-fly {
-  0% { transform: translate(110vw, 6vh) rotate(4deg); }
-  50% { transform: translate(35vw, -2vh) rotate(-2deg); }
-  100% { transform: translate(-45vw, 4vh) rotate(3deg); }
+  0% { transform: translate(105vw, 4vh) rotate(4deg); }
+  50% { transform: translate(37vw, 1vh) rotate(-1deg); }
+  100% { transform: translate(-75vw, 6vh) rotate(3deg); }
 }
-@keyframes sleigh-loop {
-  0% { transform: translate(110vw, 6vh) rotate(4deg); }
-  12% { transform: translate(35vw, -2vh) rotate(-2deg); }
-  24%, 100% { transform: translate(-45vw, 4vh) rotate(3deg); }
+/* Varvet runt lobbyn: in uppe till höger (långt bort), dyk i vänsterkanten, och ut nere till höger (nära).
+   Dyket görs så långt ut till vänster att QR-koden aldrig skyms; släden vänder medan den står still i sidled. */
+.sleigh-loop { animation: sleigh-x 24s 1s infinite both; }
+.sleigh-loop .sleigh-y { animation: sleigh-y 24s 1s infinite both; }
+.sleigh-loop .sleigh-turn { animation: sleigh-turn 24s 1s infinite both; }
+@keyframes sleigh-x {
+  0% { transform: translateX(105vw); animation-timing-function: cubic-bezier(.3, .45, .5, 1); }
+  22%, 29% { transform: translateX(-15vw); animation-timing-function: cubic-bezier(.45, 0, .65, .5); }
+  56%, 100% { transform: translateX(150vw); }
 }
-.gnome { position: absolute; left: 4vw; bottom: 0; width: 10vw; min-width: 90px; transform-origin: 50% 100%; transform: translateY(100%); animation: gnome-peek 18s ease-in-out 2s infinite both; }
-.gnome-svg { display: block; width: 100%; height: auto; }
+@keyframes sleigh-y {
+  0%, 14% { transform: translateY(5vh); animation-timing-function: cubic-bezier(.45, 0, .5, 1); }
+  33%, 100% { transform: translateY(calc(98vh - 10.5vw)); }
+}
+@keyframes sleigh-turn {
+  0%, 12% { transform: scale(.8) rotate(3deg); animation-timing-function: ease-in-out; }
+  22% { transform: scale(.85) rotate(-32deg); animation-timing-function: ease-in; }
+  25% { transform: scale(.04, .9) rotate(-34deg); animation-timing-function: ease-out; }
+  28% { transform: scale(-.95, .95) rotate(-26deg); animation-timing-function: ease-in-out; }
+  36%, 100% { transform: scale(-1.05, 1.05) rotate(3deg); }
+}
+.deer { animation: deer-bob .68s ease-in-out infinite; }
+.deer-leg, .sleigh-svg .antler, .sleigh-svg .harness, .sleigh-svg .rein { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.deer-leg { stroke: #8a5130; stroke-width: 7; animation: deer-leg .68s ease-in-out infinite alternate; }
+.deer-leg-b { animation-name: deer-leg-b; }
+.deer-far { filter: brightness(.7); }
+.sleigh-svg .antler { stroke: #f0d9b5; stroke-width: 4; }
+.sleigh-svg .harness { stroke: var(--lingon); stroke-width: 6; }
+.sleigh-svg .bell { fill: #ffd166; stroke: #b27a12; stroke-width: 1; }
+.sleigh-svg .rein { stroke: #ffd166; stroke-width: 3; }
+.deer-glow { fill: #ff2d3d; opacity: .4; animation: rudolf .9s ease-in-out infinite alternate; }
+.sleigh-body { animation: deer-bob 1.36s ease-in-out infinite; }
+.sleigh-hat { transform-origin: 448px 30px; animation: hat-flap .5s ease-in-out infinite alternate; }
+.sleigh-wave { transform-origin: 452px 88px; animation: wave .45s ease-in-out infinite alternate; }
+.sleigh-lamp { animation: twinkle .8s ease-in-out infinite alternate; }
+.sleigh-trail path { fill: #fff1b0; animation: twinkle .7s ease-in-out infinite alternate; }
+@keyframes deer-bob { 50% { transform: translateY(-5px); } }
+@keyframes deer-leg { from { transform: rotate(-24deg); } to { transform: rotate(22deg); } }
+@keyframes deer-leg-b { from { transform: rotate(22deg); } to { transform: rotate(-24deg); } }
+@keyframes rudolf { to { opacity: .12; } }
+@keyframes hat-flap { to { transform: rotate(7deg); } }
+@keyframes wave { from { transform: rotate(-10deg); } to { transform: rotate(16deg); } }
+@keyframes twinkle { from { opacity: .25; } to { opacity: 1; } }
+/* Paketen som ramlar ur släden, i samma takt som varvet */
+.parcel-drop { position: absolute; top: 0; width: 3.4vw; min-width: 30px; opacity: 0; animation: parcel-drop 24s infinite both; }
+@keyframes parcel-drop {
+  0% { transform: translateY(14vh) rotate(0); opacity: 0; animation-timing-function: cubic-bezier(.45, .05, .8, .6); }
+  1% { opacity: 1; }
+  16% { transform: translateY(108vh) rotate(400deg); opacity: 1; }
+  16.1%, 100% { transform: translateY(108vh); opacity: 0; }
+}
+/* Tomten tittar fram i pausen mellan slädens varv. */
+.gnome { position: absolute; left: 3vw; bottom: 0; width: 15vw; min-width: 120px; transform-origin: 50% 100%; transform: translateY(105%); animation: gnome-peek 24s ease-in-out 1s infinite both; }
+.gnome-svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 .3vw .6vw rgba(0, 0, 0, .45)); }
+.gnome-arm { transform-origin: 44px 208px; animation: wave .5s ease-in-out infinite alternate; }
+.gnome-eyes { transform-origin: 96px 106px; animation: blink 3.4s infinite; }
+@keyframes blink { 0%, 93%, 100% { transform: none; } 96% { transform: scaleY(.1); } }
 @keyframes gnome-peek {
-  0%, 55% { transform: translateY(100%) rotate(0); }
-  62%, 78% { transform: translateY(4%) rotate(-4deg); }
-  70% { transform: translateY(4%) rotate(4deg); }
-  86%, 100% { transform: translateY(100%) rotate(0); }
+  0%, 52% { transform: translateY(105%); }
+  57% { transform: translateY(-3%); }
+  60%, 88% { transform: translateY(4%) rotate(-3deg); }
+  70%, 80% { transform: translateY(4%) rotate(3deg); }
+  94%, 100% { transform: translateY(105%); }
 }
 @media (prefers-reduced-motion: reduce) { .festive { display: none; } }
 

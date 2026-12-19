@@ -11,6 +11,9 @@ describe('festive', () => {
   it('lobby: snow, a sleigh now and then, and the gnome', () => {
     expect(festive(v())).toMatchObject({ snow: 'full', sleigh: 'loop', gnome: true, garland: true });
   });
+  it('team presentation: the sleigh and the gnome wait', () => {
+    expect(festive(v({ presentAt: 1 }))).toMatchObject({ snow: 'full', sleigh: 'none', gnome: false, garland: true });
+  });
   it('round intro: snow and one sleigh per round', () => {
     expect(festive(v({ phase: 'roundIntro' }))).toMatchObject({ snow: 'full', sleigh: 'once', gnome: false });
     expect(festive(v({ phase: 'roundIntro', roundNo: 1 })).key).not.toBe(festive(v({ phase: 'roundIntro', roundNo: 2 })).key);
