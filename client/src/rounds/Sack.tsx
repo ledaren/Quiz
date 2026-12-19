@@ -9,6 +9,8 @@ type SackRow = NonNullable<PublicView['sack']>[string];
 /** Vad aktuell fråga lägger i säcken och vad nästa skulle ge. */
 const valueNow = (v: PublicView) => v.sackValue ?? 0;
 const valueNext = (v: PublicView) => v.sackLadder?.[v.itemNo] ?? 0;
+/** En frågas värde för laget: jokern dubblar den fråga den gäller, inte hela säcken. */
+const mine = (value: number, jokers: string[], teamId: string) => value * (jokers.includes(teamId) ? 2 : 1);
 const isLast = (v: PublicView) => v.itemNo >= v.itemCount;
 
 /**
@@ -75,11 +77,12 @@ export function SackScreen({ view }: { view: PublicView }) {
 export function SackAnswer({ view, act, head }: { view: TeamView; act: Act; head: React.ReactNode }) {
   const row = view.sack?.[view.me.id];
   if (row?.status === 'in') {
+    const value = mine(valueNow(view), view.jokers, view.me.id);
     return (
       <section className="answer">
         {head}
-        <p className="muted sack-mine">I er säck: <strong>{row.pot} p</strong> · rätt svar ger +{valueNow(view)} p (säcken blir {row.pot + valueNow(view)} p), fel svar tömmer säcken</p>
-        <ChoiceAnswers view={view} act={act} />
+        <p className="muted sack-mine">I er säck: <strong>{row.pot} p</strong> · rätt svar ger +{value} p (säcken blir {row.pot + value} p), fel svar tömmer säcken</p>
+        <ChoiceAnswers view={{ ...view, sackValue: value }} act={act} />
       </section>
     );
   }
@@ -110,8 +113,6 @@ export function SackReveal({ view, act }: { view: TeamView; act: Act }) {
   };
   if (row.canChoose) {
     const staying = row.status === 'stayed';
-    // Jokern dubblar det som tas hem: knappen visar det laget faktiskt får.
-    const joker = view.jokers.includes(view.me.id);
     // Tiden är ute: valet står, och knapparna låses (servern tar inte emot fler val).
     const closed = left === 0;
     const verdict = !row.chose ? 'Ni har inte valt än' : staying ? 'Ni stannar' : 'Ni kör vidare';
@@ -121,10 +122,10 @@ export function SackReveal({ view, act }: { view: TeamView; act: Act }) {
         <p>I er säck: <strong>{row.pot} p</strong></p>
         <div className="sack-buttons">
           <button type="button" className={`btn btn-big${row.chose && staying ? ' btn-right on' : ' btn-quiet'}`} aria-pressed={!!row.chose && staying} disabled={sending || closed} onClick={() => void choose(true)}>
-            {joker ? `Stanna – ta hem ${row.pot * 2}\u00a0p (jokern dubblar)` : `Stanna – ta hem ${row.pot}\u00a0p`}
+            {`Stanna – ta hem ${row.pot}\u00a0p`}
           </button>
           <button type="button" className={`btn btn-big${!staying ? ' btn-wrong on' : ' btn-quiet'}`} aria-pressed={!staying} disabled={sending || closed} onClick={() => void choose(false)}>
-            Fortsätt – nästa fråga ger +{valueNext(view)}{'\u00a0'}p
+            Fortsätt – nästa fråga ger +{mine(valueNext(view), view.nextJokers, view.me.id)}{'\u00a0'}p
           </button>
         </div>
         {closed
@@ -154,7 +155,7 @@ export function SackHost({ view }: { view: HostView }) {
   /** Medan frågan är öppen: vad säcken blir vid rätt svar. */
   const status = (id: string) => {
     const row = view.sack?.[id];
-    if (row?.status === 'in' && view.phase !== 'revealed') return `Säcken: ${row.pot} → ${row.pot + valueNow(view)} p`;
+    if (row?.status === 'in' && view.phase !== 'revealed') return `Säcken: ${row.pot} → ${row.pot + mine(valueNow(view), view.jokers, id)} p`;
     return sackStatus(row, view.phase, !!left);
   };
   return (

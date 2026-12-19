@@ -1,6 +1,6 @@
 import { POWERUP_KINDS, type Action, type GameState, type Powerups, type Quiz } from './types';
 import { validateQuiz } from './quiz';
-import { allJudged, currentItem, currentRound, GameError, jokerFactor, LATE_TEXT_MS, requirePhase, requireTeam, resetItemState, RULES } from './rounds';
+import { allJudged, currentItem, currentRound, GameError, jokerFactor, LATE_TEXT_MS, refundNextJoker, requirePhase, requireTeam, resetItemState, RULES, inSack } from './rounds';
 import { everyoneAnswered } from './rounds/questions';
 import { maxWager } from './rounds/final';
 import { handlePowerup } from './powerups';
@@ -59,6 +59,7 @@ export function computeAwards(s: GameState): Record<string, number> {
     return out;
   }
   const raw = rules.score(s);
+  if (rules.countsJoker) return raw;
   // Jokern dubblar vinster, inte avdrag (en fel buzz i introt kostar lika mycket med joker).
   return Object.fromEntries(Object.entries(raw).map(([t, p]) => [t, p > 0 ? p * jokerFactor(s, t) : p]));
 }
@@ -115,7 +116,7 @@ function undoLast(s: GameState, now: number): GameState {
     // Samma låt: lagens egna svar och power-ups efter steget står kvar. Bara "Öppna för svar" tar dem med sig.
     Object.assign(r, structuredClone({
       answers: s.answers, texts: s.texts, placements: s.placements, wagers: s.wagers,
-      powerups: s.powerups, jokers: s.jokers, fifty: s.fifty, effect: s.effect,
+      powerups: s.powerups, jokers: s.jokers, nextJokers: s.nextJokers, fifty: s.fifty, effect: s.effect,
     }));
     // Flervalsdomarna räknas fram ur svaren, så de följer med svaren.
     if (currentRound(s)?.type === 'questions') r.judgments = structuredClone(s.judgments);
@@ -412,7 +413,12 @@ function reduce(prev: GameState, a: Action): GameState {
       const over = rules.roundOver?.(s) ?? false;
       resetItemState(s);
       const round = currentRound(s)!;
-      if (s.itemIndex + 1 < round.items.length && !over) {
+      const goesOn = s.itemIndex + 1 < round.items.length && !over;
+      // Jokrarna gäller en låt: de som togs vid facit börjar gälla nu. Säcken kan ha spruckit efter en ångrad fråga.
+      for (const t of [...(s.nextJokers ?? [])]) if (!goesOn || (round.type === 'sack' && !inSack(s, t))) refundNextJoker(s, t);
+      s.jokers = s.nextJokers ?? [];
+      delete s.nextJokers;
+      if (goesOn) {
         s.itemIndex++;
         s.phase = 'playing';
         openOnPlay(s, a.now);

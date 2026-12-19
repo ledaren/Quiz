@@ -15,6 +15,8 @@ export interface RoundRules {
   fraction?(s: GameState, teamId: string): number;
   /** Får quizmastern öppna för svar i den här typen? */
   usesAnswerWindow: boolean;
+  /** Rundan räknar själv in jokern i score (Tomtesäcken: bara frågans värde dubblas, inte hela potten). */
+  countsJoker?: boolean;
   /** Rundan är avgjord före sista frågan (Tomtesäcken: ingen har säcken kvar på spel). */
   roundOver?(s: GameState): boolean;
 }
@@ -82,14 +84,15 @@ export function resetItemState(s: GameState) {
   delete s.grinchResult;
 }
 
-/** Faktor för lagets poäng i aktuell runda: joker dubblar (aldrig i finalen). */
-export const jokerFactor = (s: GameState, teamId: string) => (s.jokers.includes(teamId) && !currentRound(s)?.final ? 2 : 1);
-
-/** Ger laget poäng med jokern tillämpad. Returnerar de poäng som faktiskt lades till. */
-export function award(s: GameState, teamId: string, pts: number): number {
-  const added = pts * jokerFactor(s, teamId);
-  requireTeam(s, teamId).score += added;
-  return added;
+/** Laget får tillbaka en joker på nästa låt som inte längre kan ge något. */
+export function refundNextJoker(s: GameState, teamId: string) {
+  if (!s.nextJokers?.includes(teamId)) return;
+  s.nextJokers = s.nextJokers.filter(t => t !== teamId);
+  const left = s.powerups[teamId];
+  if (left) left.joker++;
 }
+
+/** Faktor för lagets poäng på aktuell låt: joker dubblar (aldrig i finalen). */
+export const jokerFactor = (s: GameState, teamId: string) => (s.jokers.includes(teamId) && !currentRound(s)?.final ? 2 : 1);
 
 export const noRules: RoundRules = { handle: () => false, score: () => ({}), usesAnswerWindow: true };

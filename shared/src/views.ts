@@ -8,7 +8,7 @@ import { maxWager } from './rounds/final';
 import { lineVerdict } from './titleMatch';
 import { sackChoiceUntil, sackGhosts, sackValueAt } from './rounds/sack';
 import { wrongBuzzCost } from './rounds/intro';
-import { fiftyBlocked } from './powerups';
+import { fiftyBlocked, jokerBlocked } from './powerups';
 import { choicesFor } from './choices';
 import { canSteal, grinchSecret, lastBeforePause, unmaskedHere } from './grinch';
 import { estimateRound } from './estimate';
@@ -184,9 +184,10 @@ export interface PublicView {
   /** Steg-intro och Vart är vi på väg: steget där varje lag låste sin gissning (nödbromsen), utan gissningen. */
   clueGuessSteps: Record<string, number>;
   reveal?: RevealInfo;
-  /** power-ups kvar per lag och lag med joker i rundan */
+  /** power-ups kvar per lag, lag med joker på aktuell låt och lag som tagit joker på nästa */
   powerups: Record<string, Powerups>;
   jokers: string[];
+  nextJokers: string[];
   /** senaste power-up eller stöld; teamId saknas för en hemlig Grinchs stöld */
   effect?: Omit<NonNullable<GameState['effect']>, 'teamId'> & { teamId?: string };
   /** Grinchen (laget som låg sist i senaste pausen), när den är avslöjad */
@@ -235,6 +236,8 @@ export interface TeamView extends PublicView {
   myClueGuess?: ClueGuess;
   /** 50/50 kan inte hjälpa laget just nu: varför (knappen är då avstängd) */
   fiftyOff?: string;
+  /** varför jokern inte kan tas just nu (saknas när den går att ta) */
+  jokerOff?: string;
   myFifty?: FiftyHint;
   /** intro: laget har buzzat fel på låten */
   myWrongBuzz?: boolean;
@@ -418,6 +421,7 @@ export function publicView(s: GameState): PublicView {
     clueGuessSteps: Object.fromEntries(Object.entries(s.clueGuesses ?? {}).map(([t, g]) => [t, g.step])),
     powerups: structuredClone(s.powerups),
     jokers: [...s.jokers],
+    nextJokers: [...(s.nextJokers ?? [])],
     effect: s.effect && { ...s.effect },
     final: !!round?.final,
     answersOpened: !!s.answersOpened,
@@ -587,6 +591,7 @@ export function teamView(s: GameState, teamId: string): TeamView {
     ...(myClue ? { myClueGuess: s.phase === 'revealed' ? { ...myClue } : { text: myClue.text, step: myClue.step } } : {}),
     myFifty: s.fifty.includes(teamId) ? fiftyHint(s) : undefined,
     ...((s.phase === 'playing' || s.phase === 'answering') && !s.fifty.includes(teamId) && fiftyBlocked(s, teamId) ? { fiftyOff: fiftyBlocked(s, teamId) } : {}),
+    ...(jokerBlocked(s, teamId) ? { jokerOff: jokerBlocked(s, teamId) } : {}),
     myWrongBuzz: s.buzz.wrong?.includes(teamId) || undefined,
     ...(s.buzz.wrong?.includes(teamId) && s.quiz.rounds[s.roundIndex]?.type === 'intro' ? { myWrongCost: wrongBuzzCost(s, teamId) } : {}),
     myWager: s.wagers[teamId],

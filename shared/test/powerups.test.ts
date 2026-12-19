@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { applyAction, createGame, GameError, normalizeState } from '../src/game';
 import { validateQuiz } from '../src/quiz';
 import type { Action, GameState } from '../src/types';
+import { publicView, teamView } from '../src/views';
 import { gameWith, item, run, score } from './helpers';
 
 const joker = (teamId = 'a'): Action => ({ type: 'usePowerup', teamId, kind: 'joker' });
@@ -30,12 +31,54 @@ describe('powerup inventory and joker', () => {
     expect(s.powerups.a).toEqual({ joker: 2, fifty: 0 });
   });
 
-  it('joker only in roundIntro', () => {
+  it('jokern tas innan låten börjar, inte medan den spelar', () => {
     const s = applyAction(gameWith(yearRound), { type: 'play' });
-    expect(() => applyAction(s, joker())).toThrow(GameError);
+    expect(() => applyAction(s, joker())).toThrow('Jokern tas innan låten börjar');
   });
 
-  it('joker once per round', () => {
+  const answer = (year: number): Action[] => [{ type: 'openAnswers', now: 0 }, { type: 'submitYear', teamId: 'a', year, now: 1 }, { type: 'reveal' }];
+
+  it('jokern i rundintrot dubblar bara första låten', () => {
+    const s = run(gameWith(yearRound), joker(), { type: 'play' }, ...answer(1984));
+    expect(score(s, 'a')).toBe(10);
+    const after = run(s, { type: 'next' }, ...answer(1990));
+    expect(after.jokers).toEqual([]);
+    expect(after.lastAwards).toEqual({ a: 5 });
+  });
+
+  it('jokern vid facit dubblar nästa låt, inte den som just visats', () => {
+    let s = run(multi([yearRound], { joker: 2 }), { type: 'play' }, ...answer(1984), joker());
+    expect(score(s, 'a')).toBe(5);
+    expect(s.jokers).toEqual([]);
+    expect(s.nextJokers).toEqual(['a']);
+    expect(publicView(s).nextJokers).toEqual(['a']);
+    expect(() => applyAction(s, joker())).toThrow('Ni har redan joker på nästa låt');
+    s = run(s, { type: 'next' });
+    expect(s.jokers).toEqual(['a']);
+    expect(s.nextJokers).toBeUndefined();
+    s = run(s, ...answer(1990));
+    expect(s.lastAwards).toEqual({ a: 10 });
+  });
+
+  it('efter rundans sista låt finns ingen nästa låt att satsa på', () => {
+    const s = run(multi([yearRound, yearRound]), { type: 'play' }, { type: 'reveal' }, { type: 'next' }, { type: 'reveal' });
+    expect(teamView(s, 'a').jokerOff).toBe('Rundan är slut. Vänta till nästa runda');
+    expect(() => applyAction(s, joker())).toThrow('Vänta till nästa runda');
+    expect(s.powerups.a.joker).toBe(1);
+  });
+
+  it('Ångra: en joker på nästa låt följer med när steget tas tillbaka', () => {
+    const taken = run(gameWith(yearRound), { type: 'play' }, ...answer(1984), joker());
+    const back = run(taken, { type: 'next' }, { type: 'undo', now: 5 });
+    expect(back.nextJokers).toEqual(['a']);
+    expect(back.jokers).toEqual([]);
+    expect(back.powerups.a.joker).toBe(0);
+    const s = run(taken, { type: 'undo', now: 6 }, { type: 'reveal' });
+    expect(score(s, 'a')).toBe(5);
+    expect(s.nextJokers).toEqual(['a']);
+  });
+
+  it('en joker per låt', () => {
     const s = applyAction(multi([yearRound], { joker: 2 }), joker());
     expect(() => applyAction(s, joker())).toThrow(GameError);
   });

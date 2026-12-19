@@ -8,12 +8,30 @@ const NONE_LEFT: Record<PowerupKind, string> = {
 
 type Use = Extract<Action, { type: 'usePowerup' }>;
 
-/** Joker: före rundans första låt, dubbla poäng i rundan. Inte i finalen. */
+/**
+ * Varför jokern inte kan tas just nu (undefined = den går att ta). Jokern dubblar en enda låt och tas innan laget
+ * vet vad det är för låt: i rundintrot gäller den första låten, vid facit nästa. Samma regel styr knappen i
+ * mobilen (teamView.jokerOff) och servern.
+ */
+export function jokerBlocked(s: GameState, teamId: string): string | undefined {
+  const round = currentRound(s);
+  if (round?.final) return 'Jokern kan inte användas i finalen';
+  if (s.phase === 'roundIntro') return s.jokers.includes(teamId) ? 'Ni har redan joker på första låten' : undefined;
+  if (s.phase !== 'revealed') return 'Jokern tas innan låten börjar';
+  if (s.itemIndex + 1 >= (round?.items.length ?? 0)) return 'Rundan är slut. Vänta till nästa runda';
+  if (s.nextJokers?.includes(teamId)) return 'Ni har redan joker på nästa låt';
+  // Tomtesäcken: bara den som spelar om sin säck kan få poäng på nästa fråga.
+  const sack = round?.type === 'sack' ? s.sack?.[teamId] : undefined;
+  if (sack?.status === 'stayed' && sack.rightAt === s.itemIndex) return 'Välj Fortsätt först, sedan jokern';
+  if (sack && sack.status !== 'in') return 'Ni är inte med i säcken längre';
+  return undefined;
+}
+
 function joker(s: GameState, a: Use) {
-  requirePhase(s, 'roundIntro');
-  if (currentRound(s)?.final) throw new GameError('Jokern kan inte användas i finalen');
-  if (s.jokers.includes(a.teamId)) throw new GameError('Ni har redan joker i den här rundan');
-  s.jokers.push(a.teamId);
+  const why = jokerBlocked(s, a.teamId);
+  if (why) throw new GameError(why);
+  if (s.phase === 'roundIntro') s.jokers.push(a.teamId);
+  else (s.nextJokers ??= []).push(a.teamId);
 }
 
 /**

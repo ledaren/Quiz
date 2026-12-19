@@ -100,11 +100,30 @@ describe('Tomtesäcken', () => {
     expect(publicView(s).sackLadder).toEqual([1, 2, 3]);
   });
 
-  it('joker doubles what is banked, and continuing takes the doubled amount back', () => {
-    let s = run(sack(), { type: 'usePowerup', teamId: 'a', kind: 'joker' }, play(), pick('a'), pick('b'));
+  const joker = (teamId = 'a'): Action => ({ type: 'usePowerup', teamId, kind: 'joker' });
+  it('jokern dubblar det frågan lägger i säcken, inte hela potten', () => {
+    let s = run(sack(), joker(), play(), pick('a'), pick('b'));
     expect(score(s, 'a')).toBe(2);
     s = run(s, choose('a', false));
     expect(score(s, 'a')).toBe(0);
+    s = run(s, next, pick('a'));
+    expect(sackOf(s, 'a').pot).toBe(4);
+    expect(score(s, 'a')).toBe(4);
+  });
+
+  it('jokern på en senare fråga: 1 + 2×2', () => {
+    const s = run(sack(), play(), pick('a'), pick('b'), choose('a', false), joker(), next, pick('a'));
+    expect(score(s, 'a')).toBe(5);
+    expect(s.lastAwards).toEqual({ a: 5 });
+  });
+
+  it('bara lag som kör vidare kan ta jokern, och den som ångrar sig och stannar får tillbaka den', () => {
+    let s = run(sack(), play(), pick('a'), pick('b', false));
+    expect(() => applyAction(s, joker())).toThrow(/Välj Fortsätt/);
+    expect(() => applyAction(s, joker('b'))).toThrow(/inte med i säcken/);
+    s = run(s, choose('a', false), joker(), choose('a', true));
+    expect(s.nextJokers ?? []).toEqual([]);
+    expect(s.powerups.a.joker).toBe(1);
   });
 
   it('a team out of the sack cannot take 50/50', () => {

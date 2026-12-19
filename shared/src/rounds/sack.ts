@@ -1,5 +1,5 @@
 import type { GameState } from '../types';
-import { currentItem, currentRound, GameError, jokerFactor, award, requirePhase, requireTeam, type RoundRules } from './common';
+import { currentItem, currentRound, GameError, jokerFactor, refundNextJoker, requirePhase, requireTeam, type RoundRules } from './common';
 import { questionRules } from './questions';
 
 /** Vad fråga nummer `index` (0-baserad) lägger i säcken; frågor bortom listan får det sista värdet. */
@@ -17,13 +17,15 @@ const isLast = (s: GameState) => s.itemIndex >= (currentRound(s)?.items.length ?
 /** Lag som fortfarande har säcken på spel. */
 export const inSack = (s: GameState, teamId: string) => s.sack?.[teamId]?.status === 'in';
 
-/** Laget tar hem potten: poängen läggs till direkt (med joker) och räknas som lagets poäng på frågan. */
+/** Laget tar hem potten: poängen läggs till direkt och räknas som lagets poäng på frågan. */
 function bank(s: GameState, teamId: string) {
   const st = s.sack![teamId];
-  const added = award(s, teamId, st.pot);
+  requireTeam(s, teamId).score += st.pot;
+  // En joker på nästa fråga gör ingen nytta när laget stannar.
+  refundNextJoker(s, teamId);
   st.status = 'stayed';
-  st.banked = added;
-  s.lastAwards = { ...(s.lastAwards ?? {}), [teamId]: added };
+  st.banked = st.pot;
+  s.lastAwards = { ...(s.lastAwards ?? {}), [teamId]: st.pot };
 }
 
 /** Laget fortsätter: potten som togs hem ställs på spel igen. */
@@ -41,6 +43,7 @@ function unbank(s: GameState, teamId: string) {
  * – om det inte väljer att fortsätta. Fel (eller inget) svar på en fråga laget har på spel tömmer säcken.
  */
 export const sackRules: RoundRules = {
+  countsJoker: true,
   usesAnswerWindow: true,
   onRoundStart(s) {
     s.sack = Object.fromEntries(s.teams.map(t => [t.id, { pot: 0, status: 'in' as const }]));
@@ -87,7 +90,7 @@ export const sackRules: RoundRules = {
     for (const [teamId, st] of Object.entries(s.sack ?? {})) {
       if (st.status !== 'in') continue;
       if (s.judgments[teamId]?.[q.id] === 'right') {
-        st.pot += value;
+        st.pot += value * jokerFactor(s, teamId);
         st.rightAt = s.itemIndex;
         awards[teamId] = st.pot;
       } else {
@@ -98,7 +101,7 @@ export const sackRules: RoundRules = {
       }
       if (awards[teamId] !== undefined) {
         st.status = 'stayed';
-        st.banked = st.pot * jokerFactor(s, teamId);
+        st.banked = st.pot;
       }
     }
     return awards;

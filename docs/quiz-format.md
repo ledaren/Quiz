@@ -98,7 +98,7 @@ Minst två frågor, gärna allt svårare. Varje fråga är en flervalsfråga: `q
 
 Alla lag börjar i säcken. Svaren öppnas när frågan visas och stängs när alla lag som är kvar har svarat. Rätt svar lägger frågans värde i lagets säck (`sackPoints`, standard `[1, 2, 3, 4, 5]`; frågor bortom listan får det sista värdet). Fel svar eller inget svar spräcker säcken och laget går tomhänt ur rundan. Efter facit väljer varje lag i mobilen **Stanna** (ta hem potten) eller **Fortsätt** (spela om potten på nästa fråga). Ett lag som inte väljer stannar, och laget kan ändra sig tills nästa fråga visas. På sista frågan tas allt som är kvar i säcken hem. När inget lag är kvar i säcken hoppar rundan över resten av frågorna.
 
-En joker dubblar det som tas hem. Lag som lämnat säcken kan inte ta 50/50.
+En joker dubblar frågans värde, inte hela potten. Vid facit kan bara lag som valt Fortsätt ta den på nästa fråga, och den som ändrar sig till Stanna får tillbaka den. Lag som lämnat säcken kan inte ta 50/50.
 
 ### `snippet` – Steg-intro
 Låtar som i introt (`spotifyUri`, `startMs`, `title`, `artist`, `year`). `accept` är frivilligt: andra titlar som också räknas som rätt, t.ex. en svensk titel.
@@ -174,7 +174,7 @@ I varje paus väljs en Grinch, som gäller fram till nästa paus. **Första gån
 ## Power-ups (`powerups`, frivilligt)
 Antal av varje per lag, standard 1: `"powerups": { "joker": 1, "fifty": 1 }`. Sätt 0 för att stänga av en. (Blockeraren är borttagen: en gammal `"blocker"`-rad ignoreras.)
 
-- **Joker** – används när rundans intro visas, före första låten. Dubbla poäng för laget hela rundan, även poäng du delar ut direkt och dömning efter facit. Inte i finalen.
+- **Joker** – dubbla poäng på en enda låt (fråga, bild eller resmål), även poäng du delar ut direkt och dömning efter facit. Laget tar den innan låten börjar: när rundans intro visas (gäller första låten) eller när facit visas (gäller nästa låt i rundan). Inte i finalen.
 - **50/50** – används medan låten spelas eller svaren är öppna. Bara laget självt ser ledtråden: flerval och Tomtesäcken döljer två av de felaktiga alternativen på frågan som visas (50/50 kan tas igen på nästa fråga); fortsätt texten och Gissa filmen visar rätt svar och `wrong` (utan `wrong` går 50/50 inte att använda); årtal och tidslinje visar rätt decennium; intro och Steg-intro visar titelns första bokstav och hur många ord den har. Går inte i Vart är vi på väg.
 
 ## Inställningar (`settings`, alla frivilliga)

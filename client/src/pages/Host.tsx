@@ -111,7 +111,7 @@ function GrinchNote({ view }: { view: HostView }) {
   const grinch = `${name(g.teamId)}${g.hidden ? ' (hemlig – lagen vet inte)' : ''}`;
   const r = view.reveal?.grinch;
   const text = r?.heart !== undefined ? `Grinchens hjärta växte! ${name(g.teamId)} får ${fmtPts(r.heart)} extra.`
-    : r?.targetId ? (r.stolen ? `${name(g.teamId)} stal ${fmtPts(r.stolen, false)} p från ${name(r.targetId)}.` : `${name(g.teamId)} försökte stjäla från ${name(r.targetId)} men fick ingenting.`)
+    : r?.targetId ? (r.stolen ? `${name(g.teamId)} stal ${fmtPts(r.stolen, false)} p från ${name(r.targetId)}.` : `${name(g.teamId)} försökte stjäla från ${name(r.targetId)}, som inte fick några poäng på den här.`)
     : g.heart ? `${name(g.teamId)} var Grinchen, men hjärtat har vuxit.`
     : g.steal ? `Grinchen ${grinch} stjäl från ${name(g.steal.targetId)}${g.steal.current ? ' på den här låten (hemligt för lagen tills facit)' : ' (förbrukad)'}.`
     : g.lastChance ? `Grinchen ${grinch} har inte stulit – sista låten före pausen!`
@@ -378,7 +378,7 @@ export default function Host() {
             <li key={t.id}>
               <TeamDot team={t} />
               <span className="team-main">
-                <span className="team-name">{t.name}{view.jokers.includes(t.id) && !view.final ? ' 🃏' : ''}{grinchMark(view, t.id)}</span>
+                <span className="team-name">{t.name}{view.nextJokers.includes(t.id) ? ' 🃏 nästa' : view.jokers.includes(t.id) && !view.final ? ' 🃏' : ''}{grinchMark(view, t.id)}</span>
                 <span className="team-answer">{teamAnswerText(view, t.id)}{view.final && view.phase !== 'revealed' ? (view.wagers[t.id] === undefined ? ' har inte satsat' : ` satsar ${view.wagers[t.id]}`) : ''}</span>
               </span>
               {view.phase === 'revealed' && netLine(itemNet(view.reveal?.grinch, t.id, view.awards[t.id] ?? 0)) ? <span className="award">{netLine(itemNet(view.reveal?.grinch, t.id, view.awards[t.id] ?? 0))}</span> : null}

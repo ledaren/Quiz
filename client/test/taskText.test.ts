@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { itemLabel, jokerHint, lastClueWarning, pointsLabel, taskText, unitWord, yearWinLabel } from '../src/taskText';
+import { itemLabel, jokerHint, nextUnit, lastClueWarning, pointsLabel, taskText, unitWord, yearWinLabel } from '../src/taskText';
 
 describe('taskText', () => {
   it('says what to listen for in each round type', () => {
@@ -41,11 +41,15 @@ describe('yearWinLabel', () => {
 });
 
 describe('unitWord och jokerHint – rätt ord för rundan', () => {
-  it('jokern tas innan första låten, frågan, bilden eller ledtråden', () => {
+  it('jokern i rundintrot gäller första låten, frågan, bilden eller resmålet', () => {
     expect(unitWord('nearYear', 'first')).toBe('låten');
     expect(unitWord('sack', 'first')).toBe('frågan');
     expect(unitWord('film', 'first')).toBe('bilden');
-    expect(unitWord('journey', 'first')).toBe('ledtråden');
+    expect(unitWord('journey', 'first')).toBe('resmålet');
+    expect(unitWord('snippet', 'first')).toBe('låten');
+  });
+  it('jokern vid facit gäller nästa', () => {
+    expect((['nearYear', 'sack', 'film', 'journey'] as const).map(nextUnit)).toEqual(['nästa låt', 'nästa fråga', 'nästa bild', 'nästa resmål']);
   });
   it('50/50 och stölden', () => {
     expect(unitWord('questions', 'fifty')).toBe('frågan');
@@ -54,8 +58,8 @@ describe('unitWord och jokerHint – rätt ord för rundan', () => {
     expect(unitWord('film', 'fifty')).toBe('bilden');
   });
   it('första rundan: spara jokern; sedan en fråga, inte en order', () => {
-    expect(jokerHint({ roundType: 'nearYear', roundNo: 1 }, 1)).toBe('🃏 Jokern dubblar en hel runda – en gång per kväll. Spara den till en runda ni är bra på!');
-    expect(jokerHint({ roundType: 'film', roundNo: 3 }, 1)).toBe('🃏 Vill ni köra jokern på den här rundan? Gör det nu – innan första bilden.');
+    expect(jokerHint({ roundType: 'nearYear', roundNo: 1 }, 1)).toBe('🃏 Jokern dubblar en enda låt – en gång per kväll. Ta den i mobilen före låten ni tror på!');
+    expect(jokerHint({ roundType: 'film', roundNo: 3 }, 1)).toBe('🃏 Vill ni köra jokern på första bilden? Ta den i mobilen nu.');
     expect(jokerHint({ roundType: 'nearYear', roundNo: 1 }, 2)).toContain('2 gånger per kväll');
   });
 });

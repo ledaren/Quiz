@@ -1,19 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { POWERUP_KINDS, type PowerupKind, type PublicView, type TeamView } from '@julquiz/shared';
 import { colorHex } from '../shared-ui';
-import { unitWord } from '../taskText';
+import { nextUnit, unitWord } from '../taskText';
 
 type Act = (action: Record<string, unknown>) => Promise<unknown>;
 
 const LABEL: Record<PowerupKind, string> = { joker: 'Joker', fifty: '50/50' };
 const HELP: Record<PowerupKind, string> = {
-  joker: 'dubbla poäng hela rundan. Gäller bara om ni tar den innan första {first}.',
+  joker: 'dubbla poäng på {joker}.',
   fifty: 'en hemlig ledtråd till er på den här {fifty}.',
 };
 
 /** Förklaringen av power-ups som lagen ser i lobbyn. */
 export const POWERUP_INTRO: [string, string][] = [
-  ['Joker', 'Dubbla poäng en hel runda. Tryck innan rundan börjar.'],
+  ['Joker', 'Dubbla poäng på en låt. Ta den innan låten börjar: när rundan presenteras eller när facit visas.'],
   ['50/50', 'En hemlig ledtråd: rätt decennium, två svarsalternativ eller begynnelsebokstäver.'],
 ];
 
@@ -26,23 +26,32 @@ export function fmtPts(n: number, sign = true): string {
 
 const nameOf = (v: PublicView, id?: string) => v.teams.find(t => t.id === id)?.name ?? '?';
 
+/** Vad en joker som tas nu gäller: "första låten" i rundintrot, annars "nästa låt". */
+const jokerTarget = (v: Pick<PublicView, 'phase' | 'roundType'>) =>
+  v.phase === 'roundIntro' ? `första ${unitWord(v.roundType, 'first')}` : nextUnit(v.roundType);
+
+/** Lagets joker i ord: den som gäller nu, eller den som väntar på nästa låt. */
+export function jokerStatus(v: Pick<PublicView, 'phase' | 'roundType' | 'jokers' | 'nextJokers' | 'final'>, teamId: string): string | undefined {
+  if (v.phase === 'lobby' || v.phase === 'finished' || v.final) return undefined;
+  if (v.nextJokers.includes(teamId)) return `Joker på ${nextUnit(v.roundType)} – dubbla poäng`;
+  if (!v.jokers.includes(teamId)) return undefined;
+  if (v.phase === 'roundIntro') return `Joker på ${jokerTarget(v)} – dubbla poäng`;
+  const here = v.roundType === 'journey' ? 'det här resmålet' : `den här ${unitWord(v.roundType, 'first')}`;
+  return `Joker på ${here} – dubbla poäng`;
+}
+
 /** Överst i mobilen: om laget kör joker. */
 export function PowerupStatus({ view }: { view: TeamView }) {
-  const me = view.me.id;
-  if (view.phase === 'lobby' || view.phase === 'finished') return null;
-  return (
-    <>
-      {view.jokers.includes(me) && !view.final && <p className="joker-on">🃏 Joker aktiv – dubbla poäng den här rundan</p>}
-    </>
-  );
+  const text = jokerStatus(view, view.me.id);
+  return text ? <p className="joker-on">🃏 {text}</p> : null;
 }
 
 /** Rundans ord i texten: "låten", "frågan", "bilden" eller "ledtråden" (i flervalet gäller 50/50 bara frågan som visas). */
-const perQuestion = (view: { roundType: PublicView['roundType'] }, text: string, _kind?: PowerupKind) =>
-  text.replace('{first}', unitWord(view.roundType, 'first')).replace('{fifty}', unitWord(view.roundType, 'fifty'));
+const perQuestion = (view: Pick<PublicView, 'phase' | 'roundType'>, text: string) =>
+  text.replace('{joker}', jokerTarget(view)).replace('{fifty}', unitWord(view.roundType, 'fifty'));
 
 const CONFIRM: Record<'joker' | 'fifty', string> = {
-  joker: 'Använda jokern nu? Ni får dubbla poäng hela rundan, och den går inte att ångra.',
+  joker: 'Använda jokern på {joker}? Ni får dubbla poäng där, och valet går inte att ångra.',
   fifty: 'Använda 50/50 på den här {fifty}? Bara ni ser ledtråden.',
 };
 
@@ -59,7 +68,7 @@ export function PowerupBar({ view, act }: { view: TeamView; act: Act }) {
   const inSack = (id: string) => !view.sack || view.sack[id]?.status === 'in';
 
   const can: Record<PowerupKind, boolean> = {
-    joker: view.phase === 'roundIntro' && !view.final && !view.jokers.includes(me),
+    joker: !view.jokerOff,
     // Servern säger när 50/50 inte kan ge poäng (utelåst, redan gissat eller svarat, ute ur säcken).
     fifty: live && !clues && !view.myFifty && !view.fiftyOff && inSack(me),
   };
@@ -85,11 +94,15 @@ export function PowerupBar({ view, act }: { view: TeamView; act: Act }) {
         ))}
       </div>
       {!confirm && usable.length > 0 && (
-        <ul className="powerup-help">{usable.map(k => <li key={k}><strong>{LABEL[k]}:</strong> {perQuestion(view, HELP[k], k)}</li>)}</ul>
+        <ul className="powerup-help">{usable.map(k => <li key={k}><strong>{LABEL[k]}:</strong> {perQuestion(view, HELP[k])}</li>)}</ul>
+      )}
+      {/* Säcken: jokern går att ta först när laget valt att köra vidare. */}
+      {!confirm && left.joker > 0 && view.sack?.[me]?.canChoose && view.sack[me].status === 'stayed' && (
+        <p className="powerup-help"><strong>Joker:</strong> kör ni vidare kan ni ta den på nästa fråga.</p>
       )}
       {confirm && (
         <div className="powerup-confirm" role="group" aria-label={`Bekräfta ${LABEL[confirm]}`}>
-          <p>{perQuestion(view, CONFIRM[confirm], confirm)}</p>
+          <p>{perQuestion(view, CONFIRM[confirm])}</p>
           <div className="row">
             <button type="button" className="btn" onClick={() => use(confirm)}>Ja, använd {LABEL[confirm].toLowerCase()}</button>
             <button type="button" className="btn btn-quiet" onClick={() => setConfirm(undefined)}>Avbryt</button>
@@ -170,13 +183,15 @@ export function standingText(view: Pick<TeamView, 'teams' | 'me'>): string {
 /** TV: kort effekt när en power-up används. Visar inte effekter som hänt innan sidan öppnades. */
 export function ScreenEffect({ view }: { view: PublicView }) {
   const seen = useRef<number | undefined>(view.effect?.id);
-  const [shown, setShown] = useState<PublicView['effect']>();
+  const [shown, setShown] = useState<PublicView['effect'] & { on?: string }>();
   useEffect(() => {
     const e = view.effect;
     if (!e || e.id === seen.current) return;
     seen.current = e.id;
     if (e.kind === 'steal') return; // Grinchens stöld har en egen scen (GrinchSteal)
-    setShown(e);
+    // Vilken låt jokern gäller sparas med effekten: spelet kan gå vidare medan den visas.
+    setShown({ ...e, on: jokerTarget(view) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view.effect]);
   // Egen effekt: varje utsändning ger en ny view.effect, och dess städning fick timern att försvinna.
   useEffect(() => {
@@ -186,14 +201,15 @@ export function ScreenEffect({ view }: { view: PublicView }) {
   }, [shown]);
   if (!shown) return null;
   const who = nameOf(view, shown.teamId);
-  const text = shown.kind === 'steal' ? `${who} stjäl från ${nameOf(view, shown.targetId)}!`
-    : shown.kind === 'joker' ? `${who} kör joker!`
-    : `${who} tar 50/50`;
+  // Två rader: ett långt lagnamn får aldrig tränga undan vad som händer.
+  const what = shown.kind === 'steal' ? `stjäl från ${nameOf(view, shown.targetId)}!`
+    : shown.kind === 'joker' ? `kör joker på ${shown.on}!`
+    : 'tar 50/50';
   const color = colorHex(view.teams.find(t => t.id === shown.teamId)?.color ?? '');
   return (
     <div className={`screen-effect effect-${shown.kind}`} role="status" style={{ ['--team' as string]: color }}>
       <span className="effect-icon" aria-hidden>{shown.kind === 'steal' ? '😈' : shown.kind === 'joker' ? '🃏' : '½'}</span>
-      <span className="effect-text">{text}</span>
+      <span className="effect-text"><span>{who}</span> <span>{what}</span></span>
     </div>
   );
 }

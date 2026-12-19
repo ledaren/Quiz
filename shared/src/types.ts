@@ -233,8 +233,10 @@ export interface GameState {
   placements: Record<string, number>;
   /** power-ups kvar per lag */
   powerups: Record<string, Powerups>;
-  /** lag med joker i aktuell runda */
+  /** lag med joker på aktuell låt (i rundintrot: på rundans första låt) */
   jokers: string[];
+  /** lag som vid facit tagit joker på nästa låt */
+  nextJokers?: string[];
   /** aktuell låt: lag som tagit 50/50 */
   fifty: string[];
   /** final, aktuell låt: teamId -> insats */

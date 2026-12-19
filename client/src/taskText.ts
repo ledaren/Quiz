@@ -46,17 +46,21 @@ export function yearWinLabel(guess: number, year: number): string {
 
 /**
  * Vad rundans enhet heter i bestämd form, för hjälpmedlens texter:
- * first – vad jokern måste tas innan ("innan första frågan"),
+ * first – vad jokern i rundintrot gäller ("på första frågan"),
  * fifty – vad 50/50 gäller ("på den här bilden"),
  * steal – vad Grinchen stjäl på ("på den här resan").
  */
 export function unitWord(t: PublicView['roundType'], use: 'first' | 'fifty' | 'steal'): string {
   if (t === 'film') return 'bilden';
   if (t === 'sack') return 'frågan';
-  if (t === 'journey') return use === 'first' ? 'ledtråden' : 'resan';
-  if (t === 'snippet') return use === 'first' ? 'klippet' : 'låten';
+  if (t === 'journey') return use === 'first' ? 'resmålet' : 'resan';
   if (t === 'questions' && use === 'fifty') return 'frågan';
   return 'låten';
+}
+
+/** Vad en joker vid facit gäller: "nästa låt", "nästa fråga", "nästa bild" eller "nästa resmål". */
+export function nextUnit(t: PublicView['roundType']): string {
+  return `nästa ${t === 'film' ? 'bild' : t === 'sack' ? 'fråga' : t === 'journey' ? 'resmål' : 'låt'}`;
 }
 
 /**
@@ -66,9 +70,9 @@ export function unitWord(t: PublicView['roundType'], use: 'first' | 'fifty' | 's
 export function jokerHint(v: Pick<PublicView, 'roundType' | 'roundNo'>, jokersEach: number): string {
   if (v.roundNo === 1) {
     const times = jokersEach === 1 ? 'en gång per kväll' : `${jokersEach} gånger per kväll`;
-    return `🃏 Jokern dubblar en hel runda – ${times}. Spara den till en runda ni är bra på!`;
+    return `🃏 Jokern dubblar en enda låt – ${times}. Ta den i mobilen före låten ni tror på!`;
   }
-  return `🃏 Vill ni köra jokern på den här rundan? Gör det nu – innan första ${unitWord(v.roundType, 'first')}.`;
+  return `🃏 Vill ni köra jokern på första ${unitWord(v.roundType, 'first')}? Ta den i mobilen nu.`;
 }
 
 /** Resan på sista ledtråden: den som inte bromsar nu är ute när facit kommer. */
