@@ -6,6 +6,8 @@ import react from '@vitejs/plugin-react';
 const api = `http://127.0.0.1:${process.env.PORT ?? 3000}`;
 
 export default defineConfig({
+  // TV:n kan ha en flera år gammal webbläsare: bygg så att stilmallen behåller reserver för den.
+  build: { cssTarget: 'chrome80' },
   plugins: [react()],
   server: {
     host: true,

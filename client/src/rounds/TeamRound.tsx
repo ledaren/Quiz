@@ -268,7 +268,7 @@ export function TeamReveal({ view, act }: { view: TeamView; act?: Act }) {
   const off = view.myAnswer !== undefined ? Math.abs(view.myAnswer - r.year) : undefined;
   let line: string;
   const closest = t === 'nearYear' && !!r.closest?.includes(me);
-  if (t === 'nearYear') line = view.myAnswer ? `Ni gissade ${view.myAnswer}${off ? ` – ${off} år fel` : ' – exakt rätt!'}.${closest ? ' Närmast av alla!' : ''}` : 'Ni hann inte svara.';
+  if (t === 'nearYear') line = view.myAnswer ? `Ni gissade ${view.myAnswer}${off ? ` – ${off} år fel` : ' – exakt rätt'}.${closest ? ' Närmast av alla!' : ''}` : 'Ni hann inte svara.';
   else if (t === 'intro') {
     const who = right ? (view.buzzArtist ? 'Ni tog den – med artisten!' : 'Ni tog den!') : winner ? `${winner.name} tog den.` : 'Ingen kunde den.';
     line = award && award < 0 ? `${who} Er fel buzz kostade ${-award} p.` : who;

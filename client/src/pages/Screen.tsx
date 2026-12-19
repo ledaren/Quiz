@@ -14,6 +14,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { AFTER_DRUMROLL, createSfx, duelStart, holdCancelled, sfxCues, standingsStart, tickCue } from '../sfx';
 import { itemLabel, jokerHint, taskText } from '../taskText';
 import { festive } from '../festive';
+import { fitZoom } from '../fitZoom';
 import { TeamPresentation } from '../components/TeamPresentation';
 
 /** Så länge trumvirveln får spela innan facit vänds fram. */
@@ -36,6 +37,11 @@ function StageHead({ view, secondsLeft }: { view: PublicView; secondsLeft?: numb
       </span>
     </header>
   );
+}
+
+/** Helskärm, så att webbläsarens egna fält inte tar plats. Där det inte går spelar quizet vidare i fönstret. */
+function goFullscreen() {
+  try { document.documentElement.requestFullscreen?.()?.catch(() => {}); } catch { /* stöds inte */ }
 }
 
 /** Rundans presentation: namnet, vad man gör och hur man får poäng. */
@@ -82,32 +88,26 @@ function Wagered({ view }: { view: PublicView }) {
  */
 function Stage({ children }: { children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
+  // Det som senast passades in. Screen ritas om ofta (nedräkning, svar som kommer in), och är allt sig likt behövs ingen mätning.
+  const last = useRef<{ kid: HTMLElement; size: string; text: string | null }>(undefined);
   const fit = () => {
     const b = box.current;
     const kid = b?.firstElementChild as HTMLElement | null;
     if (!b || !kid) return;
+    const size = () => [b.clientWidth, b.clientHeight, kid.offsetHeight, kid.scrollWidth].join();
+    if (last.current?.kid === kid && last.current.text === kid.textContent && last.current.size === size()) return;
     kid.style.zoom = '';
-    const zw = Math.min(1, b.clientWidth / Math.max(1, kid.scrollWidth));
-    const z = Math.min(zw, b.clientHeight / Math.max(1, kid.offsetHeight));
-    if (z >= 0.98) return;
-    let ok = Math.max(0.5, Math.floor(z * 100) / 100);
-    kid.style.zoom = String(ok);
-    // Krympt text får fler tecken per rad och bryts på färre rader, så scenen blir lägre än beräkningen ovan och
-    // lämnar tom yta (facit med fem lag stannade på 0,58). Prova större zoom några gånger och behåll den största
-    // som ryms. Första gissningen är proportionell mot den tomma ytan, sedan halveras intervallet. Högst fyra försök.
-    // Höjden mäts på scenens egen ruta: lådans scrollHeight räknar med poängens studsanimation och sa nej för tidigt.
-    const safe = ok;
-    const fits = () => kid.getBoundingClientRect().height <= b.clientHeight + 1;
-    let hi = zw;
-    let next = Math.min(hi, Math.floor(ok * b.clientHeight / Math.max(1, kid.getBoundingClientRect().height) * 100) / 100);
-    for (let i = 0; i < 4 && next > ok; i++) {
-      kid.style.zoom = String(next);
-      if (fits()) ok = next; else hi = next - 0.01;
-      next = Math.floor((ok + hi) / 2 * 100) / 100;
-    }
-    kid.style.zoom = ok >= 0.98 ? '' : String(ok);
-    // Skyddsnät för en webbläsare som mäter zoom annorlunda: flyter scenen tydligt över, tillbaka till första värdet.
-    if (ok > safe && b.scrollHeight > b.clientHeight * 1.15) kid.style.zoom = String(safe);
+    const widthZoom = Math.min(1, b.clientWidth / Math.max(1, kid.scrollWidth));
+    // Höjden mäts på scenens egen ruta (lådans scrollHeight räknar med poängens studsanimation), utan intoningens skalning.
+    const heightAt = (z: number) => {
+      kid.style.zoom = String(z);
+      return kid.getBoundingClientRect().height / (new DOMMatrix(getComputedStyle(kid).transform).d || 1);
+    };
+    const z = fitZoom(b.clientHeight, kid.offsetHeight, widthZoom, heightAt);
+    kid.style.zoom = z === 1 ? '' : String(z);
+    // Skyddsnät för en webbläsare som mäter zoom annorlunda: flyter scenen tydligt över, krymp i proportion.
+    if (z < 1 && b.scrollHeight > b.clientHeight * 1.15) kid.style.zoom = String(Math.max(0.5, Math.floor(z * b.clientHeight / b.scrollHeight * 100) / 100));
+    last.current = { kid, size: size(), text: kid.textContent };
   };
   useLayoutEffect(fit);
   useEffect(() => {
@@ -236,7 +236,7 @@ export default function Screen() {
   const gate = !started && (
     <div className="tv-gate">
       {/* autoFocus: på en TV med fjärrkontroll är knappen vald direkt, så OK räcker. */}
-      <button className="btn btn-big" autoFocus onClick={() => { sfx.unlock(); setStarted(true); }}>Starta TV-vyn</button>
+      <button className="btn btn-big" autoFocus onClick={() => { sfx.unlock(); goFullscreen(); setStarted(true); }}>Starta TV-vyn</button>
       <p className="muted">Ett klick behövs för att ljud och videor ska kunna spelas.</p>
     </div>
   );

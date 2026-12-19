@@ -80,8 +80,8 @@ describe('grinchLine', () => {
     expect(grinchLine(v, 'b')).toBeUndefined();
     expect(grinchLine(v, 'c')).toBeUndefined();
   });
-  it('tomhänt: säger att Grinchen inte fick något', () => {
-    expect(grinchLine(g({ targetId: 'a', stolen: 0 }), 'a')?.text).toBe('Grinchen Granbarren försökte stjäla men fick ingenting.');
+  it('tomhänt: säger varför, det är det bestulna lagets poäng som räknas', () => {
+    expect(grinchLine(g({ targetId: 'a', stolen: 0 }), 'a')?.text).toBe('Grinchen Granbarren försökte stjäla, men här fanns inga poäng att ta.');
   });
   it('hjärtat står hos Grinchen själv', () => {
     expect(grinchLine(g({ heart: 4 }), 'b')).toMatchObject({ heart: true, text: expect.stringContaining('+4') });

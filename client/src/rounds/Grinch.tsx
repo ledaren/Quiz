@@ -524,7 +524,7 @@ export function GrinchUnveil({ view }: { view: PublicView }) {
     <GrinchScene className="grinch-scene-unveil" title={`${nameOf(view, r.teamId)} ${view.grinch?.unmasked ? 'var Grinchen!' : 'slog till!'}`}>
       <p className="grinch-scene-text">{r.stolen
         ? <>De tog <strong>{fmtPts(r.stolen, false)} poäng</strong> från {victim}.</>
-        : <>De försökte stjäla från {victim} – men fick ingenting!</>}</p>
+        : <>De försökte stjäla från {victim}, men {victim} fick inga poäng att ta!</>}</p>
     </GrinchScene>
   );
 }

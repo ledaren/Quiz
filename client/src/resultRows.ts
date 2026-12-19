@@ -54,7 +54,7 @@ export function grinchLine(view: PublicView, teamId: string): ResultRow['grinch'
     return { text: `${unmasked ? `Det var ${who} som var Grinchen! ` : ''}Grinchens hjärta växte: ${fmtPts(g.heart)} p extra. De stjäl inte mer.`, heart: true };
   }
   if (g.targetId !== teamId) return undefined;
-  const did = g.stolen ? `tog ${fmtPts(g.stolen, false)} poäng.` : 'försökte stjäla men fick ingenting.';
+  const did = g.stolen ? `tog ${fmtPts(g.stolen, false)} poäng.` : 'försökte stjäla, men här fanns inga poäng att ta.';
   return { text: unmasked ? `Det var ${who} som var Grinchen! De ${did}` : `Grinchen ${who} ${did}`, heart: false };
 }
 
