@@ -178,22 +178,38 @@ describe('Finalen – format', () => {
   });
 });
 
-describe('final reveal in two beats (B13)', () => {
-  it('shows the next team\'s wager first, then the answer and verdict', () => {
+describe('final reveal in three beats', () => {
+  it('shows the next team\'s wager first, then the answer, then the verdict', () => {
     const s0 = revealed();
     const first = s0.finalOrder![0];
-    const teased = run(s0, { type: 'revealFinalTeam', wagerOnly: true });
+    const teased = run(s0, { type: 'revealFinalTeam', only: 'wager' });
     expect(teased.finalShown).toBe(0);
     const pv = publicView(teased);
     expect(pv.finalWager).toMatchObject({ teamId: first, wager: teased.wagers[first] ?? 0 });
     expect(pv.finalReveal).toHaveLength(0);
-    const shown = run(teased, { type: 'revealFinalTeam' });
+    expect(pv.finalWager?.answer).toBeUndefined();
+    const answered = run(teased, { type: 'revealFinalTeam', only: 'answer' });
+    const av = publicView(answered);
+    expect(av.finalWager).toEqual({ teamId: 'b', wager: 2, before: 2, answer: 'Grinchen' });
+    // Domen och de nya poängen väntar på nästa tryck, också i lagets egen mobil.
+    expect(av.finalReveal).toHaveLength(0);
+    expect(av.teams.find(t => t.id === 'b')!.score).toBe(2);
+    expect(teamView(answered, 'b').myAward).toBeUndefined();
+    expect(hostView(answered).awards).toEqual({});
+    const shown = run(answered, { type: 'revealFinalTeam' });
     expect(shown.finalShown).toBe(1);
+    // Nästa lag börjar om från insatsen.
+    expect(publicView(run(shown, { type: 'revealFinalTeam', only: 'wager' })).finalWager).toEqual({ teamId: 'c', wager: 1, before: 2 });
+    expect(publicView(run(shown, { type: 'revealFinalTeam', only: 'answer' })).finalWager?.answer).toBe('');
     expect(publicView(shown).finalWager).toBeUndefined();
     expect(publicView(shown).finalReveal).toHaveLength(1);
   });
   it('refuses to show the same wager twice', () => {
-    const teased = run(revealed(), { type: 'revealFinalTeam', wagerOnly: true });
-    expect(() => run(teased, { type: 'revealFinalTeam', wagerOnly: true })).toThrow();
+    const teased = run(revealed(), { type: 'revealFinalTeam', only: 'wager' });
+    expect(() => run(teased, { type: 'revealFinalTeam', only: 'wager' })).toThrow();
+    const answered = run(teased, { type: 'revealFinalTeam', only: 'answer' });
+    expect(() => run(answered, { type: 'revealFinalTeam', only: 'answer' })).toThrow(/Svaret visas redan/);
+    expect(() => run(answered, { type: 'revealFinalTeam', only: 'wager' })).toThrow(/Insatsen visas redan/);
+    expect(publicView(run(answered, { type: 'undo', now: 0 })).finalWager?.answer).toBeUndefined();
   });
 });

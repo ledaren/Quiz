@@ -1,4 +1,4 @@
-import type { ClueGuess, GameState, Item, NearStep, Phase, Powerups, RoundType, Team, Verdict } from './types';
+import type { ClueGuess, Ending, GameState, Item, NearStep, Phase, Powerups, RoundType, Team, Verdict } from './types';
 import { cluePointsAt, currentItem } from './game';
 import { places } from './places';
 import { roundSay, scoringText } from './rules';
@@ -12,6 +12,7 @@ import { fiftyBlocked } from './powerups';
 import { choicesFor } from './choices';
 import { canSteal, grinchSecret, lastBeforePause, unmaskedHere } from './grinch';
 import { estimateRound } from './estimate';
+import { endingDone, finalists, nextEnding } from './ending';
 
 export { places };
 
@@ -87,6 +88,16 @@ export interface StandingRow {
   /** slutställningen: finalens insats */
   wager?: number;
 }
+/** Avslutningen på TV:n: ett lag från botten, de sista kvar, vinnaren/vinnarna eller prispallen (då finns standings). */
+export interface EndingView {
+  stage: Ending['stage'];
+  /** laget som visas just nu, eller alla vinnare */
+  teams?: StandingRow[];
+  /** de sista kvar, i bokstavsordning */
+  left?: string[];
+  /** vinnarsteget: låten spelas. Utan den skriver TV:n ingen låt och spelar sin egen fanfar. */
+  song?: boolean;
+}
 export interface Standings {
   teams: StandingRow[];
   /** rundan som kommer härnäst */
@@ -153,8 +164,8 @@ export interface PublicView {
   finalReveal?: FinalRevealRow[];
   /** finalen: rätt svar, när alla lag är avslöjade */
   finalAnswer?: string;
-  /** finalen: nästa lag vars insats visas (första takten), innan svaret och domen */
-  finalWager?: { teamId: string; wager: number; before: number };
+  /** finalen: laget som är framme, med insatsen (första takten) och svaret (andra; tomt = inget svar), innan domen */
+  finalWager?: { teamId: string; wager: number; before: number; answer?: string };
   /** final: lag som har lagt en insats på aktuell låt. Beloppen visas först i slutställningen (de avslöjar poängen). */
   wageredTeamIds: string[];
   /** clues: raderna t.o.m. aktuellt steg (alla vid facit), antal rader och aktuellt stegs poäng */
@@ -197,6 +208,8 @@ export interface PublicView {
   video?: { id: number; youtubeId: string };
   /** ställningen: bara i pausen och när quizet är slut */
   standings?: Standings;
+  /** Avslutningen, när quizet är slut. */
+  ending?: EndingView;
   /** TV:ns ljudeffekter */
   sfx: GameState['sfx'];
   /** ändras vid Ångra, så att TV:n vet att det var ett bakåtsteg */
@@ -256,14 +269,16 @@ export interface HostView extends PublicView {
   /** finalen: avslöjandeordningen och hur många som visats */
   finalOrder?: string[];
   finalShown?: number;
+  /** Avslutningen: vad nästa tryck visar. */
+  endingNext?: { stage: Ending['stage']; place?: number };
   /** När quizet är slut: varje rundas uppmätta speltid (utan pauser) bredvid editorns uppskattning, i sekunder. */
   roundTimes?: { title: string; seconds?: number; estimate: number }[];
 }
 
 const inJeopardy = (s: GameState) => s.quiz.rounds[s.roundIndex]?.type === 'final' && s.phase !== 'lobby' && s.phase !== 'finished';
 
-/** Poängen syns i pausen, när quizet är slut och i finalen (lagen satsar utifrån ställningen). */
-const scoresVisible = (s: GameState) => !!s.intermission || s.phase === 'finished' || inJeopardy(s);
+/** Poängen syns i pausen, i finalen (lagen satsar utifrån ställningen) och vid slutet när vinnaren har visats. */
+const scoresVisible = (s: GameState) => !!s.intermission || (s.phase === 'finished' && endingDone(s)) || inJeopardy(s);
 
 /** Finalen: lag som ännu inte avslöjats visas med poängen före finalen. */
 function shownScore(s: GameState, teamId: string): number {
@@ -310,6 +325,19 @@ function standings(s: GameState): Standings {
   }));
   teams.sort((a, b) => a.place - b.place || a.name.localeCompare(b.name, 'sv'));
   return { teams, final, ...(!final && next ? { nextRoundTitle: next.title } : {}) };
+}
+
+/** Avslutningen på TV:n och i mobilerna: bara det steget visar, aldrig vem som leder före vinnarsteget. */
+function endingView(s: GameState, e: Ending): EndingView {
+  const { teams } = standings(s);
+  const row = (id: string) => teams.filter(t => t.id === id);
+  return {
+    stage: e.stage,
+    ...(e.stage === 'place' ? { teams: row(e.placed[e.placed.length - 1]) } : {}),
+    // De sista i bokstavsordning och utan poäng, så att ordningen inte avslöjar något.
+    ...(e.stage === 'duel' ? { left: finalists(s) } : {}),
+    ...(e.stage === 'winner' ? { teams: teams.filter(t => t.place === 1), ...(e.song ? { song: true } : {}) } : {}),
+  };
 }
 
 /** Lag som har lämnat något svar på aktuell låt, oavsett grentyp. */
@@ -403,6 +431,7 @@ export function publicView(s: GameState): PublicView {
     ...(s.video ? { video: { ...s.video } } : {}),
   };
   if (scoresVisible(s)) v.standings = standings(s);
+  if (s.phase === 'finished' && s.ending) v.ending = endingView(s, s.ending);
   const g = s.grinch;
   if (g && !g.pending) v.grinch = grinchView(s, g, true);
   if (v.effect?.kind === 'steal') {
@@ -470,7 +499,12 @@ export function publicView(s: GameState): PublicView {
     // Svar, insatser och domar visas lag för lag; facit först när alla är avslöjade.
     v.finalReveal = finalReveal(s);
     const nextId = s.finalWagerShown ? s.finalOrder?.[s.finalShown ?? 0] : undefined;
-    if (nextId) v.finalWager = { teamId: nextId, wager: s.wagers[nextId] ?? 0, before: shownScore(s, nextId) };
+    if (nextId) {
+      v.finalWager = { teamId: nextId, wager: s.wagers[nextId] ?? 0, before: shownScore(s, nextId) };
+      const q = item?.questions?.[0];
+      // Domen är fortfarande hemlig: den kommer med nästa tryck.
+      if (s.finalAnswerShown) v.finalWager.answer = (q && s.texts[nextId]?.[q.id]) ?? '';
+    }
     const done = (s.finalShown ?? 0) >= (s.finalOrder?.length ?? 0);
     if (done && item) {
       v.finalAnswer = item.questions?.[0]?.answer;
@@ -559,6 +593,12 @@ export function teamView(s: GameState, teamId: string): TeamView {
   };
 }
 
+/** Vad nästa tryck i avslutningen visar, till quizmasterns knapp. */
+function endingNext(s: GameState, e: Ending): NonNullable<HostView['endingNext']> {
+  const next = nextEnding(s, e);
+  return next.stage === 'place' ? { stage: 'place', place: places(s.teams)[next.placed[next.placed.length - 1]] } : { stage: next.stage };
+}
+
 /** Fortsätt texten: förslag på dom för varje skrivet svar som inte är dömt. */
 function lyricSuggestions(s: GameState): Record<string, Record<string, Verdict>> {
   const qs = currentItem(s)?.questions ?? [];
@@ -580,6 +620,9 @@ export function hostView(s: GameState): HostView {
     ...(s.grinch?.pending ? { grinchNext: { teamId: s.grinch.teamId, ...(s.grinch.hidden ? { hidden: [...s.grinch.hidden] } : {}), ...(s.grinch.again ? { again: true as const } : {}) } } : {}),
     teams: s.teams.map(t => ({ ...t, score: shownScore(s, t.id) })),
     awards: shownAwards(s),
+    // Quizmastern ser hela ställningen även innan TV:n har visat den.
+    ...(s.phase === 'finished' ? { standings: standings(s) } : {}),
+    ...(s.phase === 'finished' && s.ending && !endingDone(s) ? { endingNext: endingNext(s, s.ending) } : {}),
     ...(s.phase === 'roundIntro' && s.quiz.rounds[s.roundIndex] ? { say: roundSay(s.quiz.rounds[s.roundIndex]) } : {}),
     item: item && structuredClone(item),
     answers: { ...s.answers },

@@ -1,13 +1,29 @@
 import { describe, it, expect } from 'vitest';
 import type { HostView } from '@julquiz/shared';
-import { finalRevealStep } from '../src/questionStep';
+import { endingStep, finalRevealStep } from '../src/questionStep';
 
 const teams = [{ id: 'a', name: 'Tomtarna' }, { id: 'b', name: 'Mormors gäng' }] as HostView['teams'];
 
-describe('finalRevealStep – två takter per lag (B13)', () => {
-  it('först insatsen, sedan svaret', () => {
-    expect(finalRevealStep({ teams, finalOrder: ['a', 'b'], finalShown: 1 })).toEqual({ label: 'Visa insatsen – Mormors gäng (1 kvar)', action: { type: 'revealFinalTeam', wagerOnly: true } });
-    expect(finalRevealStep({ teams, finalOrder: ['a', 'b'], finalShown: 1, finalWager: { teamId: 'b', wager: 44, before: 44 } })).toEqual({ label: 'Visa svaret – Mormors gäng', action: { type: 'revealFinalTeam' } });
+describe('finalRevealStep – tre takter per lag', () => {
+  const v = { teams, finalOrder: ['a', 'b'], finalShown: 1 };
+  const wager = { teamId: 'b', wager: 44, before: 44 };
+  it('insatsen, svaret, sedan domen', () => {
+    expect(finalRevealStep(v)).toEqual({ label: 'Visa insatsen – Mormors gäng (1 kvar)', action: { type: 'revealFinalTeam', only: 'wager' } });
+    expect(finalRevealStep({ ...v, finalWager: wager })).toEqual({ label: 'Visa svaret – Mormors gäng', action: { type: 'revealFinalTeam', only: 'answer' } });
+    expect(finalRevealStep({ ...v, finalWager: { ...wager, answer: 'Die Hard' } })).toEqual({ label: 'Visa rätt eller fel – Mormors gäng', action: { type: 'revealFinalTeam' } });
+  });
+  it('ett lag utan svar har också sin svarstakt: tomt svar är inte samma sak som ovisat', () => {
+    expect(finalRevealStep({ ...v, finalWager: { ...wager, answer: '' } }).action).toEqual({ type: 'revealFinalTeam' });
+  });
+});
+
+describe('endingStep – knappen i avslutningen', () => {
+  it('säger vad nästa tryck visar och försvinner vid prispallen', () => {
+    expect(endingStep({ endingNext: { stage: 'place', place: 4 } })).toEqual({ label: 'Visa plats 4', action: { type: 'nextEnding' } });
+    expect(endingStep({ endingNext: { stage: 'duel' } })?.label).toBe('Visa lagen som är kvar');
+    expect(endingStep({ endingNext: { stage: 'winner' } })?.label).toBe('Visa vinnaren');
+    expect(endingStep({ endingNext: { stage: 'podium' } })?.label).toBe('Visa prispallen');
+    expect(endingStep({})).toBeUndefined();
   });
 });
 

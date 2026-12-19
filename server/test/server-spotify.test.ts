@@ -615,13 +615,87 @@ describe('background music', () => {
     expect(urls).toContain('PUT https://api.spotify.com/v1/me/player/volume?volume_percent=60');
   });
 
-  it('the end of the quiz starts the music after a delay', async () => {
+  /** Spelar igenom quizet med två lag, så att avslutningen står på "Två lag kvar". */
+  const CHAMPIONS = 'PUT https://api.spotify.com/v1/me/player/play {"uris":["spotify:track:7ccI9cStQbQdystvc6TvxD"],"position_ms":0}';
+  const PLAYLIST = 'PUT https://api.spotify.com/v1/me/player/play {"context_uri":"spotify:playlist:JUL123"}';
+  const act = async (code: string, ...types: string[]) => { for (const type of types) expect((await call(sock!, 'host:action', { code, action: { type } })).ok).toBe(true); };
+  const toDuel = async (code: string) => {
+    for (const id of ['a', 'b']) srv!.rooms.dispatch(code, { type: 'join', teamId: id, name: id, color: id });
+    srv!.rooms.dispatch(code, { type: 'adjustScore', teamId: 'a', delta: 5 });
+    await act(code, 'startRound', 'play', 'reveal', 'next', 'play', 'reveal', 'next');
+    expect(srv!.rooms.get(code).state.ending?.stage).toBe('duel');
+  };
+  const startEnding = async (fetchFn: typeof fetch, over: object, q: unknown = musicQuiz) => {
+    srv = await startServer({ port: 0, dataDir: mkdtempSync(join(tmpdir(), 'julquiz-')), fetchFn, musicDelayMs: 20, ...over });
+    sock = ioc(`http://127.0.0.1:${srv.port}`, { transports: ['websocket'], forceNew: true });
+    const { code } = await call(sock, 'host:create', { quiz: q, pin: '1234' });
+    await call(sock, 'host:auth', { code, pin: '1234' });
+    await call(sock, 'host:spotify', { code, tokens });
+    return code as string;
+  };
+
+  it('the winner song starts with the press that shows the winner, and plays on over the podium', async () => {
     const { urls, fetchFn } = recorder();
-    const code = await start(fetchFn);
-    for (const type of ['startRound', 'play', 'reveal', 'next', 'play', 'reveal', 'next']) await call(sock!, 'host:action', { code, action: { type } });
-    expect(srv!.rooms.get(code).state.phase).toBe('finished');
+    const code = await startEnding(fetchFn, {});
+    await toDuel(code);
     await wait();
-    expect(urls.some(u => u.includes('"context_uri":"spotify:playlist:JUL123"'))).toBe(true);
+    // Tyst medan TV:n väntar på quizmastern: ingen bakgrundsmusik som krockar.
+    expect(urls.some(u => u.includes('context_uri'))).toBe(false);
+    expect(urls).not.toContain(CHAMPIONS);
+    await act(code, 'nextEnding');
+    await wait();
+    expect(urls.filter(u => u === CHAMPIONS)).toHaveLength(1);
+    urls.length = 0;
+    await act(code, 'nextEnding');
+    await wait();
+    expect(srv!.rooms.get(code).state.ending?.stage).toBe('podium');
+    expect(urls.filter(u => u.includes('/player/play') || u.includes('/pause'))).toEqual([]);
+  });
+
+  it('the background music takes over when the winner song ends', async () => {
+    const { urls, fetchFn } = recorder();
+    const code = await startEnding(fetchFn, { winnerSongMs: 60 });
+    await toDuel(code);
+    await act(code, 'nextEnding');
+    await vi.waitFor(() => expect(urls).toContain(PLAYLIST));
+    expect(urls.indexOf(PLAYLIST)).toBeGreaterThan(urls.indexOf(CHAMPIONS));
+  });
+
+  it('undoing the winner silences the song', async () => {
+    const { urls, fetchFn } = recorder();
+    const code = await startEnding(fetchFn, {});
+    await toDuel(code);
+    await act(code, 'nextEnding');
+    await vi.waitFor(() => expect(urls).toContain(CHAMPIONS));
+    urls.length = 0;
+    await act(code, 'undo');
+    await vi.waitFor(() => expect(urls.some(u => u.includes('/me/player/pause'))).toBe(true));
+    expect(srv!.rooms.get(code).state.ending?.stage).toBe('duel');
+  });
+
+  it('if the winner song does not start the host is told, the winner stays and the background music comes instead', async () => {
+    const { urls, fetchFn } = recorder();
+    const code = await startEnding(((url: string, init: RequestInit = {}) => (String(init.body ?? '').includes('7ccI9cStQbQdystvc6TvxD')
+      ? Promise.resolve(new Response(JSON.stringify({ error: { message: 'x' } }), { status: 404 })) : fetchFn(url, init))) as unknown as typeof fetch, {});
+    await toDuel(code);
+    const notice = new Promise<any>(r => sock!.once('notice', r));
+    await act(code, 'nextEnding');
+    expect((await notice).text).toMatch(/Vinnarlåten startade inte/);
+    await vi.waitFor(() => expect(urls).toContain(PLAYLIST));
+    expect(srv!.rooms.get(code).state.ending?.stage).toBe('winner');
+  });
+
+  it('without Spotify the ending works, and the host is told that the song is missing', async () => {
+    srv = await startServer({ port: 0, dataDir: mkdtempSync(join(tmpdir(), 'julquiz-')), backOnSilence: false });
+    sock = ioc(`http://127.0.0.1:${srv.port}`, { transports: ['websocket'], forceNew: true });
+    const { code } = await call(sock, 'host:create', { quiz: musicQuiz, pin: '1234' });
+    await call(sock, 'host:auth', { code, pin: '1234' });
+    await toDuel(code);
+    const texts: string[] = [];
+    sock.on('notice', n => texts.push(n.text));
+    await act(code, 'nextEnding', 'nextEnding');
+    expect(srv.rooms.get(code).state.ending?.stage).toBe('podium');
+    expect(texts.some(x => x.includes('vinnarlåten spelas inte'))).toBe(true);
   });
 
   it('a pause from the run sheet (next round with pauseBefore) also plays the playlist', async () => {

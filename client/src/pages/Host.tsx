@@ -9,7 +9,7 @@ import { HostJudge, teamAnswerText } from '../rounds/HostRound';
 import { secs } from '../rounds/Snippet';
 import { winnersText } from '../podium';
 import { itemWord, pointsLabel } from '../taskText';
-import { finalRevealStep, questionStep, useAutoNextQuestion } from '../questionStep';
+import { endingStep, finalRevealStep, questionStep, useAutoNextQuestion } from '../questionStep';
 import { grinchScript, phoneSwapSay } from '../grinchScript';
 import { earlyCloseLabel, notWagered, notWageredLabel, skipLabel, stillWaiting, facitJustArrived } from '../earlyClose';
 import { netLine } from '../netPoints';
@@ -80,6 +80,7 @@ export function primaryStep(v: HostView, sackLeft?: number, nextQuestionIn?: num
       const lastRound = v.roundNo >= v.roundCount;
       return { label: !lastItem ? `Nästa ${v.roundType === 'journey' ? 'resmål' : v.roundType === 'film' ? 'bild' : v.roundType === 'sack' ? 'fråga' : 'låt'}` : !lastRound ? 'Nästa runda' : 'Avsluta quizet', action: { type: 'next' } };
     }
+    case 'finished': return endingStep(v);
     default: return undefined;
   }
 }

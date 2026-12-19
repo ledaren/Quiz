@@ -28,6 +28,8 @@ export interface ServerOptions {
   soundcheckGapMs?: number;
   /** Väntan innan bakgrundsmusiken startar när quizet är slut, efter fanfar och applåd (standard 7000 ms). */
   musicDelayMs?: number;
+  /** vinnarlåtens längd (tester kortar den) */
+  winnerSongMs?: number;
   /** Backa Spela/Nästa låt en gång när musiken inte startar (standard på; tester av spelflödet utan Spotify stänger av det). */
   backOnSilence?: boolean;
   /** Så länge en mobil får vara borta innan laget räknas som frånkopplat (standard 10 000 ms). */
@@ -48,6 +50,8 @@ const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const SOUNDCHECK_TV_MS = 2000;
 const SOUNDCHECK_GAP_MS = 2500;
 const SOUNDCHECK_PLAY_MS = 5000;
+/** Låten när vinnaren visas. Speltiden är 2:59; strax före slutet tar bakgrundsmusiken över. */
+const WINNER_SONG = { uri: 'spotify:track:7ccI9cStQbQdystvc6TvxD', artist: 'Queen', title: 'We Are the Champions', label: 'Queen – We Are the Champions', ms: 178_000 };
 
 /** Quizets första låt (även ett resmåls steg), för ljudkollen. */
 function firstSong(quiz: GameState['quiz']): { uri: string; startMs: number; label: string } | undefined {
@@ -155,7 +159,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
   const playChecks = new Map<string, NodeJS.Timeout>();
   /** Rum vars senaste kontroll fortfarande gäller (ingen ny låt har startats sedan). */
   const playChecksOk = new Set<string>();
-  const checkPlaying = (code: string, sp: SpotifyClient, item: Item) => {
+  const checkPlaying = (code: string, sp: SpotifyClient, item: Pick<Item, 'spotifyUri' | 'artist' | 'title'>, hint = 'Kontrollera låten i editorn, eller tryck Spela igen.') => {
     clearTimeout(playChecks.get(code));
     playChecksOk.add(code);
     playChecks.set(code, setTimeout(async () => {
@@ -166,7 +170,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
         // Vissa enheter tar några sekunder på sig att byta låt: fråga en gång till innan quizmastern varnas.
         await new Promise(r => setTimeout(r, opts.playCheckMs ?? 2500));
         if (!playChecksOk.has(code) || await playing()) return;
-        notifyHost(code, 'error', `Låten startade inte på Spotify: ${item.artist} – ${item.title}. Kontrollera låten i editorn, eller tryck Spela igen.`);
+        notifyHost(code, 'error', `Låten startade inte på Spotify: ${item.artist} – ${item.title}. ${hint}`);
       } catch (e) {
         notifyHost(code, 'error', errText(e));
       }
@@ -296,6 +300,39 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
       notifyHost(code, 'error', reason);
     }
   };
+  /**
+   * Vinnarens låt, från början och på den riktiga volymen. Bakgrundsmusiken tar vid när låten är slut,
+   * eller efter en stund om låten inte gick att spela. Avslutningen fortsätter som vanligt i båda fallen.
+   */
+  const playWinnerSong = async (code: string) => {
+    const fail = (e: unknown) => notifyHost(code, 'error', errText(e));
+    const musicLater = () => {
+      clearTimeout(musicTimers.get(code));
+      musicTimers.set(code, setTimeout(() => { void startMusic(code); }, opts.musicDelayMs ?? 7000));
+    };
+    const sp = spotifyFor(code);
+    if (!sp) return notifyHost(code, 'error', 'Spotify är inte kopplat, så vinnarlåten spelas inte. Allt annat fungerar.');
+    const current = newOrder(code);
+    clearSound(code);
+    const ms = opts.winnerSongMs ?? WINNER_SONG.ms;
+    const stop = () => { (async () => { if (!await startMusic(code)) await stopSound(code); })().catch(fail); };
+    clips.set(code, { stop, endsAt: 0, left: ms });
+    setSound(code, { what: 'song', state: 'playing', label: WINNER_SONG.label });
+    try {
+      await restoreVolume(code, sp);
+      if (!current()) return;
+      await sp.play(WINNER_SONG.uri, 0, deviceFor(code));
+    } catch (e) {
+      if (!current()) return;
+      clips.delete(code);
+      setSound(code, undefined);
+      notifyHost(code, 'error', `Vinnarlåten startade inte: ${errText(e)}`);
+      return musicLater();
+    }
+    if (!current()) { if (sounds.get(code)?.state !== 'playing') sp.pause().catch(fail); return; }
+    checkPlaying(code, sp, { spotifyUri: WINNER_SONG.uri, artist: WINNER_SONG.artist, title: WINNER_SONG.title }, 'Starta den i Spotify, eller kör vidare utan.');
+    startClip(code, ms, stop);
+  };
   const onPlay = async (code: string, state: GameState, action?: Action) => {
     const fail = (e: unknown) => notifyHost(code, 'error', errText(e));
     const item = currentItem(state);
@@ -394,12 +431,14 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     } else if (action?.type === 'buzz' || pauseStarted || action?.type === 'showVideo') {
       pauseSound(code).catch(fail);
     }
-    if (action?.type === 'next' && state.phase === 'finished' && state.quiz.backgroundMusic) {
-      // Fanfaren och applåden först, sedan musik medan alla firar.
+    // Avslutningen: trycket som visar vinnaren startar också låten. Den spelar vidare över prispallen.
+    const winnerStage = state.ending?.stage === 'winner' || state.ending?.stage === 'podium';
+    if (state.phase === 'finished' && state.ending?.stage === 'winner' && (action?.type === 'nextEnding' || action?.type === 'next')) void playWinnerSong(code);
+    if (action?.type === 'undo') {
       clearTimeout(musicTimers.get(code));
-      musicTimers.set(code, setTimeout(() => { void startMusic(code); }, opts.musicDelayMs ?? 7000));
+      // Vinnaren togs tillbaka: då ska låten också tystna.
+      if (!winnerStage && sounds.get(code)?.label === WINNER_SONG.label) stopSound(code).catch(fail);
     }
-    if (action?.type === 'undo') clearTimeout(musicTimers.get(code));
     // Pausen mitt i en runda: musiken tystnar när spelet fortsätter (inför en ny runda får den spela under introt).
     if (action?.type === 'endIntermission' && playlistOn && state.phase !== 'roundIntro') stopSound(code).catch(fail);
     // Klippet spelar bara det som var kvar vid buzzen. Hade det redan tagit slut förblir det tyst.
@@ -461,7 +500,8 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
       const c = requireHost(s, code);
       if (!action || !HOST_ACTIONS.includes(action.type as any)) throw new Error('Okänd action');
       const a = (SERVER_CLOCK.includes(action.type) ? { type: action.type, now: Date.now() } : action) as Action;
-      rooms.dispatch(c, a);
+      // TV:n skriver vinnarlåtens namn bara om den går att spela.
+      rooms.dispatch(c, a.type === 'nextEnding' ? { type: a.type, song: !!spotifyFor(c) } : a);
       return {};
     }));
 

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import type { PublicView } from '@julquiz/shared';
+import { mascotEmoji, type PublicView } from '@julquiz/shared';
 import { colorHex, fitName, TeamDot, teamLabel } from '../shared-ui';
 import { clueStepPoints, TimelineList } from './TeamRound';
-import { questionRows, resultRows, sackSub } from '../resultRows';
+import { fitText, questionRows, resultRows, sackSub } from '../resultRows';
 import { lastClueWarning, pointsLabel, taskText } from '../taskText';
 import { BUZZ_ANSWER_S, buzzClockText, useBuzzClock, useFreshLockout, wrongFlashText } from '../buzzClock';
 import { YearLine } from '../components/YearLine';
@@ -281,50 +281,50 @@ function Timelines({ view }: { view: PublicView }) {
   );
 }
 
-/** Finalen: lagen avslöjas ett i taget, från lägst poäng. Ställningen bredvid sorteras om efter varje lag. */
+/**
+ * Finalen: ett lag i taget mitt på scenen, i tre takter (insatsen, svaret, domen). Laget står kvar tills nästa insats visas.
+ * Ställningen bredvid räknas om vid domen; laget som är framme är markerat.
+ */
 export function FinalReveal({ view }: { view: PublicView }) {
   const rows = view.finalReveal ?? [];
   const board = [...view.teams].sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, 'sv'));
-  const shown = new Set(rows.map(r => r.teamId));
+  const now = view.finalWager;
+  const row = now ? undefined : rows[rows.length - 1];
+  const team = nameOf(view, now?.teamId ?? row?.teamId ?? '');
+  const answer = now ? now.answer : row?.answer;
+  const wager = now?.wager ?? row?.wager ?? 0;
   return (
-    <div className="screen-center final-reveal">
-      <p className="screen-kicker">{view.finalAnswer ? 'Rätt svar' : 'Finalen avslöjas'}</p>
-      {view.finalAnswer ? <h1 className="reveal-title">{view.finalAnswer}</h1> : <p className="task-small">{taskText(view)}</p>}
-      <div className="final-cols">
-        <ol className="final-cards">
-          {rows.map(row => {
-            const team = nameOf(view, row.teamId);
-            if (!team) return null;
-            return (
-              <li key={row.teamId} className={`final-card ${row.correct ? 'final-right' : 'final-wrong'}`} style={{ ['--team' as string]: colorHex(team.color) }}>
-                <p className="fc-name"><TeamDot team={team} /> {team.name}</p>
-                <p className="fc-answer">{row.answer || '–'}</p>
-                <p className="fc-verdict">{row.correct ? 'Rätt' : 'Fel'} · insats {row.wager}</p>
-                <p className="fc-score">{fmtPts(row.before, false)} → <strong>{fmtPts(row.after, false)}</strong></p>
-              </li>
-            );
-          })}
-          {view.finalWager && (() => {
-            // Första takten: bara insatsen. Svaret och domen kommer på nästa tryck.
-            const team = nameOf(view, view.finalWager.teamId);
-            if (!team) return null;
-            return (
-              <li key={`${team.id}-wager`} className="final-card final-pending" style={{ ['--team' as string]: colorHex(team.color) }}>
-                <p className="fc-name"><TeamDot team={team} /> {team.name}</p>
-                <p className="fc-wager">satsade … <strong>{view.finalWager.wager}</strong>!</p>
-                <p className="fc-score">{fmtPts(view.finalWager.before, false)} p · svaret?</p>
-              </li>
-            );
-          })()}
-        </ol>
-        <ol className="final-board">
-          {board.map(t => (
-            <li key={t.id} className={shown.has(t.id) ? 'fb-shown' : ''} style={{ ['--team' as string]: colorHex(t.color) }}>
-              <span className="fb-name">{t.name}</span> <strong className="fb-score">{fmtPts(t.score, false)}</strong>
-            </li>
-          ))}
-        </ol>
-      </div>
+    <div className="final-reveal">
+      {team ? (
+        <div key={team.id} className="final-stage" style={{ ['--team' as string]: colorHex(team.color) }}>
+          <p className="final-no">Finalen · Lag {rows.length + (now ? 1 : 0)} av {view.teams.length}</p>
+          <p className="final-team" style={{ fontSize: `calc(${fitText(team.name, 4.2, 48, 2, 0.8)} * var(--u))` }}>
+            {team.mascot && <span aria-hidden>{mascotEmoji(team.mascot)} </span>}{team.name}
+          </p>
+          <p className="final-wager">Satsade <strong>{wager}</strong> poäng</p>
+          {/* Raderna har sin plats från början, så att namnet inte hoppar när svaret och domen kommer. */}
+          <p className="final-answer" style={{ fontSize: `calc(${fitText(answer || 'Inget svar', 3.6, 52, 2)} * var(--u))` }}>
+            {answer !== undefined && <span>{answer ? `”${answer}”` : 'Inget svar'}</span>}
+          </p>
+          <p className={`final-verdict${row ? (row.correct ? ' final-right' : ' final-wrong') : ''}`}>
+            {row && <span>{row.correct ? 'RÄTT!' : 'FEL!'} <b>{fmtPts(row.before, false)} → {fmtPts(row.after, false)}</b></span>}
+          </p>
+          {view.finalAnswer && <p className="final-facit">Rätt svar: <strong>{view.finalAnswer}</strong></p>}
+        </div>
+      ) : (
+        <div className="final-stage">
+          <p className="final-no">Finalen</p>
+          <p className="final-team" style={{ fontSize: 'calc(4.2 * var(--u))' }}>Nu avslöjas svaren</p>
+          <p className="final-question">{view.questions?.[0]?.text ?? taskText(view)}</p>
+        </div>
+      )}
+      <ol className="final-board">
+        {board.map(t => (
+          <li key={t.id} className={t.id === team?.id ? 'fb-now' : rows.some(r => r.teamId === t.id) ? 'fb-shown' : ''} style={{ ['--team' as string]: colorHex(t.color) }}>
+            <span className="fb-name" style={{ fontSize: `calc(${fitText(t.name, 1.9, 18.5, 2, 0.6, 1.2)} * var(--u))` }}>{t.name}</span> <strong className="fb-score">{fmtPts(t.score, false)}</strong>
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }

@@ -255,6 +255,14 @@ function Intermission({ view }: { view: TeamView }) {
 }
 
 function FinalStandings({ view }: { view: TeamView }) {
+  // Före prispallen: bara det som TV:n redan har visat om det egna laget.
+  if (view.ending && view.ending.stage !== 'podium') {
+    const { stage, teams = [] } = view.ending;
+    const mine = teams.find(t => t.id === view.me.id);
+    if (mine && stage === 'winner') return <section className="wait"><p className="right-burst" aria-hidden>🏆</p><h2>Ni vann!</h2><p>{fmtPts(mine.score, false)} poäng. Grattis!</p></section>;
+    if (mine) return <section className="wait"><h2>Ni kom på plats {mine.place}</h2><p>{fmtPts(mine.score, false)} poäng. Bra kämpat!</p></section>;
+    return <Wait title="Nu avgörs det!" text="Titta på TV:n – lagen visas ett i taget." />;
+  }
   return (
     <section className="wait">
       <h2>Quizet är slut</h2>

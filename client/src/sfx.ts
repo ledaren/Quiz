@@ -82,14 +82,27 @@ export function sfxCues(prev: PublicView | undefined, next: PublicView): Cue[] {
   if ((next.effect?.id ?? 0) > (prev.effect?.id ?? 0) && next.effect) out.push(next.effect.kind);
   // Grinchens hjärta växer (vid facit, efter virveln, eller när en dom efter facit ger Grinchen vinsten).
   if (next.phase === 'revealed' && next.reveal?.grinch?.heart !== undefined && prev.reveal?.grinch?.heart === undefined) out.push('heart');
-  // Fanfaren hör till vinnarskärmen: den spelas när ledaren visats i slutställningen (Screen), inte här.
+  // Avslutningen: ett slag per lag. Vinnaren får jubel, och fanfaren bara när vinnarlåten inte spelas.
+  // Virveln medan två lag är kvar rullar tills quizmastern trycker (Screen).
+  if (next.phase === 'finished' && next.ending && endingKey(next) !== endingKey(prev)) {
+    if (next.ending.stage === 'place') out.push('cymbal');
+    if (next.ending.stage === 'winner') out.push('cymbal', 'applause', ...(next.ending.song ? [] : ['fanfare' as const]));
+  }
   return out;
 }
 
-/** Ställningen börjar visas framåt (paus eller slut): då får avslöjandet trumvirvel, cymbal och applåd. */
+/** Steget och laget som avslutningen visar. */
+const endingKey = (v: PublicView) => `${v.ending?.stage}-${v.ending?.teams?.map(t => t.id).join()}`;
+
+/** Avslutningens väntan på vinnaren börjar: trumvirveln rullar tills steget lämnas. */
+export function duelStart(prev: PublicView | undefined, next: PublicView): boolean {
+  return !silent(prev, next) && next.ending?.stage === 'duel' && prev?.ending?.stage !== 'duel';
+}
+
+/** Pausens ställning börjar visas framåt: då får avslöjandet trumvirvel, cymbal och applåd. Prispallen i slutet är tyst, för låten spelar. */
 export function standingsStart(prev: PublicView | undefined, next: PublicView): boolean {
   if (silent(prev, next)) return false;
-  return (next.intermission && !prev.intermission) || (next.phase === 'finished' && prev.phase !== 'finished');
+  return next.intermission && !prev!.intermission;
 }
 
 /** Facit-väntan (och trumvirveln) avbryts när facit lämnas eller Ångra används. */

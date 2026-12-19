@@ -125,8 +125,8 @@ Som finalfrågan i Jeopardy:
 1. Rundintrot visar kategorin och ställningen. Varje lag satsar 0 till sin poäng – men alla får satsa minst `wagerFloor` (5), så att även sista laget har något att spela för (fel svar kan då ge minuspoäng; `0` = som i Jeopardy). Mobilen visar vad insatsen betyder ("Rätt: 12 → 17 · Fel: 12 → 7") och lagets läge ("Ni ligger 2:a, 4 p efter Tomtarna"). Insatsen kan ändras tills du visar frågan.
 2. Frågan visas och lagen skriver ett svar (svarstid 45 s). Har finalen ingen egen låt spelar quizets bakgrundsmusik på sänkt volym medan lagen funderar; den tystnar när svaren stängs.
 3. Svaren rättas automatiskt mot facit och svaren i `accept` (små stavfel går bra). Du ser domarna och kan ändra till Rätt eller Fel innan du avslöjar.
-4. Lagen avslöjas ett i taget, från lägst poäng (vid lika poäng i bokstavsordning). TV:n visar lagets svar, Rätt eller Fel, insatsen och den nya poängen. Rätt ger insatsen, fel eller inget svar tar den.
-5. När alla lag är avslöjade visas rätt svar och sedan slutställningen.
+4. Lagen avslöjas ett i taget, från lägst poäng (vid lika poäng i bokstavsordning). Du trycker tre gånger per lag: insatsen, svaret och sedan Rätt eller Fel med den nya poängen. Rätt ger insatsen, fel eller inget svar tar den.
+5. När alla lag är avslöjade visas rätt svar. Sedan kommer avslutningen, ett steg per tryck: ett lag i taget från sista plats, lagen som är kvar, vinnaren (med *We Are the Champions* om Spotify är kopplat) och sist prispallen.
 
 Inga power-ups i finalen.
 
@@ -136,7 +136,7 @@ Inga power-ups i finalen.
 Tips: flaggemoji (🇸🇪) visas som bokstäver i Windows, så undvik dem om TV-vyn körs på en Windows-dator.
 
 ## Bakgrundsmusik (`backgroundMusic`, frivilligt)
-En Spotify-spellista som spelas blandat på sänkt volym (cirka 65 %) i pausen och en stund efter att quizet är slut, efter fanfaren. I lobbyn startar och tystar quizmastern den med **Spela** och **Tysta**. Volymen återställs innan nästa quizlåt startar, och en paus mitt i en runda tystnar när quizmastern trycker Fortsätt. I editorn klistrar du in länken (`https://open.spotify.com/playlist/…`); i JSON sparas den som `"backgroundMusic": "spotify:playlist:…"`.
+En Spotify-spellista som spelas blandat på sänkt volym (cirka 65 %) i pausen och när vinnarlåten har spelat klart. I lobbyn startar och tystar quizmastern den med **Spela** och **Tysta**. Volymen återställs innan nästa quizlåt startar, och en paus mitt i en runda tystnar när quizmastern trycker Fortsätt. I editorn klistrar du in länken (`https://open.spotify.com/playlist/…`); i JSON sparas den som `"backgroundMusic": "spotify:playlist:…"`.
 
 ## När alla har svarat
 - Flerval och Tomtesäcken: frågan stängs direkt (svaren är låsta). I Tomtesäcken räknas bara lagen som är kvar i säcken.

@@ -6,11 +6,12 @@ import { Answered, FinalReveal, ScreenPlaying, ScreenReveal, WrongBuzzFlash } fr
 import { RULE_TEXT } from '../rounds/TeamRound';
 import { ScreenEffect } from '../rounds/Powerups';
 import { GrinchAway, GrinchEntrance, GrinchOmen, GrinchSteal, GrinchTraces, GrinchUnveil, facitWait, omenHoldMs, useGrinchOmen } from '../rounds/Grinch';
+import { EndingScreen } from '../components/Ending';
 import { Standings } from '../components/Standings';
 import { YouTubeOverlay } from '../components/YouTubeOverlay';
 import { Festive, Garland } from '../components/Festive';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { AFTER_DRUMROLL, createSfx, holdCancelled, sfxCues, standingsStart, tickCue } from '../sfx';
+import { AFTER_DRUMROLL, createSfx, duelStart, holdCancelled, sfxCues, standingsStart, tickCue } from '../sfx';
 import { itemLabel, jokerHint, taskText } from '../taskText';
 import { festive } from '../festive';
 import { TeamPresentation } from '../components/TeamPresentation';
@@ -174,6 +175,9 @@ export default function Screen() {
       // Ställningen lämnades innan ledaren visats: virveln får inte loopa vidare.
       if (prev?.standings) sfx.stop('drumrollLoop');
     }
+    // Avslutningen: virveln rullar från att två lag är kvar tills quizmastern visar vinnaren (eller ångrar).
+    if (duelStart(prev, view)) { if (started) sfx.play('drumrollLoop', view.sfx, { loop: true }); }
+    else if (prev?.ending?.stage === 'duel' && view.ending?.stage !== 'duel') sfx.stop('drumrollLoop');
     if (holdCancelled(prev, view) && holdTimer.current) {
       // Facit-väntan avbröts (Ångra eller nästa steg): trumvirveln tystnar och ta-da spelas inte.
       clearTimeout(holdTimer.current);
@@ -244,6 +248,17 @@ export default function Screen() {
   if (!view) return <main className="screen"><p className="muted">Ansluter till {code}…</p></main>;
   const beams = <div className="beams" aria-hidden />;
   const garland = festive(view).garland && <Garland flicker={omen === 'flicker'} plucked={plucked} plucking={omen === 'hand'} />;
+  if (view.ending && view.ending.stage !== 'podium') {
+    return (
+      <main className="screen screen-ending">
+        <EndingScreen view={view} />
+        <Festive view={view} />
+        {garland}
+        {video}
+        {gate}
+      </main>
+    );
+  }
   // Finalen visar sin egen ställning (poängen syns hela rundan); den stora ställningen hör till pausen och slutet.
   if (view.standings && (view.roundType !== 'final' || view.intermission || view.phase === 'finished')) {
     // Virveln startade när ställningen kom; när ledaren visas blir det cymbal och applåd.
@@ -252,8 +267,6 @@ export default function Screen() {
       sfx.stop('drumrollLoop');
       sfx.play('cymbal', view.sfx);
       sfx.play('applause', view.sfx);
-      // Slutställningen: fanfaren när vinnarskärmen kommer (Standings visar den 900 ms efter ledaren).
-      if (view.phase === 'finished') { const s = view.sfx; setTimeout(() => sfx.play('fanfare', s), reducedMotion() ? 0 : 900); }
       setStandingsSound(false);
     } : undefined;
     return (
@@ -272,7 +285,7 @@ export default function Screen() {
   }
   const hold = holding && view.phase === 'revealed' && (
     <div className="screen-center reveal-hold" role="status">
-      <p className="screen-kicker">Och svaret är…</p>
+      <p className="screen-kicker">{view.roundType === 'final' ? 'Nu avgörs finalen…' : 'Och svaret är…'}</p>
       <div className="drum" aria-hidden />
     </div>
   );

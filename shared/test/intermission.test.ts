@@ -99,6 +99,7 @@ describe('hidden scores', () => {
     expect(teamView(s, 'a').myAward).toBe(4);
     s = run(s, { type: 'next' });
     expect(s.phase).toBe('finished');
+    while (s.ending?.stage !== 'podium') s = run(s, { type: 'nextEnding' });
     const st = publicView(s).standings!;
     expect(st.final).toBe(true);
     expect(st.teams.find(t => t.id === 'a')).toMatchObject({ score: 10, wager: 4, place: 1 });

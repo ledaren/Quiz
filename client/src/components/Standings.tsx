@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import type { PublicView, StandingRow, Standings as StandingsData } from '@julquiz/shared';
-import { colorHex, fitName, reducedMotion, teamLabel } from '../shared-ui';
-import { mascotEmoji } from '@julquiz/shared';
+import { colorHex, reducedMotion, teamLabel } from '../shared-ui';
 import { fmtPts } from '../rounds/Powerups';
 import { podium, winnersText } from '../podium';
 
@@ -10,7 +8,7 @@ const STEP_MS = 1400;
 const COUNT_MS = 800;
 
 /** Räknar upp från 0 till värdet. */
-function CountUp({ to }: { to: number }) {
+export function CountUp({ to }: { to: number }) {
   const [v, setV] = useState(reducedMotion() ? to : 0);
   useEffect(() => {
     if (reducedMotion()) { setV(to); return; }
@@ -35,7 +33,7 @@ function Arrow({ place, prev }: { place: number; prev?: number }) {
 }
 
 /** Konfetti i ren CSS; samma utseende varje gång. */
-function Confetti({ count = 42 }: { count?: number }) {
+export function Confetti({ count = 42 }: { count?: number }) {
   const colors = ['#F2B233', '#D4313F', '#FFFDF7', '#3FA46A', '#5AA9DD'];
   return (
     <div className="confetti" aria-hidden>
@@ -46,30 +44,9 @@ function Confetti({ count = 42 }: { count?: number }) {
   );
 }
 
-/** Så länge vinnarskärmen visas innan den glider undan och prispallen syns igen. */
-const WINNER_MS = 11000;
-
-/** Vinnarskärmen: hela TV:n i vinnarens färg, namnet stort och konfetti. Vid delad seger står alla namn. */
-function WinnerScreen({ teams }: { teams: StandingRow[] }) {
-  const winners = teams.filter(t => t.place === 1);
-  if (!winners.length) return null;
-  const names = winnersText(teams);
-  // Utanför scenen, så att scenens zoom (när ställningen inte ryms) inte krymper helskärmen.
-  return createPortal(
-    <div className="winner-screen" role="status" style={{ ['--team' as string]: colorHex(winners[0].color) }}>
-      <p className="winner-kicker">{winners.length > 1 ? 'Vinnarna är' : 'Och vinnaren är'}</p>
-      {winners.some(w => w.mascot) && <p className="winner-mascot" aria-hidden>{winners.map(w => mascotEmoji(w.mascot)).join(' ')}</p>}
-      <p className="winner-name" style={{ fontSize: fitName(names, 13) }}>{names}</p>
-      {winners.length === 1 && winners[0].motto && <p className="winner-motto">”{winners[0].motto}”</p>}
-      <p className="winner-score">{fmtPts(winners[0].score, false)} poäng</p>
-      <Confetti count={110} />
-    </div>,
-    document.body,
-  );
-}
-
 /**
- * TV:ns ställning i pausen och i slutet: listan från sista plats, sedan prispallen med ledaren sist.
+ * TV:ns ställning i pausen (listan från sista plats, sedan prispallen med ledaren sist) och i slutet.
+ * Slutställningen visas på en gång: alla lag har redan haft sin egen bild (Ending).
  * onStep anropas när varje del visas (trumvirvel) och sista gången med last = true (applåd).
  */
 export function Standings({ data, view, onStep }: { data: StandingsData; view: PublicView; onStep?: (i: number, last: boolean) => void }) {
@@ -87,6 +64,7 @@ export function Standings({ data, view, onStep }: { data: StandingsData; view: P
       return;
     }
     setShown(0);
+    if (data.final) { const t = setTimeout(() => setShown(units), 100); return () => clearTimeout(t); }
     let i = 0;
     const t = setInterval(() => {
       i++;
@@ -95,7 +73,7 @@ export function Standings({ data, view, onStep }: { data: StandingsData; view: P
       if (i >= units) clearInterval(t);
     }, STEP_MS);
     return () => clearInterval(t);
-  }, [key, units]);
+  }, [key, units, data.final]);
 
   const restShown = (i: number) => shown >= rest.length - i;
   const stepShown = (s: number) => shown >= rest.length + (steps.length - s);
@@ -113,14 +91,6 @@ export function Standings({ data, view, onStep }: { data: StandingsData; view: P
     </span>
   );
   const allIn = shown >= units;
-  // Slutställningen: vinnarskärmen när ledaren visats, sedan prispallen igen.
-  const [winner, setWinner] = useState<'off' | 'on' | 'done'>('off');
-  useEffect(() => {
-    if (!data.final || !allIn) { setWinner('off'); return; }
-    const on = setTimeout(() => setWinner('on'), reducedMotion() ? 0 : 900);
-    const off = setTimeout(() => setWinner('done'), (reducedMotion() ? 0 : 900) + WINNER_MS);
-    return () => { clearTimeout(on); clearTimeout(off); };
-  }, [data.final, allIn, key]);
   return (
     <div className={`standings${data.final ? ' standings-final' : ''}`}>
       <p className="screen-kicker">{heading}</p>
@@ -151,8 +121,7 @@ export function Standings({ data, view, onStep }: { data: StandingsData; view: P
         </ol>
       )}
       {/* Raden finns från början (osynlig), så att scenen inte krymper när den dyker upp. */}
-      {data.final && data.teams[0] && <><p className="st-winner" style={allIn ? undefined : { visibility: 'hidden' }}>Grattis, {winnersText(data.teams)}!</p>{allIn && winner === 'done' && <Confetti />}</>}
-      {winner === 'on' && <WinnerScreen teams={data.teams} />}
+      {data.final && data.teams[0] && <><p className="st-winner" style={allIn ? undefined : { visibility: 'hidden' }}>Grattis, {winnersText(data.teams)}!</p>{allIn && <Confetti />}</>}
       {!data.final && data.nextRoundTitle && <p className="screen-sub">Nästa: {data.nextRoundTitle}</p>}
     </div>
   );

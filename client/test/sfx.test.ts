@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { PublicView } from '@julquiz/shared';
 import { existsSync, statSync } from 'node:fs';
-import { CUES, createSfx, FILES, GAIN, holdCancelled, sfxCues, standingsStart, tickCue, type AudioLike } from '../src/sfx';
+import { CUES, createSfx, FILES, GAIN, holdCancelled, sfxCues, duelStart, standingsStart, tickCue, type AudioLike } from '../src/sfx';
 
 const team = (id: string) => ({ id, name: id.toUpperCase(), color: 'lingon', score: 0, connected: true });
 const view = (over: Partial<PublicView> = {}): PublicView => ({
@@ -99,8 +99,20 @@ describe('sfxCues', () => {
     const e = { id: 1, kind: 'joker' as const, teamId: 'a' };
     expect(sfxCues(view({ effect: e }), view({ effect: e }))).toEqual([]);
   });
-  it('the end itself is quiet: the fanfare waits for the winner screen', () => {
-    expect(sfxCues(view({ phase: 'revealed' }), view({ phase: 'finished' }))).toEqual([]);
+  it('the ending: one hit per team, a roll while two are left, cheering for the winner and a quiet podium', () => {
+    const at = (stage: string, id?: string, over: object = {}) => view({ phase: 'finished', ending: { stage, ...(id ? { teams: [{ id }] } : {}), ...over } } as never);
+    expect(sfxCues(view({ phase: 'revealed' }), at('place', 'c'))).toEqual(['cymbal']);
+    expect(sfxCues(at('place', 'c'), at('place', 'b'))).toEqual(['cymbal']);
+    expect(sfxCues(at('place', 'b'), at('place', 'b'))).toEqual([]);
+    expect(sfxCues(at('place', 'b'), at('duel'))).toEqual([]);
+    expect(duelStart(at('place', 'b'), at('duel'))).toBe(true);
+    expect(duelStart(view({ phase: 'revealed' }), at('duel'))).toBe(true);
+    expect(duelStart(at('duel'), at('duel'))).toBe(false);
+    expect(duelStart(undefined, at('duel'))).toBe(false);
+    // Fanfaren krockar med vinnarlåten, så den spelas bara när låten saknas.
+    expect(sfxCues(at('duel'), at('winner', 'a', { song: true }))).toEqual(['cymbal', 'applause']);
+    expect(sfxCues(at('duel'), at('winner', 'a'))).toEqual(['cymbal', 'applause', 'fanfare']);
+    expect(sfxCues(at('winner', 'a'), at('podium'))).toEqual([]);
   });
   it('intermission itself makes no cue', () => {
     expect(sfxCues(view(), view({ intermission: true }))).toEqual([]);
@@ -122,9 +134,9 @@ describe('sfxCues', () => {
 });
 
 describe('standingsStart', () => {
-  it('true at the start of the pause and at finished, false while it lasts', () => {
+  it('true at the start of the pause, false while it lasts and at the final podium', () => {
     expect(standingsStart(view(), view({ intermission: true }))).toBe(true);
-    expect(standingsStart(view({ phase: 'revealed' }), view({ phase: 'finished' }))).toBe(true);
+    expect(standingsStart(view({ phase: 'revealed' }), view({ phase: 'finished' }))).toBe(false);
     expect(standingsStart(view({ intermission: true }), view({ intermission: true }))).toBe(false);
     expect(standingsStart(undefined, view({ intermission: true }))).toBe(false);
     expect(standingsStart(view(), view({ intermission: true, video: { id: 1, youtubeId: 'x' } }))).toBe(false);

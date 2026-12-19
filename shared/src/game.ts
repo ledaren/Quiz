@@ -6,6 +6,7 @@ import { maxWager } from './rounds/final';
 import { handlePowerup } from './powerups';
 import { places } from './places';
 import { youtubeId } from './youtube';
+import { endingDone, nextEnding } from './ending';
 import { grinchSteal, pickGrinch, settleGrinch, showGrinch } from './grinch';
 
 export { GameError, currentItem, MIN_YEAR, MAX_YEAR, cluePointsAt, snippetStepCount, stampSackChoice, SACK_CHOICE_MS } from './rounds';
@@ -15,7 +16,7 @@ export { grinchCandidate } from './grinch';
 const INTERMISSION_ACTIONS = new Set<Action['type']>(['endIntermission', 'revealGrinch', 'adjustScore', 'join', 'setConnected', 'closeVideo', 'setSfx', 'undo']);
 /** Quizmasterns spelsteg som Ångra kan ta tillbaka. */
 const UNDOABLE = new Set<Action['type']>(['startRound', 'play', 'openAnswers', 'closeAnswers', 'reveal', 'next', 'adjustScore',
-  'judgeBuzz', 'judgeText', 'nextClue', 'judgeClue', 'startIntermission', 'endIntermission', 'revealGrinch', 'revealFinalTeam', 'showAnswer', 'nextQuestion']);
+  'judgeBuzz', 'judgeText', 'nextClue', 'judgeClue', 'startIntermission', 'endIntermission', 'revealGrinch', 'revealFinalTeam', 'nextEnding', 'showAnswer', 'nextQuestion']);
 /** Spelsteg som stänger en video som visas. */
 const CLEARS_VIDEO = new Set<Action['type']>(['play', 'openAnswers', 'nextQuestion', 'reveal', 'next', 'startIntermission', 'startRound']);
 
@@ -166,6 +167,7 @@ function doReveal(s: GameState) {
     s.finalOrder = [...s.teams].sort((x, y) => x.score - y.score || x.name.localeCompare(y.name, 'sv')).map(t => t.id);
     s.finalShown = 0;
     delete s.finalWagerShown;
+    delete s.finalAnswerShown;
   }
   const awards = computeAwards(s);
   if (currentRound(s)?.final) rules.score(s); // sidoeffekter, t.ex. tidslinjens kort
@@ -388,13 +390,20 @@ function reduce(prev: GameState, a: Action): GameState {
       requirePhase(s, 'revealed');
       if (currentRound(s)?.type !== 'final') throw new GameError('Går bara i finalen');
       if ((s.finalShown ?? 0) >= (s.finalOrder?.length ?? 0)) throw new GameError('Alla lag är avslöjade');
-      // Två takter per lag: först insatsen, sedan svaret och domen (första takten kan hoppas över).
-      if (a.wagerOnly) {
+      // Tre takter per lag: insatsen, svaret och domen (de två första kan hoppas över).
+      if (a.only === 'wager') {
         if (s.finalWagerShown) throw new GameError('Insatsen visas redan');
         s.finalWagerShown = true;
         return s;
       }
+      if (a.only === 'answer') {
+        if (s.finalAnswerShown) throw new GameError('Svaret visas redan');
+        s.finalWagerShown = true;
+        s.finalAnswerShown = true;
+        return s;
+      }
       delete s.finalWagerShown;
+      delete s.finalAnswerShown;
       s.finalShown = (s.finalShown ?? 0) + 1;
       return s;
     case 'next': {
@@ -417,9 +426,16 @@ function reduce(prev: GameState, a: Action): GameState {
       } else {
         stopClock(s, a.now);
         s.phase = 'finished';
+        s.ending = nextEnding(s);
       }
       return s;
     }
+    case 'nextEnding':
+      requirePhase(s, 'finished');
+      if (endingDone(s)) throw new GameError('Slutställningen visas redan');
+      s.ending = nextEnding(s, s.ending);
+      if (s.ending.stage === 'winner' && a.song) s.ending.song = true;
+      return s;
     case 'adjustScore':
       requireTeam(s, a.teamId).score += a.delta;
       return s;

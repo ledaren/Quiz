@@ -149,6 +149,9 @@ export interface Team {
 export type SfxVolume = 1 | 2 | 3;
 export interface SfxSetting { on: boolean; volume: SfxVolume }
 
+/** Avslutningens steg. placed: lagen som har visats, i den ordning de visades. song: vinnarlåten spelas (Spotify är kopplat). */
+export interface Ending { stage: 'place' | 'duel' | 'winner' | 'podium'; placed: string[]; song?: boolean }
+
 export type Phase = 'lobby' | 'roundIntro' | 'playing' | 'buzzed' | 'answering' | 'revealed' | 'finished';
 export type Verdict = 'right' | 'half' | 'wrong';
 
@@ -264,6 +267,10 @@ export interface GameState {
   finalShown?: number;
   /** Finalen: nästa lags insats visas redan (första takten), svaret och domen inte än. */
   finalWagerShown?: boolean;
+  /** Finalen: nästa lags svar visas också (andra takten), domen inte än. */
+  finalAnswerShown?: boolean;
+  /** Avslutningen: hur långt quizmastern har kommit, från sista plats till prispallen. */
+  ending?: Ending;
   /** video som visas på TV:n just nu (ett lager ovanpå spelet) */
   video?: { id: number; youtubeId: string };
   /** räknare för videons id */
@@ -299,8 +306,10 @@ export type Action =
   | { type: 'sackChoice'; teamId: string; stay: boolean; now?: number }
   | { type: 'showAnswer' }
   | { type: 'nextQuestion'; now: number }
-  /** wagerOnly: första takten – bara nästa lags insats ("satsade … 44!"); utan den visas svaret och domen. */
-  | { type: 'revealFinalTeam'; wagerOnly?: boolean }
+  /** only: första takten (insatsen) eller andra (svaret); utan den visas domen och de nya poängen. */
+  | { type: 'revealFinalTeam'; only?: 'wager' | 'answer' }
+  /** Avslutningen: nästa lag, de sista två, vinnaren eller prispallen. song sätts av servern när Spotify är kopplat. */
+  | { type: 'nextEnding'; song?: boolean }
   | { type: 'guessClue'; teamId: string; text: string }
   | { type: 'judgeClue'; teamId: string; correct: boolean }
   | { type: 'usePowerup'; teamId: string; kind: PowerupKind }
