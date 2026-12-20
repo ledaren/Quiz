@@ -9,10 +9,6 @@ describe('removed round types', () => {
     expect(() => validateQuiz(quiz({ type: 'year' }))).toThrow('Rundtypen Vilket år finns inte längre – använd Närmast året eller Tidslinjen.');
   });
 
-  it('explains that Röda tråden is gone', () => {
-    expect(() => validateQuiz(quiz({ type: 'thread', thread: 'Snö' }))).toThrow('Röda tråden finns inte längre – använd Vart är vi på väg.');
-  });
-
   it('explains that Ledtrådar is gone', () => {
     expect(() => validateQuiz(quiz({ type: 'clues' }))).toThrow('Ledtrådar finns inte längre – använd Vart är vi på väg.');
   });
@@ -22,6 +18,6 @@ describe('removed round types', () => {
   });
 
   it('lists them as problems for the editor', () => {
-    expect(quizProblems(quiz({ type: 'thread', thread: 'Snö' }))).toEqual(['Runda 1: Röda tråden finns inte längre – använd Vart är vi på väg.']);
+    expect(quizProblems(quiz({ type: 'clues' }))).toEqual(['Runda 1: Ledtrådar finns inte längre – använd Vart är vi på väg.']);
   });
 });

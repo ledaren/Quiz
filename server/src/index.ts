@@ -447,7 +447,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     if (action?.type === 'endIntermission' && playlistOn && state.phase !== 'roundIntro') stopSound(code).catch(fail);
     // Klippet spelar bara det som var kvar vid buzzen. Hade det redan tagit slut förblir det tyst.
     if (action?.type === 'judgeBuzz' && !action.correct && sounds.has(code) && clips.get(code)?.left !== 0) resumeSound(code).catch(fail);
-    if (action?.type === 'next' && (state.phase === 'playing' || state.phase === 'answering')) void onPlay(code, state, action); // nästa låt i rundan startar direkt
+    if (action?.type === 'next' && !state.threadStep && (state.phase === 'playing' || state.phase === 'answering')) void onPlay(code, state, action); // nästa låt i rundan startar direkt
     if (state.quiz.rounds[state.roundIndex]?.type === 'questions' && !state.intermission && action && action.type !== 'play' && action.type !== 'next') {
       // Play och next sänker själva efter att låten startat (onPlay).
       const sp = spotifyFor(code);
@@ -661,6 +661,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
         : a.type === 'usePowerup' ? powerupAction(teamId, a)
         : a.type === 'placeWager' ? { type: 'placeWager', teamId, amount: Number(a.amount) }
         : a.type === 'grinchSteal' ? { type: 'grinchSteal', teamId, targetId: String(a.targetId ?? '') }
+        : a.type === 'guessThread' ? { type: 'guessThread', teamId, text: String(a.text ?? ''), now, ...(a.done === true ? { done: true } : {}) }
         : a.type === 'sackChoice' ? { type: 'sackChoice', teamId, stay: a.stay === true, now }
         : { type: 'guessClue', teamId, text: String(a.text ?? '') };
       rooms.dispatch(c, full);

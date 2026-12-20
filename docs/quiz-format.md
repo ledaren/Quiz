@@ -115,6 +115,21 @@ Gissningen rättas direkt mot `title` och `accept`. Stora och små bokstäver, a
 
 50/50 visar titelns första bokstav och antal ord. Spotify behöver en kort stund för att starta, så de allra kortaste klippen kan bli något kortare än angivet – provlyssna i editorn.
 
+### `thread` – Röda tråden
+3–6 låtar som har något gemensamt. Rundan har `thread` (krävs, högst 80 tecken): vad låtarna har gemensamt. `threadAccept` är frivilligt: andra svar som också räknas som rätt.
+
+```json
+{ "id": "trad", "type": "thread", "title": "Röda tråden", "thread": "Alla har en färg i titeln", "threadAccept": ["färger"],
+  "items": [{ "id": "t1", "spotifyUri": "spotify:track:…", "title": "Purple Rain", "artist": "Prince", "year": 1984, "threadWord": "Purple" }] }
+```
+
+1. Låten spelas och alla lag skriver titeln i mobilen (`correctPoints`, 3 p). Svaren rättas mot `title` och `accept` som i Steg-intro, och du kan ändra domen.
+2. Vid facit hängs låten upp på tråden på TV:n, så att lagen kan jämföra låtarna.
+3. I mobilen finns rutan **Röda tråden** hela rundan. Lagen kan skriva och ändra sin gissning när de vill. Det ger inget extra att vara tidig.
+4. Efter sista låten får lagen 30 sekunder på sig att skriva eller ändra. Sedan dömer du gissningarna (säkra träffar är redan godkända) och visar tråden. Rätt ger `threadPoints` (3 p).
+
+Ingen annan än laget självt och quizmastern ser en gissning innan tråden visas. `threadWord` är frivilligt: ordet i titeln eller artisten som stryks under när tråden visas. Jokern och 50/50 gäller bara låtarna, inte bonusen.
+
 ### `final` – Finalen
 Sista rundan, och högst en. Den har `category` (krävs, högst 80 tecken) och exakt ett item med en fråga. Låten är valfri:
 
@@ -133,7 +148,7 @@ Som finalfrågan i Jeopardy:
 Inga power-ups i finalen.
 
 ## Borttagna rundtyper
-`year` (Vilket år), `thread` (Röda tråden), `clues` (Ledtrådar) och flaggan `"final": true` finns inte längre. Ett quiz som använder dem laddas inte; felet säger vad du ska använda i stället: Närmast året eller Tidslinjen för `year`, Vart är vi på väg för `thread` och `clues`, och en runda av typen `final` sist i stället för flaggan.
+`year` (Vilket år), `clues` (Ledtrådar) och flaggan `"final": true` finns inte längre. Ett quiz som använder dem laddas inte; felet säger vad du ska använda i stället: Närmast året eller Tidslinjen för `year`, Vart är vi på väg för `clues`, och en runda av typen `final` sist i stället för flaggan.
 
 Tips: flaggemoji (🇸🇪) visas som bokstäver i Windows, så undvik dem om TV-vyn körs på en Windows-dator.
 
@@ -183,8 +198,9 @@ Antal av varje per lag, standard 1: `"powerups": { "joker": 1, "fifty": 1 }`. S�
 
 | Fält | Standard | Gäller |
 |------|----------|--------|
-| `answerSeconds` | 30 (20 för questions, 40 för lyrics, 45 för timeline, film och final) | nearYear, questions, sack, lyrics, film, timeline, final |
-| `correctPoints` | 3 | intro: rätt titel |
+| `answerSeconds` | 30 (20 för questions, 40 för lyrics, 45 för timeline, film och final) | nearYear, questions, sack, lyrics, film, timeline, thread, final |
+| `correctPoints` | 3 | intro och thread: rätt titel |
+| `threadPoints` | 3 | thread: bonus för den röda tråden (0 = ingen bonus) |
 | `artistBonus` | 1 | intro: extra när laget också säger artisten (0 = av) |
 | `wrongPenalty` | 1 | intro: avdrag för fel buzz, dras vid facit och aldrig under 0 (0 = av) |
 | `cardPoints` | 3 | timeline |
@@ -194,7 +210,7 @@ Antal av varje per lag, standard 1: `"powerups": { "joker": 1, "fifty": 1 }`. S�
 | `snippetSteps` | `[1000, 3000, 6000, 12000]` | snippet: 2–6 allt längre klipplängder i ms, 500–60000 |
 | `snippetPoints` | `[3, 2, 1, 1]` | snippet: 1–6 positiva heltal, poäng per steg |
 | `closestBonus` | 1 | nearYear: extra till laget som kom närmast (0 = av) |
-| `openOnPlay` | true | nearYear, timeline, questions och film: svaren (första frågan) öppnas när låten börjar spela eller bilden visas |
+| `openOnPlay` | true | nearYear, timeline, questions, film och thread: svaren (första frågan) öppnas när låten börjar spela eller bilden visas |
 | `fullHouseBonus` | 1 | questions: extra för alla rätt på en låt med minst två frågor (0 = av) |
 | `nearScale` | `[{"within":0,"points":5},{"within":2,"points":3},{"within":5,"points":1}]` | nearYear: 1–5 rader, första raden vars `within` ≥ avståndet ger `points` |
 | `sliderMin`, `sliderMax` | 1950, 2025 (vidgas automatiskt så att rundans låtar ryms) | nearYear: sliderns intervall, inom 1900–2030; anger du egna måste låtarnas år rymmas |

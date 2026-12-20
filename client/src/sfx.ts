@@ -59,7 +59,10 @@ const lastOfRound = (v: PublicView) => v.itemNo >= v.itemCount
  * Trumvirveln före facit sparas till rundans sista låt, så att den betyder något när den kommer.
  * Låt + följdfrågor har den aldrig: där är facit svaret på en fråga som de andra.
  */
-const rollsBeforeFacit = (v: PublicView) => v.roundType !== 'questions' && lastOfRound(v);
+const rollsBeforeFacit = (v: PublicView) => v.roundType !== 'questions' && (v.roundType === 'thread' ? v.thread?.step === 'shown' : lastOfRound(v));
+
+/** Fick något lag poäng vid facit? I Röda trådens sista steg är det bonusen som räknas. */
+export const someoneScored = (v: PublicView) => !!(v.thread?.reveal ? v.thread.reveal.right.length : v.reveal?.winners.length);
 
 /** En buzz som quizmastern dömt rätt är redan avgjord när facit kommer: då väntar inget, inte heller för ett förebud. */
 export const alreadyDecided = (prev: PublicView | undefined, next: PublicView) => next.roundType === 'intro' && prev?.phase === 'buzzed';
@@ -90,7 +93,7 @@ export function sfxCues(prev: PublicView | undefined, next: PublicView): Cue[] {
     out.push('drumroll');
   } else if (next.phase === 'revealed' && prev.phase !== 'revealed' && next.roundNo === prev.roundNo && next.itemNo === prev.itemNo) {
     // Fick ingen poäng blir det den sorgsna trombonen i stället för jubel.
-    const result: Cue = next.reveal?.winners.length ? 'tada' : 'nobody';
+    const result: Cue = someoneScored(next) ? 'tada' : 'nobody';
     out.push(...(alreadyDecided(prev, next) || !rollsBeforeFacit(next) ? [result] : ['drumroll' as const, result]));
   }
   if ((next.effect?.id ?? 0) > (prev.effect?.id ?? 0) && next.effect) out.push(next.effect.kind);

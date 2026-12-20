@@ -298,7 +298,8 @@ export function ItemForm({ item, type, onChange, snippetSteps, cluePoints }: { i
         {info && <p className="muted" role="status">{info}</p>}
       </div>
 
-      {snippet && <AcceptField item={item} set={set} />}
+      {(snippet || type === 'thread') && <AcceptField item={item} set={set} />}
+      {type === 'thread' && <ThreadWordField item={item} set={set} />}
       {videoField}
       {questionFields}
     </section>
@@ -309,11 +310,29 @@ export function ItemForm({ item, type, onChange, snippetSteps, cluePoints }: { i
 function AcceptField({ item, set, placeholder = 'T.ex. en svensk titel eller en vanlig förkortning', what = 'titeln' }: {
   item: DraftItem; set: SetItem; placeholder?: string; what?: string;
 }) {
-  const [text, setText] = useState((item.accept ?? []).join('\n'));
+  return <AcceptLines value={item.accept} onChange={accept => set({ accept })} placeholder={placeholder} what={what} />;
+}
+
+/** Röda tråden: ordet som stryks under när tråden avslöjas. Det måste stå i titeln eller artisten. */
+function ThreadWordField({ item, set }: { item: DraftItem; set: SetItem }) {
+  const word = item.threadWord?.trim().toLowerCase();
+  const bad = !!word && !`${item.title}\n${item.artist}`.toLowerCase().includes(word);
+  return (
+    <label className="field">
+      <span>Ordet som avslöjar tråden (valfritt) – stryks under på TV:n när tråden visas</span>
+      <input value={item.threadWord ?? ''} onChange={e => set({ threadWord: e.target.value.trim() ? e.target.value : undefined })} placeholder="T.ex. Purple" aria-invalid={bad} />
+      {bad && <small className="error">Ordet måste stå i låtens titel eller artist.</small>}
+    </label>
+  );
+}
+
+/** Svar som också godkänns, ett per rad: för en låt, en film eller den röda tråden. */
+export function AcceptLines({ value, onChange, placeholder, what }: { value?: string[]; onChange: (list: string[] | undefined) => void; placeholder: string; what: string }) {
+  const [text, setText] = useState((value ?? []).join('\n'));
   const change = (raw: string) => {
     setText(raw);
     const list = raw.split('\n').map(s => s.trim()).filter(Boolean);
-    set({ accept: list.length ? list : undefined });
+    onChange(list.length ? list : undefined);
   };
   return (
     <label className="field">

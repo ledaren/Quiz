@@ -4,7 +4,7 @@ import { publicView } from '../src/views';
 import { presentationMs, presentationStep, PRESENT_HIT_MS, PRESENT_INTRO_MS, PRESENT_MOTTO_MS, PRESENT_TEAM_MS, mascotEmoji, isMascot } from '../src/mascots';
 import type { Action, GameState, Quiz } from '../src/types';
 
-const settings = { answerSeconds: 30, correctPoints: 2, artistBonus: 1, wrongPenalty: 1, closestBonus: 0, fullHouseBonus: 0, wagerFloor: 0, openOnPlay: true, cardPoints: 1, nearScale: [{ within: 0, points: 3 }], sliderMin: 1950, sliderMax: 2025, cluePoints: [10, 8, 6, 4, 2], sackPoints: [1, 2, 3, 4, 5], snippetSteps: [1000, 3000, 6000, 12000], snippetPoints: [4, 3, 2, 1] };
+const settings = { answerSeconds: 30, correctPoints: 2, artistBonus: 1, wrongPenalty: 1, closestBonus: 0, fullHouseBonus: 0, wagerFloor: 0, openOnPlay: true, cardPoints: 1, nearScale: [{ within: 0, points: 3 }], sliderMin: 1950, sliderMax: 2025, cluePoints: [10, 8, 6, 4, 2], sackPoints: [1, 2, 3, 4, 5], snippetSteps: [1000, 3000, 6000, 12000], snippetPoints: [4, 3, 2, 1], threadPoints: 3 };
 const quiz: Quiz = {
   id: 'q', title: 'Julquiz', powerups: { joker: 1, fifty: 1 },
   rounds: [{ id: 'r1', type: 'nearYear', title: 'Årtal', settings, items: [

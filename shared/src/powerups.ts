@@ -17,6 +17,7 @@ export function jokerBlocked(s: GameState, teamId: string): string | undefined {
   const round = currentRound(s);
   if (round?.final) return 'Jokern kan inte användas i finalen';
   if (s.phase === 'roundIntro') return s.jokers.includes(teamId) ? 'Ni har redan joker på första låten' : undefined;
+  if (s.threadStep) return 'Rundan är slut. Vänta till nästa runda';
   if (s.phase !== 'revealed') return 'Jokern tas innan låten börjar';
   if (s.itemIndex + 1 >= (round?.items.length ?? 0)) return 'Rundan är slut. Vänta till nästa runda';
   if (s.nextJokers?.includes(teamId)) return 'Ni har redan joker på nästa låt';
@@ -39,6 +40,7 @@ function joker(s: GameState, a: Use) {
  * mobilen (teamView.fiftyOff) och servern, så att ingen bränner en 50/50 som inte kan ge poäng.
  */
 export function fiftyBlocked(s: GameState, teamId: string): string | undefined {
+  if (s.threadStep) return '50/50 gäller bara låtarna';
   if (s.phase !== 'playing' && s.phase !== 'answering') return '50/50 går bara medan låten spelar';
   const type = currentRound(s)?.type;
   const item = currentItem(s);

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { api, type ImportedTrack } from '../editorApi';
 import { DEFAULT_CLUE_POINTS, DEFAULT_NEAR_SCALE, DEFAULT_SNIPPET_POINTS, type NearStep } from '@julquiz/shared';
-import { addFilm, addJourney, addSackQuestion, addTracks, changeType, finalLoss, parseCluePoints, setNearStep, typeOptions, type DraftRound } from './quizDraft';
+import { addFilm, addJourney, addSackQuestion, addTracks, changeType, finalLoss, parseCluePoints, patched, setNearStep, typeOptions, type DraftRound } from './quizDraft';
+import { AcceptLines } from './ItemForm';
 import { TYPE_NAMES } from './RoundList';
 
 /** Inställningar som rundtypen använder, med spelets standardvärden. */
@@ -33,6 +34,11 @@ const SETTINGS: Record<string, { key: string; label: string; dflt: number }[]> =
   timeline: [
     { key: 'answerSeconds', label: 'Svarstid (sekunder)', dflt: 45 },
     { key: 'cardPoints', label: 'Poäng per rätt placerad låt', dflt: 3 },
+  ],
+  thread: [
+    { key: 'answerSeconds', label: 'Svarstid per låt (sekunder)', dflt: 30 },
+    { key: 'correctPoints', label: 'Poäng för rätt titel', dflt: 3 },
+    { key: 'threadPoints', label: 'Bonus för den röda tråden', dflt: 3 },
   ],
 };
 
@@ -81,6 +87,13 @@ export function RoundForm({ round, isFirst, isLast, onChange }: { round: DraftRo
           <input value={round.category ?? ''} maxLength={80} onChange={e => onChange({ ...round, category: e.target.value })} placeholder="Julfilmer på 90-talet" />
         </label>
       )}
+      {round.type === 'thread' && <>
+        <label className="field">
+          <span>Den röda tråden: vad har låtarna gemensamt? (högst 80 tecken)</span>
+          <input value={round.thread ?? ''} maxLength={80} onChange={e => onChange({ ...round, thread: e.target.value })} placeholder="Alla har en färg i titeln" />
+        </label>
+        <AcceptLines value={round.threadAccept} onChange={list => onChange(r => patched(r, { threadAccept: list }))} placeholder="T.ex. färger" what="tråden" />
+      </>}
       {round.type === 'final' && !isLast && <p className="error">Finalen måste vara sista rundan.</p>}
       {!isFirst && (
         <label className="check">
@@ -89,7 +102,7 @@ export function RoundForm({ round, isFirst, isLast, onChange }: { round: DraftRo
           <span>Paus före rundan: TV:n visar ställningen och laget som ligger sist blir Grinchen{round.type === 'final' ? ' (ingen Grinch i finalen)' : ''}</span>
         </label>
       )}
-      {(round.type === 'nearYear' || round.type === 'timeline' || round.type === 'questions' || round.type === 'film') && (
+      {(round.type === 'nearYear' || round.type === 'timeline' || round.type === 'questions' || round.type === 'film' || round.type === 'thread') && (
         <label className="check">
           <input type="checkbox" checked={round.settings?.openOnPlay !== false}
             onChange={e => { const { openOnPlay: _drop, ...rest } = round.settings ?? {}; onChange({ ...round, settings: e.target.checked ? rest : { ...rest, openOnPlay: false } }); }} />

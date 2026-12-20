@@ -6,6 +6,7 @@ import { colorHex, TEAM_COLORS, useSecondsLeft } from '../shared-ui';
 import { useCountdownCues } from '../countdown';
 import { SongPhone, useSongIntro } from '../rounds/choices';
 import { ruleText, TeamFinalReveal, TeamReveal, TeamRound } from '../rounds/TeamRound';
+import { ThreadPhone } from '../rounds/Thread';
 import { guessLine } from '../timeline';
 import { waitText } from '../waitText';
 import { boardDelay, grinchBeat } from '../rounds/GrinchHeist';
@@ -179,7 +180,9 @@ export default function Join() {
 
   const me = view.me;
   const act = (action: Record<string, unknown>) => call('team:action', { code, token: saved.token, action });
-  const active = songIntro ? <SongPhone view={view} big /> : TeamRound({ view, act, secondsLeft });
+  // Röda trådens sista steg: hela skärmen handlar om tråden, inte om sista låten.
+  const threadStep = !!view.thread?.step;
+  const active = threadStep ? null : songIntro ? <SongPhone view={view} big /> : TeamRound({ view, act, secondsLeft });
   return (
     <main className={`page team${pulse ? ' countdown-pulse' : ''}${robbed ? ' team-robbed' : ''}`} style={{ ['--team' as string]: colorHex(me.color) }}>
       <header className="team-bar">
@@ -194,14 +197,17 @@ export default function Join() {
       <WagerForm view={view} act={act} />
       {view.phase === 'revealed' && view.roundType === 'final' ? <TeamFinalReveal view={view} />
         : view.phase === 'revealed' && view.reveal && (holding ? <Wait title="Och svaret är…" text="Titta på TV:n!" /> : <TeamReveal view={grinchAway ? { ...view, reveal: { ...view.reveal, grinch: undefined } } : view} act={act} />)}
-      {active ?? ((view.phase === 'playing' || view.phase === 'buzzed' || view.phase === 'answering') && (
+      {!threadStep && (active ?? ((view.phase === 'playing' || view.phase === 'buzzed' || view.phase === 'answering') && (
         <Listening view={view} />
-      ))}
+      )))}
+      {view.thread && view.phase !== 'roundIntro' && <ThreadPhone key={`trad-${view.roundNo}`} view={view} act={act} secondsLeft={secondsLeft} holding={holding} />}
       {view.roundType === 'timeline' && view.phase === 'playing' && (
         <section className="answer"><p className="muted">Slingan just nu</p><p className="slots-now">{guessLine(view).join(' · ')}</p></section>
       )}
-      <GrinchBar view={view} act={act} waiting={holding || grinchAway} />
-      <PowerupBar view={view} act={act} />
+      {!threadStep && <>
+        <GrinchBar view={view} act={act} waiting={holding || grinchAway} />
+        <PowerupBar view={view} act={act} />
+      </>}
       {view.phase === 'finished' && <FinalStandings view={view} />}
       </>}
     </main>

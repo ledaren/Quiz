@@ -80,8 +80,8 @@ export const questionRules: RoundRules = {
         }
         if (t !== mine[qid]) changed = true;
         mine[qid] = t;
-        // Filmrundan och finalen rättas automatiskt mot facit och de godkända svaren; quizmastern kan ändra domen.
-        const auto = currentRound(s)?.type === 'film' || currentRound(s)?.type === 'final';
+        // Filmrundan, Röda tråden och finalen rättas automatiskt mot facit och de godkända svaren; quizmastern kan ändra domen.
+        const auto = ['film', 'final', 'thread'].includes(currentRound(s)?.type ?? '');
         if (auto && !s.judgments[a.teamId]?.[qid]) {
           s.judgments[a.teamId] = { ...(s.judgments[a.teamId] ?? {}), [qid]: t && titleMatches(t, q.answer, item.accept) ? 'right' : 'wrong' };
         }

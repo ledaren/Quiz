@@ -23,8 +23,9 @@ type Step = { label: string; action: HostActionIn; disabled?: boolean } | undefi
 
 /** Svar som väntar på dom (fritext och resmål). Går att döma även efter facit, men det är lätt att glömma. */
 export function unjudged(v: HostView): number {
+  if (v.thread?.step) return Object.values(v.threadKey?.guesses ?? {}).filter(g => !g.verdict).length;
   if (v.roundType === 'journey') return Object.values(v.allClueGuesses).filter(g => !g.verdict).length;
-  if (v.roundType === 'questions' || v.roundType === 'lyrics' || v.roundType === 'film' || v.roundType === 'final') {
+  if (v.roundType === 'questions' || v.roundType === 'lyrics' || v.roundType === 'film' || v.roundType === 'final' || v.roundType === 'thread') {
     return Object.entries(v.texts).reduce((n, [t, qs]) => n + Object.keys(qs).filter(q => !v.judgments[t]?.[q]).length, 0);
   }
   return 0;
@@ -40,6 +41,11 @@ const FACIT_GUARD_MS = 1500;
  * `songIntro`: låten presenteras på TV:n, så svaret på frågan får inte visas före frågan.
  */
 export function primaryStep(v: HostView, sackLeft?: number, nextQuestionIn?: number, songIntro = false): Step {
+  // Röda trådens sista steg: stäng gissningarna, döm dem och visa sedan tråden.
+  if (v.thread?.step === 'guess') {
+    if (v.phase === 'answering') return { label: 'Stäng gissningarna', action: { type: 'closeAnswers' } };
+    return unjudged(v) ? { label: 'Döm alla gissningar först', action: { type: 'reveal' }, disabled: true } : { label: 'Visa röda tråden', action: { type: 'reveal' } };
+  }
   switch (v.phase) {
     // Lagen presenteras på TV:n först (när det finns lag), sedan börjar runda 1.
     case 'lobby': return v.teams.length && v.presentAt === undefined ? { label: 'Presentera lagen', action: { type: 'presentTeams' } } : { label: 'Starta runda 1', action: { type: 'startRound' } };
@@ -80,6 +86,7 @@ export function primaryStep(v: HostView, sackLeft?: number, nextQuestionIn?: num
       // Tomtesäcken: när ingen har säcken kvar på spel är rundan slut.
       const lastItem = v.itemNo >= v.itemCount || (v.roundType === 'sack' && !Object.values(v.sack ?? {}).some(r => r.status === 'in'));
       const lastRound = v.roundNo >= v.roundCount;
+      if (v.roundType === 'thread' && lastItem && !v.thread?.step) return { label: 'Till röda tråden', action: { type: 'next' } };
       return { label: !lastItem ? `Nästa ${v.roundType === 'journey' ? 'resmål' : v.roundType === 'film' ? 'bild' : v.roundType === 'sack' ? 'fråga' : 'låt'}` : !lastRound ? 'Nästa runda' : 'Avsluta quizet', action: { type: 'next' } };
     }
     case 'finished': return endingStep(v);
@@ -243,7 +250,7 @@ export default function Host() {
   const step = primaryStep(view, sackLeft, nextQuestionIn, songIntro);
   const item = view.item;
   const sorted = [...view.teams].sort((a, b) => b.score - a.score);
-  const canPause = !view.intermission && (view.phase === 'roundIntro' || view.phase === 'playing' || view.phase === 'revealed');
+  const canPause = !view.intermission && view.thread?.step !== 'guess' && (view.phase === 'roundIntro' || view.phase === 'playing' || view.phase === 'revealed');
 
   // Alltid på samma ställe: närmast ovanför huvudknappen, i alla rundor och faser.
   const music = <MusicBar view={view} code={code} onReplay={() => act({ type: 'play' })} onError={setNotice} />;
@@ -309,7 +316,10 @@ export default function Host() {
       {item && view.phase !== 'lobby' && view.phase !== 'finished' && (
         <section className="panel facit">
           <p className="muted">{view.roundTitle}</p>
-          {view.roundType === 'film' ? <>
+          {view.thread?.step ? <>
+            <p className="muted">Den röda tråden</p>
+            <p className="facit-title-host">{view.threadKey?.answer}</p>
+          </> : view.roundType === 'film' ? <>
             {item.image && <img className="host-still" src={item.image} alt="Bilden från filmen" />}
             <p className="facit-song">{item.title}</p>
           </> : view.roundType === 'journey' ? <>
@@ -334,15 +344,16 @@ export default function Host() {
           </> : <>
             <p className="facit-title-host">{item.title}</p>
             <p className="facit-song">{item.artist} <span className="muted">({item.year})</span></p>
-            {view.roundType === 'snippet' && item.accept?.length ? <p className="muted">Godkänns också: {item.accept.join(', ')}</p> : null}
+            {(view.roundType === 'snippet' || view.roundType === 'thread') && item.accept?.length ? <p className="muted">Godkänns också: {item.accept.join(', ')}</p> : null}
             {view.roundType === 'snippet' && view.phase === 'playing' && <p className="muted">Spela igen spelar klippet för steg {(view.clueStep ?? 0) + 1} ({secs(view.snippetSteps?.[view.clueStep ?? 0] ?? 0)}).</p>}
+            {view.threadKey && <p className="muted">🧶 Röda tråden: <strong>{view.threadKey.answer}</strong></p>}
             {view.roundType === 'lyrics' && item.pauseMs !== undefined && <p className="muted">Pausar vid {Math.round(item.pauseMs / 1000)} s</p>}
           </>}
-          {item.questions && view.roundType !== 'film' && (
+          {item.questions && view.roundType !== 'film' && view.roundType !== 'thread' && (
             <ul className="facit-qs">{item.questions.map(q => <li key={q.id}>{q.text} <strong>{q.answer}</strong> <span className="muted">{pointsLabel(view, q.points)}</span></li>)}</ul>
           )}
           {!view.intermission && <div className="row">
-            {item.video && !view.video && !view.intermission && (view.roundType === 'journey' ? ['revealed'] : ['roundIntro', 'playing', 'revealed']).includes(view.phase) && (
+            {!view.thread?.step && item.video && !view.video && !view.intermission && (view.roundType === 'journey' ? ['revealed'] : ['roundIntro', 'playing', 'revealed']).includes(view.phase) && (
               <button className="btn btn-quiet" onClick={() => act({ type: 'showVideo' })}>Visa video</button>
             )}
             {view.video && <button className="btn" onClick={() => act({ type: 'closeVideo' })}>Stäng video</button>}
@@ -353,7 +364,7 @@ export default function Host() {
 
       {!view.intermission && ((view.phase === 'playing' && view.roundType !== 'intro' && !((view.roundType === 'journey' || view.roundType === 'snippet') && onLastClue(view))) || view.phase === 'answering') && (
         <div className="row host-secondary">
-          {view.phase === 'playing' && view.roundType !== 'final' && !view.answersOpened && (
+          {view.phase === 'playing' && view.roundType !== 'final' && !view.answersOpened && !view.thread?.step && (
             <button className={`btn btn-quiet${confirmSkip ? ' btn-wrong' : ''}`} onClick={() => {
               // Resan och steg-intro: att hoppa över ledtrådar kan kosta ett lag chansen, så det kräver två tryck.
               if (skipLabel(view) && !confirmSkip) { setConfirmSkip(true); return; }
@@ -361,7 +372,7 @@ export default function Host() {
             }}>{confirmSkip ? skipLabel(view) : 'Visa facit direkt'}</button>
           )}
           {/* Film och låttext: där är det huvudknappen som stänger svaren. */}
-          {view.phase === 'answering' && !answersFirst(view.roundType) && view.roundType !== 'questions' && view.roundType !== 'nearYear' && view.roundType !== 'timeline' && (
+          {view.phase === 'answering' && !view.thread?.step && !answersFirst(view.roundType) && view.roundType !== 'questions' && view.roundType !== 'nearYear' && view.roundType !== 'timeline' && (
             // Samma dubbeltryck som huvudknappen när lag inte är klara (K10).
             <button className={`btn btn-quiet${confirmClose ? ' btn-wrong' : ''}`} onClick={() => {
               if (stillWaiting(view).length > 0 && !confirmClose) { setConfirmClose(true); return; }

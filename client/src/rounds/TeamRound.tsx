@@ -23,6 +23,7 @@ export const RULE_TEXT: Record<string, string> = {
   journey: 'Ledtrådar en i taget, svåraste först. Bromsa när ni vet – ju tidigare, desto fler poäng. Bara en gissning.',
   final: 'Ni ser kategorin nu – satsa innan quizmastern visar frågan.',
   snippet: 'Låten spelas i allt längre klipp. Skriv titeln så tidigt ni vågar – ju kortare klipp, desto fler poäng. Ni har bara en gissning per låt.',
+  thread: 'Skriv vad varje låt heter. Låtarna hänger på en röd tråd: lista ut vad de har gemensamt så får ni en bonus. Tråden får ni gissa när ni vill.',
   sack: 'Frågorna blir svårare och potten i säcken växer. Efter varje rätt svar väljer ni: stanna och ta hem potten, eller fortsätta. Ett fel svar tömmer säcken.',
 };
 
@@ -51,7 +52,7 @@ export function TeamRound({ view, act, secondsLeft }: { view: TeamView; act: Act
     );
   }
   if (t === 'questions') return <section className="answer"><SongPhone view={view} />{head}<ChoiceAnswers view={view} act={act} /></section>;
-  if (t === 'lyrics' || t === 'film' || t === 'final') return <section className="answer">{head}<TextAnswers view={view} act={act} /></section>;
+  if (t === 'lyrics' || t === 'film' || t === 'final' || t === 'thread') return <section className="answer">{head}<TextAnswers view={view} act={act} /></section>;
   if (t === 'timeline') return <section className="answer">{head}<TimelinePlacer view={view} act={act} /></section>;
   return null;
 }
@@ -235,6 +236,10 @@ export function TeamReveal({ view, act }: { view: TeamView; act?: Act }) {
     const g = view.myClueGuess;
     line = !g ? 'Ni gissade inte på det här resmålet.'
       : `Ni drog i bromsen på ledtråd ${g.step + 1} (${clueStepPoints(view, g.step)} p) och gissade ${g.text}.`;
+  }
+  else if (t === 'thread') {
+    const mine = view.questions?.[0] && view.myTexts?.[view.questions[0].id];
+    line = mine ? `Ni skrev ${mine}.` : 'Ni hann inte svara.';
   }
   else line = (view.questions ?? []).map(q => `${q.text} ${r.questionAnswers?.[q.id] ?? ''}`).join(' · ');
   // Ordet i guldet: "Rätt!" bara när det verkligen var rätt.

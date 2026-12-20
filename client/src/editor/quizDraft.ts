@@ -20,6 +20,8 @@ export interface DraftItem {
   accept?: string[];
   /** Gissa filmen: den valda låtens namn (etikett i editorn) */
   song?: string;
+  /** Röda tråden: ordet i titeln eller artisten som avslöjar tråden (valfritt) */
+  threadWord?: string;
 }
 export type DraftSettings = Record<string, number | boolean | number[] | NearStep[]>;
 export interface DraftRound {
@@ -27,6 +29,9 @@ export interface DraftRound {
   settings?: DraftSettings;
   /** Finalen: kategorin lagen satsar på */
   category?: string;
+  /** Röda tråden: vad låtarna har gemensamt, och andra svar som också godkänns */
+  thread?: string;
+  threadAccept?: string[];
   /** Paus med ställning (och Grinchen) innan rundan börjar */
   pauseBefore?: boolean;
 }
@@ -78,7 +83,7 @@ export function addSackQuestion<R extends { items: DraftItem[] }>(round: R): R {
 }
 
 /** Rundtyperna i editorns ordning. */
-export const TYPE_ORDER = ['intro', 'nearYear', 'questions', 'lyrics', 'film', 'timeline', 'journey', 'sack', 'snippet', 'final'] as const;
+export const TYPE_ORDER = ['intro', 'nearYear', 'questions', 'lyrics', 'film', 'timeline', 'journey', 'sack', 'snippet', 'thread', 'final'] as const;
 
 /** Typerna en runda kan få: finalen bara för sista rundan (eller om den redan är final). */
 export function typeOptions(isLast: boolean, current: string): string[] {

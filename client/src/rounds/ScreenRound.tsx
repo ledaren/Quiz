@@ -14,6 +14,7 @@ import { JourneyMap } from './JourneyMap';
 import { RevealScene } from './ResultBoard';
 import { SackScreen, useSackChoiceLeft } from './Sack';
 import { SnippetScreen } from './Snippet';
+import { ThreadSong, ThreadSongFacit } from './Thread';
 import { lastFinalAnswer } from '../sfx';
 
 const nameOf = (v: PublicView, id: string) => v.teams.find(t => t.id === id);
@@ -103,6 +104,7 @@ export function ScreenPlaying({ view }: { view: PublicView }) {
       </div>
     );
   }
+  if (t === 'thread' && (view.phase === 'playing' || view.phase === 'answering') && view.thread) return <ThreadSong view={view} eq={<Eq small />} answered={<Answered view={view} />} />;
   if (t === 'snippet' && view.phase === 'playing') return <SnippetScreen view={view} eq={<Eq small />} answered={<Answered view={view} ids={view.clueGuessedTeamIds} />} />;
   if (t === 'journey' && view.phase === 'playing') {
     const lines = view.clues ?? [];
@@ -170,6 +172,7 @@ export function ScreenReveal({ view }: { view: PublicView }) {
   if (t === 'sack') return <SackFacit view={view} />;
   if (t === 'nearYear') return <RevealScene view={view}><YearLine view={view} /></RevealScene>;
   if (t === 'timeline') return <TimelineFacit view={view} />;
+  if (t === 'thread' && view.thread) return <ThreadSongFacit view={view} />;
   if (t === 'journey') {
     // Bara sista ledtråden: alla fem på en gång hann ingen läsa, och de gjorde lagens svar små.
     const clues = view.clues ?? [];

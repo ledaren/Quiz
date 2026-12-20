@@ -20,6 +20,9 @@ describe('waitText', () => {
   it('the final reveal happens on the TV', () => {
     expect(waitText({ phase: 'revealed', roundType: 'final', itemNo: 1, itemCount: 1 })).toEqual({ title: 'Finalen', text: 'Titta på TV:n – vi avslöjar lag för lag' });
   });
+  it('a thread song waits like the other text rounds', () => {
+    expect(waitText({ phase: 'playing', roundType: 'thread', itemNo: 2, itemCount: 5 })).toEqual({ title: 'Låt 2 av 5', text: 'Lyssna – snart får ni svara.' });
+  });
   it('while others answer', () => {
     expect(waitText({ phase: 'answering', roundType: 'nearYear', itemNo: 2, itemCount: 3 })).toEqual({ title: 'Låt 2 av 3', text: 'Väntar på de andra lagen.' });
   });

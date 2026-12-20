@@ -65,13 +65,36 @@ export function HostJudge({ view, act }: { view: HostView; act: Act }) {
       </section>
     );
   }
-  if ((t === 'lyrics' || t === 'film' || t === 'final') && view.item?.questions && Object.keys(view.texts).length > 0) {
+  if (view.thread?.step && view.threadKey) {
+    const { answer, guesses } = view.threadKey;
+    return (
+      <section className="panel">
+        <h2>Döm den röda tråden</h2>
+        <p><strong>Svar: {answer}</strong></p>
+        {view.thread.step === 'guess' && <p className="muted">Säkra träffar är redan godkända. En tråd kan sägas på många sätt: läs resten och döm.</p>}
+        <ul className="judge-list">
+          {view.teams.map(team => {
+            const g = guesses[team.id];
+            return (
+              <li key={team.id}>
+                <span className="judge-team">{team.name}</span>
+                <span className={`judge-answer${g ? '' : ' muted'}`}>{g?.text ?? (view.phase === 'answering' ? 'Har inte gissat än' : 'Ingen gissning')}</span>
+                {g && <VerdictButtons half={false} value={g.verdict} onPick={v => act({ type: 'judgeThread', teamId: team.id, correct: v === 'right' })} />}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    );
+  }
+  if ((t === 'lyrics' || t === 'film' || t === 'final' || t === 'thread') && view.item?.questions && Object.keys(view.texts).length > 0) {
     const suggested = Object.entries(view.suggestions ?? {}).flatMap(([teamId, qs]) => Object.entries(qs).map(([questionId, verdict]) => ({ teamId, questionId, verdict })));
     return (
       <section className="panel">
         <h2>Svar</h2>
         {t === 'final' && judgingOpen(t, view.phase) && <p className="muted">Svaren rättas automatiskt mot facit{view.item.accept?.length ? ` (och ${view.item.accept.join(', ')})` : ''}; småfel i stavningen räknas som rätt. Ändra det som inte stämmer innan du avslöjar.</p>}
         {t === 'film' && judgingOpen(t, view.phase) && <p className="muted">Svaren rättas automatiskt mot filmens namn{view.item.accept?.length ? ` (och ${view.item.accept.join(', ')})` : ''}; småfel i stavningen räknas som rätt. Ändra det som inte stämmer.</p>}
+        {t === 'thread' && judgingOpen(t, view.phase) && <p className="muted">Svaren rättas automatiskt mot titeln{view.item.accept?.length ? ` (och ${view.item.accept.join(', ')})` : ''}; småfel i stavningen räknas som rätt. Ändra det som inte stämmer.</p>}
         {suggested.length > 0 && judgingOpen(t, view.phase) && <>
           <p className="muted">Förslagen jämför orden med facit; småfel i stavningen räknas som rätt.{t === 'lyrics' ? ' Ord som inte står i facit är markerade.' : ''} Ändra det som inte stämmer.</p>
           <button type="button" className="btn" onClick={() => suggested.forEach(x => act({ type: 'judgeText', ...x }))}>Godkänn förslagen ({suggested.length})</button>
@@ -88,7 +111,7 @@ export function HostJudge({ view, act }: { view: HostView; act: Act }) {
                     ? diffWords(q.answer, view.texts[team.id][q.id]).map((w, i) => w.off ? <mark key={i} className="word-off">{w.text}</mark> : <span key={i}>{w.text}</span>)
                     : view.texts[team.id][q.id] || '–'}</span>
                   {judgingOpen(t, view.phase)
-                    ? <VerdictButtons half={t !== 'final'} value={view.judgments[team.id]?.[q.id]} suggested={view.suggestions?.[team.id]?.[q.id]} onPick={verdict => act({ type: 'judgeText', teamId: team.id, questionId: q.id, verdict })} />
+                    ? <VerdictButtons half={t !== 'final' && t !== 'thread'} value={view.judgments[team.id]?.[q.id]} suggested={view.suggestions?.[team.id]?.[q.id]} onPick={verdict => act({ type: 'judgeText', teamId: team.id, questionId: q.id, verdict })} />
                     : <span className={`verdict verdict-${view.judgments[team.id]?.[q.id] ?? 'wrong'} on`}>{view.judgments[team.id]?.[q.id] === 'right' ? 'Rätt' : 'Fel'}</span>}
                 </li>
               ))}
@@ -140,9 +163,9 @@ export function teamAnswerText(view: HostView, teamId: string): string {
       return p ? `${a} (+${p})` : String(a);
     }
     // Fritext: ✎ skrivit (sparat) eller ✓ klara (tryckt Vi är klara), samma ord som TV:n och stängknappen.
-    case 'lyrics': case 'film': case 'final':
+    case 'lyrics': case 'film': case 'final': case 'thread':
       if (view.phase === 'answering') return view.answeredTeamIds.includes(teamId) ? '✓ klara' : hasWritten(view, teamId) ? '✎ skrivit' : '…';
-      return view.texts[teamId] ? '✓' : '';
+      return (view.thread?.step ? view.threadKey?.guesses[teamId] : view.texts[teamId]) ? '✓' : '';
     case 'questions': case 'sack': return view.texts[teamId] ? '✓' : view.phase === 'answering' ? '…' : '';
     case 'timeline': return view.placements[teamId] !== undefined ? '✓' : view.phase === 'answering' ? '…' : '';
     case 'journey': case 'snippet': return view.allClueGuesses[teamId] ? '✓' : '';

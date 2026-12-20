@@ -8,6 +8,7 @@ import { journeyRules } from './journey';
 import { finalRules } from './final';
 import { sackRules } from './sack';
 import { snippetRules } from './snippet';
+import { threadRules } from './thread';
 
 export * from './common';
 export { MIN_YEAR, MAX_YEAR } from './nearYear';
@@ -16,6 +17,7 @@ export { cluePointsAt } from './journey';
 export { allJudged } from './final';
 export { sackValueAt, inSack, stampSackChoice, SACK_CHOICE_MS } from './sack';
 export { snippetStepCount } from './snippet';
+export { endThread, keepThreadGuesses, revealThread, startThreadStep, THREAD_MS, threadJudged } from './thread';
 
 export const RULES: Record<RoundType, RoundRules> = {
   intro: introRules,
@@ -28,4 +30,5 @@ export const RULES: Record<RoundType, RoundRules> = {
   final: finalRules,
   sack: sackRules,
   snippet: snippetRules,
+  thread: threadRules,
 };

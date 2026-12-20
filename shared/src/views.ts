@@ -1,4 +1,4 @@
-import type { ClueGuess, Ending, GameState, Item, NearStep, Phase, Powerups, RoundType, Team, Verdict } from './types';
+import type { ClueGuess, Ending, GameState, Item, NearStep, Phase, Powerups, Round, RoundType, Team, ThreadGuess, Verdict } from './types';
 import { cluePointsAt, currentItem } from './game';
 import { places } from './places';
 import { roundSay, scoringText } from './rules';
@@ -168,6 +168,8 @@ export interface PublicView {
   lineBefore?: string;
   /** finalen: kategorin, från rundintrot */
   category?: string;
+  /** thread: korten på tråden och, sist, trådens facit */
+  thread?: ThreadView;
   /** finalen: de lag som avslöjats hittills, i ordning */
   finalReveal?: FinalRevealRow[];
   /** finalen: rätt svar, när alla lag är avslöjade */
@@ -235,7 +237,21 @@ export interface FiftyHint {
   initials?: { title: string; words: number };
 }
 
+/** Röda tråden som alla ser den. Före facit finns bara låtarna som redan har avslöjats, aldrig vem som har gissat vad. */
+export interface ThreadView {
+  /** ett kort per låt; null tills låten har fått facit */
+  cards: ({ title: string; artist: string; word?: string } | null)[];
+  /** bonusen */
+  points: number;
+  /** steget efter sista låten */
+  step?: 'guess' | 'shown';
+  /** trådens facit: svaret, gissningarna och lagen som hade rätt */
+  reveal?: { answer: string; guesses: Record<string, string>; right: string[] };
+}
+
 export interface TeamView extends PublicView {
+  /** thread: lagets egen gissning på tråden */
+  myThread?: string;
   me: Team;
   myAnswer?: number;
   myTexts?: Record<string, string>;
@@ -271,6 +287,8 @@ export interface HostView extends PublicView {
   /** lyrics: förslag på dom för svar som inte är dömda än (ordjämförelse mot facit) */
   suggestions?: Record<string, Record<string, Verdict>>;
   placements: Record<string, number>;
+  /** thread: trådens svar och alla lags gissningar */
+  threadKey?: { answer: string; guesses: Record<string, ThreadGuess> };
   /** clues: alla lags gissningar på rebusen */
   allClueGuesses: Record<string, ClueGuess>;
   /** final: alla insatser för aktuell låt */
@@ -357,6 +375,7 @@ function endingView(s: GameState, e: Ending): EndingView {
 
 /** Lag som har lämnat något svar på aktuell låt, oavsett grentyp. */
 function answered(s: GameState): string[] {
+  if (s.threadStep) return [...(s.ready ?? [])];
   const rtype = s.quiz.rounds[s.roundIndex]?.type;
   if (rtype === 'questions' || rtype === 'sack') {
     const qid = currentItem(s)?.questions?.[s.questionNo ?? 0]?.id;
@@ -364,14 +383,14 @@ function answered(s: GameState): string[] {
     return Object.keys(s.texts).filter(t => qid !== undefined && s.texts[t][qid] !== undefined && (rtype !== 'sack' || s.sack?.[t]?.honorAt !== s.itemIndex));
   }
   // Fritext sparas medan laget skriver: laget är klart först när det trycker Vi är klara (eller när svaren har stängts).
-  if ((rtype === 'lyrics' || rtype === 'film' || rtype === 'final') && s.phase === 'answering') return [...(s.ready ?? [])].filter(t => s.texts[t]);
+  if ((rtype === 'lyrics' || rtype === 'film' || rtype === 'thread' || rtype === 'final') && s.phase === 'answering') return [...(s.ready ?? [])].filter(t => s.texts[t]);
   return [...new Set([...Object.keys(s.answers), ...Object.keys(s.texts), ...Object.keys(s.placements)])];
 }
 
 /** Grinchens stöld på aktuell låt, innan facit: bara Grinchen själv och quizmastern vet vilket lag den gäller. */
 function stealSecret(s: GameState): boolean {
   const st = s.grinch?.steal;
-  return !!st && st.round === s.roundIndex && st.item === s.itemIndex && s.phase !== 'revealed';
+  return !!st && st.round === s.roundIndex && st.item === s.itemIndex && s.phase !== 'revealed' && !s.threadStep;
 }
 
 /** secret: TV:ns och de andra lagens bild (hemlig stöld före facit, hemlig Grinch). Grinchen själv och quizmastern ser allt. */
@@ -458,6 +477,9 @@ export function publicView(s: GameState): PublicView {
   if (s.intermission && !g && (s.grinchShows ?? 0) > 0 && s.teams.length >= 2) v.grinchAway = round?.final ? 'final' : 'tied';
   if (g?.pending && s.intermission) v.grinchWaiting = true;
   if (type === 'final' && round?.category) v.category = round.category;
+  if (type === 'thread' && round && s.phase !== 'lobby' && s.phase !== 'finished') v.thread = threadView(s, round);
+  // Trådens sista steg gäller ingen låt: varken fråga eller låtfacit hör dit.
+  if (s.threadStep) return v;
   if (item?.questions) {
     v.questions = item.questions.map(q => ({ id: q.id, text: q.text, points: q.points, ...(type === 'questions' || type === 'sack' ? { choices: choicesFor(item.id, q) } : {}) }));
     if (type === 'questions') {
@@ -563,6 +585,23 @@ export function publicView(s: GameState): PublicView {
   return v;
 }
 
+/** Korten på tråden: låtar med facit, resten är tomma. Ordet som avslöjar tråden kommer först med trådens facit. */
+function threadView(s: GameState, round: Round): ThreadView {
+  const known = s.threadStep || s.phase === 'revealed' ? s.itemIndex + 1 : s.phase === 'roundIntro' ? 0 : s.itemIndex;
+  const shown = s.threadStep === 'shown';
+  const guesses = Object.entries(s.threadGuesses ?? {});
+  return {
+    cards: round.items.map((it, i) => (i < known ? { title: it.title, artist: it.artist, ...(shown && it.threadWord ? { word: it.threadWord } : {}) } : null)),
+    points: round.settings.threadPoints,
+    ...(s.threadStep ? { step: s.threadStep } : {}),
+    ...(shown ? { reveal: {
+      answer: round.thread ?? '',
+      guesses: Object.fromEntries(guesses.map(([t, g]) => [t, g.text])),
+      right: guesses.filter(([, g]) => g.verdict === 'right').map(([t]) => t),
+    } } : {}),
+  };
+}
+
 function fiftyHint(s: GameState): FiftyHint | undefined {
   const item = currentItem(s);
   const type = s.quiz.rounds[s.roundIndex]?.type;
@@ -582,7 +621,7 @@ function fiftyHint(s: GameState): FiftyHint | undefined {
     return { options };
   }
   if (type === 'nearYear' || type === 'timeline') return { decade: Math.floor(item.year / 10) * 10 };
-  if (type === 'intro' || type === 'snippet') {
+  if (type === 'intro' || type === 'snippet' || type === 'thread') {
     const title = item.title.trim();
     return { initials: { title: title.charAt(0).toUpperCase(), words: title.split(/\s+/).filter(Boolean).length } };
   }
@@ -606,6 +645,7 @@ export function teamView(s: GameState, teamId: string): TeamView {
     myAnswer: s.answers[teamId],
     myTexts: s.texts[teamId] && { ...s.texts[teamId] },
     myPlacement: s.placements[teamId],
+    ...(s.threadGuesses?.[teamId] ? { myThread: s.threadGuesses[teamId].text } : {}),
     // Domen syns i mobilen först vid facit, som för alla andra.
     ...(myClue ? { myClueGuess: s.phase === 'revealed' ? { ...myClue } : { text: myClue.text, step: myClue.step } } : {}),
     myFifty: s.fifty.includes(teamId) ? fiftyHint(s) : undefined,
@@ -654,6 +694,7 @@ export function hostView(s: GameState): HostView {
     judgments: structuredClone(s.judgments),
     ...(s.quiz.rounds[s.roundIndex]?.type === 'lyrics' ? { suggestions: lyricSuggestions(s) } : {}),
     placements: { ...s.placements },
+    ...(s.quiz.rounds[s.roundIndex]?.thread ? { threadKey: { answer: s.quiz.rounds[s.roundIndex].thread!, guesses: structuredClone(s.threadGuesses ?? {}) } } : {}),
     allClueGuesses: structuredClone(s.clueGuesses ?? {}),
     wagers: { ...s.wagers },
     canUndo: !!s.undo,

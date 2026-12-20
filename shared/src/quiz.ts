@@ -1,7 +1,7 @@
 import { youtubeId } from './youtube';
 import { POWERUP_KINDS, type Item, type JourneyStep, type NearStep, type Powerups, type Question, type Quiz, type Round, type RoundType } from './types';
 
-const ROUND_TYPES: RoundType[] = ['intro', 'questions', 'lyrics', 'timeline', 'film', 'nearYear', 'journey', 'final', 'sack', 'snippet'];
+const ROUND_TYPES: RoundType[] = ['intro', 'questions', 'lyrics', 'timeline', 'film', 'nearYear', 'journey', 'final', 'sack', 'snippet', 'thread'];
 const CATEGORY_MAX_LEN = 80;
 export const DEFAULT_CLUE_POINTS = [10, 8, 6, 4, 2];
 export const DEFAULT_SACK_POINTS = [1, 2, 3, 4, 5];
@@ -19,6 +19,9 @@ export const defaultQuestionPoints = (type: string) => (type === 'questions' ? 2
 export const DEFAULT_CARD_POINTS = 3;
 
 export const LYRICS_DEFAULT_QUESTION = 'Hur fortsätter texten?';
+export const THREAD_QUESTION = 'Vilken låt är det?';
+export const DEFAULT_THREAD_POINTS = 3;
+const THREAD_MAX_LEN = 80;
 export const FILM_DEFAULT_QUESTION = 'Vilken film?';
 /** Bild sparad på servern. */
 export const IMAGE_PATH = /^\/media\/[a-f0-9]{64}\.(jpg|png|webp|gif)$/;
@@ -114,7 +117,6 @@ function sliderRange(s: Record<string, unknown>, items: Item[], where: string, c
 /** Rundtyper som har tagits bort, med vad som ersätter dem. */
 const REMOVED_TYPES: Record<string, string> = {
   year: 'Rundtypen Vilket år finns inte längre – använd Närmast året eller Tidslinjen.',
-  thread: 'Röda tråden finns inte längre – använd Vart är vi på väg.',
   clues: 'Ledtrådar finns inte längre – använd Vart är vi på väg.',
 };
 const FINAL_FLAG_REMOVED = 'final: true finns inte längre – lägg till en runda av typen Finalen sist.';
@@ -160,7 +162,12 @@ function validateSong(v: Record<string, unknown>, where: string, type: RoundType
     const ids = new Set(item.questions.map(q => q.id));
     if (ids.size !== item.questions.length) throw new Error(`${where}: två frågor har samma id`);
   }
-  if (type === 'snippet') addAccept(item, v.accept, where);
+  if (type === 'snippet' || type === 'thread') addAccept(item, v.accept, where);
+  if (type === 'thread' && typeof v.threadWord === 'string' && v.threadWord.trim()) {
+    const word = v.threadWord.trim();
+    if (!`${item.title}\n${item.artist}`.toLowerCase().includes(word.toLowerCase())) throw new Error(`${where}: ordet "${word}" finns varken i titeln eller artisten`);
+    item.threadWord = word;
+  }
   if (type === 'lyrics') {
     item.pauseMs = num(v.pauseMs, `${where}: paustid (pauseMs)`);
     if (item.pauseMs <= item.startMs) throw new Error(`${where}: pauseMs måste vara efter startMs`);
@@ -271,12 +278,16 @@ function validateSnippetPoints(v: unknown, where: string): number[] {
   return [...(v as number[])];
 }
 
-/** Steg-intro och filmrundan: andra titlar som också godkänns. */
+/** Steg-intro, Röda tråden och filmrundan: andra titlar som också godkänns. */
 function addAccept(item: Item, v: unknown, where: string) {
-  if (v === undefined) return;
-  if (!Array.isArray(v) || !v.every(a => typeof a === 'string')) throw new Error(`${where}: accept ska vara en lista med titlar`);
-  const accept = v.map(a => (a as string).trim()).filter(Boolean);
+  const accept = acceptList(v, where);
   if (accept.length) item.accept = accept;
+}
+
+function acceptList(v: unknown, where: string): string[] {
+  if (v === undefined) return [];
+  if (!Array.isArray(v) || !v.every(a => typeof a === 'string')) throw new Error(`${where}: accept ska vara en lista med titlar`);
+  return v.map(a => (a as string).trim()).filter(Boolean);
 }
 
 function validateFilm(v: Record<string, unknown>, where: string): Item {
@@ -313,6 +324,7 @@ function validateRound(v: unknown, idx: number, itemProblems?: string[]): Round 
   if (type === 'timeline' && v.items.length < 2) throw new Error(`${where}: tidslinjen behöver minst 2 låtar (första är startkortet)`);
   if (type === 'final' && v.items.length !== 1) throw new Error(`${where}: finalen har exakt en fråga – lägg den i ett enda item`);
   if (type === 'sack' && v.items.length < 2) throw new Error(`${where}: Tomtesäcken behöver minst två frågor`);
+  if (type === 'thread' && (v.items.length < 3 || v.items.length > 6)) throw new Error(`${where}: Röda tråden behöver 3–6 låtar`);
   if (type === 'journey' && v.items.length > 8) throw new Error(`${where}: Vart är vi på väg behöver 1–8 resmål`);
   const itemWord = type === 'journey' ? 'resmål' : type === 'film' ? 'film' : type === 'sack' ? 'fråga' : 'låt';
   const s = isObj(v.settings) ? v.settings : {};
@@ -341,12 +353,23 @@ function validateRound(v: unknown, idx: number, itemProblems?: string[]): Round 
       sackPoints: validateSackPoints(s.sackPoints, where),
       snippetSteps: validateSnippetSteps(s.snippetSteps, where),
       snippetPoints: validateSnippetPoints(s.snippetPoints, where),
+      threadPoints: nonNeg(s.threadPoints, `${where}: threadPoints`, DEFAULT_THREAD_POINTS),
     },
   };
   Object.assign(round.settings, sliderRange(s, round.items, where, type === 'nearYear'));
   if (v.pauseBefore !== undefined && typeof v.pauseBefore !== 'boolean') throw new Error(`${where}: pauseBefore ska vara true eller false`);
   // Före första rundan finns ingen ställning att visa.
   if (v.pauseBefore === true && idx > 0) round.pauseBefore = true;
+  if (type === 'thread') {
+    const thread = typeof v.thread === 'string' ? v.thread.trim() : '';
+    if (!thread) throw new Error(`${where}: den röda tråden (thread) saknas – vad har låtarna gemensamt?`);
+    if (thread.length > THREAD_MAX_LEN) throw new Error(`${where}: den röda tråden får vara högst ${THREAD_MAX_LEN} tecken`);
+    round.thread = thread;
+    const accept = acceptList(v.threadAccept, where);
+    if (accept.length) round.threadAccept = accept;
+    // Titeln är låtens fråga: svaren skrivs, rättas och döms som annan fritext.
+    for (const it of round.items) it.questions = [{ id: 'titel', text: THREAD_QUESTION, answer: it.title, points: round.settings.correctPoints }];
+  }
   if (type === 'final') {
     const category = typeof v.category === 'string' ? v.category.trim() : '';
     if (!category) throw new Error(`${where}: kategori (category) saknas`);

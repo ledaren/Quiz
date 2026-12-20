@@ -1,4 +1,4 @@
-export type RoundType = 'intro' | 'questions' | 'lyrics' | 'timeline' | 'film' | 'nearYear' | 'journey' | 'final' | 'sack' | 'snippet';
+export type RoundType = 'intro' | 'questions' | 'lyrics' | 'timeline' | 'film' | 'nearYear' | 'journey' | 'final' | 'sack' | 'snippet' | 'thread';
 
 export interface Question {
   id: string;
@@ -34,8 +34,10 @@ export interface Item {
   lineBefore?: string;
   /** Låt + följdfrågor / fortsätt texten. */
   questions?: Question[];
-  /** Steg-intro, Gissa filmen och Vart är vi på väg: andra svar som också godkänns (t.ex. svensk titel eller förkortning). */
+  /** Steg-intro, Röda tråden, Gissa filmen och Vart är vi på väg: andra svar som också godkänns (t.ex. svensk titel eller förkortning). */
   accept?: string[];
+  /** Röda tråden: ordet i titeln eller artisten som hör till tråden. Stryks under när tråden avslöjas. */
+  threadWord?: string;
   /** Gissa filmen: den valda låtens namn, bara som etikett i editorn. */
   song?: string;
   /** Vart är vi på väg: stegen som visas en i taget (title är resmålet). */
@@ -84,6 +86,8 @@ export interface RoundSettings {
   snippetSteps: number[];
   /** snippet: poäng per steg; steg n ger snippetPoints[min(n, längd-1)]. */
   snippetPoints: number[];
+  /** thread: bonusen för rätt röd tråd (varje låt ger correctPoints) */
+  threadPoints: number;
 }
 
 /** Inom `within` år från rätt år ger `points` poäng. */
@@ -99,6 +103,9 @@ export interface Round {
   final?: boolean;
   /** Finalen: kategorin lagen satsar på innan frågan visas. */
   category?: string;
+  /** Röda tråden: vad låtarna har gemensamt, och andra svar som också räknas. */
+  thread?: string;
+  threadAccept?: string[];
   /** Paus med ställning (och Grinchen) innan rundan börjar. Gäller inte första rundan. */
   pauseBefore?: boolean;
 }
@@ -184,6 +191,14 @@ export interface SackTeam {
   honorAt?: number;
 }
 
+/** Röda tråden: ett lags gissning på vad låtarna har gemensamt. Utan dom tills den är rättad. */
+export interface ThreadGuess {
+  text: string;
+  verdict?: 'right' | 'wrong';
+  /** domen kom från autorättningen */
+  auto?: boolean;
+}
+
 export interface GameState {
   code: string;
   quiz: Quiz;
@@ -191,6 +206,12 @@ export interface GameState {
   phase: Phase;
   roundIndex: number;
   itemIndex: number;
+  /** thread: lever genom rundan, teamId -> gissning på tråden */
+  threadGuesses?: Record<string, ThreadGuess>;
+  /** thread: steget efter sista låten. guess: sista chansen att gissa (fas answering) och domarna (fas playing) · shown: tråden är avslöjad */
+  threadStep?: 'guess' | 'shown';
+  /** thread: bonusen som delats ut för tråden */
+  threadAwards?: Record<string, number>;
   /** year: teamId -> år, för aktuell låt */
   answers: Record<string, number>;
   answersClosesAt?: number; // epoch ms
@@ -316,6 +337,8 @@ export type Action =
   | { type: 'nextEnding'; song?: boolean }
   | { type: 'guessClue'; teamId: string; text: string }
   | { type: 'judgeClue'; teamId: string; correct: boolean }
+  | { type: 'guessThread'; teamId: string; text: string; now: number; done?: boolean }
+  | { type: 'judgeThread'; teamId: string; correct: boolean }
   | { type: 'usePowerup'; teamId: string; kind: PowerupKind }
   | { type: 'placeWager'; teamId: string; amount: number }
   | { type: 'startIntermission'; now?: number }

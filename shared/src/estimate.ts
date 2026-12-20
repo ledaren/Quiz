@@ -1,5 +1,5 @@
 import {
-  DEFAULT_CARD_POINTS, DEFAULT_CLUE_POINTS, DEFAULT_NEAR_SCALE, DEFAULT_SACK_POINTS, DEFAULT_SNIPPET_POINTS,
+  DEFAULT_CARD_POINTS, DEFAULT_CLUE_POINTS, DEFAULT_NEAR_SCALE, DEFAULT_SACK_POINTS, DEFAULT_SNIPPET_POINTS, DEFAULT_THREAD_POINTS,
   defaultAnswerSeconds, defaultQuestionPoints,
 } from './quiz';
 import { sackValueAt } from './rounds';
@@ -28,7 +28,7 @@ export interface RoundEstimate {
  * exakt år är sällsynt, introt är en kapplöpning där bara ett lag får poäng per låt (ett bra lag tar ungefär var tredje), och 10 p på resan ska vara svårt.
  */
 export const TYPICAL_SHARE: Record<string, number> = {
-  intro: 0.3, nearYear: 0.45, sack: 0.4, snippet: 0.6, questions: 0.6, lyrics: 0.65, film: 0.65, timeline: 0.65, journey: 0.5,
+  intro: 0.3, nearYear: 0.45, sack: 0.4, snippet: 0.6, questions: 0.6, lyrics: 0.65, film: 0.65, thread: 0.6, timeline: 0.65, journey: 0.5,
 };
 /** Målet: ungefär lika många poäng per minut i alla rundor. Utanför det här spannet sticker rundan ut. */
 export const PACE_RANGE = { min: 1.2, max: 3 } as const;
@@ -87,6 +87,11 @@ export function estimateRound(r: RoundLike): RoundEstimate {
     case 'lyrics':
       seconds = per(it => num(it.pauseMs, 30_000) / 1000 + answer + 30);
       maxPoints = r.items.reduce((t, it) => t + qPoints(r, it), 0);
+      break;
+    case 'thread':
+      // Sist kommer sista chansen på tråden, domarna och trådens facit.
+      seconds = n * (answer + 25) + 60;
+      maxPoints = n * num(s.correctPoints, 3) + num(s.threadPoints, DEFAULT_THREAD_POINTS);
       break;
     case 'film':
       seconds = n * (answer + 30);

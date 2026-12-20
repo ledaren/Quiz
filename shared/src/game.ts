@@ -1,6 +1,6 @@
 import { POWERUP_KINDS, type Action, type GameState, type Powerups, type Quiz } from './types';
 import { validateQuiz } from './quiz';
-import { allJudged, currentItem, currentRound, GameError, jokerFactor, LATE_TEXT_MS, refundNextJoker, requirePhase, requireTeam, resetItemState, RULES, inSack } from './rounds';
+import { allJudged, currentItem, currentRound, GameError, jokerFactor, LATE_TEXT_MS, refundNextJoker, requirePhase, requireTeam, resetItemState, RULES, inSack, endThread, keepThreadGuesses, revealThread, startThreadStep } from './rounds';
 import { everyoneAnswered } from './rounds/questions';
 import { maxWager } from './rounds/final';
 import { handlePowerup } from './powerups';
@@ -9,14 +9,14 @@ import { youtubeId } from './youtube';
 import { endingDone, lastFinalTeam, nextEnding } from './ending';
 import { grinchSteal, pickGrinch, settleGrinch, showGrinch } from './grinch';
 
-export { GameError, currentItem, MIN_YEAR, MAX_YEAR, cluePointsAt, snippetStepCount, stampSackChoice, SACK_CHOICE_MS } from './rounds';
+export { GameError, currentItem, MIN_YEAR, MAX_YEAR, cluePointsAt, snippetStepCount, stampSackChoice, SACK_CHOICE_MS, THREAD_MS } from './rounds';
 export const MAX_TEAMS = 5;
 export { grinchCandidate } from './grinch';
 /** Det enda som går medan pausen pågår. */
 const INTERMISSION_ACTIONS = new Set<Action['type']>(['endIntermission', 'revealGrinch', 'adjustScore', 'join', 'setConnected', 'closeVideo', 'setSfx', 'undo']);
 /** Quizmasterns spelsteg som Ångra kan ta tillbaka. */
 const UNDOABLE = new Set<Action['type']>(['startRound', 'play', 'openAnswers', 'closeAnswers', 'reveal', 'next', 'adjustScore',
-  'judgeBuzz', 'judgeText', 'nextClue', 'judgeClue', 'startIntermission', 'endIntermission', 'revealGrinch', 'revealFinalTeam', 'nextEnding', 'showAnswer', 'nextQuestion']);
+  'judgeBuzz', 'judgeText', 'nextClue', 'judgeClue', 'judgeThread', 'startIntermission', 'endIntermission', 'revealGrinch', 'revealFinalTeam', 'nextEnding', 'showAnswer', 'nextQuestion']);
 /** Spelsteg som stänger en video som visas. */
 const CLEARS_VIDEO = new Set<Action['type']>(['play', 'openAnswers', 'nextQuestion', 'reveal', 'next', 'startIntermission', 'startRound']);
 
@@ -92,6 +92,7 @@ function beginRound(s: GameState) {
   s.itemIndex = 0;
   s.timelines = {};
   s.jokers = [];
+  endThread(s);
   resetItemState(s);
   rulesFor(s).onRoundStart?.(s);
 }
@@ -113,7 +114,7 @@ function undoLast(s: GameState, now: number): GameState {
   }
   const r = structuredClone(s.undo);
   // När quizet är slut är låtens svar och insatser redan rensade: då gäller de sparade.
-  if (s.undoOf !== 'openAnswers' && s.phase !== 'finished' && r.roundIndex === s.roundIndex && r.itemIndex === s.itemIndex) {
+  if (s.undoOf !== 'openAnswers' && s.phase !== 'finished' && !s.threadStep === !r.threadStep && r.roundIndex === s.roundIndex && r.itemIndex === s.itemIndex) {
     // Samma låt: lagens egna svar och power-ups efter steget står kvar. Bara "Öppna för svar" tar dem med sig.
     Object.assign(r, structuredClone({
       answers: s.answers, texts: s.texts, placements: s.placements, wagers: s.wagers,
@@ -126,6 +127,9 @@ function undoLast(s: GameState, now: number): GameState {
     // Grinchens stöld är lagets eget val, som svaren.
     if (r.grinch && s.grinch?.steal && r.grinch.teamId === s.grinch.teamId && !r.grinch.pending) r.grinch.steal = { ...s.grinch.steal };
   }
+  if (r.roundIndex === s.roundIndex) keepThreadGuesses(r, s);
+  // Trådens sista steg: lag som tryckt Klar är fortfarande klara.
+  if (s.threadStep && r.threadStep) r.ready = s.ready;
   r.sfx = s.sfx;
   // Quizet ändras bara när quizmastern väljer väntemusik; det valet ska inte ångras på köpet.
   r.quiz = s.quiz;
@@ -237,11 +241,11 @@ function openAnswers(s: GameState, now: number) {
   s.answersClosesAt = now + currentRound(s)!.settings.answerSeconds * 1000;
 }
 
-/** Närmast året, Tidslinjen, Låt + följdfrågor, Gissa filmen och Tomtesäcken: svaren (första frågan) öppnas när låten (frågan, bilden) börjar, så att lagen kan gissa medan de lyssnar. Kräver serverns klocka (now). */
+/** Närmast året, Tidslinjen, Låt + följdfrågor, Gissa filmen, Röda tråden och Tomtesäcken: svaren (första frågan) öppnas när låten (frågan, bilden) börjar, så att lagen kan gissa medan de lyssnar. Kräver serverns klocka (now). */
 function openOnPlay(s: GameState, now: number | undefined) {
   const round = currentRound(s);
   if (now === undefined) return;
-  if (round?.type !== 'sack' && !((round?.type === 'nearYear' || round?.type === 'timeline' || round?.type === 'questions' || round?.type === 'film') && round.settings.openOnPlay)) return;
+  if (round?.type !== 'sack' && !((round?.type === 'nearYear' || round?.type === 'timeline' || round?.type === 'questions' || round?.type === 'film' || round?.type === 'thread') && round.settings.openOnPlay)) return;
   openAnswers(s, now);
   if (round?.type === 'questions') {
     // Låten presenteras först. Svarstiden räknas från att frågan syns.
@@ -401,7 +405,8 @@ function reduce(prev: GameState, a: Action): GameState {
     case 'reveal':
       // Introt: en buzz som väntar på dom avgörs med Rätt eller Fel, inte med facit.
       requirePhase(s, 'playing', 'answering');
-      doReveal(s);
+      if (s.threadStep) revealThread(s);
+      else doReveal(s);
       return s;
     case 'revealFinalTeam':
       requirePhase(s, 'revealed');
@@ -437,6 +442,12 @@ function reduce(prev: GameState, a: Action): GameState {
       for (const t of [...(s.nextJokers ?? [])]) if (!goesOn || (round.type === 'sack' && !inSack(s, t))) refundNextJoker(s, t);
       s.jokers = s.nextJokers ?? [];
       delete s.nextJokers;
+      // Röda tråden: efter sista låten får lagen en sista chans på tråden.
+      if (round.type === 'thread' && !goesOn && !s.threadStep) {
+        startThreadStep(s, a.now);
+        return s;
+      }
+      if (!goesOn) endThread(s);
       if (goesOn) {
         s.itemIndex++;
         s.phase = 'playing';

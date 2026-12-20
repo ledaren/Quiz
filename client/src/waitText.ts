@@ -1,7 +1,7 @@
 import type { PublicView } from '@julquiz/shared';
 import { itemLabel } from './taskText';
 
-const ANSWER_LATER = new Set(['nearYear', 'questions', 'lyrics', 'timeline']);
+const ANSWER_LATER = new Set(['nearYear', 'questions', 'lyrics', 'timeline', 'thread']);
 
 /** Vänteskärmen i mobilen: var i rundan man är och vad som händer snart. */
 export function waitText(v: Pick<PublicView, 'phase' | 'roundType' | 'itemNo' | 'itemCount'> & { answersOpened?: boolean }): { title: string; text: string } {

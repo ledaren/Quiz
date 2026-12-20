@@ -4,6 +4,7 @@ import { call, socket, useOnConnect, useView } from '../socket';
 import { colorHex, Qr, reducedMotion, teamLabel, useJoinBase, useSecondsLeft } from '../shared-ui';
 import { useSongIntro } from '../rounds/choices';
 import { Answered, FinalReveal, ScreenPlaying, ScreenReveal, SongIntro, WrongBuzzFlash } from '../rounds/ScreenRound';
+import { ThreadFinal } from '../rounds/Thread';
 import { TimelineGuesses } from '../rounds/Timeline';
 import { RULE_TEXT } from '../rounds/TeamRound';
 import { ScreenEffect } from '../rounds/Powerups';
@@ -14,7 +15,7 @@ import { Standings } from '../components/Standings';
 import { YouTubeOverlay } from '../components/YouTubeOverlay';
 import { Festive, Garland } from '../components/Festive';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { AFTER_DRUMROLL, alreadyDecided, awaitingWinner, createSfx, duelStart, holdCancelled, sfxCues, standingsStart, tickCue } from '../sfx';
+import { AFTER_DRUMROLL, alreadyDecided, awaitingWinner, createSfx, duelStart, holdCancelled, sfxCues, someoneScored, standingsStart, tickCue } from '../sfx';
 import { itemLabel, jokerHint, taskText } from '../taskText';
 import { festive } from '../festive';
 import { fitZoom } from '../fitZoom';
@@ -34,7 +35,7 @@ function StageHead({ view, secondsLeft }: { view: PublicView; secondsLeft?: numb
       <span className="stage-round">{view.final ? (/^final/i.test(view.roundTitle ?? '') ? '' : 'FINAL') : `Runda ${view.roundNo} av ${view.roundCount}`}<b>{view.roundTitle}</b></span>
       <span className="stage-right">
         {view.phase === 'answering' && secondsLeft !== undefined && <span className={`stage-clock${secondsLeft <= 5 ? ' clock-hot' : ''}`} role="timer" aria-label={`${secondsLeft} sekunder kvar`}>⏱ {secondsLeft} s</span>}
-        {view.roundType !== 'final' && <span className="stage-item">{itemLabel(view)}</span>}
+        {view.roundType !== 'final' && <span className="stage-item">{view.thread?.step ? 'Bonus' : itemLabel(view)}</span>}
       </span>
     </header>
   );
@@ -222,7 +223,7 @@ export default function Screen() {
         if (!cur) return;
         const then = (ms: number, f: () => void) => beatTimers.current.push(setTimeout(f, ms));
         sfx.play('cymbal', cur.sfx);
-        const result = () => { const now = still(); if (now && now.roundType !== 'final') sfx.play(now.reveal?.winners.length ? 'tada' : 'nobody', now.sfx); };
+        const result = () => { const now = still(); if (now && now.roundType !== 'final') sfx.play(someoneScored(now) ? 'tada' : 'nobody', now.sfx); };
         if (judged) then(judged, result);
         else result();
         // Räknas om här: en dom kan ha ändrats medan virveln gick.
@@ -330,16 +331,16 @@ export default function Screen() {
   // Tidslinjen: under trumvirveln ser alla var lagen lade låten.
   const hold = holding && view.phase === 'revealed' && (view.roundType === 'timeline' ? <TimelineGuesses view={view} /> :
     <div className="screen-center reveal-hold" role="status">
-      <p className="screen-kicker">{view.roundType === 'final' ? 'Nu avgörs finalen…' : 'Och svaret är…'}</p>
+      <p className="screen-kicker">{view.roundType === 'final' ? 'Nu avgörs finalen…' : view.thread?.step ? 'Den röda tråden är…' : 'Och svaret är…'}</p>
       <div className="drum" aria-hidden />
     </div>
   );
-  const special = hold || (songIntro ? <SongIntro view={view} /> : view.roundType === 'final' && view.phase === 'revealed' ? <FinalReveal view={view} />
+  const special = hold || (view.thread?.step ? <ThreadFinal view={view} answered={<Answered view={view} />} /> : songIntro ? <SongIntro view={view} /> : view.roundType === 'final' && view.phase === 'revealed' ? <FinalReveal view={view} />
     : view.phase === 'revealed' && view.reveal ? ScreenReveal({ view })
     : ScreenPlaying({ view }));
   const task = taskText(view);
   // Varje ny scen tonar in; en ny ledtråd i samma resmål är inte en ny scen.
-  const scene = `${view.phase}-${view.roundNo}-${view.itemNo}-${hold ? 'hold' : songIntro ? 'song' : ''}`;
+  const scene = `${view.thread?.step === 'guess' ? 'thread' : view.phase}-${view.roundNo}-${view.itemNo}-${view.thread?.step ?? ''}-${hold ? 'hold' : songIntro ? 'song' : ''}`;
 
   return (
     <main className="screen">

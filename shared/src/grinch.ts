@@ -91,6 +91,7 @@ function stealBlocked(s: GameState): string | undefined {
   if (g.steal) return 'Ni har redan stulit en gång';
   if (currentRound(s)?.final) return 'Grinchen stjäl inte i finalen';
   if (s.intermission) return 'Pausen pågår';
+  if (s.threadStep) return 'Grinchen stjäl inte den röda tråden';
   if (!['roundIntro', 'playing', 'answering'].includes(s.phase)) return `Går inte just nu (fas: ${s.phase})`;
   // Flervalet: när första svaret visats vet alla vem som kan.
   if (currentRound(s)?.type === 'questions' && ((s.questionNo ?? 0) > 0 || s.questionShown)) return 'Stöld väljs innan låtens första svar visas';
@@ -131,7 +132,7 @@ function itemPoints(s: GameState): Record<string, number> {
  */
 export function settleGrinch(s: GameState) {
   const g = s.grinch;
-  if (s.phase !== 'revealed' || !g || g.pending || currentRound(s)?.final) return;
+  if (s.phase !== 'revealed' || s.threadStep || !g || g.pending || currentRound(s)?.final) return;
   const at = here(s);
   if (same(g.after, at)) return;
   const had = s.grinchResult;

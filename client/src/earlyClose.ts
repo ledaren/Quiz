@@ -12,11 +12,11 @@ export function stillWaiting(v: HostView): string[] {
     .map(t => t.id);
 }
 
-/** Fritext (Fortsätt texten, Gissa filmen, finalen): laget är klart först när det trycker Vi är klara, men det som skrivits sparas. */
-export const freeText = (t: HostView['roundType']) => t === 'lyrics' || t === 'film' || t === 'final';
+/** Fritext (Fortsätt texten, Gissa filmen, Röda tråden, finalen): laget är klart först när det trycker Vi är klara, men det som skrivits sparas. */
+export const freeText = (t: HostView['roundType']) => t === 'lyrics' || t === 'film' || t === 'final' || t === 'thread';
 
 /** Har laget skrivit något (sparat, men kanske inte tryckt Klara)? */
-export const hasWritten = (v: Pick<HostView, 'texts'>, teamId: string) => Object.values(v.texts?.[teamId] ?? {}).some(x => x.trim() !== '');
+export const hasWritten = (v: Pick<HostView, 'texts'> & Partial<Pick<HostView, 'thread' | 'threadKey'>>, teamId: string) => v.thread?.step ? !!v.threadKey?.guesses[teamId] : Object.values(v.texts?.[teamId] ?? {}).some(x => x.trim() !== '');
 
 /**
  * Texten på bekräftelseknappen när quizmastern vill stänga innan alla är klara. I fritext skiljer den på lag som

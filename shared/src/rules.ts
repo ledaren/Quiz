@@ -26,6 +26,7 @@ export function scoringText(r: Round): string {
       // Regeltexten säger redan att man väljer av fyra alternativ.
       return r.type === 'questions' ? `${right}${full}` : `${right} · Halvrätt: halva poängen`;
     }
+    case 'thread': return `Rätt låt: ${s.correctPoints} p${s.threadPoints > 0 ? ` · Den röda tråden: +${s.threadPoints} p` : ''}`;
     case 'timeline': return `Rätt plats: ${s.cardPoints} p`;
     case 'journey': {
       const n = Math.max(...r.items.map(i => i.steps?.length ?? 0), 1);
@@ -78,6 +79,8 @@ export function roundSay(r: Round): string {
       return `Historien bakom låten! Ni får se vilken låt som spelas, och sedan kommer frågor om den i mobilen, en i taget. Välj ett av fyra svar.${full ? ' Alla rätt på en låt ger bonus.' : ''}`;
     }
     case 'lyrics': return 'Sjung med! Musiken tystnar mitt i en rad – skriv hur den fortsätter. Halvrätt ger halva poängen.';
+    case 'thread': return `Röda tråden! Skriv vilken låt ni hör – ${pts(s.correctPoints)} för varje. Men låtarna har också något gemensamt. `
+      + `Kommer ni på vad, skriv det i den röda rutan${s.threadPoints > 0 ? ` så får ni ${pts(s.threadPoints)} till` : ''}. Ni kan ändra er ända till slutet.`;
     case 'film': return 'Titta på TV:n – vilken film är bilden från? Skriv i mobilen, och viska, så att grannlaget inte hör!';
     case 'sack': return `Tomtesäcken! Säcken växer för varje rätt svar: ${andList(sackPots(r))} poäng. `
       + 'Efter varje fråga väljer ni: stanna och ta hem säcken – eller chansa vidare. Svarar ni fel spricker den.';

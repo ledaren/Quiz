@@ -17,7 +17,7 @@ describe('editor for Vart är vi på väg', () => {
   it('lists the round types in order and the final only for the last round', () => {
     const opts = (isLast: boolean) => [...renderToStaticMarkup(<RoundForm round={{ id: 'r', type: 'nearYear', title: 'R', items: [] }} isLast={isLast} onChange={() => {}} />)
       .matchAll(/<option value="(\w+)"/g)].map(m => m[1]);
-    expect(opts(true)).toEqual(['intro', 'nearYear', 'questions', 'lyrics', 'film', 'timeline', 'journey', 'sack', 'snippet', 'final']);
+    expect(opts(true)).toEqual(['intro', 'nearYear', 'questions', 'lyrics', 'film', 'timeline', 'journey', 'sack', 'snippet', 'thread', 'final']);
     expect(opts(false)).not.toContain('final');
   });
 

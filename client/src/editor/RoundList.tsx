@@ -5,7 +5,7 @@ export type Selection = { kind: 'quiz' } | { kind: 'round'; round: number } | { 
 
 export const TYPE_NAMES: Record<string, string> = {
   intro: 'Introtävling', nearYear: 'Närmast året', questions: 'Låt + följdfrågor', lyrics: 'Fortsätt texten', film: 'Gissa filmen',
-  timeline: 'Tidslinjen', journey: 'Vart är vi på väg?', sack: 'Tomtesäcken', snippet: 'Steg-intro', final: 'Finalen',
+  timeline: 'Tidslinjen', journey: 'Vart är vi på väg?', sack: 'Tomtesäcken', snippet: 'Steg-intro', thread: 'Röda tråden', final: 'Finalen',
 };
 
 /** Vad rundans saker heter, i ental och plural. */
