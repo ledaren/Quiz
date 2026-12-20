@@ -1,4 +1,4 @@
-import type { Ending, GameState } from './types';
+import type { Ending, FinalStep, GameState } from './types';
 import { places } from './places';
 
 /**
@@ -25,8 +25,16 @@ export function nextEnding(s: GameState, from?: Ending): Ending {
   return { stage: last.length > 1 ? 'duel' : 'winner', placed };
 }
 
-/** Finalen: bara ett lag är kvar att avslöja. Dess dom avgör vem som vann. */
-export const lastFinalTeam = (s: GameState): boolean => !!s.finalOrder?.length && (s.finalShown ?? 0) === s.finalOrder.length - 1;
+/** Nästa steg i finalens avslöjande; undefined när bara vinnaren är kvar att visa. Kuverten öppnas i samma ordning som avslutningens placeringar. */
+export function nextFinal(s: GameState): FinalStep | undefined {
+  const step = s.finalStep;
+  if (!step || step.stage === 'duel') return undefined;
+  if (step.stage === 'answers') return { ...step, stage: 'facit' };
+  if (step.stage === 'facit') return { ...step, stage: 'wagers' };
+  const next = nextEnding(s, { stage: 'place', placed: step.placed });
+  if (next.stage === 'place') return { stage: 'open', placed: next.placed };
+  return next.stage === 'duel' ? { stage: 'duel', placed: step.placed } : undefined;
+}
 
 /** Ställningen får synas först när vinnaren har haft sin stund. Rum utan avslutning (sparade före den fanns) visar den direkt. */
 export const endingDone = (s: GameState): boolean => !s.ending || s.ending.stage === 'podium';

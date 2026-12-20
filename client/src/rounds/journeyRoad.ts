@@ -55,9 +55,12 @@ export function stopFractions(count: number): number[] {
   return Array.from({ length: count }, (_, i) => (i + 1) / (count + 1));
 }
 
-/** Var bilen ska stå: vid aktuell ledtråds stopp, eller framme vid målet efter facit. */
-export function carFraction(step: number, count: number, arrived: boolean): number {
-  if (arrived || count <= 0) return arrived ? 1 : 0;
+/** Släden stannar strax före vägens slut, så att renen framför den inte hamnar i luften. */
+export const GOAL_FRACTION = .94;
+
+/** Var släden ska stå: vid aktuell ledtråds stopp, eller framme vid målet efter facit. */
+export function sleighFraction(step: number, count: number, arrived: boolean): number {
+  if (arrived || count <= 0) return arrived ? GOAL_FRACTION : 0;
   return stopFractions(count)[Math.min(Math.max(step, 0), count - 1)];
 }
 

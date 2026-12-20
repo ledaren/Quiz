@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createGame, applyAction, GameError } from '../src/game';
 import { publicView } from '../src/views';
-import { presentationMs, presentationStep, PRESENT_HIT_MS, PRESENT_INTRO_MS, PRESENT_MOTTO_MS, PRESENT_TEAM_MS, mascotEmoji, isMascot } from '../src/mascots';
+import { presentationMs, presentationStep, PRESENT_HIT_MS, PRESENT_HOST_MS, PRESENT_INTRO_MS, PRESENT_LAND_MS, PRESENT_MOTTO_MS, PRESENT_TEAM_MS, mascotEmoji, isMascot } from '../src/mascots';
 import type { Action, GameState, Quiz } from '../src/types';
 
 const settings = { answerSeconds: 30, correctPoints: 2, artistBonus: 1, wrongPenalty: 1, closestBonus: 0, fullHouseBonus: 0, wagerFloor: 0, openOnPlay: true, cardPoints: 1, nearScale: [{ within: 0, points: 3 }], sliderMin: 1950, sliderMax: 2025, cluePoints: [10, 8, 6, 4, 2], sackPoints: [1, 2, 3, 4, 5], snippetSteps: [1000, 3000, 6000, 12000], snippetPoints: [4, 3, 2, 1], threadPoints: 3 };
@@ -60,16 +60,19 @@ describe('lagpresentationen', () => {
   });
 
   it('takes longer the more teams there are', () => {
-    expect(presentationMs(2)).toBe(PRESENT_INTRO_MS + 2 * PRESENT_TEAM_MS);
+    expect(presentationMs(2)).toBe(PRESENT_HOST_MS + PRESENT_INTRO_MS + 2 * PRESENT_TEAM_MS);
   });
 
   it('goes intro, silhouette, hit and battle cry per team, then the line-up', () => {
-    const second = PRESENT_INTRO_MS + PRESENT_TEAM_MS;
-    expect(presentationStep(-50, 2)).toEqual({ stage: 'intro', team: -1 });
-    expect(presentationStep(PRESENT_INTRO_MS - 1, 2)).toEqual({ stage: 'intro', team: -1 });
-    expect(presentationStep(PRESENT_INTRO_MS, 2)).toEqual({ stage: 'dark', team: 0 });
-    expect(presentationStep(PRESENT_INTRO_MS + PRESENT_HIT_MS, 2)).toEqual({ stage: 'hit', team: 0 });
-    expect(presentationStep(PRESENT_INTRO_MS + PRESENT_MOTTO_MS, 2)).toEqual({ stage: 'motto', team: 0 });
+    const first = PRESENT_HOST_MS + PRESENT_INTRO_MS;
+    const second = first + PRESENT_TEAM_MS;
+    expect(presentationStep(-50, 2)).toEqual({ stage: 'skate', team: -1 });
+    expect(presentationStep(PRESENT_LAND_MS, 2)).toEqual({ stage: 'host', team: -1 });
+    expect(presentationStep(PRESENT_HOST_MS, 2)).toEqual({ stage: 'intro', team: -1 });
+    expect(presentationStep(first - 1, 2)).toEqual({ stage: 'intro', team: -1 });
+    expect(presentationStep(first, 2)).toEqual({ stage: 'dark', team: 0 });
+    expect(presentationStep(first + PRESENT_HIT_MS, 2)).toEqual({ stage: 'hit', team: 0 });
+    expect(presentationStep(first + PRESENT_MOTTO_MS, 2)).toEqual({ stage: 'motto', team: 0 });
     expect(presentationStep(second - 1, 2)).toEqual({ stage: 'motto', team: 0 });
     expect(presentationStep(second, 2)).toEqual({ stage: 'dark', team: 1 });
     expect(presentationStep(presentationMs(2), 2)).toEqual({ stage: 'lineup', team: 2 });

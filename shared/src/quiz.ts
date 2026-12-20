@@ -317,7 +317,8 @@ function validateRound(v: unknown, idx: number, itemProblems?: string[]): Round 
   const where = `Runda ${idx + 1}`;
   if (!isObj(v)) throw new Error(`${where} är inte ett objekt`);
   if (typeof v.type === 'string' && REMOVED_TYPES[v.type]) throw new Error(`${where}: ${REMOVED_TYPES[v.type]}`);
-  if (v.final === true) throw new Error(`${where}: ${FINAL_FLAG_REMOVED}`);
+  // Sparade rum har final: true på finalrundan (sätts nedan), och de måste gå att läsa in igen efter en omstart.
+  if (v.final === true && v.type !== 'final') throw new Error(`${where}: ${FINAL_FLAG_REMOVED}`);
   if (!ROUND_TYPES.includes(v.type as RoundType)) throw new Error(`${where}: okänd rundtyp "${String(v.type)}"`);
   const type = v.type as RoundType;
   if (!Array.isArray(v.items) || v.items.length === 0) throw new Error(`${where}: lägg till låtar`);

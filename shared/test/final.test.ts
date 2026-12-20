@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { applyAction, createGame, GameError } from '../src/game';
+import { applyAction, createGame, GameError, normalizeState } from '../src/game';
 import { validateQuiz } from '../src/quiz';
 import { hostView, publicView, teamView } from '../src/views';
 import type { Action, GameState } from '../src/types';
@@ -23,7 +23,7 @@ const wager = (teamId: string, amount: number): Action => ({ type: 'placeWager',
 const answer = (teamId: string, text: string): Action => ({ type: 'submitTexts', teamId, texts: { q: text }, now: 1 });
 const judge = (teamId: string, verdict: 'right' | 'wrong' | 'half'): Action => ({ type: 'judgeText', teamId, questionId: 'q', verdict });
 const open = (s: GameState) => run(s, { type: 'play' }, { type: 'openAnswers', now: 0 });
-const showNext: Action = { type: 'revealFinalTeam' };
+const showNext: Action = { type: 'nextFinal' };
 
 /** Alfa satsar 3 och svarar rätt, Beta satsar 2 och svarar fel, Cesar satsar 1 och svarar inte. */
 const revealed = () => run(open(run(game(), wager('a', 3), wager('b', 2), wager('c', 1))),
@@ -70,88 +70,116 @@ describe('Finalen', () => {
     expect(score(s, 'c')).toBe(1);
   });
 
-  it('reveals the teams from the lowest score, by name on a tie', () => {
-    expect(revealed().finalOrder).toEqual(['b', 'c', 'a']);
-  });
-
-  it('hides wagers, answers and new scores until a team is revealed', () => {
+  it('shows every answer first, but no verdict, wager, right answer or new score', () => {
     const s = revealed();
-    const v = publicView(s);
-    const text = JSON.stringify(v);
-    expect(text).not.toMatch(/"wager"/);
-    expect(text).not.toContain('Grinchen');
-    expect(text).not.toContain('Ensam hemma');
-    expect(v.teams.map(t => t.score)).toEqual([5, 2, 2]);
-    expect(v.finalReveal).toEqual([]);
-    expect(JSON.stringify(teamView(s, 'b'))).not.toContain('Ensam hemma');
-    expect(teamView(s, 'a').myAward).toBeUndefined();
-  });
-
-  it('reveals one team at a time with answer, verdict, wager and new score', () => {
-    const s = run(revealed(), showNext);
-    const v = publicView(s);
-    expect(v.finalReveal).toEqual([{ teamId: 'b', answer: 'Grinchen', correct: false, wager: 2, before: 2, after: 0 }]);
-    expect(v.teams.find(t => t.id === 'b')!.score).toBe(0);
-    expect(v.teams.find(t => t.id === 'a')!.score).toBe(5);
-    expect(v.finalAnswer).toBeUndefined();
-    const two = run(s, showNext);
-    expect(publicView(two).finalReveal?.map(r => r.teamId)).toEqual(['b', 'c']);
-    expect(publicView(two).finalReveal?.[1]).toEqual({ teamId: 'c', correct: false, wager: 1, before: 2, after: 1 });
-    expect(() => applyAction(two, showNext)).toThrow(GameError);
-  });
-
-  it("keeps the last team's verdict, new score and the right answer secret until the winner is shown", () => {
-    const s = run(revealed(), showNext, showNext, { type: 'revealFinalTeam', only: 'wager' }, { type: 'revealFinalTeam', only: 'answer' });
     for (const v of [publicView(s), teamView(s, 'a'), teamView(s, 'b')]) {
-      expect(v.finalWager).toEqual({ teamId: 'a', wager: 3, before: 5, answer: 'Ensam hemma' });
-      expect(v.finalReveal).toHaveLength(2);
+      // Från lägst poäng före finalen, och i namnordning vid lika.
+      expect(v.finalReveal).toEqual({ stage: 'answers', teams: [{ teamId: 'b', answer: 'Grinchen' }, { teamId: 'c', answer: '' }, { teamId: 'a', answer: 'Ensam hemma' }] });
       expect(v.finalAnswer).toBeUndefined();
       expect(v.reveal).toBeUndefined();
-      expect(v.teams.find(t => t.id === 'a')!.score).toBe(5);
+      expect(v.teams.map(t => t.score)).toEqual([5, 2, 2]);
     }
+    expect(JSON.stringify(publicView(s).finalReveal)).not.toMatch(/"(wager|before|after|place|correct)"/);
     expect(teamView(s, 'a').myAward).toBeUndefined();
-    const w = run(s, { type: 'next', song: true });
+  });
+
+  it('then the right answer and the closed envelopes, still without wagers or new scores', () => {
+    const facit = run(revealed(), showNext);
+    expect(publicView(facit).finalAnswer).toBe('Ensam hemma');
+    expect(publicView(facit).finalReveal).toMatchObject({ stage: 'facit', teams: [{ correct: false }, { correct: false }, { teamId: 'a', correct: true }] });
+    const closed = run(facit, showNext);
+    expect(publicView(closed).finalReveal?.stage).toBe('wagers');
+    for (const s of [facit, closed]) {
+      expect(JSON.stringify(publicView(s))).not.toMatch(/"(wager|before|after)"/);
+      expect(publicView(s).teams.map(t => t.score)).toEqual([5, 2, 2]);
+      expect(teamView(s, 'a').myAward).toBeUndefined();
+      expect(hostView(s).awards).toEqual({});
+    }
+  });
+
+  it('opens one envelope at a time from last place and keeps the last two secret', () => {
+    const open1 = run(revealed(), showNext, showNext, showNext);
+    const v = publicView(open1);
+    expect(v.finalReveal).toMatchObject({ stage: 'open', now: 'b' });
+    expect(v.finalReveal!.teams).toEqual([
+      { teamId: 'b', answer: 'Grinchen', correct: false, opened: { wager: 2, before: 2, after: 0, place: 3 } },
+      { teamId: 'c', answer: '', correct: false },
+      { teamId: 'a', answer: 'Ensam hemma', correct: true },
+    ]);
+    expect(v.teams.map(t => t.score)).toEqual([5, 0, 2]);
+    expect(teamView(open1, 'b').myAward).toBe(-2);
+    expect(teamView(open1, 'a').myAward).toBeUndefined();
+    expect(hostView(open1).awards).toEqual({ b: -2 });
+    const duel = run(open1, showNext);
+    expect(publicView(duel).finalReveal).toMatchObject({ stage: 'duel', left: ['a', 'c'] });
+    expect(publicView(duel).finalReveal!.teams.filter(t => t.opened)).toHaveLength(1);
+    expect(publicView(duel).teams.map(t => t.score)).toEqual([5, 0, 2]);
+    expect(() => applyAction(duel, showNext)).toThrow(/Bara vinnaren/);
+  });
+
+  it('shows the winner only after the last two, and undo goes back to them', () => {
+    const steps = [revealed()];
+    for (let i = 0; i < 4; i++) {
+      expect(() => applyAction(steps[i], { type: 'next' })).toThrow(/Avslöja alla lag först/);
+      steps.push(run(steps[i], showNext));
+    }
+    const w = run(steps[4], { type: 'next', song: true });
     expect(w.phase).toBe('finished');
     expect(publicView(w).ending).toMatchObject({ stage: 'winner', song: true, answer: 'Ensam hemma', teams: [{ id: 'a', score: 8 }] });
+    expect(publicView(w).finalReveal).toBeUndefined();
     expect(teamView(w, 'b').myResult).toEqual({ place: 3, score: 0 });
-    expect(publicView(run(w, { type: 'undo', now: 0 })).finalWager).toEqual({ teamId: 'a', wager: 3, before: 5, answer: 'Ensam hemma' });
+    expect(publicView(run(w, { type: 'undo', now: 0 })).finalReveal?.stage).toBe('duel');
     expect(publicView(run(w, { type: 'nextEnding' })).ending?.stage).toBe('podium');
   });
 
-  it('a single team goes straight to the winner', () => {
+  it('a single team goes straight from the envelope to the winner', () => {
     let s = createGame('ABCD', validateQuiz({ id: 'q', title: 'Q', rounds: [finalRound()] }));
     s = open(run(s, { type: 'join', teamId: 'a', name: 'Alfa', color: 'a' }, { type: 'startRound' }));
-    s = run(s, { type: 'reveal' }, { type: 'revealFinalTeam', only: 'answer' }, { type: 'next' });
-    expect(s.ending?.stage).toBe('winner');
+    s = run(s, { type: 'reveal' }, showNext, showNext);
+    expect(hostView(s).finalNext).toEqual({ stage: 'winner' });
+    expect(run(s, { type: 'next' }).ending?.stage).toBe('winner');
   });
 
-  it('goes to the final standings only when every team is revealed', () => {
-    expect(() => applyAction(run(revealed(), showNext), { type: 'next' })).toThrow(/Avslöja alla lag först/);
-    // Sista lagets svar måste ha visats först.
-    expect(() => applyAction(run(revealed(), showNext, showNext), { type: 'next' })).toThrow(/Avslöja alla lag först/);
-    expect(run(revealed(), showNext, showNext, { type: 'revealFinalTeam', only: 'answer' }, { type: 'next' }).phase).toBe('finished');
+  it('keeps every tied team for the last step', () => {
+    // b och c slutar lika på andra plats: ingen av dem får ett eget kuvert.
+    let s = run(open(run(game(), wager('a', 0), wager('b', 0), wager('c', 0))), { type: 'reveal' });
+    s = run(s, showNext, showNext, showNext);
+    expect(publicView(s).finalReveal).toMatchObject({ stage: 'duel', left: ['a', 'b', 'c'] });
   });
 
-  it("keeps the host's team list in step with the TV until each team is revealed", () => {
-    const before = hostView(revealed());
-    expect(before.teams.map(t => t.score)).toEqual([5, 2, 2]);
-    expect(before.awards).toEqual({});
-    const one = hostView(run(revealed(), showNext));
-    expect(one.teams.map(t => t.score)).toEqual([5, 0, 2]);
-    expect(one.awards).toEqual({ b: -2 });
+  it('follows a corrected score when the next envelope is picked', () => {
+    const s = run(revealed(), showNext, showNext, { type: 'adjustScore', teamId: 'b', delta: 4 }, showNext);
+    expect(publicView(s).finalReveal).toMatchObject({ stage: 'open', now: 'c' });
   });
 
-  it('undoes one team reveal at a time', () => {
-    const s = run(revealed(), showNext, showNext, { type: 'undo', now: 0 });
-    expect(s.finalShown).toBe(1);
-    expect(publicView(s).finalReveal).toHaveLength(1);
+  it('undoes one step at a time', () => {
+    const s = run(revealed(), showNext, showNext, showNext, { type: 'undo', now: 0 });
+    expect(publicView(s).finalReveal?.stage).toBe('wagers');
+    expect(JSON.stringify(publicView(s))).not.toContain('"wager"');
+  });
+
+  it('tells the host what the next press shows, never which team', () => {
+    let s = revealed();
+    const next = [];
+    for (let i = 0; i < 4; i++) { next.push(hostView(s).finalNext); s = run(s, showNext); }
+    expect([...next, hostView(s).finalNext]).toEqual([{ stage: 'facit' }, { stage: 'wagers' }, { stage: 'open', place: 3 }, { stage: 'duel' }, { stage: 'winner' }]);
+  });
+
+  it('can be loaded again after a server restart, in the middle of the final', () => {
+    const s = run(revealed(), showNext);
+    expect(normalizeState(JSON.parse(JSON.stringify(s)))).toEqual(s);
+  });
+
+  it('restarts the reveal in a room saved by the older version', () => {
+    const { finalStep: _f, ...old } = revealed();
+    expect(normalizeState({ ...old, finalOrder: ['b', 'c', 'a'], finalShown: 1 } as never).finalStep).toEqual({ stage: 'answers', placed: [] });
   });
 
   it('lets a team that joins after the wagers play on 0 and reveals it too', () => {
     const late = run(open(run(game(), wager('a', 3))), { type: 'join', teamId: 'd', name: 'Dora', color: 'd' });
     expect(() => applyAction(late, wager('d', 0))).toThrow(/Insatsen är låst/);
     const s = run(late, answer('a', 'Ensam hemma'), judge('a', 'right'), { type: 'reveal' });
-    expect(s.finalOrder).toEqual(['d', 'b', 'c', 'a']);
+    expect(publicView(s).finalReveal!.teams.map(t => t.teamId)).toEqual(['d', 'b', 'c', 'a']);
     expect(score(s, 'd')).toBe(0);
   });
 
@@ -163,12 +191,6 @@ describe('Finalen', () => {
 
   it('allows no power-ups', () => {
     expect(() => applyAction(game(), { type: 'usePowerup', teamId: 'a', kind: 'joker' })).toThrow('Inga power-ups i finalen');
-  });
-
-  it('gives the host the reveal order and progress', () => {
-    const h = hostView(run(revealed(), showNext));
-    expect(h.finalOrder).toEqual(['b', 'c', 'a']);
-    expect(h.finalShown).toBe(1);
   });
 });
 
@@ -201,41 +223,5 @@ describe('Finalen – format', () => {
   it('can be played without a song', () => {
     const { spotifyUri: _s, ...noSong } = finalRound().items[0];
     expect(validateQuiz(quiz(finalRound({ items: [noSong] }))).rounds[0].items[0].spotifyUri).toBeUndefined();
-  });
-});
-
-describe('final reveal in three beats', () => {
-  it('shows the next team\'s wager first, then the answer, then the verdict', () => {
-    const s0 = revealed();
-    const first = s0.finalOrder![0];
-    const teased = run(s0, { type: 'revealFinalTeam', only: 'wager' });
-    expect(teased.finalShown).toBe(0);
-    const pv = publicView(teased);
-    expect(pv.finalWager).toMatchObject({ teamId: first, wager: teased.wagers[first] ?? 0 });
-    expect(pv.finalReveal).toHaveLength(0);
-    expect(pv.finalWager?.answer).toBeUndefined();
-    const answered = run(teased, { type: 'revealFinalTeam', only: 'answer' });
-    const av = publicView(answered);
-    expect(av.finalWager).toEqual({ teamId: 'b', wager: 2, before: 2, answer: 'Grinchen' });
-    // Domen och de nya poängen väntar på nästa tryck, också i lagets egen mobil.
-    expect(av.finalReveal).toHaveLength(0);
-    expect(av.teams.find(t => t.id === 'b')!.score).toBe(2);
-    expect(teamView(answered, 'b').myAward).toBeUndefined();
-    expect(hostView(answered).awards).toEqual({});
-    const shown = run(answered, { type: 'revealFinalTeam' });
-    expect(shown.finalShown).toBe(1);
-    // Nästa lag börjar om från insatsen.
-    expect(publicView(run(shown, { type: 'revealFinalTeam', only: 'wager' })).finalWager).toEqual({ teamId: 'c', wager: 1, before: 2 });
-    expect(publicView(run(shown, { type: 'revealFinalTeam', only: 'answer' })).finalWager?.answer).toBe('');
-    expect(publicView(shown).finalWager).toBeUndefined();
-    expect(publicView(shown).finalReveal).toHaveLength(1);
-  });
-  it('refuses to show the same wager twice', () => {
-    const teased = run(revealed(), { type: 'revealFinalTeam', only: 'wager' });
-    expect(() => run(teased, { type: 'revealFinalTeam', only: 'wager' })).toThrow();
-    const answered = run(teased, { type: 'revealFinalTeam', only: 'answer' });
-    expect(() => run(answered, { type: 'revealFinalTeam', only: 'answer' })).toThrow(/Svaret visas redan/);
-    expect(() => run(answered, { type: 'revealFinalTeam', only: 'wager' })).toThrow(/Insatsen visas redan/);
-    expect(publicView(run(answered, { type: 'undo', now: 0 })).finalWager?.answer).toBeUndefined();
   });
 });

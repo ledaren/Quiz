@@ -15,7 +15,7 @@ npm run dev
 2. Öppna TV-vyn via länken längst upp och visa den på TV:n.
 3. Lagen scannar QR-koden eller går till `/join` och skriver rumskoden.
 4. Varje lag väljer namn, färg och en maskot (🎅 🦌 ⛄ …; två lag kan inte ha samma). Laget kan också skriva ett stridsrop på högst 60 tecken.
-5. När alla är med trycker quizmastern **Presentera lagen**. TV:n visar då lagen ett i taget med maskot och stridsrop. Du kan också hoppa över presentationen och starta runda 1 direkt.
+5. När alla är med trycker quizmastern **Presentera lagen**. På TV:n rullar quizmastern in på skateboard, och sedan visas lagen ett i taget med maskot och stridsrop. Du kan också hoppa över presentationen och starta runda 1 direkt.
 
 Quizformatet finns beskrivet i [docs/quiz-format.md](docs/quiz-format.md).
 

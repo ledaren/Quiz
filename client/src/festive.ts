@@ -17,7 +17,8 @@ export function festive(v: Pick<PublicView, 'phase' | 'standings' | 'video' | 'r
   // Medan lagen presenteras ska blicken vara på dem: släden och tomten väntar.
   if (v.phase === 'lobby' && v.presentAt !== undefined) return { snow: 'full', sleigh: 'none', gnome: false, garland: true, key: 'present' };
   if (v.phase === 'lobby') return { snow: 'full', sleigh: 'loop', gnome: true, garland: true, key: 'lobby' };
-  if (v.phase === 'roundIntro') return { snow: 'full', sleigh: 'once', gnome: false, garland: true, key: `intro-${v.roundNo}` };
+  // Finalens presentation är allvarlig: ingen släde flyger förbi.
+  if (v.phase === 'roundIntro') return { snow: 'full', sleigh: v.roundType === 'final' ? 'none' : 'once', gnome: false, garland: true, key: `intro-${v.roundNo}` };
   if (v.phase === 'finished') return { snow: 'full', sleigh: 'none', gnome: false, garland: true, key: 'finished' };
   return { snow: 'light', sleigh: 'none', gnome: false, garland: true, key: 'play' };
 }

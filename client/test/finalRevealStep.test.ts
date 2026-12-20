@@ -1,22 +1,34 @@
 import { describe, it, expect } from 'vitest';
 import type { HostView } from '@julquiz/shared';
+import { finalIntroStep } from '../src/finalIntro';
 import { endingStep, finalRevealStep } from '../src/questionStep';
 
-const teams = [{ id: 'a', name: 'Tomtarna' }, { id: 'b', name: 'Mormors gäng' }] as HostView['teams'];
+describe('finalRevealStep – ett tryck per steg', () => {
+  const press = (finalNext: HostView['finalNext']) => finalRevealStep({ finalNext });
+  it('knappen säger vad nästa tryck visar', () => {
+    expect(press({ stage: 'facit' })).toEqual({ label: 'Visa rätt svar', action: { type: 'nextFinal' } });
+    expect(press({ stage: 'wagers' })).toEqual({ label: 'Gå till kuverten', action: { type: 'nextFinal' } });
+    expect(press({ stage: 'open', place: 5 })).toEqual({ label: 'Öppna kuvertet för plats 5', action: { type: 'nextFinal' } });
+    expect(press({ stage: 'duel' })).toEqual({ label: 'Visa lagen som är kvar', action: { type: 'nextFinal' } });
+  });
+  it('när bara vinnaren är kvar går trycket vidare till avslutningen', () => {
+    expect(press({ stage: 'winner' })).toEqual({ label: 'Visa vinnaren', action: { type: 'next' } });
+  });
+});
 
-describe('finalRevealStep – tre takter per lag', () => {
-  const v = { teams, finalOrder: ['b', 'a'], finalShown: 0 };
-  const wager = { teamId: 'b', wager: 44, before: 44 };
-  it('insatsen, svaret, sedan domen', () => {
-    expect(finalRevealStep(v)).toEqual({ label: 'Visa insatsen – Mormors gäng (2 kvar)', action: { type: 'revealFinalTeam', only: 'wager' } });
-    expect(finalRevealStep({ ...v, finalWager: wager })).toEqual({ label: 'Visa svaret – Mormors gäng', action: { type: 'revealFinalTeam', only: 'answer' } });
-    expect(finalRevealStep({ ...v, finalWager: { ...wager, answer: 'Die Hard' } })).toEqual({ label: 'Visa rätt eller fel – Mormors gäng', action: { type: 'revealFinalTeam' } });
+describe('finalIntroStep – finalens presentation', () => {
+  it('mörker, lagen ett i taget, vad som står på spel och sedan kategorin', () => {
+    expect(finalIntroStep(0, 3)).toEqual({ stage: 'dark' });
+    expect(finalIntroStep(2600, 3)).toEqual({ stage: 'team', team: 0 });
+    expect(finalIntroStep(2600 + 1900, 3)).toEqual({ stage: 'team', team: 1 });
+    // Ledaren kommer sist och får lite längre tid.
+    expect(finalIntroStep(2600 + 2 * 1900 + 2300, 3)).toEqual({ stage: 'team', team: 2 });
+    expect(finalIntroStep(2600 + 2 * 1900 + 2400, 3)).toEqual({ stage: 'stakes' });
+    expect(finalIntroStep(60_000, 3)).toEqual({ stage: 'category' });
   });
-  it('sista lagets dom kommer med vinnaren', () => {
-    expect(finalRevealStep({ ...v, finalOrder: ['a', 'b'], finalShown: 1, finalWager: { ...wager, answer: 'Die Hard' } })).toEqual({ label: 'Visa vinnaren', action: { type: 'next' } });
-  });
-  it('ett lag utan svar har också sin svarstakt: tomt svar är inte samma sak som ovisat', () => {
-    expect(finalRevealStep({ ...v, finalWager: { ...wager, answer: '' } }).action).toEqual({ type: 'revealFinalTeam' });
+  it('klarar ett ensamt lag', () => {
+    expect(finalIntroStep(2600, 1)).toEqual({ stage: 'team', team: 0 });
+    expect(finalIntroStep(5000, 1)).toEqual({ stage: 'stakes' });
   });
 });
 

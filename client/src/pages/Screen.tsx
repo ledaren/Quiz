@@ -3,7 +3,8 @@ import type { PublicView } from '@julquiz/shared';
 import { call, socket, useOnConnect, useView } from '../socket';
 import { colorHex, Qr, reducedMotion, teamLabel, useJoinBase, useSecondsLeft } from '../shared-ui';
 import { useSongIntro } from '../rounds/choices';
-import { Answered, FinalReveal, ScreenPlaying, ScreenReveal, SongIntro, WrongBuzzFlash } from '../rounds/ScreenRound';
+import { FinalIntro, FinalReveal } from '../components/Final';
+import { Answered, ScreenPlaying, ScreenReveal, SongIntro, WrongBuzzFlash } from '../rounds/ScreenRound';
 import { ThreadFinal } from '../rounds/Thread';
 import { TimelineGuesses } from '../rounds/Timeline';
 import { RULE_TEXT } from '../rounds/TeamRound';
@@ -48,29 +49,18 @@ function goFullscreen() {
 
 /** Rundans presentation: namnet, vad man gör och hur man får poäng. */
 function RoundIntro({ view }: { view: PublicView }) {
-  const jokers = !view.final && view.teams.some(t => (view.powerups[t.id]?.joker ?? 0) > 0);
+  const jokers = view.teams.some(t => (view.powerups[t.id]?.joker ?? 0) > 0);
   return (
     <div className="screen-center round-intro">
-      <p className="screen-kicker">{view.final ? 'Dags för finalen!' : `Runda ${view.roundNo} av ${view.roundCount}`}</p>
+      <p className="screen-kicker">Runda {view.roundNo} av {view.roundCount}</p>
       <div className="marquee"><h1 className="logo logo-huge">{view.roundTitle}</h1></div>
       <div className="rule-card">
-        {view.category && <p className="final-category-huge">{view.category}</p>}
         <p className="rule-main">{RULE_TEXT[view.roundType]}</p>
         {view.scoring && <ul className="rule-points">{view.scoring.split(' · ').map(p => <li key={p}>{p}</li>)}</ul>}
         {view.roundType === 'timeline' && view.startYear && <p className="rule-extra">Första lampan: <strong>{view.startYear}</strong>.</p>}
       </div>
-      {view.final ? <><ScoreLine view={view} /><p className="screen-sub">{view.wageredTeamIds.length} av {view.teams.length} lag har satsat</p></> : jokers && <p className="joker-hint">{jokerHint(view, Math.max(...view.teams.map(t => view.powerups[t.id]?.joker ?? 0)))}</p>}
+      {jokers && <p className="joker-hint">{jokerHint(view, Math.max(...view.teams.map(t => view.powerups[t.id]?.joker ?? 0)))}</p>}
     </div>
-  );
-}
-
-/** Finalen: ställningen inför insatserna, så att alla vet vad de spelar om. Lag som har satsat får en bock. */
-function ScoreLine({ view }: { view: PublicView }) {
-  const teams = [...view.teams].sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, 'sv'));
-  return (
-    <ol className="final-board final-board-row">
-      {teams.map(t => <li key={t.id} className={view.wageredTeamIds.includes(t.id) ? 'fb-wagered' : ''} style={{ ['--team' as string]: colorHex(t.color) }}><span className="fb-name">{t.name}</span> <strong className="fb-score">{t.score}</strong></li>)}
-    </ol>
   );
 }
 
@@ -328,6 +318,21 @@ export default function Screen() {
       </main>
     );
   }
+  // Finalens presentation och avslöjande ligger utanför Stage, som galan: figurerna kommer in från sidan.
+  if (view.roundType === 'final' && (view.phase === 'roundIntro' || (view.phase === 'revealed' && !holding))) {
+    return (
+      <main className="screen screen-final">
+        {view.phase === 'roundIntro'
+          ? <FinalIntro key={view.roundNo} view={view} play={started} sound={c => { if (started) sfx.play(c, view.sfx); }} />
+          : <FinalReveal view={view} />}
+        <Festive view={view} />
+        {garland}
+        <ScreenEffect view={view} />
+        {video}
+        {gate}
+      </main>
+    );
+  }
   // Tidslinjen: under trumvirveln ser alla var lagen lade låten.
   const hold = holding && view.phase === 'revealed' && (view.roundType === 'timeline' ? <TimelineGuesses view={view} /> :
     <div className="screen-center reveal-hold" role="status">
@@ -335,7 +340,7 @@ export default function Screen() {
       <div className="drum" aria-hidden />
     </div>
   );
-  const special = hold || (view.thread?.step ? <ThreadFinal view={view} answered={<Answered view={view} />} /> : songIntro ? <SongIntro view={view} /> : view.roundType === 'final' && view.phase === 'revealed' ? <FinalReveal view={view} />
+  const special = hold || (view.thread?.step ? <ThreadFinal view={view} answered={<Answered view={view} />} /> : songIntro ? <SongIntro view={view} />
     : view.phase === 'revealed' && view.reveal ? ScreenReveal({ view })
     : ScreenPlaying({ view }));
   const task = taskText(view);

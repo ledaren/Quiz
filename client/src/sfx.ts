@@ -86,9 +86,11 @@ export function sfxCues(prev: PublicView | undefined, next: PublicView): Cue[] {
   if (next.phase !== 'revealed' && next.itemNo === prev.itemNo && next.questionNo === prev.questionNo && [...inIds(next)].some(id => !before.has(id))) out.push(next.roundType === 'journey' ? 'brake' : 'lockin');
   if (prev.phase === 'answering' && next.phase === 'playing') out.push('gong');
   if (next.roundType === 'final' && next.phase === 'revealed' && prev.phase === 'revealed') {
-    // Finalen avslöjas lag för lag: jubel för rätt svar, bonk för fel.
-    const row = (next.finalReveal ?? [])[(prev.finalReveal ?? []).length];
-    if (row && (next.finalReveal ?? []).length > (prev.finalReveal ?? []).length) out.push(row.correct ? 'tada' : 'bonk');
+    // Finalens steg: jubel (eller trombon) vid rätt svar och ett slag för varje öppnat kuvert.
+    const [was, now] = [prev.finalReveal, next.finalReveal];
+    if (now?.stage === 'facit' && was?.stage !== 'facit') out.push(now.teams.some(t => t.correct) ? 'tada' : 'nobody');
+    if (now?.stage === 'wagers' && was?.stage !== 'wagers') out.push('swoosh');
+    if (now?.stage === 'open' && now.now !== was?.now) out.push('cymbal');
   } else if (next.roundType === 'final' && next.phase === 'revealed' && prev.phase !== 'revealed') {
     out.push('drumroll');
   } else if (next.phase === 'revealed' && prev.phase !== 'revealed' && next.roundNo === prev.roundNo && next.itemNo === prev.itemNo) {
@@ -111,11 +113,8 @@ export function sfxCues(prev: PublicView | undefined, next: PublicView): Cue[] {
 /** Steget och laget som avslutningen visar. */
 const endingKey = (v: PublicView) => `${v.ending?.stage}-${v.ending?.teams?.map(t => t.id).join()}`;
 
-/** Finalen: sista lagets svar visas, och nästa tryck visar vinnaren. */
-export const lastFinalAnswer = (v: PublicView) => v.finalWager?.answer !== undefined && (v.finalReveal?.length ?? 0) === v.teams.length - 1;
-
-/** TV:n väntar på vinnaren: sista lagets svar i finalen, eller de sista lagen i ett quiz utan final. */
-export const awaitingWinner = (v: PublicView | undefined) => !!v && (v.ending?.stage === 'duel' || lastFinalAnswer(v));
+/** TV:n väntar på vinnaren: bara de sista lagen är kvar, i finalen eller i avslutningen. */
+export const awaitingWinner = (v: PublicView | undefined) => !!v && (v.ending?.stage === 'duel' || v.finalReveal?.stage === 'duel');
 
 /** Väntan på vinnaren börjar: trumvirveln rullar tills steget lämnas. */
 export function duelStart(prev: PublicView | undefined, next: PublicView): boolean {

@@ -75,8 +75,7 @@ export function primaryStep(v: HostView, nextQuestionIn?: number, songIntro = fa
       if (answersFirst(v.roundType)) return { label: 'Visa lagens svar', action: { type: 'closeAnswers' } };
       return { label: withUnjudged('Visa facit', v), action: { type: 'reveal' } };
     case 'revealed': {
-      const left = (v.finalOrder?.length ?? 0) - (v.finalShown ?? 0);
-      if (v.roundType === 'final' && left > 0) return finalRevealStep(v);
+      if (v.roundType === 'final' && v.finalNext) return finalRevealStep(v);
       // Tomtesäcken: valet har ingen klocka. Quizmastern kan gå vidare ändå, och då stannar lagen som inte valt.
       if (v.roundType === 'sack' && v.sackChoosing) {
         return { label: `Vänta inte, ${listNames(sackWaitingFor(v))} stannar`, action: { type: 'next' }, quiet: true };
@@ -333,7 +332,6 @@ export default function Host() {
             </ol>
           </> : view.roundType === 'final' ? <>
             <p className="muted">Kategori: <strong>{view.category}</strong></p>
-            {view.finalOrder && <p className="muted">Avslöjat {view.finalShown ?? 0} av {view.finalOrder.length} lag</p>}
           </> : view.roundType === 'sack' ? null /* frågan och säckens värde står i säckpanelen nedan */
           : view.roundType === 'nearYear' || view.roundType === 'timeline' ? <>
             <p className="facit-year">{item.year}</p>

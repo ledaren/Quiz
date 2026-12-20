@@ -95,7 +95,7 @@ describe('hidden scores', () => {
       { type: 'judgeText', teamId: 'a', questionId: 'q', verdict: 'right' }, { type: 'reveal' });
     // Vilka lag som satsat syns (wageredTeamIds), men aldrig beloppen.
     expect(JSON.stringify(publicView(s))).not.toMatch(/"(wager|wagers|myWager|myMaxWager)"/);
-    s = run(s, { type: 'revealFinalTeam' }, { type: 'revealFinalTeam', only: 'answer' });
+    s = run(s, { type: 'nextFinal' }, { type: 'nextFinal' }, { type: 'nextFinal' });
     expect(teamView(s, 'a').myAward).toBeUndefined();
     s = run(s, { type: 'next' });
     expect(s.phase).toBe('finished');

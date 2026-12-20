@@ -85,6 +85,28 @@ describe('Grinchen väljs i pausen', () => {
   });
 });
 
+describe('Grinchen i Vart är vi på väg', () => {
+  const dest = (id: string) => ({ id, title: `Svar ${id}`, steps: ['1', '2', '3'].map(clue => ({ clue })) });
+  const trip = () => run(gameWith({ type: 'journey', items: [dest('c1'), dest('c2')] }), adj('a', 10), start, grinchIn, end, { type: 'play' });
+  const guess = (teamId: string, text: string): Action => ({ type: 'guessClue', teamId, text });
+
+  it('tar resmålets poäng från laget, och en ändrad dom räknas om', () => {
+    const s = run(trip(), steal('b', 'a'), guess('a', 'Svar c1'), guess('b', 'Fel'), { type: 'reveal' });
+    const got = s.lastAwards!.a;
+    expect(got).toBeGreaterThan(0);
+    expect(publicView(s).reveal?.grinch).toMatchObject({ teamId: 'b', targetId: 'a', stolen: got });
+    expect([score(s, 'a'), score(s, 'b')]).toEqual([10, got]);
+    const judged = run(s, { type: 'judgeClue', teamId: 'a', correct: false });
+    expect([score(judged, 'a'), score(judged, 'b')]).toEqual([10, 0]);
+  });
+
+  it('hjärtat växer när Grinchen ensam har flest poäng på resmålet', () => {
+    const s = run(trip(), guess('b', 'Svar c1'), { type: 'reveal' });
+    expect(publicView(s).reveal?.grinch?.heart).toBe(s.lastAwards!.b);
+    expect(score(s, 'b')).toBe(2 * s.lastAwards!.b);
+  });
+});
+
 describe('stölden', () => {
   it('är hemlig fram till facit: TV:n och de andra lagen ser att Grinchen stjäl, men inte från vem', () => {
     const s = run(withGrinch(['a', 'b', 'c']), steal('b', 'a'), { type: 'play' });

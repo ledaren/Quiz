@@ -119,9 +119,6 @@ export function grinchSteal(s: GameState, a: Extract<Action, { type: 'grinchStea
 
 /** Lagens poäng på aktuell låt, utan Grinchens tillägg. */
 function itemPoints(s: GameState): Record<string, number> {
-  if (currentRound(s)?.type === 'journey') {
-    return Object.fromEntries(Object.entries(s.clueGuesses ?? {}).filter(([, g]) => g.verdict === 'right').map(([t, g]) => [t, g.points ?? 0]));
-  }
   return { ...(s.lastAwards ?? {}) };
 }
 

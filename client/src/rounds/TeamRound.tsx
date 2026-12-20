@@ -283,26 +283,25 @@ function QuestionsReveal({ view, burst, points }: { view: TeamView; burst: strin
   );
 }
 
-/** Finalen i mobilen: vänta på TV:n tills det egna laget avslöjats, sedan resultatet. */
+/** Finalen i mobilen: rätt eller fel när TV:n visar rätt svar, och de nya poängen först när lagets eget kuvert är öppnat. */
 export function TeamFinalReveal({ view }: { view: TeamView }) {
-  const row = view.finalReveal?.find(r => r.teamId === view.me.id);
-  const left = view.teams.length - (view.finalReveal?.length ?? 0);
-  if (!row) {
+  const row = view.finalReveal?.teams.find(r => r.teamId === view.me.id);
+  if (!row || row.correct === undefined) {
     return (
       <section className="wait">
         <h2>Finalen</h2>
-        <p>Titta på TV:n – vi avslöjar lag för lag</p>
-        {left > 0 && <p className="muted">{left} lag kvar att avslöja</p>}
+        <p>Titta på TV:n – snart kommer rätt svar</p>
       </section>
     );
   }
   return (
     <section className="reveal-mini">
-      {row.correct && <p className="right-burst" aria-hidden>Rätt!</p>}
-      {!row.correct && <p className="facit-title">Fel svar</p>}
+      {row.correct ? <p className="right-burst" aria-hidden>Rätt!</p> : <p className="facit-title">Fel svar</p>}
       <p className="result">Ert svar: {row.answer || '–'}</p>
       {view.finalAnswer && <p className="result">Rätt svar: <strong>{view.finalAnswer}</strong></p>}
-      <p className="result">Insats {row.wager} · {fmtPts(row.before, false)} → <strong>{fmtPts(row.after, false)}</strong> poäng</p>
+      {row.opened
+        ? <p className="result">Insats {fmtPts(row.opened.wager, false)} · {fmtPts(row.opened.before, false)} → <strong>{fmtPts(row.opened.after, false)}</strong> poäng</p>
+        : <p className="result">Titta på TV:n – snart öppnas kuverten med insatserna</p>}
     </section>
   );
 }

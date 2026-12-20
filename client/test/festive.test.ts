@@ -28,7 +28,7 @@ describe('festive', () => {
     for (const phase of ['playing', 'answering', 'revealed'] as const) {
       expect(festive(v({ phase, standings, roundType: 'final' })), phase).toMatchObject({ snow: 'light', sleigh: 'none' });
     }
-    expect(festive(v({ phase: 'roundIntro', standings, roundType: 'final' }))).toMatchObject({ snow: 'full', sleigh: 'once' });
+    expect(festive(v({ phase: 'roundIntro', standings, roundType: 'final' }))).toMatchObject({ snow: 'full', sleigh: 'none' });
     expect(festive(v({ phase: 'finished', standings, roundType: 'final' }))).toMatchObject({ snow: 'full', sleigh: 'once' });
   });
   it('only light snow and the garland while a song plays, during answers, buzz or the answer', () => {

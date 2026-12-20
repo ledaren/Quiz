@@ -6,7 +6,7 @@ import { maxWager } from './rounds/final';
 import { handlePowerup } from './powerups';
 import { places } from './places';
 import { youtubeId } from './youtube';
-import { endingDone, lastFinalTeam, nextEnding } from './ending';
+import { endingDone, nextEnding, nextFinal } from './ending';
 import { grinchSteal, pickGrinch, settleGrinch, showGrinch } from './grinch';
 
 export { GameError, currentItem, MIN_YEAR, MAX_YEAR, cluePointsAt, snippetStepCount, THREAD_MS } from './rounds';
@@ -16,7 +16,7 @@ export { grinchCandidate } from './grinch';
 const INTERMISSION_ACTIONS = new Set<Action['type']>(['endIntermission', 'revealGrinch', 'adjustScore', 'join', 'setConnected', 'closeVideo', 'setSfx', 'undo']);
 /** Quizmasterns spelsteg som Ångra kan ta tillbaka. */
 const UNDOABLE = new Set<Action['type']>(['startRound', 'play', 'openAnswers', 'closeAnswers', 'reveal', 'next', 'adjustScore',
-  'judgeBuzz', 'judgeText', 'nextClue', 'judgeClue', 'judgeThread', 'startIntermission', 'endIntermission', 'revealGrinch', 'revealFinalTeam', 'nextEnding', 'showAnswer', 'nextQuestion']);
+  'judgeBuzz', 'judgeText', 'nextClue', 'judgeClue', 'judgeThread', 'startIntermission', 'endIntermission', 'revealGrinch', 'nextFinal', 'nextEnding', 'showAnswer', 'nextQuestion']);
 /** Spelsteg som stänger en video som visas. */
 const CLEARS_VIDEO = new Set<Action['type']>(['play', 'openAnswers', 'nextQuestion', 'reveal', 'next', 'startIntermission', 'startRound']);
 
@@ -34,6 +34,8 @@ export function normalizeState(old: GameState): GameState {
   const fresh = createGame(old.code, validateQuiz(old.quiz));
   const s: GameState = { ...fresh, ...old, quiz: fresh.quiz, buzz: old.buzz ?? fresh.buzz };
   s.sfx = old.sfx ?? fresh.sfx;
+  // Rum sparade mitt i det gamla avslöjandet (lag för lag) börjar om från lagens svar.
+  if (s.phase === 'revealed' && currentRound(s)?.type === 'final') s.finalStep ??= { stage: 'answers', placed: [] };
   // Bara power-ups som finns kvar: rum sparade före en borttagning (blockeraren) får den rensad.
   s.powerups = {};
   for (const [id, left] of Object.entries(old.powerups ?? {})) {
@@ -168,13 +170,7 @@ function doReveal(s: GameState) {
   const rules = rulesFor(s);
   const isJeopardy = currentRound(s)?.type === 'final';
   if (isJeopardy && !allJudged(s)) throw new GameError('Döm alla svar först');
-  if (isJeopardy) {
-    // Avslöjandet går från lägst poäng före finalen, och i namnordning vid lika.
-    s.finalOrder = [...s.teams].sort((x, y) => x.score - y.score || x.name.localeCompare(y.name, 'sv')).map(t => t.id);
-    s.finalShown = 0;
-    delete s.finalWagerShown;
-    delete s.finalAnswerShown;
-  }
+  if (isJeopardy) s.finalStep = { stage: 'answers', placed: [] };
   const awards = computeAwards(s);
   if (currentRound(s)?.final) rules.score(s); // sidoeffekter, t.ex. tidslinjens kort
   for (const [teamId, pts] of Object.entries(awards)) requireTeam(s, teamId).score += pts;
@@ -408,32 +404,19 @@ function reduce(prev: GameState, a: Action): GameState {
       if (s.threadStep) revealThread(s);
       else doReveal(s);
       return s;
-    case 'revealFinalTeam':
+    case 'nextFinal': {
       requirePhase(s, 'revealed');
       if (currentRound(s)?.type !== 'final') throw new GameError('Går bara i finalen');
-      if ((s.finalShown ?? 0) >= (s.finalOrder?.length ?? 0)) throw new GameError('Alla lag är avslöjade');
-      // Sista lagets dom avgör vem som vann: den kommer med vinnaren (next), aldrig som en egen takt.
-      if (!a.only && lastFinalTeam(s)) throw new GameError('Sista laget avgörs när vinnaren visas');
-      // Tre takter per lag: insatsen, svaret och domen (de två första kan hoppas över).
-      if (a.only === 'wager') {
-        if (s.finalWagerShown) throw new GameError('Insatsen visas redan');
-        s.finalWagerShown = true;
-        return s;
-      }
-      if (a.only === 'answer') {
-        if (s.finalAnswerShown) throw new GameError('Svaret visas redan');
-        s.finalWagerShown = true;
-        s.finalAnswerShown = true;
-        return s;
-      }
-      delete s.finalWagerShown;
-      delete s.finalAnswerShown;
-      s.finalShown = (s.finalShown ?? 0) + 1;
+      const step = nextFinal(s);
+      // Vinnaren kommer med next, aldrig som ett eget steg här.
+      if (!step) throw new GameError('Bara vinnaren är kvar att visa');
+      s.finalStep = step;
       return s;
+    }
     case 'next': {
       requirePhase(s, 'revealed');
       const final = currentRound(s)?.type === 'final';
-      if (final && (s.finalShown ?? 0) < (s.finalOrder?.length ?? 0) && !(lastFinalTeam(s) && s.finalAnswerShown)) throw new GameError('Avslöja alla lag först');
+      if (final && nextFinal(s)) throw new GameError('Avslöja alla lag först');
       const over = rules.roundOver?.(s) ?? false;
       resetItemState(s);
       const round = currentRound(s)!;

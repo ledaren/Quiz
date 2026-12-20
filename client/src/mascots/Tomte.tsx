@@ -22,9 +22,11 @@ export function Tomte() {
         <rect x="184" y="295" width="32" height="20" rx="4" fill="#24130d" />
         <path d="M92 322C160 342 240 342 308 322C318 330 316 344 306 348C240 364 160 364 94 348C84 344 82 330 92 322Z" fill="url(#mt-fur)" />
         {/* Armen i sidan. */}
-        <path d="M122 232C84 244 72 270 92 292" stroke="#b71d2b" strokeWidth="38" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M82 288L108 272" stroke="#eef5fa" strokeWidth="17" strokeLinecap="round" />
-        <circle cx="106" cy="296" r="21" style={TEAM_FILL} fill="#c33" />
+        <g className="mf-side">
+          <path d="M122 232C84 244 72 270 92 292" stroke="#b71d2b" strokeWidth="38" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M82 288L108 272" stroke="#eef5fa" strokeWidth="17" strokeLinecap="round" />
+          <circle cx="106" cy="296" r="21" style={TEAM_FILL} fill="#c33" />
+        </g>
         {/* Näven. */}
         <g className="mf-fist" style={{ transformOrigin: '280px 236px' }}>
           <path d="M280 236L318 286" stroke="#cf2735" strokeWidth="40" strokeLinecap="round" />

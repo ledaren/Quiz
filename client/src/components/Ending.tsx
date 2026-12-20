@@ -1,4 +1,6 @@
-import { mascotEmoji, type PublicView, type StandingRow } from '@julquiz/shared';
+import type { PublicView, StandingRow } from '@julquiz/shared';
+import { LiftFigure } from '../mascots/Lift';
+import { MascotFigure } from '../mascots/MascotFigure';
 import { colorHex } from '../shared-ui';
 import { fitText } from '../resultRows';
 import { fmtPts } from '../rounds/Powerups';
@@ -18,7 +20,7 @@ function Placed({ view, row }: { view: PublicView; row: StandingRow }) {
   return (
     <div className="ending ending-place" role="status" style={{ ['--team' as string]: colorHex(row.color) }}>
       <p className="ending-kicker">Plats {row.place}{view.teams.length > 2 ? ` av ${view.teams.length}` : ''}</p>
-      {row.mascot && <p className="ending-mascot" aria-hidden>{mascotEmoji(row.mascot)}</p>}
+      {row.mascot && <div className="ending-mascot"><MascotFigure id={row.mascot} /></div>}
       <p className="ending-name" style={{ fontSize: u(fitText(row.name, 7, 86, 2, DISPLAY)) }}>{row.name}</p>
       <p className="ending-score"><CountUp to={row.score} /> poäng</p>
     </div>
@@ -35,7 +37,7 @@ function Duel({ view, left }: { view: PublicView; left: string[] }) {
       <ul className="ending-left">
         {teams.map(t => (
           <li key={t.id} style={{ ['--team' as string]: colorHex(t.color) }}>
-            {t.mascot && <span className="ending-mascot" aria-hidden>{mascotEmoji(t.mascot)}</span>}
+            {t.mascot && <span className="ending-mascot"><MascotFigure id={t.mascot} /></span>}
             <span className="ending-left-name" style={{ fontSize: u(fitText(t.name, 4, width, 3, DISPLAY, 1)) }}>{t.name}</span>
           </li>
         ))}
@@ -44,19 +46,28 @@ function Duel({ view, left }: { view: PublicView; left: string[] }) {
   );
 }
 
-/** Vinnaren i strålkastaren, eller alla vinnare vid delad seger. Står kvar tills quizmastern visar pallen. */
+/** Vinnaren lyfter bucklan i strålkastaren, eller alla vinnare vid delad seger. Står kvar tills quizmastern visar pallen. */
 function Winner({ winners, song, answer }: { winners: StandingRow[]; song: boolean; answer?: string }) {
   const names = winnersText(winners);
   const shared = winners.length > 1;
+  const figures = winners.filter(w => w.mascot);
   return (
-    <div className="ending ending-winner" role="status" style={{ ['--team' as string]: colorHex(winners[0].color) }}>
-      <p className="ending-kicker">{shared ? 'Julquizets vinnare – delad seger' : 'Julquizets vinnare'}</p>
-      {winners.some(w => w.mascot) && <p className="ending-mascot" aria-hidden>{winners.map(w => mascotEmoji(w.mascot)).join(' ')}</p>}
-      <p className="ending-name" style={{ fontSize: u(fitText(names, 10, 88, shared ? 3 : 2, DISPLAY, 2.4)) }}>{names}</p>
-      {!shared && winners[0].motto && <p className="ending-motto">”{winners[0].motto}”</p>}
-      <p className="ending-score">{fmtPts(winners[0].score, false)} poäng</p>
-      {answer && <p className="ending-answer">Rätt svar i finalen: <strong>{answer}</strong></p>}
-      {song && <p className="ending-song">♪ We Are the Champions – Queen</p>}
+    <div className={`ending ending-winner${figures.length ? ' ending-lift' : ''}`} role="status" style={{ ['--team' as string]: colorHex(winners[0].color) }}>
+      {figures.length > 0 && (
+        <div className="ending-figures">
+          {figures.map(w => (
+            <div key={w.id} style={{ ['--team' as string]: colorHex(w.color), width: u(Math.min(30, 39 / figures.length)) }}><LiftFigure id={w.mascot!} /></div>
+          ))}
+        </div>
+      )}
+      <div className="ending-text">
+        <p className="ending-kicker">{shared ? 'Delad seger i julquizet' : 'Julquizets vinnare'}</p>
+        <p className="ending-name" style={{ fontSize: u(fitText(names, figures.length ? 6.5 : 10, figures.length ? 48 : 88, shared || figures.length ? 3 : 2, DISPLAY, 2.4)) }}>{names}</p>
+        {!shared && winners[0].motto && <p className="ending-motto">”{winners[0].motto}”</p>}
+        <p className="ending-score">{fmtPts(winners[0].score, false)} poäng</p>
+        {answer && <p className="ending-answer">Rätt svar i finalen: <strong>{answer}</strong></p>}
+        {song && <p className="ending-song">♪ We Are the Champions – Queen</p>}
+      </div>
       <Confetti count={110} />
     </div>
   );

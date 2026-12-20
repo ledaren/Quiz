@@ -18,15 +18,14 @@ export function questionStep(v: HostView, autoIn?: number): { label: string; act
   return { label: `Visa svar${no === count ? ' och poäng' : ''} (${v.answeredTeamIds.length} av ${v.teams.length} har svarat)`, action: { type: 'showAnswer' } };
 }
 
-/** Finalens avslöjande i tre takter per lag: insatsen, svaret och sedan domen med de nya poängen. Sista lagets dom kommer med vinnaren. */
-export function finalRevealStep(v: Pick<HostView, 'finalOrder' | 'finalShown' | 'finalWager' | 'teams'>): { label: string; action: HostActionIn } {
-  const left = (v.finalOrder?.length ?? 0) - (v.finalShown ?? 0);
-  const id = v.finalOrder?.[v.finalShown ?? 0];
-  const name = v.teams.find(t => t.id === id)?.name ?? 'nästa lag';
-  if (!v.finalWager) return { label: `Visa insatsen – ${name} (${left} kvar)`, action: { type: 'revealFinalTeam', only: 'wager' } };
-  if (v.finalWager.answer === undefined) return { label: `Visa svaret – ${name}`, action: { type: 'revealFinalTeam', only: 'answer' } };
-  if (left === 1) return { label: 'Visa vinnaren', action: { type: 'next' } };
-  return { label: `Visa rätt eller fel – ${name}`, action: { type: 'revealFinalTeam' } };
+/** Finalens avslöjande: allas svar visas först, sedan rätt svar, kuverten och ett lag i taget nerifrån. Vinnaren kommer sist. */
+export function finalRevealStep(v: Pick<HostView, 'finalNext'>): { label: string; action: HostActionIn } {
+  const n = v.finalNext;
+  const label = n?.stage === 'facit' ? 'Visa rätt svar'
+    : n?.stage === 'wagers' ? 'Gå till kuverten'
+    : n?.stage === 'open' ? `Öppna kuvertet för plats ${n.place}`
+    : n?.stage === 'duel' ? 'Visa lagen som är kvar' : undefined;
+  return label ? { label, action: { type: 'nextFinal' } } : { label: 'Visa vinnaren', action: { type: 'next' } };
 }
 
 /** Avslutningen: vad nästa tryck visar på TV:n. Undefined när prispallen visas. */

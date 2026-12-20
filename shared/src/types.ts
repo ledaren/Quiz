@@ -169,8 +169,6 @@ export interface ClueGuess {
   verdict?: 'right' | 'wrong';
   /** Steg-intro: domen kom från autorättningen (quizmastern har inte ändrat den). */
   auto?: boolean;
-  /** Poäng som faktiskt delades ut (med joker). */
-  points?: number;
 }
 
 /** Tomtesäcken: ett lags säck genom rundan. */
@@ -200,6 +198,12 @@ export interface ThreadGuess {
   /** domen kom från autorättningen */
   auto?: boolean;
 }
+
+/**
+ * Finalens avslöjande, ett steg per tryck: alla lags svar, rätt svar, de stängda kuverten,
+ * ett öppnat kuvert i taget (`placed`, från sista plats) och till sist de lag som är kvar.
+ */
+export interface FinalStep { stage: 'answers' | 'facit' | 'wagers' | 'open' | 'duel'; placed: string[] }
 
 export interface GameState {
   code: string;
@@ -286,14 +290,8 @@ export interface GameState {
   lastPauseScores?: Record<string, number>;
   /** finalens insatser, summerade över finalens låtar (visas först i slutställningen) */
   finalWagers?: Record<string, number>;
-  /** Finalen: lagen i avslöjandeordning (lägst poäng före finalen först), satt vid facit. */
-  finalOrder?: string[];
-  /** Finalen: antal avslöjade lag. */
-  finalShown?: number;
-  /** Finalen: nästa lags insats visas redan (första takten), svaret och domen inte än. */
-  finalWagerShown?: boolean;
-  /** Finalen: nästa lags svar visas också (andra takten), domen inte än. */
-  finalAnswerShown?: boolean;
+  /** Finalen: hur långt avslöjandet har kommit, satt när svaren är rättade. */
+  finalStep?: FinalStep;
   /** Avslutningen: hur långt quizmastern har kommit, från sista plats till prispallen. */
   ending?: Ending;
   /** video som visas på TV:n just nu (ett lager ovanpå spelet) */
@@ -332,7 +330,7 @@ export type Action =
   | { type: 'showAnswer' }
   | { type: 'nextQuestion'; now: number }
   /** only: första takten (insatsen) eller andra (svaret); utan den visas domen och de nya poängen. */
-  | { type: 'revealFinalTeam'; only?: 'wager' | 'answer' }
+  | { type: 'nextFinal' }
   /** Avslutningen: nästa lag, de sista två, vinnaren eller prispallen. song sätts av servern när Spotify är kopplat. */
   | { type: 'nextEnding'; song?: boolean }
   | { type: 'guessClue'; teamId: string; text: string }

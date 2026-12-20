@@ -10,7 +10,7 @@ export function Snowman() {
         <linearGradient id="sn-nose" x1="0" y1="0" x2="1" y2="0"><stop stopColor="#e8641b" /><stop offset="1" stopColor="#ffab4d" /></linearGradient>
       </defs>
       <g className="mf-body" style={{ transformOrigin: '200px 380px' }}>
-        <g className="mf-pop" style={{ transformOrigin: '150px 200px' }}>
+        <g className="mf-pop mf-side" style={{ transformOrigin: '150px 200px' }}>
           <path d="M160 204C120 204 92 224 62 256M86 232L54 226M78 240L72 270" stroke="#8d5835" strokeWidth="12" fill="none" strokeLinecap="round" />
         </g>
         <g className="mf-tip" style={{ transformOrigin: '230px 200px' }}>

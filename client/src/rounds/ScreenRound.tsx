@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { mascotEmoji, type PublicView } from '@julquiz/shared';
+import type { PublicView } from '@julquiz/shared';
 import { colorHex, fitName, TeamDot, teamLabel } from '../shared-ui';
 import { clueStepPoints } from './TeamRound';
 import { LampLine, TimelineFacit } from './Timeline';
@@ -9,13 +9,11 @@ import { lastClueWarning, pointsLabel, taskText } from '../taskText';
 import { BUZZ_ANSWER_S, buzzClockText, useBuzzClock, useFreshLockout, wrongFlashText } from '../buzzClock';
 import { YearLine } from '../components/YearLine';
 import { ChoiceBoard, questionOf, symbolFor } from './choices';
-import { fmtPts } from './Powerups';
 import { JourneyMap } from './JourneyMap';
 import { RevealScene } from './ResultBoard';
 import { SackFacit, SackScreen } from './SackStage';
 import { SnippetScreen } from './Snippet';
 import { ThreadSong, ThreadSongFacit } from './Thread';
-import { lastFinalAnswer } from '../sfx';
 
 const nameOf = (v: PublicView, id: string) => v.teams.find(t => t.id === id);
 const Eq = ({ small }: { small?: boolean }) => <div className={`equalizer${small ? ' equalizer-small' : ''}`} aria-hidden><span /><span /><span /><span /><span /></div>;
@@ -281,54 +279,5 @@ function Brakes({ view }: { view: PublicView }) {
         })}
       </div>
     </>
-  );
-}
-
-/**
- * Finalen: ett lag i taget mitt på scenen, i tre takter (insatsen, svaret, domen). Laget står kvar tills nästa insats visas.
- * Ställningen bredvid räknas om vid domen; laget som är framme är markerat.
- */
-export function FinalReveal({ view }: { view: PublicView }) {
-  const rows = view.finalReveal ?? [];
-  const board = [...view.teams].sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, 'sv'));
-  const now = view.finalWager;
-  const row = now ? undefined : rows[rows.length - 1];
-  const team = nameOf(view, now?.teamId ?? row?.teamId ?? '');
-  const answer = now ? now.answer : row?.answer;
-  const wager = now?.wager ?? row?.wager ?? 0;
-  return (
-    <div className="final-reveal">
-      {team ? (
-        <div key={team.id} className="final-stage" style={{ ['--team' as string]: colorHex(team.color) }}>
-          <p className="final-no">Finalen · Lag {rows.length + (now ? 1 : 0)} av {view.teams.length}</p>
-          <p className="final-team" style={{ fontSize: `calc(${fitText(team.name, 4.2, 48, 2, 0.8)} * var(--u))` }}>
-            {team.mascot && <span aria-hidden>{mascotEmoji(team.mascot)} </span>}{team.name}
-          </p>
-          <p className="final-wager">Satsade <strong>{wager}</strong> poäng</p>
-          {/* Raderna har sin plats från början, så att namnet inte hoppar när svaret och domen kommer. */}
-          <p className="final-answer" style={{ fontSize: `calc(${fitText(answer || 'Inget svar', 3.6, 52, 2)} * var(--u))` }}>
-            {answer !== undefined && <span>{answer ? `”${answer}”` : 'Inget svar'}</span>}
-          </p>
-          <p className={`final-verdict${row ? (row.correct ? ' final-right' : ' final-wrong') : ''}`}>
-            {lastFinalAnswer(view) && <span className="final-decides">Nu avgörs det …</span>}
-            {row && <span>{row.correct ? 'RÄTT!' : 'FEL!'} <b>{fmtPts(row.before, false)} → {fmtPts(row.after, false)}</b></span>}
-          </p>
-          {view.finalAnswer && <p className="final-facit">Rätt svar: <strong>{view.finalAnswer}</strong></p>}
-        </div>
-      ) : (
-        <div className="final-stage">
-          <p className="final-no">Finalen</p>
-          <p className="final-team" style={{ fontSize: 'calc(4.2 * var(--u))' }}>Nu avslöjas svaren</p>
-          <p className="final-question">{view.questions?.[0]?.text ?? taskText(view)}</p>
-        </div>
-      )}
-      <ol className="final-board">
-        {board.map(t => (
-          <li key={t.id} className={t.id === team?.id ? 'fb-now' : rows.some(r => r.teamId === t.id) ? 'fb-shown' : ''} style={{ ['--team' as string]: colorHex(t.color) }}>
-            <span className="fb-name" style={{ fontSize: `calc(${fitText(t.name, 1.9, 18.5, 2, 0.6, 1.2)} * var(--u))` }}>{t.name}</span> <strong className="fb-score">{fmtPts(t.score, false)}</strong>
-          </li>
-        ))}
-      </ol>
-    </div>
   );
 }

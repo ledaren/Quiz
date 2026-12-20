@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { carFraction, easeInOut, pointAt, stopFractions } from '../src/rounds/journeyRoad';
+import { GOAL_FRACTION, sleighFraction, easeInOut, pointAt, stopFractions } from '../src/rounds/journeyRoad';
 
 describe('Vart är vi på väg – vägen på kartan', () => {
   it('starts at the start and ends at the goal', () => {
@@ -19,11 +19,12 @@ describe('Vart är vi på väg – vägen på kartan', () => {
     expect(stopFractions(5)).toHaveLength(5);
   });
 
-  it('puts the car at the current clue, and at the goal after the reveal', () => {
-    expect(carFraction(0, 3, false)).toBe(.25);
-    expect(carFraction(2, 3, false)).toBe(.75);
-    expect(carFraction(9, 3, false)).toBe(.75);
-    expect(carFraction(1, 3, true)).toBe(1);
+  it('puts the sleigh at the current clue, and at the goal after the reveal', () => {
+    expect(sleighFraction(0, 3, false)).toBe(.25);
+    expect(sleighFraction(2, 3, false)).toBe(.75);
+    expect(sleighFraction(9, 3, false)).toBe(.75);
+    expect(sleighFraction(1, 3, true)).toBe(GOAL_FRACTION);
+    expect(GOAL_FRACTION).toBeGreaterThan(Math.max(...stopFractions(5)));
   });
 
   it('eases from 0 to 1', () => {
