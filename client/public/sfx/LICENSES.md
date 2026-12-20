@@ -47,4 +47,4 @@ drumroll-loop.wav loopas under ställningen och stoppas med ett cymbalslag när 
 drumroll.mp3, utan anslaget i början och slaget efter 2,8 s (som annars kom mitt i ställningen, före ledaren):
 0,30–2,70 s blir en loop på 2,25 s där de sista 150 ms överblendas in i början (lika effekt), mono, 32 kHz, 16 bitar, +10 dB (topp −4,9 dBFS, cirka −20 LUFS
 genom TV-högtalarfiltret). Avkodad med Web Audio i Chrome. Samma källa som drumroll.mp3; utklippet var punkt M4 i
-docs/granskning-utseende-och-ljud.md och valdes av användaren 2026-12-11.
+docs/arkiv/granskning-utseende-och-ljud.md och valdes av användaren 2026-12-11.

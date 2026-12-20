@@ -1,0 +1,1338 @@
+<!doctype html><meta charset=utf-8><title>Figurerna i dag</title><style>/* Julquiz – "TV-studio på julafton": granskog, lingon, saffran. Det djärva: årtalsrutorna. */
+:root {
+  --spruce: #0E3A2C;
+  --spruce-2: #17503D;
+  --spruce-3: #22654E;
+  --snow: #FFFDF7;
+  --lingon: #D4313F;
+  --lingon-dark: #A81F2C;
+  --saffron: #F2B233;
+  --muted: #A9C7B8;
+  --display: 'Rammetto One', 'Cooper Black', 'Arial Black', 'Arial Rounded MT Bold', system-ui, sans-serif;
+  --body: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  background: var(--spruce);
+  color: var(--snow);
+  font: 400 1.0625rem/1.5 var(--body);
+  -webkit-tap-highlight-color: transparent;
+}
+h1, h2 { font-family: var(--display); font-weight: 400; line-height: 1.1; margin: 0 0 .5em; }
+h2 { font-size: 1.25rem; }
+p { margin: 0 0 .5em; }
+a { color: var(--saffron); }
+:focus-visible { outline: 3px solid var(--saffron); outline-offset: 2px; }
+
+.page { padding: 1rem 1rem 7rem; max-width: 40rem; margin: 0 auto; }
+.narrow { max-width: 28rem; }
+.logo { font-size: 2.5rem; color: var(--snow); }
+.muted { color: var(--muted); }
+.error { color: #FFD7D2; background: rgba(212, 49, 63, .25); border-left: 4px solid var(--lingon); padding: .5rem .75rem; border-radius: 4px; }
+
+.panel { background: var(--spruce-2); border-radius: 14px; padding: 1rem; margin: 0 0 1rem; }
+.row { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.stack { display: grid; gap: .5rem; }
+.field { display: grid; gap: .25rem; margin: 0 0 .75rem; }
+.field span { color: var(--muted); font-size: .9375rem; }
+
+input, select, textarea {
+  font: inherit; color: var(--spruce); background: var(--snow);
+  border: 2px solid transparent; border-radius: 10px; padding: .6rem .75rem; width: 100%;
+}
+textarea { font-family: ui-monospace, Consolas, monospace; font-size: .8125rem; margin-bottom: .75rem; }
+input[type=file] { color: var(--snow); background: none; padding: 0; }
+.row select { flex: 1; width: auto; }
+
+.btn {
+  font: 800 1rem/1 var(--body); color: var(--snow); background: var(--lingon);
+  border: 0; border-radius: 999px; padding: .8rem 1.25rem; cursor: pointer; text-decoration: none; display: inline-block;
+  box-shadow: 0 3px 0 var(--lingon-dark);
+}
+.btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--lingon-dark); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn-big { width: 100%; font-size: 1.25rem; padding: 1.05rem 1.25rem; }
+.btn-quiet { background: var(--spruce-3); box-shadow: none; font-weight: 600; }
+.btn-mini { flex: none; width: 2.75rem; height: 2.75rem; border-radius: 50%; border: 0; background: var(--spruce-3); color: var(--snow); font-size: 1.25rem; cursor: pointer; }
+.link { color: var(--saffron); font-weight: 600; }
+
+.code-input { font: 1.75rem var(--display); letter-spacing: .2em; text-align: center; text-transform: uppercase; max-width: 10rem; }
+.room-code { font-family: var(--display); color: var(--saffron); letter-spacing: .12em; }
+.badge { font-size: .8125rem; padding: .2rem .55rem; border-radius: 999px; }
+.badge-warn { background: var(--saffron); color: var(--spruce); }
+
+.dot { width: .9rem; height: .9rem; border-radius: 50%; display: inline-block; flex: none; box-shadow: 0 0 0 2px rgba(255,255,255,.25); }
+.dot-off { opacity: .3; }
+.dot-mascot { width: 1.5em; height: 1.5em; display: inline-grid; place-items: center; font-size: .85em; line-height: 1; vertical-align: middle; }
+/* Gå med: maskotar och stridsrop. */
+.mascots { border: 0; padding: 0; margin: 0 0 1rem; display: grid; grid-template-columns: repeat(6, 1fr); gap: .4rem; }
+.mascots legend { color: var(--muted); font-size: .9375rem; margin-bottom: .35rem; }
+.mascot { position: relative; display: grid; place-items: center; height: 3rem; border-radius: 10px; background: rgba(255,255,255,.08); font-size: 1.7rem; cursor: pointer; }
+.mascot input { position: absolute; opacity: 0; }
+.mascot.picked { background: rgba(255,255,255,.22); box-shadow: 0 0 0 3px var(--snow); }
+.mascot.taken { opacity: .25; cursor: not-allowed; }
+.mascot:has(input:focus-visible) { outline: 3px solid var(--saffron); outline-offset: 2px; }
+/* Lagpresentationen på TV:n. */
+.present-title { font: 6vw var(--display); color: var(--saffron); margin: 0; animation: pop .6s cubic-bezier(.2, 1.4, .4, 1) both; }
+/* closest-side: ljuset tonar ut helt innan rutans kant, så det syns inga raka kanter. */
+.present-team { background: radial-gradient(closest-side at 50% 45%, color-mix(in srgb, var(--team) 45%, transparent), transparent); }
+.present-mascot { font-size: 14vw; line-height: 1; margin: .1em 0 0; animation: present-drop .8s cubic-bezier(.2, 1.4, .4, 1) both; }
+.present-name { font-family: var(--display); color: var(--snow); margin: .1em 0; text-shadow: 0 .06em 0 var(--team); animation: pop .6s .5s cubic-bezier(.2, 1.4, .4, 1) both; }
+.present-motto { font-size: 3.4vw; font-weight: 600; font-style: italic; color: var(--saffron); text-shadow: 0 2px 12px rgba(0,0,0,.6); margin: .3em 0 0; animation: yl-fade .8s 1.3s both; }
+.present-row { list-style: none; padding: 0; margin: 2vw 0; display: flex; gap: 2.5vw; justify-content: center; flex-wrap: wrap; }
+.present-row li { display: grid; justify-items: center; gap: .3em; padding: 1vw 1.5vw; border-radius: 16px; border-top: .3em solid var(--team); background: var(--spruce-2); animation: pop .5s both; }
+.present-row li:nth-child(2) { animation-delay: .12s; } .present-row li:nth-child(3) { animation-delay: .24s; } .present-row li:nth-child(4) { animation-delay: .36s; } .present-row li:nth-child(5) { animation-delay: .48s; }
+.present-row-mascot { font-size: 6vw; line-height: 1; }
+.present-row-name { font: 1.8vw var(--display); }
+@keyframes present-drop { from { transform: translateY(-40vh) rotate(-20deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.team-mascot { font-size: 1.1em; }
+.qr { border-radius: 12px; display: block; background: var(--snow); }
+
+/* Host */
+.host-bar { display: flex; gap: .75rem; align-items: baseline; flex-wrap: wrap; margin-bottom: 1rem; }
+.host-bar .room-code { font-size: 1.75rem; }
+.host-bar .link { margin-left: auto; }
+.lobby-qr { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; }
+.lobby-qr > p { flex: 1 1 12rem; margin: 0; }
+.facit-year { font: 3.5rem/1 var(--display); color: var(--saffron); margin: .25rem 0; }
+.facit-song { font-weight: 800; font-size: 1.125rem; }
+.countdown-small { font-family: var(--display); color: var(--saffron); }
+.team-list { list-style: none; margin: 0; padding: 0; }
+.team-list li { display: flex; align-items: center; gap: .6rem; padding: .5rem 0; border-top: 1px solid var(--spruce-3); }
+.team-list li:first-child { border-top: 0; }
+/* min-width: 0 och anywhere: ett långt ord i lagnamnet bryts i stället för att trycka knapparna utanför skärmen. */
+.team-list .team-main { flex: 1; min-width: 0; display: grid; }
+.team-list .team-name { overflow-wrap: break-word; font-weight: 600; }
+.team-list .team-answer { min-width: 0; text-align: left; font-size: .95rem; }
+.team-answer { font-family: var(--display); color: var(--muted); min-width: 3.5rem; text-align: right; }
+/* Inget svar än: ge platsen till lagnamnet i stället för en tom kolumn. */
+.team-answer:empty { min-width: 0; }
+.award { color: var(--saffron); font-weight: 800; }
+.team-score { font: 1.25rem var(--display); min-width: 2.5rem; text-align: right; }
+/* Heltäckande bakgrund: Ångra och Paus i raden ovanför huvudknappen får aldrig ligga ovanpå sidans text.
+   Toningen ligger ovanför raden, i ::before, och tar inte emot tryck. */
+.sticky-action { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; padding: .75rem 1rem calc(.75rem + env(safe-area-inset-bottom)); background: var(--spruce); }
+.sticky-action::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 1.5rem; background: linear-gradient(transparent, var(--spruce)); pointer-events: none; }
+/* Knappraden kan bli hög (Ångra + domslut i tre knappar), så quizmasterns sida behöver plats under sista panelen. */
+.page.host { padding-bottom: 22rem; }
+.sticky-action .btn { max-width: 38rem; margin: 0 auto; display: block; }
+
+/* Join */
+.colors { border: 0; padding: 0; margin: 0 0 1rem; display: grid; grid-template-columns: repeat(5, 1fr); gap: .4rem; }
+.colors legend { color: var(--muted); font-size: .9375rem; margin-bottom: .35rem; }
+.swatch { position: relative; border-radius: 10px; height: 3.25rem; display: flex; align-items: flex-end; justify-content: center; padding-bottom: .2rem; cursor: pointer; font-size: .6875rem; font-weight: 800; color: rgba(0,0,0,.65); }
+.swatch input { position: absolute; opacity: 0; }
+.swatch.picked { box-shadow: 0 0 0 3px var(--snow); }
+/* Etiketten på en mörk platta: svart text direkt på Lingon hade kontrast 3,1:1. Nu blir det ljus text på mörkt, oavsett färg. */
+.swatch:has(span) { padding-bottom: 0; overflow: hidden; }
+.swatch span { width: 100%; padding: .12rem 0; background: rgba(11, 2, 4, .75); color: var(--snow); font-size: min(.625rem, 2.85vw); line-height: 1.2; letter-spacing: -.01em; text-align: center; white-space: nowrap; }
+.swatch:has(input:focus-visible) { outline: 3px solid var(--saffron); outline-offset: 2px; }
+
+.team { border-top: 8px solid var(--team); }
+.team-bar { display: flex; align-items: baseline; gap: .75rem; margin-bottom: 1.25rem; }
+.team-bar .team-name { font: 1.5rem var(--display); color: var(--team); flex: 1; }
+.team-bar .team-score { font: 1.5rem var(--display); }
+.wait { text-align: center; padding: 3rem 0; }
+.wait h2 { font-size: 2rem; }
+.wait-final { padding: 1rem 0 .5rem; }
+.wait-final h2 { margin-bottom: .25em; }
+.answer-head { font: 1.5rem var(--display); display: flex; justify-content: space-between; }
+.sent { color: var(--muted); text-align: center; margin-top: .75rem; }
+.reveal-mini { text-align: center; padding-top: 1.5rem; }
+.reveal-mini .facit-year { font-size: 5rem; }
+.result { font-size: 1.25rem; font-weight: 600; margin-top: 1rem; }
+
+/* Årtalsslidern */
+.ys { display: grid; gap: .75rem; }
+.ys-year { font: clamp(4rem, 24vw, 6.5rem) / 1 var(--display); color: var(--saffron); text-align: center; font-variant-numeric: tabular-nums; margin: .25rem 0; }
+.ys-row { display: grid; grid-template-columns: 3.25rem 1fr 3.25rem; gap: .5rem; align-items: center; }
+.ys-step { height: 3.25rem; font: 800 1.125rem var(--body); color: var(--snow); background: var(--spruce-2); border: 2px solid var(--spruce-3); border-radius: 12px; cursor: pointer; }
+.ys-step:active { background: var(--spruce-3); }
+.ys-step:disabled { opacity: .4; }
+.ys-range { width: 100%; height: 3rem; accent-color: var(--saffron); background: transparent; }
+.ys-range::-webkit-slider-thumb { width: 44px; height: 44px; }
+.ys-range::-moz-range-thumb { width: 44px; height: 44px; }
+.ys-ends { display: flex; justify-content: space-between; color: var(--muted); font-size: .875rem; padding: 0 3.75rem; margin-top: -.5rem; }
+.ys-send { width: 100%; font-size: 1.125rem; }
+.wait p, .screen-sub { white-space: pre-line; }
+
+/* TV */
+.screen { min-height: 100vh; display: grid; grid-template-columns: 1fr; gap: 2vw; padding: 3vw; font-size: clamp(1rem, 1.6vw, 2rem); }
+.screen-main { display: grid; place-items: center; }
+.screen-center { text-align: center; }
+.logo-huge { font-size: clamp(3rem, 7vw, 8rem); }
+.screen-kicker { color: var(--saffron); font-size: 1.5em; font-weight: 800; }
+.screen-sub { color: var(--muted); font-size: 1.25em; }
+.join-box { display: flex; gap: 3vw; align-items: center; margin-top: 2vw; font-size: 1.25em; }
+.join-url { font-weight: 800; font-size: 1.25em; }
+.room-code-huge { font-size: clamp(3rem, 8vw, 9rem); line-height: 1; }
+.answered { display: flex; gap: .75rem; justify-content: center; flex-wrap: wrap; margin: 1.5rem 0; }
+/* Ej svarat: dämpad men läsbar på avstånd (förut opacity .45 på allt, vilket gjorde namnet mörkt mot mörk bakgrund). */
+.chip { padding: .4em 1em; border-radius: 999px; border: 3px solid color-mix(in srgb, var(--team) 55%, transparent); color: rgba(255, 253, 247, .72); font-weight: 800; }
+.chip-on { background: var(--team); border-color: var(--team); color: var(--spruce); }
+.equalizer { display: flex; gap: 1vw; height: 12vw; align-items: flex-end; justify-content: center; margin: 2vw 0; }
+.equalizer span { width: 2.2vw; height: 100%; background: var(--saffron); border-radius: 1vw; transform-origin: bottom; animation: eq 1s ease-in-out infinite alternate; }
+.equalizer span:nth-child(2) { animation-delay: -.3s; background: var(--lingon); }
+.equalizer span:nth-child(3) { animation-delay: -.6s; }
+.equalizer span:nth-child(4) { animation-delay: -.15s; background: var(--lingon); }
+.equalizer span:nth-child(5) { animation-delay: -.45s; }
+@keyframes eq { from { transform: scaleY(.15); } to { transform: none; } }
+
+.year-flip { display: flex; gap: 1vw; justify-content: center; margin: 0 0 1vw; perspective: 600px; }
+.year-flip span {
+  font: clamp(5rem, 14vw, 14rem)/1 var(--display); color: var(--spruce); background: var(--snow);
+  padding: .1em .15em; border-radius: .12em; box-shadow: 0 .08em 0 var(--saffron);
+  animation: flip .5s cubic-bezier(.2,.8,.3,1.2) both;
+}
+@keyframes flip { from { transform: rotateX(-90deg); opacity: 0; } to { transform: none; opacity: 1; } }
+/* Närmast året: tidslinjen vid facit */
+.yl { width: min(88vw, 110rem); text-align: center; }
+/* Banans höjd och linjens läge (--up) sätts av YearLine efter hur många etikettrader som behövs. */
+.yl-track { position: relative; margin: 1em 3em; }
+.yl-line { position: absolute; left: 0; right: 0; top: var(--up); height: 4px; margin-top: -2px; border-radius: 2px; background: rgba(255,253,247,.35); }
+.yl-tick { position: absolute; top: calc(var(--up) + .6em); transform: translateX(-50%); color: var(--muted); font-size: .8em; }
+.yl-tick::before { content: ''; position: absolute; left: 50%; top: -.6em; width: 2px; height: .5em; background: rgba(255,253,247,.35); }
+.yl-correct { position: absolute; top: .3em; height: calc(var(--up) - .3em); z-index: 1; width: 6px; margin-left: -3px; border-radius: 3px; background: var(--saffron); box-shadow: 0 0 1.2em var(--saffron); animation: yl-drop .5s cubic-bezier(.3,1.4,.6,1) .6s both; }
+.yl-dot { z-index: 3; position: absolute; top: var(--up); width: 1.3em; height: 1.3em; margin: -.65em 0 0 -.65em; border-radius: 50%; background: var(--team); border: 3px solid var(--snow); animation: yl-pop .35s ease-out both; }
+.yl-stem { position: absolute; z-index: 1; width: 2px; margin-left: -1px; background: color-mix(in srgb, var(--team) 70%, var(--snow)); opacity: .8; animation: yl-fade .35s ease-out both; }
+.yl-spot { position: absolute; z-index: 2; height: 1.5em; display: flex; align-items: center; transform: translateX(-50%); white-space: nowrap; animation: yl-fade .35s ease-out both; }
+.yl-label { font-size: .9em; background: rgba(11, 2, 4, .85); padding: .1em .5em; border-radius: 99px; border: 2px solid color-mix(in srgb, var(--team) 80%, transparent); }
+.yl-dot.yl-hit { animation: yl-pop .35s ease-out both, yl-glow 1s ease-in-out 1.4s 2 both; }
+@keyframes yl-drop { from { transform: translateY(-60vh); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes yl-pop { from { transform: scale(0); } to { transform: scale(1); } }
+@keyframes yl-glow { 50% { box-shadow: 0 0 0 .6em color-mix(in srgb, var(--team) 45%, transparent); } }
+@keyframes yl-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .yl-correct, .yl-dot, .yl-stem, .yl-spot, .yl-hit, .yl-year span { animation: none !important; } }
+
+
+@media (max-width: 800px) {
+  .screen { grid-template-columns: 1fr; }
+  .join-box { flex-direction: column; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* ---- Fas 2: grenar ---- */
+.ys-step, .buzz, .slot-btn, .verdict, .btn, .btn-mini { touch-action: manipulation; }
+
+/* Buzzer: en stor lingonröd knapp, det enda som syns */
+.buzz-wrap { display: grid; place-items: center; padding: 2rem 0; gap: 1rem; }
+.buzz {
+  width: min(78vw, 20rem); aspect-ratio: 1; border-radius: 50%; border: 0; cursor: pointer;
+  font: clamp(2.5rem, 14vw, 4.5rem) var(--display); color: var(--snow);
+  background: radial-gradient(circle at 35% 30%, #E8505D, var(--lingon) 55%, var(--lingon-dark));
+  box-shadow: 0 10px 0 #7E1520, 0 0 0 8px rgba(255,253,247,.12);
+}
+.buzz:active { transform: translateY(6px); box-shadow: 0 4px 0 #7E1520, 0 0 0 8px rgba(255,253,247,.12); }
+.buzz:disabled { background: var(--spruce-3); box-shadow: none; font-size: 1.5rem; color: var(--muted); cursor: default; }
+
+/* Tidslinje */
+.timeline { list-style: none; padding: 0; margin: .5rem 0; display: grid; gap: .35rem; }
+.card-year { font: 1.5rem var(--display); color: var(--spruce); background: var(--snow); border-radius: 10px; padding: .4rem .8rem; text-align: center; box-shadow: 0 3px 0 var(--saffron); }
+.slot-btn { width: 100%; min-height: 3rem; padding: .45rem; border-radius: 10px; border: 2px dashed rgba(255,253,247,.4); background: transparent; color: var(--snow); font: 600 .9375rem var(--body); cursor: pointer; }
+.slot-btn.picked { border-style: solid; border-color: var(--saffron); background: rgba(242,178,51,.18); color: var(--saffron); font-weight: 800; }
+
+
+/* Quizmasterns dömning */
+.judge-buzz { text-align: center; }
+.buzzed-name { font: 2rem var(--display); color: var(--saffron); }
+.judge-title { font: 1.6rem var(--display); margin: .2em 0 0; }
+.judge-buzz .row { justify-content: center; }
+.btn-right { background: #2E8B57; box-shadow: 0 3px 0 #1D5E3A; }
+.btn-wrong { background: var(--lingon); }
+.btn-mini.btn-right, .btn-mini.btn-wrong { box-shadow: none; }
+.judge-q { margin-bottom: 1rem; }
+.judge-list { list-style: none; padding: 0; margin: .25rem 0 0; }
+.judge-list li { display: flex; align-items: center; gap: .5rem; padding: .45rem 0; border-top: 1px solid var(--spruce-3); flex-wrap: wrap; }
+.judge-team { font-weight: 800; min-width: 6rem; }
+.judge-answer { flex: 1; }
+.judge-list em { font-style: normal; font-weight: 800; }
+.judge-list .ok { color: #7FD6A0; }
+.judge-list .nok { color: #FFB3AA; }
+.verdicts { display: inline-flex; border-radius: 999px; overflow: hidden; border: 2px solid var(--spruce-3); }
+/* Minst 48 px höga: domen avgör poängen och ska inte kunna missas med tummen. */
+.verdict { border: 0; background: transparent; color: var(--snow); font: 600 1rem var(--body); padding: .45rem .8rem; min-height: 3rem; min-width: 3.5rem; cursor: pointer; }
+.verdict + .verdict { border-left: 2px solid var(--spruce-3); }
+.verdict-right.on { background: #2E8B57; }
+.verdict-half.on { background: var(--saffron); color: var(--spruce); }
+.verdict-wrong.on { background: var(--lingon); }
+
+/* TV */
+.buzzed-team { animation: pop .35s cubic-bezier(.2,.8,.3,1.4) both; }
+@keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+.screen-questions { list-style: none; padding: 0; margin: 0; font-size: 1.75em; font-weight: 800; display: grid; gap: .4em; }
+.screen-qa { margin-top: 1.5vw; }
+.screen-q { font-size: 1.25em; }
+.screen-q strong { color: var(--saffron); }
+.screen-timelines { display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 20rem)); gap: 1.2vw; justify-content: center; align-items: start; margin-top: 1vw; }
+.screen-timeline { min-width: 0; padding: .6em; border-radius: 12px; background: var(--spruce-2); border-top: .4em solid var(--team); }
+.screen-timeline .name { font-weight: 800; margin: 0 0 .3em; line-height: 1.2; text-wrap: balance; overflow-wrap: anywhere; }
+.screen-timeline .card-year { font-size: 1.25em; }
+
+/* ---------- Fas 3: power-ups och final ---------- */
+.powerups { margin: .75rem 0; }
+.powerup-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+.powerup {
+  display: flex; flex-direction: column; align-items: center; gap: .15rem;
+  padding: .6rem .4rem; border-radius: 14px; border: 2px solid var(--spruce-3);
+  background: var(--spruce-2); color: var(--snow); font: inherit; font-weight: 700; cursor: pointer;
+  touch-action: manipulation;
+}
+.powerup:disabled { opacity: .35; cursor: not-allowed; }
+.powerup:not(:disabled):active { transform: translateY(2px); }
+/* Samma språk för alla tre krafterna: guldram = kan användas, guldfylld = vald, blek = slut eller inte nu.
+   (Förut hade Joker och 50/50 var sin ramfärg, så det gick inte att se vad som betydde "vald".) */
+.powerup:not(:disabled) { border-color: var(--saffron); }
+.powerup[aria-pressed="true"] { background: var(--saffron); border-color: var(--saffron); color: var(--stage, var(--spruce)); }
+.powerup-name { font-size: .95rem; }
+.powerup-left { font: 800 1.25rem var(--body); font-variant-numeric: tabular-nums; }
+.joker-on { color: var(--saffron); font-weight: 700; text-align: center; margin-bottom: .4rem; }
+.fifty-hint { margin-top: .6rem; text-align: center; font-weight: 600; color: var(--saffron); }
+.fifty-options { display: flex; gap: .4rem; flex-wrap: wrap; margin: .3rem 0; }
+/* 50/50 i textfrågor: förklaringen ovanför, och alternativen lika stora som svarsrutan – lätta att hitta och träffa. */
+.fifty-lead { display: block; margin-top: .4rem; font-weight: 700; color: var(--saffron); }
+.fifty-options .verdict, .fifty-options .verdict + .verdict { flex: 1 1 100%; min-height: 3rem; font-size: 1.1rem; border: 2px solid var(--saffron); border-radius: 10px; background: rgba(242, 178, 51, .1); }
+.fifty-options .verdict.on { background: var(--saffron); color: var(--stage); font-weight: 800; }
+.wager { border: 2px solid var(--saffron); }
+.wager-locked { text-align: center; font-weight: 700; color: var(--saffron); margin: .5rem 0; }
+.wagers em { color: var(--saffron); }
+
+/* Joker och 50/50 på TV:n: en remsa högst upp i mitten, mellan rundnamnet och klockan – aldrig över frågan eller bilden. */
+.screen-effect {
+  position: fixed; left: 50%; top: .4vw; transform: translateX(-50%);
+  display: flex; align-items: center; gap: .6rem; max-width: 40vw; white-space: nowrap;
+  padding: .3rem 1.4rem; border-radius: 999px; background: var(--spruce);
+  border: 4px solid var(--team); box-shadow: 0 12px 40px rgba(0, 0, 0, .55);
+  font: clamp(1.1rem, 1.6vw, 2rem)/1.25 var(--display); color: var(--snow); z-index: 10;
+  animation: effect-pop 3s ease-out forwards;
+}
+.effect-icon { font-size: 1.3em; }
+.effect-text { min-width: 0; text-align: center; }
+.effect-text > span { display: block; overflow: hidden; text-overflow: ellipsis; }
+@keyframes effect-pop {
+  0% { opacity: 0; transform: translateX(-50%) translateY(-140%); }
+  12% { opacity: 1; transform: translateX(-50%) translateY(8%); }
+  20% { transform: translateX(-50%) translateY(0); }
+  85% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(-50%) translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) { .screen-effect { animation: none; } }
+
+/* Editor (dator) */
+.page-wide { max-width: 72rem; }
+.editor-head { margin-bottom: .75rem; }
+.editor-head h2 { margin: 0 auto 0 0; }
+.badge-ok { background: #2E8B57; color: var(--snow); }
+.quiz-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.quiz-row { display: grid; grid-template-columns: 1fr auto auto; gap: .75rem; align-items: center; padding: .75rem; border-radius: 10px; background: var(--spruce-3); }
+.quiz-row-main { display: grid; gap: .15rem; }
+.quiz-title { color: var(--snow); font-weight: 800; font-size: 1.125rem; text-decoration: none; }
+.quiz-title:hover { text-decoration: underline; }
+.start-form { grid-column: 1 / -1; align-items: end; }
+.start-form .field { margin: 0; }
+.problems { margin: .25rem 0 0; padding-left: 1.25rem; color: #FFD7D2; }
+.editor-title { font-size: 1.75rem; margin: 0; }
+.save { margin-left: auto; color: var(--muted); }
+.save-conflict, .save-error { color: #FFD7D2; font-weight: 800; }
+.banner { display: flex; gap: 1rem; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+.problems-panel summary { cursor: pointer; font-weight: 800; color: var(--saffron); }
+.problem-link { background: none; border: 0; padding: .1rem 0; color: #FFD7D2; font: inherit; text-align: left; cursor: pointer; text-decoration: underline; }
+.ready { color: #9FE0B5; font-weight: 700; }
+.editor-cols { display: grid; grid-template-columns: minmax(16rem, 22rem) 1fr; gap: 1rem; align-items: start; }
+@media (max-width: 800px) { .editor-cols { grid-template-columns: 1fr; } }
+.tree { background: var(--spruce-2); border-radius: 14px; padding: .75rem; display: grid; gap: .5rem; position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow: auto; }
+.tree ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .25rem; }
+.tree-items { padding-left: 1rem !important; margin: .25rem 0 .5rem !important; }
+.tree-line { display: flex; gap: .25rem; align-items: center; }
+.tree-node { flex: 1; min-width: 0; display: grid; text-align: left; gap: .1rem; background: transparent; border: 2px solid transparent; border-radius: 8px; padding: .35rem .5rem; color: var(--snow); font: 600 .9375rem var(--body); cursor: pointer; }
+.tree-node span, .tree-node small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tree-node:hover { background: var(--spruce-3); }
+.tree-node.on { border-color: var(--saffron); background: var(--spruce-3); }
+.tree-quiz { font-size: 1.0625rem; font-weight: 800; }
+.time-warn { color: #FFB38A; font-weight: 700; }
+.balance table { width: 100%; border-collapse: collapse; font-size: .9375rem; }
+.balance th, .balance td { text-align: left; padding: .3rem .5rem; border-bottom: 1px solid var(--spruce-3); }
+.balance th:not(:first-child), .balance td:not(:first-child) { text-align: right; white-space: nowrap; }
+.balance .pace-off td:last-child { color: #FFB38A; font-weight: 700; }
+.tree-item { font-weight: 500; }
+.tree-tools { display: flex; gap: .15rem; opacity: .55; }
+.tree-line:hover .tree-tools, .tree-tools:focus-within { opacity: 1; }
+.tool { width: 1.75rem; height: 1.75rem; border-radius: 6px; border: 0; background: var(--spruce-3); color: var(--snow); cursor: pointer; }
+.tool:disabled { opacity: .3; cursor: default; }
+.form-grid h2 { margin-top: 0; }
+.settings { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0 1rem; }
+.check { display: flex; gap: .5rem; align-items: center; margin: 0 0 .75rem; font-weight: 600; }
+.import { border-top: 1px solid var(--spruce-3); padding-top: .75rem; margin-top: .5rem; }
+.import .row input { flex: 1; }
+.listen { border-top: 1px solid var(--spruce-3); border-bottom: 1px solid var(--spruce-3); padding: .75rem 0; margin: .5rem 0 .75rem; display: grid; gap: .75rem; }
+.time-input { width: 6.5rem; font-variant-numeric: tabular-nums; }
+.field-error { color: #FFD7D2; }
+.question { border: 0; border-left: 3px solid var(--spruce-3); padding: 0 0 0 .75rem; margin: 0 0 1rem; }
+.check input { width: auto; margin: 0; accent-color: var(--saffron); }
+
+/* Nedräkning: mobilen pulserar de sista sekunderna (även där vibration saknas, t.ex. iPhone). */
+.countdown-pulse { animation: countdown-pulse 1s ease-in-out infinite; }
+@keyframes countdown-pulse {
+  0%, 100% { box-shadow: inset 0 0 0 0 var(--team); }
+  50% { box-shadow: inset 0 0 0 14px var(--team); background-color: color-mix(in srgb, var(--team) 18%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .countdown-pulse { animation: countdown-blink 1s steps(2, jump-none) infinite !important; }
+  @keyframes countdown-blink { 50% { box-shadow: inset 0 0 0 10px var(--team); } }
+}
+
+/* Paus och slutställning på TV:n */
+.standings { width: min(80rem, 100%); text-align: center; }
+.standings-title { font-size: clamp(2.5rem, 5vw, 5.5rem); margin: 0 0 2vw; }
+.st-list { list-style: none; padding: 0; margin: 0; display: grid; gap: .6em; }
+.st-row {
+  display: grid; grid-template-columns: 2em 1fr auto auto; gap: .8em; align-items: center;
+  padding: .55em 1em; border-radius: 14px; background: var(--spruce-2); border-left: .45em solid var(--team);
+  font-size: 1.5em; opacity: 0; transform: translateX(-1.5em); transition: opacity .5s, transform .5s cubic-bezier(.2,.8,.3,1.2);
+}
+.st-row.st-in { opacity: 1; transform: none; }
+.st-place { color: var(--muted); font-weight: 800; }
+.st-name { font-weight: 800; text-align: left; }
+.st-score { font: 800 1.4em var(--body); font-variant-numeric: tabular-nums; min-width: 3ch; text-align: right; }
+.st-arrow { font-size: .9em; }
+.st-up { color: var(--saffron); }
+.st-down { color: var(--lingon); }
+.st-same { color: var(--muted); }
+.st-wager { color: var(--muted); font-size: .8em; }
+.st-leader.st-in { background: var(--spruce-3); box-shadow: 0 0 0 3px var(--saffron); }
+.standings-final .st-leader { font-size: 2em; }
+.st-winner { font: clamp(2rem, 4vw, 4rem) var(--display); color: var(--saffron); margin-top: 2vw; }
+.final-list { list-style: none; padding: 0; display: grid; gap: .4em; text-align: left; }
+.final-list li { display: flex; justify-content: space-between; padding: .4em .8em; border-radius: 10px; background: var(--spruce-2); }
+/* Det egna laget: fylld i lagfärgen, ram och "Ni", så man hittar sig själv direkt. */
+.final-list li.mine { background: color-mix(in srgb, var(--team) 35%, var(--spruce-2)); box-shadow: 0 0 0 3px var(--team); font-weight: 800; }
+.final-list .me-tag { margin-left: .4em; padding: 0 .45em; border-radius: 6px; background: var(--team); color: var(--spruce); font-size: .8em; font-weight: 800; }
+@media (prefers-reduced-motion: reduce) { .st-row { opacity: 1; transform: none; } }
+
+/* Gissa filmen */
+.screen-film { position: relative; display: grid; place-items: center; gap: 1.5vw; width: 100%; }
+.film-still { max-width: 100%; max-height: 80vh; object-fit: contain; filter: drop-shadow(0 0 .35vw var(--snow)) drop-shadow(0 1.5vw 3vw rgba(0, 0, 0, .5)); }
+.screen-film .film-still { height: 74vh; width: auto; }
+.film-still-small { max-height: 32vh; margin-bottom: 1vw; }
+.film-image { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+.film-image img { max-width: min(28rem, 100%); max-height: 16rem; object-fit: contain; border-radius: 10px; }
+.host-still { max-width: 100%; max-height: 10rem; object-fit: contain; border-radius: 8px; }
+
+/* Video och startknapp på TV:n */
+.video-overlay { position: fixed; inset: 0; z-index: 40; background: #000; display: grid; place-items: center; }
+.video-frame, .video-frame > * { width: 100vw; height: 100vh; border: 0; }
+.tv-gate { position: fixed; inset: 0; z-index: 50; display: grid; place-content: center; gap: 1rem; text-align: center; background: rgba(14, 58, 44, .82); backdrop-filter: blur(3px); }
+
+/* Editorn: poängskalan i Närmast året */
+.scale { border: 1px solid rgba(255,253,247,.25); border-radius: 12px; padding: .75rem 1rem; display: grid; gap: .5rem; }
+.scale-row { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+.scale-row input { width: 4.5rem; }
+
+/* ---- Fas 6 del 5: TV-studion (mockup B) ---- */
+:root { --stage: #1a0609; --stage-2: #3a0f16; --stage-3: #0b0204; --bulb: #fff6c9; --gold-glow: rgba(242, 178, 51, .55); }
+.screen { overflow: hidden; background: radial-gradient(circle at 50% 35%, var(--stage-2) 0%, var(--stage) 60%, var(--stage-3) 100%); }
+.screen-main { position: relative; z-index: 1; }
+/* Strålarna står stilla: två roterande lager större än skärmen var det tyngsta på TV:n, i varje bildruta. */
+.beams { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+.beams::before, .beams::after { content: ''; position: absolute; inset: -20%; }
+.beams::before { background: conic-gradient(from 200deg at 15% 0%, transparent 0deg, rgba(242,178,51,.16) 12deg, transparent 24deg); }
+.beams::after { background: conic-gradient(from 140deg at 85% 0%, transparent 0deg, rgba(242,178,51,.16) 12deg, transparent 24deg); }
+
+/* Glödlampsskylten */
+.marquee { position: relative; display: inline-block; padding: 1.8vw 3.6vw; margin: 0 auto 1.5vw; border-radius: 1.6vw; background: var(--lingon); box-shadow: 0 0 0 .55vw #8f1a25, 0 0 5vw rgba(212,49,63,.55); }
+.marquee::before, .marquee::after { content: ''; position: absolute; inset: -.3vw; border-radius: 1.9vw; padding: 1.2vw; background: radial-gradient(circle, var(--bulb) 0 .26vw, rgba(255,246,201,.3) .34vw, transparent .5vw) 0 0 / 1.2vw 1.2vw space; -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); opacity: .55; pointer-events: none; }
+.marquee::after { background-size: 2.4vw 2.4vw; opacity: 1; animation: bulbs .9s steps(1) infinite; }
+.marquee .logo { margin: 0; color: var(--snow); text-shadow: 0 .08em 0 #8f1a25; }
+@keyframes bulbs { 50% { opacity: .2; } }
+
+/* Lobbyn */
+.screen-lobby { text-align: center; }
+.screen-lobby .join-box { justify-content: center; }
+.screen-lobby .room-code-huge { text-shadow: 0 0 3vw var(--gold-glow); }
+.lobby-teams { list-style: none; display: flex; gap: 1vw; justify-content: center; flex-wrap: wrap; padding: 0; margin: 2vw 0 0; }
+.tag { display: inline-flex; align-items: center; gap: .35em; padding: .25em .9em; border-radius: 99px; font-weight: 800; background: var(--spruce); color: var(--snow); border: 3px solid var(--team, var(--saffron)); box-shadow: 0 0 1.2em color-mix(in srgb, var(--team, var(--saffron)) 45%, transparent); }
+.lobby-teams .tag { font-size: 1.4em; animation: pop .45s cubic-bezier(.2,.8,.3,1.4) both; }
+/* Lobbyn: lagfärgen fyller brickan, inte bara en tunn kant. Namn och maskot skiljer lagen åt även för färgblinda. */
+.lobby-teams .tag { background: color-mix(in srgb, var(--team, var(--saffron)) 38%, #12060a); border-width: 4px; }
+
+/* Uppspelning och nedräkning */
+.equalizer span { box-shadow: 0 0 2vw var(--gold-glow); background: linear-gradient(var(--saffron), var(--lingon)); }
+.stage-clock { text-shadow: 0 0 .25em var(--gold-glow); }
+.clock-hot { color: var(--lingon) !important; text-shadow: 0 0 .3em rgba(212,49,63,.8); animation: hot 1s ease-in-out infinite; }
+@keyframes hot { 50% { transform: scale(1.08); } }
+.chip { background: rgba(11, 2, 4, .5); }
+.screen .chip-on { background: color-mix(in srgb, var(--team) 40%, var(--stage)); color: var(--snow); box-shadow: 0 0 1.2em color-mix(in srgb, var(--team) 70%, transparent); }
+.screen .chip-on::before { content: '✓ '; color: var(--saffron); }
+/* Fem lag ska rymmas på en rad: radbrytna chips gjorde scenerna höga, och då krympte TV:n allt. */
+.screen .answered { gap: .5rem; margin: 1rem 0; }
+.screen .answered .chip { padding: .3em .8em; white-space: nowrap; }
+
+/* Buzz */
+/* Skenet ska fylla hela TV:n, men scenen har en egen ruta. Det målas därför utanför rutan med border-image.
+   En större ruta (negativ inset) räknas in i scenens bredd, och då krympte TV:n facit till hälften. */
+.buzz-flash { position: absolute; inset: 0; z-index: -1; border-image: radial-gradient(circle 60vw, var(--team) 0%, transparent 100%) fill 0 / 0 / 100vh 100vw; animation: flash 1.4s ease-out both; pointer-events: none; }
+@keyframes flash { 0% { opacity: 0; } 8% { opacity: 1; } 100% { opacity: .35; } }
+.screen .buzzed-team { color: var(--snow); text-shadow: 0 0 .15em var(--team), 0 0 .5em var(--team), 0 .06em 0 rgba(0,0,0,.5); font-size: clamp(4rem, 11vw, 11rem); }
+.buzz-flash + .screen-kicker { font: clamp(2rem, 4vw, 4rem) var(--display); }
+
+/* Facit */
+.reveal-hold .drum { width: 9vw; height: 9vw; margin: 2vw auto 0; border-radius: 50%; background: radial-gradient(circle at 40% 35%, var(--snow), #d9d4c7 60%, #8d8778); box-shadow: 0 0 0 .8vw var(--lingon), 0 0 4vw var(--gold-glow); animation: drum .09s linear infinite alternate; }
+@keyframes drum { from { transform: translateY(-.25vw) rotate(-2deg); } to { transform: translateY(.25vw) rotate(2deg); } }
+.year-flip span { box-shadow: 0 0 2vw var(--gold-glow); }
+@keyframes pts-up { 0% { transform: translateY(.8em) scale(.3); opacity: 0; } 60% { transform: translateY(-.25em) scale(1.25); opacity: 1; } 100% { transform: none; opacity: 1; } }
+
+/* Monitorram för filmbilden */
+.monitor { display: inline-block; padding: .9vw; border-radius: 1.4vw; background: linear-gradient(#2a2a2e, #111114); box-shadow: 0 0 0 .3vw #000, 0 1.5vw 4vw rgba(0,0,0,.6), inset 0 0 0 .2vw #3d3d44; }
+.monitor .film-still { filter: none; border-radius: .6vw; display: block; }
+
+/* Power-ups */
+.screen-effect { background: var(--stage); box-shadow: 0 0 0 .25rem var(--stage-3), 0 0 2.5rem color-mix(in srgb, var(--team) 70%, transparent), 0 12px 40px rgba(0,0,0,.6); }
+
+/* Prispallen */
+.standings .screen-kicker { font-size: 2em; margin: 0 0 1.5vw; }
+.podium { display: flex; align-items: flex-end; justify-content: center; gap: 2vw; margin-bottom: 2vw; }
+.pd { display: grid; justify-items: center; gap: .8vw; width: 24vw; opacity: 0; transform: translateY(2vw); transition: opacity .5s, transform .6s cubic-bezier(.2,.8,.3,1.2); }
+.pd.pd-in { opacity: 1; transform: none; }
+.pd-tags { display: grid; gap: .5vw; justify-items: center; width: 100%; }
+/* Lagnamnen får radbryta i stället för att krocka med grannsteget. */
+.pd-tags .tag { flex-direction: column; gap: 0; font-size: 1.3em; line-height: 1.15; max-width: 100%; white-space: normal; text-align: center; overflow-wrap: break-word; padding: .3em .9em; }
+.pd-1 .pd-tags .tag { font-size: 1.65em; }
+.pd-tags small { font-size: .65em; font-weight: 600; opacity: .8; }
+.pd-block { width: 100%; height: var(--h, 9vw); clip-path: inset(100% 0 0 0); transition: clip-path .8s cubic-bezier(.2,.8,.3,1.1); border-radius: 1vw 1vw 0 0; display: grid; align-content: start; justify-items: center; padding-top: 1vw; color: var(--spruce); overflow: hidden; }
+.pd-block b { font: 4.6vw var(--display); font-weight: 400; }
+.pd-1 .pd-block b { font-size: 6vw; }
+.pd-1 .pd-block { background: var(--saffron); box-shadow: 0 0 5vw var(--gold-glow); }
+.pd-2 .pd-block { background: #d9d4c7; }
+.pd-3 .pd-block { background: #c98a5a; }
+.pd-1 .pd-block { --h: 17vw; }
+.pd-2 .pd-block { --h: 12.5vw; }
+.pd-3 .pd-block { --h: 9vw; }
+.pd.pd-in .pd-block { clip-path: inset(-6vw -6vw 0 -6vw); }
+@media (prefers-reduced-motion: reduce) { .pd-block { transition: none; } }
+
+/* Avslutningen: ett lag, de sista kvar eller vinnaren över hela TV:n. Bakom ljusslingan (z 2) men framför strålarna. */
+.ending { position: fixed; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(1.2 * var(--u)); text-align: center; padding: 5vw 4vw 3vw; color: var(--snow); animation: ending-in .6s ease-out both; }
+.ending p { margin: 0; }
+.ending-place { background: radial-gradient(circle, color-mix(in srgb, var(--team) 45%, #14040a), #14040a 75%); }
+.ending-duel { background: radial-gradient(circle, #2a0c14, #0b0306 70%); }
+.ending-winner { background: radial-gradient(ellipse 55% 75% at 50% 45%, color-mix(in srgb, var(--team) 72%, #2a1a10) 0%, color-mix(in srgb, var(--team) 38%, #000) 60%, #050308 100%); }
+.ending-kicker { font: calc(2.6 * var(--u))/1.2 var(--display); color: var(--saffron); text-shadow: 0 .06em .2em rgba(0,0,0,.6); }
+.ending-mascot { font-size: calc(8 * var(--u)); line-height: 1.1; }
+.ending-name { font-family: var(--display); line-height: 1.1; max-width: 92vw; text-wrap: balance; text-shadow: 0 .05em 0 rgba(0,0,0,.45), 0 0 .25em rgba(0,0,0,.6); animation: ending-name .9s cubic-bezier(.2,.8,.3,1.3) .25s both; }
+.ending-score { font: calc(3.2 * var(--u))/1.2 var(--display); color: var(--saffron); text-shadow: 0 .06em .2em rgba(0,0,0,.6); animation: pop .5s ease-out .9s both; }
+.ending-motto { font-size: calc(2.2 * var(--u)); font-weight: 600; font-style: italic; text-shadow: 0 2px 12px rgba(0,0,0,.6); }
+.ending-song { font-size: calc(1.9 * var(--u)); font-weight: 700; text-shadow: 0 2px 12px rgba(0,0,0,.6); }
+.ending-title { font: calc(5 * var(--u))/1.15 var(--display); }
+.ending-left { list-style: none; margin: calc(2 * var(--u)) 0 0; padding: 0; display: flex; justify-content: center; gap: 2vw; width: 92vw; }
+.ending-left li { flex: 1 1 0; min-width: 0; max-width: 44vw; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(1 * var(--u)); padding: calc(2 * var(--u)) 1.5vw; border-radius: calc(1.5 * var(--u)); background: color-mix(in srgb, var(--team) 24%, #0b0306); border: calc(.35 * var(--u)) solid var(--team); animation: ending-heart 1.3s ease-in-out infinite; }
+.ending-left li:nth-child(even) { animation-delay: .65s; }
+.ending-left-name { font-family: var(--display); line-height: 1.15; text-wrap: balance; }
+@keyframes ending-in { from { opacity: 0; } }
+@keyframes ending-name { 0% { opacity: 0; transform: scale(.4); } 70% { opacity: 1; transform: scale(1.06); } 100% { transform: none; } }
+@keyframes ending-heart { 50% { transform: scale(1.025); box-shadow: 0 0 calc(3 * var(--u)) color-mix(in srgb, var(--team) 60%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .ending, .ending *, .ending-left li { animation: none; } }
+.standings .st-list { width: min(44rem, 100%); margin: 2vw auto 0; }
+.standings .st-row { background: rgba(11, 2, 4, .55); font-size: 1.2em; }
+.st-winner { text-shadow: 0 0 .4em var(--gold-glow); }
+
+/* Konfetti vid vinnaren */
+.confetti { position: fixed; inset: 0; pointer-events: none; z-index: 5; overflow: hidden; }
+.confetti i { position: absolute; top: -3vh; width: .9vw; height: 1.6vw; border-radius: 2px; animation: fall 3s linear infinite; }
+@keyframes fall { from { transform: translateY(0) rotate(0); } to { transform: translateY(110vh) rotate(720deg); } }
+@media (prefers-reduced-motion: reduce) { .confetti { display: none; } .pd, .pd-block { transition: none; } }
+.tv-gate { background: rgba(26, 6, 9, .86); }
+.reveal-hold .screen-kicker { font: clamp(2.5rem, 5vw, 5rem) var(--display); color: var(--snow); text-shadow: 0 0 .3em var(--gold-glow); }
+
+/* ---- Fas 6 del 5: mobilerna i studions färger ---- */
+.page.team { min-height: 100vh; background: radial-gradient(circle at 50% 0%, var(--stage-2) 0%, var(--stage) 55%, var(--stage-3) 100%); border-top: 0; }
+.team-bar { margin: -1rem -1rem 1.25rem; padding: .8rem 1rem; background: linear-gradient(90deg, color-mix(in srgb, var(--team) 45%, var(--stage)), var(--stage)); border-bottom: 4px solid var(--team); box-shadow: 0 0 1.5rem color-mix(in srgb, var(--team) 35%, transparent); }
+.team-bar .team-name { color: var(--snow); text-shadow: 0 0 .4em var(--team); }
+.page.team .panel, .page.team .answer { background: rgba(11, 2, 4, .5); border-radius: 14px; }
+.page.team .answer { padding: 1rem; }
+.page.team .wait h2 { color: var(--saffron); text-shadow: 0 0 .35em var(--gold-glow); }
+.buzz:not(:disabled) { animation: buzz-glow 1.6s ease-in-out infinite; }
+@keyframes buzz-glow {
+  0%, 100% { box-shadow: 0 10px 0 #7E1520, 0 0 0 8px rgba(255,253,247,.12), 0 0 2rem rgba(212,49,63,.5); }
+  50% { box-shadow: 0 10px 0 #7E1520, 0 0 0 8px rgba(255,253,247,.2), 0 0 4rem rgba(242,178,51,.65); }
+}
+.reveal-mini { position: relative; }
+.right-burst { margin: 0 0 .5rem; font: 3.5rem var(--display); color: var(--saffron); text-shadow: 0 0 .4em var(--gold-glow); animation: burst .9s cubic-bezier(.2,.8,.3,1.4) both; }
+@keyframes burst { 0% { transform: scale(.3) rotate(-8deg); opacity: 0; } 60% { transform: scale(1.15) rotate(2deg); opacity: 1; } 100% { transform: none; } }
+
+/* ---- Fas 6 del 5: quizmastern ---- */
+.spotify-mini { display: flex; align-items: center; gap: .75rem; justify-content: space-between; padding: .6rem 1rem; }
+.host-secondary { margin: -.5rem 0 1rem; padding: 0 .25rem; justify-content: flex-start; }
+.sfx-panel { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.sfx-panel .check { display: flex; align-items: center; gap: .4rem; margin-right: auto; font-weight: 600; }
+/* Quizmasterns musikrad: alltid närmast ovanför huvudknappen. */
+.music-bar { max-width: 38rem; margin: 0 auto .6rem; }
+.music-now { margin: 0 0 .3rem; color: var(--muted); font-size: .875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.music-buttons { display: grid; grid-template-columns: 1fr 1fr 1.5fr; gap: .4rem; }
+.sticky-action .music-buttons .btn { margin: 0; max-width: none; padding-left: .4rem; padding-right: .4rem; font-size: .9375rem; }
+.sticky-action .music-buttons .btn-on { background: var(--saffron); color: var(--spruce); }
+.music-help { margin: 0 0 .6rem; font-size: .9375rem; }
+.music-help label { display: block; margin-bottom: .4rem; }
+.music-link { display: flex; gap: .4rem; }
+.music-link input { flex: 1; min-width: 0; }
+.sticky-action .music-link .btn { margin: 0; }
+.btn-mini-on { background: var(--saffron); color: var(--spruce); font-weight: 800; }
+.sticky-row { display: flex; gap: .5rem; justify-content: center; align-items: center; max-width: 38rem; margin: 0 auto .5rem; }
+.sticky-action .sticky-row .btn { margin: 0; display: inline-block; }
+.sticky-row p { margin: 0; }
+.sfx-vol { display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap; }
+.video-probe { position: fixed; left: -10000px; top: 0; width: 320px; height: 180px; overflow: hidden; pointer-events: none; }
+
+/* ---- Jultema på TV:n: snö, släden och tomten (bara mellan frågorna) ---- */
+.festive { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+.festive-front { z-index: 3; } /* framför ljusslingan och skyltarna */
+.flake { position: absolute; top: -2vh; border-radius: 50%; background: #fff; animation: snow-fall linear infinite; }
+@keyframes snow-fall { from { transform: translate(0, -2vh); } to { transform: translate(var(--drift), 106vh); } }
+.sleigh { position: absolute; top: 0; left: 0; width: 34vw; min-width: 260px; transform: translateX(150vw); }
+.sleigh-svg { display: block; width: 100%; height: auto; overflow: visible; background: radial-gradient(closest-side, rgba(242, 178, 51, .22), transparent); }
+.sleigh-once { width: 25vw; animation: sleigh-fly 7s ease-in-out .6s 1 both; }
+/* Från höger till vänster, i en mjuk båge. */
+@keyframes sleigh-fly {
+  0% { transform: translate(105vw, 4vh) rotate(4deg); }
+  50% { transform: translate(37vw, 1vh) rotate(-1deg); }
+  100% { transform: translate(-75vw, 6vh) rotate(3deg); }
+}
+/* Varvet runt lobbyn: in uppe till höger (långt bort), dyk i vänsterkanten, och ut nere till höger (nära).
+   Dyket görs så långt ut till vänster att QR-koden aldrig skyms; släden vänder medan den står still i sidled. */
+.sleigh-loop { animation: sleigh-x 24s 1s infinite both; }
+.sleigh-loop .sleigh-y { animation: sleigh-y 24s 1s infinite both; }
+.sleigh-loop .sleigh-turn { animation: sleigh-turn 24s 1s infinite both; }
+@keyframes sleigh-x {
+  0% { transform: translateX(105vw); animation-timing-function: cubic-bezier(.3, .45, .5, 1); }
+  22%, 29% { transform: translateX(-15vw); animation-timing-function: cubic-bezier(.45, 0, .65, .5); }
+  56%, 100% { transform: translateX(150vw); }
+}
+@keyframes sleigh-y {
+  0%, 14% { transform: translateY(5vh); animation-timing-function: cubic-bezier(.45, 0, .5, 1); }
+  33%, 100% { transform: translateY(calc(98vh - 10.5vw)); }
+}
+@keyframes sleigh-turn {
+  0%, 12% { transform: scale(.8) rotate(3deg); animation-timing-function: ease-in-out; }
+  22% { transform: scale(.85) rotate(-32deg); animation-timing-function: ease-in; }
+  25% { transform: scale(.04, .9) rotate(-34deg); animation-timing-function: ease-out; }
+  28% { transform: scale(-.95, .95) rotate(-26deg); animation-timing-function: ease-in-out; }
+  36%, 100% { transform: scale(-1.05, 1.05) rotate(3deg); }
+}
+.deer { animation: deer-bob .68s ease-in-out infinite; }
+.deer-leg, .sleigh-svg .antler, .sleigh-svg .harness, .sleigh-svg .rein { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.deer-leg { stroke: #8a5130; stroke-width: 7; animation: deer-leg .68s ease-in-out infinite alternate; }
+.deer-leg-b { animation-name: deer-leg-b; }
+.deer-far .deer-leg { stroke: #613822; }
+.sleigh-svg .antler { stroke: #f0d9b5; stroke-width: 4; }
+.sleigh-svg .harness { stroke: var(--lingon); stroke-width: 6; }
+.sleigh-svg .bell { fill: #ffd166; stroke: #b27a12; stroke-width: 1; }
+.sleigh-svg .rein { stroke: #ffd166; stroke-width: 3; }
+.deer-glow { fill: #ff2d3d; opacity: .4; animation: rudolf .9s ease-in-out infinite alternate; }
+.sleigh-body { animation: deer-bob 1.36s ease-in-out infinite; }
+.sleigh-hat { transform-origin: 448px 30px; animation: hat-flap .5s ease-in-out infinite alternate; }
+.sleigh-wave { transform-origin: 452px 88px; animation: wave .45s ease-in-out infinite alternate; }
+.sleigh-lamp { animation: twinkle .8s ease-in-out infinite alternate; }
+.sleigh-trail path { fill: #fff1b0; animation: twinkle .7s ease-in-out infinite alternate; }
+/* Förbi vid en ny runda: benen och vinkningen räcker, resten syns knappt i farten och kostar på en TV. */
+.sleigh-once .sleigh-body, .sleigh-once .sleigh-hat, .sleigh-once .sleigh-lamp, .sleigh-once .deer-glow, .sleigh-once .sleigh-trail path { animation: none; }
+@keyframes deer-bob { 50% { transform: translateY(-5px); } }
+@keyframes deer-leg { from { transform: rotate(-24deg); } to { transform: rotate(22deg); } }
+@keyframes deer-leg-b { from { transform: rotate(22deg); } to { transform: rotate(-24deg); } }
+@keyframes rudolf { to { opacity: .12; } }
+@keyframes hat-flap { to { transform: rotate(7deg); } }
+@keyframes wave { from { transform: rotate(-10deg); } to { transform: rotate(16deg); } }
+@keyframes twinkle { from { opacity: .25; } to { opacity: 1; } }
+/* Paketen som ramlar ur släden, i samma takt som varvet */
+.parcel-drop { position: absolute; top: 0; width: 3.4vw; min-width: 30px; opacity: 0; animation: parcel-drop 24s infinite both; }
+@keyframes parcel-drop {
+  0% { transform: translateY(14vh) rotate(0); opacity: 0; animation-timing-function: cubic-bezier(.45, .05, .8, .6); }
+  1% { opacity: 1; }
+  16% { transform: translateY(108vh) rotate(400deg); opacity: 1; }
+  16.1%, 100% { transform: translateY(108vh); opacity: 0; }
+}
+/* Tomten tittar fram i pausen mellan slädens varv. */
+.gnome { position: absolute; left: 3vw; bottom: 0; width: 15vw; min-width: 120px; transform-origin: 50% 100%; transform: translateY(105%); animation: gnome-peek 24s ease-in-out 1s infinite both; }
+.gnome-svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 .3vw .6vw rgba(0, 0, 0, .45)); }
+.gnome-arm { transform-origin: 44px 208px; animation: wave .5s ease-in-out infinite alternate; }
+.gnome-eyes { transform-origin: 96px 106px; animation: blink 3.4s infinite; }
+@keyframes blink { 0%, 93%, 100% { transform: none; } 96% { transform: scaleY(.1); } }
+@keyframes gnome-peek {
+  0%, 52% { transform: translateY(105%); }
+  57% { transform: translateY(-3%); }
+  60%, 88% { transform: translateY(4%) rotate(-3deg); }
+  70%, 80% { transform: translateY(4%) rotate(3deg); }
+  94%, 100% { transform: translateY(105%); }
+}
+@media (prefers-reduced-motion: reduce) { .festive { display: none; } }
+
+/* ---- Vart är vi på väg: raderna kommer en i taget ---- */
+.clue-head { display: flex; align-items: baseline; justify-content: space-between; gap: 2vw; width: min(70rem, 92vw); margin: 0 auto 1vw; }
+.clue-points { margin: 0; font: clamp(2rem, 4.5vw, 4.2rem) var(--display); color: var(--saffron); animation: pop .4s ease-out both; }
+.clue-lines { list-style: none; padding: 0; margin: 0 auto; display: grid; gap: .35em; width: min(70rem, 92vw); text-align: center; }
+.clue-lines li { font-size: clamp(2.2rem, 5vw, 4.6rem); line-height: 1.15; padding: .15em .4em; border-radius: 12px; background: rgba(11, 2, 4, .45); overflow-wrap: anywhere; }
+.clue-lines li.clue-new { animation: clue-in .55s cubic-bezier(.2, .9, .3, 1.2) both; box-shadow: inset 0 0 0 3px var(--saffron); }
+@keyframes clue-in { from { transform: translateX(-12vw) scale(.8); opacity: 0; } to { transform: none; opacity: 1; } }
+.clue-lines-small { width: 100%; gap: .3em; margin: .5em 0 1em; }
+.clue-lines-small li { font-size: 1.6rem; background: var(--spruce-2); }
+.clue-lines-host { width: 100%; text-align: left; gap: .25em; margin: .5em 0; }
+.clue-lines-host li { font-size: 1.15rem; background: none; opacity: .45; }
+.clue-lines-host li.clue-shown { opacity: .85; }
+.clue-lines-host li.clue-now { opacity: 1; box-shadow: inset 4px 0 0 var(--saffron); background: var(--spruce-2); }
+@media (prefers-reduced-motion: reduce) { .clue-lines li.clue-new, .clue-points { animation: none; } }
+
+/* ---- Genomslipning: tydliga uppgifter, julstämning och mjuka övergångar på TV:n ---- */
+.screen { display: flex; flex-direction: column; gap: 1.2vw; padding-top: 5.5vw; }
+.screen-main { flex: 1; min-height: 0; } /* får inte växa förbi skärmen; Stage krymper innehållet i stället */
+
+/* Ljusslingan överst (höjden följer viewBoxens proportioner, så lamporna blir runda) */
+.garland { position: fixed; top: 0; left: 0; width: 100vw; height: 4.5vw; z-index: 2; pointer-events: none; overflow: visible; }
+.garland-wire { fill: none; stroke: #1d3b2a; stroke-width: 2.2; }
+.garland-cap { fill: #3d4a3f; }
+.garland-bulb { stroke: rgba(255, 246, 201, .3); stroke-width: 3; animation: bulb-glow 2.4s ease-in-out infinite; }
+@keyframes bulb-glow { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+.festive-light { opacity: .55; }
+@media (prefers-reduced-motion: reduce) { .garland-bulb { animation: none; } }
+
+/* Studioskylten: runda och låt, alltid överst under spelet */
+.stage-head { position: relative; z-index: 3; display: flex; justify-content: space-between; align-items: center; gap: 2vw; font-size: 1.15em; }
+.stage-round { display: inline-flex; align-items: baseline; gap: .6em; color: var(--saffron); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; font-size: .85em; }
+.stage-round b { color: var(--snow); text-transform: none; letter-spacing: 0; font: 1.35em var(--display); text-shadow: 0 0 .4em var(--gold-glow); }
+.stage-item { padding: .3em 1em; border-radius: 99px; border: 2px solid var(--saffron); color: var(--snow); font-weight: 800; background: rgba(11, 2, 4, .55); box-shadow: 0 0 1em rgba(242, 178, 51, .3); }
+/* Nedräkningen: alltid här, alltid med "s", stor nog att läsa från soffan. Röd och pulserande de sista fem sekunderna. */
+.stage-right { display: inline-flex; align-items: center; gap: 1.2vw; }
+.stage-clock { display: inline-block; min-width: 4.2ch; text-align: right; font: clamp(2.2rem, 3.6vw, 4rem)/1 var(--display); color: var(--saffron); font-variant-numeric: tabular-nums; }
+
+/* Scenbyten tonar in */
+.scene > * { animation: scene-in .45s cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes scene-in { from { opacity: 0; transform: translateY(1.2vw) scale(.98); } to { opacity: 1; transform: none; } }
+
+/* Uppgiften medan låten spelar */
+.task-title { font: clamp(2.4rem, 5.2vw, 5.8rem)/1.08 var(--display); color: var(--snow); margin: 0 0 .2em; text-wrap: balance; text-shadow: 0 0 .35em var(--gold-glow); }
+.task-small { font: clamp(1.5rem, 2.8vw, 3rem)/1.15 var(--display); color: var(--snow); margin: 0 0 .5em; text-wrap: balance; }
+.task-hint { color: var(--saffron); font-size: 1.35em; font-weight: 700; }
+.task .equalizer { height: 9vw; margin: 1.5vw 0; }
+.equalizer-small { height: 5vw !important; margin: 1vw 0 !important; }
+.locked-out { display: inline-block; padding: .3em 1em; border-radius: 99px; background: rgba(212, 49, 63, .25); border: 2px solid var(--lingon); font-weight: 800; font-size: 1.3em; }
+
+/* Rundans presentation */
+.round-intro .rule-card { width: min(80rem, 92vw); margin: .5vw auto 0; padding: 1.2em 1.6em; border-radius: 1.2vw; background: rgba(11, 2, 4, .6); border: 2px solid rgba(242, 178, 51, .55); box-shadow: 0 0 2.5vw rgba(242, 178, 51, .15); }
+.rule-main { font-size: 1.6em; font-weight: 800; margin: 0 0 .5em; text-wrap: balance; }
+.rule-points { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: .5em; }
+.rule-points li { padding: .25em .9em; border-radius: 99px; background: rgba(242, 178, 51, .14); border: 1.5px solid rgba(242, 178, 51, .6); color: var(--saffron); font-weight: 800; font-size: 1.15em; }
+.rule-extra { margin: .6em 0 0; font-size: 1.25em; }
+.rule-extra strong { font-family: var(--display); color: var(--saffron); }
+.joker-hint { margin-top: 1.2vw; font-size: 1.3em; font-weight: 800; color: var(--saffron); text-shadow: 0 0 .4em var(--gold-glow); }
+
+/* Frågorna med poäng */
+.screen-questions { counter-reset: q; width: min(60rem, 92vw); margin: 0 auto; }
+.screen-questions li { display: flex; align-items: center; justify-content: center; gap: .6em; padding: .25em .8em; border-radius: 12px; background: rgba(11, 2, 4, .45); }
+.q-pts { font-size: .6em; padding: .2em .7em; border-radius: 99px; border: 1.5px solid var(--saffron); color: var(--saffron); white-space: nowrap; }
+
+/* Intro: rätt buzz firas direkt */
+.right-kicker { font: clamp(2.5rem, 5vw, 5rem) var(--display) !important; color: var(--saffron); text-shadow: 0 0 .4em var(--gold-glow); animation: burst .8s cubic-bezier(.2,.8,.3,1.4) both; margin: 0; }
+
+/* Gissa filmen */
+.film-caption { margin: 0; font: clamp(1.6rem, 3vw, 3.2rem) var(--display); color: var(--snow); text-shadow: 0 0 .35em var(--gold-glow); }
+.screen-film .film-still { height: 54vh; }
+
+/* Tidslinjen vid facit */
+/* Tidslinjens facit: det vunna kortet glider in, ett felplacerat ligger överstruket där laget lade det. */
+/* Finalen: vad insatsen betyder. */
+.wager-outcome { display: flex; justify-content: space-between; gap: .5rem; flex-wrap: wrap; font-weight: 800; margin: .5rem 0; }
+.wager-outcome .ok { color: #9BE39B; }
+.wager-outcome .nok { color: #FFB3AA; }
+/* Vart är vi på väg: skylten när ett lag drar i nödbromsen. */
+.screen-journey { position: relative; }
+.brake-banner { position: absolute; z-index: 5; top: 22%; left: 0; right: 0; margin: 0 auto; box-shadow: 0 .4em 2em rgba(0,0,0,.6); padding: .3em .9em; border-radius: 999px; font: 1.6em var(--display); color: var(--spruce); background: var(--saffron); border: .15em solid var(--team); width: fit-content; animation: brake-in .5s cubic-bezier(.2, 1.4, .4, 1) both, brake-jolt .35s .05s; }
+.screen .chip-on.chip-brake::before { content: '🛑 '; }
+@keyframes brake-in { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes brake-jolt { 30% { translate: .4em 0; } 60% { translate: -.25em 0; } }
+.card-year.card-fresh { background: var(--saffron); box-shadow: 0 3px 0 var(--snow); animation: card-in .7s cubic-bezier(.2, 1.4, .4, 1) both; }
+.card-year.card-miss { background: transparent; color: #FFB3AA; box-shadow: none; border: 2px dashed #FFB3AA; animation: card-shake .5s .2s both; }
+.card-year.card-miss s { text-decoration-thickness: .12em; }
+@keyframes card-in { from { transform: translateX(-120%) rotate(-8deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes card-shake { 25% { transform: translateX(-.3em); } 75% { transform: translateX(.3em); } }
+/* Facit får plats under studioskylten även på 720p */
+.year-flip span { font-size: clamp(4rem, 10vw, 11rem); }
+.scoring-line { text-align: center; font-size: .875rem; margin-top: .5rem; }
+.ys-send.btn-quiet:disabled { opacity: 1; color: var(--saffron); cursor: default; }
+
+/* ---- Genomslipning: mobilerna ---- */
+.page.team-join { min-height: 100vh; max-width: none; background: radial-gradient(circle at 50% 0%, var(--stage-2) 0%, var(--stage) 55%, var(--stage-3) 100%); }
+.team-join > * { max-width: 28rem; margin-left: auto; margin-right: auto; }
+.team-join .panel { background: rgba(11, 2, 4, .5); }
+.team-join .logo { color: var(--saffron); text-shadow: 0 0 .35em var(--gold-glow); }
+.swatch.taken { opacity: .3; cursor: not-allowed; box-shadow: none; }
+.answer-head { align-items: baseline; gap: .5rem; }
+.answer-head .countdown-small { white-space: nowrap; }
+.powerups { margin-top: 1.25rem; }
+.powerup-help { list-style: none; padding: 0; margin: .5rem 0 0; display: grid; gap: .2rem; font-size: .875rem; color: var(--muted); }
+.powerup-help strong { color: var(--snow); }
+.powerup-confirm { margin-top: .6rem; padding: .75rem; border-radius: 12px; border: 2px solid var(--saffron); background: rgba(11, 2, 4, .55); }
+.powerup-confirm p { margin: 0 0 .6rem; font-weight: 600; }
+.wager-quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; margin: 0 0 .6rem; }
+.wager-quick .verdict { border: 2px solid var(--spruce-3); border-radius: 10px; padding: .55rem .25rem; }
+.wager-quick .verdict.on { background: var(--saffron); color: var(--stage); border-color: var(--saffron); font-weight: 800; }
+.task-phone { font: 1.35rem/1.2 var(--display); color: var(--snow); margin: .25rem 0 .75rem; }
+.phone-questions { text-align: left; display: grid; gap: .35rem; padding: 0; list-style: none; margin: 0 0 1rem; }
+.phone-questions li { padding: .5rem .75rem; border-radius: 10px; background: rgba(11, 2, 4, .5); font-weight: 600; }
+.phone-questions small, .q-pts-phone { color: var(--saffron); font-weight: 800; white-space: nowrap; }
+.facit-title { font: 2rem/1.15 var(--display); color: var(--saffron); margin: 0 0 .25rem; text-wrap: balance; }
+.rule-points-phone { margin-top: .75rem; }
+.rule-points-phone li { font-size: .9375rem; }
+.lobby-powerups { text-align: left; margin-top: 1.5rem; }
+.lobby-powerups ul { list-style: none; padding: 0; margin: .25rem 0 0; display: grid; gap: .4rem; }
+.lobby-powerups strong { color: var(--saffron); margin-right: .25rem; }
+.clue-lines-small li { background: rgba(11, 2, 4, .55); }
+.buzz:disabled { background: rgba(255, 253, 247, .08); }
+
+/* ---- Genomslipning: quizmastern ---- */
+.facit-title-host { font: 2rem/1.1 var(--display); color: var(--saffron); margin: .25rem 0; text-wrap: balance; }
+.facit-qs { list-style: none; padding: 0; margin: .5rem 0; display: grid; gap: .3rem; }
+.facit-qs li { padding: .35rem .6rem; border-radius: 8px; background: var(--spruce-3); }
+.facit-qs strong { color: var(--saffron); }
+.judge-sticky { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .5rem; max-width: 38rem; margin: 0 auto; }
+.judge-sticky .btn { margin: 0; padding: .95rem .4rem; font-size: 1.1rem; line-height: 1.2; }
+
+/* Insatsen är lagd: grön bekräftelse i stället för avstängd knapp. */
+.btn.btn-done:disabled { background: #2E8B57; box-shadow: 0 3px 0 #1D5E3A; color: var(--snow); opacity: 1; cursor: default; }
+
+/* Flerval: fyra färgade alternativ med symboler, som i ett frågesportsprogram. */
+.choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+.choice { display: flex; align-items: center; gap: .6em; min-height: 4.5rem; padding: .6em .8em; border: 0; border-radius: 14px; font: 800 1.1rem var(--body); color: var(--snow); text-align: left; cursor: pointer; overflow-wrap: break-word; }
+.choice-0 { background: #C8323E; }
+.choice-1 { background: #2F6FB5; }
+.choice-2 { background: #C98E12; color: #1B0A0D; }
+.choice-3 { background: #2E8A55; }
+.choice-sym { font-size: 1.5em; line-height: 1; flex: none; }
+.choice-text { flex: 1; }
+/* Mobilen: ordet får bara brytas om det är längre än hela knappen. På TV:n flyttas lagens brickor ner i stället. */
+.choices .choice-text { min-width: 0; }
+.choices .choice.on { box-shadow: 0 0 0 4px var(--snow), 0 0 1.4em rgba(255, 253, 247, .45); }
+.choices:has(.on) .choice:not(.on) { opacity: .55; }
+.choice:disabled { opacity: .25; cursor: default; }
+.choice-q { border: 0; padding: 0; margin: 0 0 1rem; }
+.choice-q legend { font-weight: 800; margin-bottom: .5rem; padding: 0; }
+.screen-mc { display: grid; gap: 1.6vw; width: min(80rem, 94vw); margin: 0 auto; }
+/* Frågan är det viktigaste på skärmen: vit och stor, som Tomtesäckens fråga. */
+.screen-mc-q .screen-q { font: clamp(1.8rem, 3.6vw, 3.4rem)/1.15 var(--display); color: var(--snow); margin-bottom: .5em; text-wrap: balance; text-shadow: 0 0 .35em var(--gold-glow); }
+.choice-board { display: grid; grid-template-columns: 1fr 1fr; gap: 1vw; }
+.choice-board .choice { min-height: 0; font-size: clamp(1.3rem, 2.6vw, 2.4rem); padding: .35em .8em; cursor: default; flex-wrap: wrap; }
+/* Fel alternativ mörkas med ett lager över brickan, inte med opacity: då skulle lagens chips mörkas med och bli oläsliga. */
+.choice-board .choice { position: relative; }
+
+/* Vart är vi på väg: aktuell ledtråd stort, tidigare mindre ovanför. */
+/* Lagen behöver läsa alla ledtrådar för att gissa. Tidigare ledtrådar hade 70 % opacitet och blev runt 23 px på TV:n
+   (scenen krymps när listan växer). Nu är listan bredare, så raderna bryts mindre, och storleken är jämnare fördelad:
+   den nya ledtråden är fortfarande störst och har guldram, de gamla är fullt läsbara. */
+.clue-lines-journey { width: min(92rem, 94vw); min-height: calc((var(--n, 1) - 1) * 2.4em + 3.4em); align-content: start; }
+.clue-lines-journey li.clue-old { font-size: clamp(1.3rem, 2.5vw, 2.4rem); color: rgba(255, 253, 247, .9); }
+.clue-lines-journey li.clue-new { font-size: clamp(2rem, 4vw, 4rem); }
+
+/* Vart är vi på väg: kartan med bilen */
+.journey-map { display: block; width: min(80rem, 94vw); height: auto; max-height: 24vh; margin: 0 auto 1.2vw; overflow: hidden; -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); }
+.jm-hills ellipse { fill: var(--spruce-2); }
+.jm-tree path { fill: var(--spruce-3); stroke: var(--snow); stroke-width: 1.5; stroke-opacity: .35; }
+.jm-trunk { fill: #6b4a2b; }
+.jm-house rect { fill: var(--snow); }
+.jm-house .jm-roof { fill: var(--lingon); }
+.jm-house .jm-window { fill: var(--saffron); }
+.jm-road-edge { fill: none; stroke: rgba(0, 0, 0, .35); stroke-width: 30; stroke-linecap: round; }
+.jm-road { fill: none; stroke: #4a5b55; stroke-width: 24; stroke-linecap: round; }
+.jm-road-line { fill: none; stroke: var(--snow); stroke-width: 2.5; stroke-dasharray: 14 14; stroke-opacity: .8; }
+.jm-stop circle { fill: var(--spruce); stroke: var(--snow); stroke-width: 3; }
+.jm-sign { fill: var(--spruce); stroke: var(--muted); stroke-width: 2; }
+.jm-sign-text { font: 18px var(--display); fill: var(--snow); }
+.jm-stop-passed { opacity: .4; }
+.jm-stop-now circle { fill: var(--saffron); stroke: var(--saffron); }
+.jm-stop-now .jm-sign { fill: var(--saffron); stroke: var(--saffron); }
+.jm-stop-now .jm-sign-text { fill: var(--spruce); }
+.jm-stop-now .jm-sign-g { animation: jm-sign-pop .5s cubic-bezier(.2, .9, .3, 1.4) both; transform-box: fill-box; transform-origin: 50% 100%; }
+.jm-pole { fill: var(--snow); }
+.jm-flag { fill: var(--lingon); transform-box: fill-box; transform-origin: 0 50%; animation: jm-flutter 1.6s ease-in-out infinite; }
+.jm-goal-text { font: 40px var(--display); fill: var(--saffron); }
+.jm-goal-arrived .jm-goal-text { font-size: 34px; animation: jm-sign-pop .6s .2s cubic-bezier(.2, .9, .3, 1.4) both; transform-box: fill-box; transform-origin: 100% 100%; }
+.jm-paint { fill: var(--lingon); stroke: var(--lingon-dark); stroke-width: 1.5; }
+.jm-glass { fill: #bfe3f0; }
+.jm-wheel { fill: #1a1a1a; }
+.jm-hub { fill: var(--muted); }
+.jm-lamp { fill: var(--saffron); }
+.jm-roof-tree path { fill: var(--spruce-3); stroke: var(--snow); stroke-width: 1; stroke-opacity: .5; }
+.jm-car { filter: drop-shadow(0 3px 2px rgba(0, 0, 0, .45)); }
+.jm-car-body { transform: scale(1.35); }
+.jm-driving .jm-car-body { animation: jm-bounce .22s ease-in-out infinite alternate; }
+@keyframes jm-bounce { from { transform: scale(1.35) translateY(0); } to { transform: scale(1.35) translateY(-2px); } }
+@keyframes jm-flutter { 50% { transform: scaleX(.82) skewY(4deg); } }
+@keyframes jm-sign-pop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .jm-flag, .jm-driving .jm-car-body, .jm-stop-now .jm-sign-g, .jm-goal-arrived .jm-goal-text { animation: none; } }
+
+/* Vart är vi på väg: ledtråd med bild */
+.journey-body-image { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2vw; align-items: center; width: min(80rem, 94vw); margin: 0 auto; }
+.journey-body-image .clue-lines { width: 100%; }
+.journey-body-image .clue-lines-journey li.clue-new { font-size: clamp(2rem, 4.2vw, 4rem); }
+.journey-still { animation: clue-in .55s cubic-bezier(.2, .9, .3, 1.2) both; }
+.journey-still .film-still { max-height: 40vh; max-width: 38vw; }
+.clue-thumb { height: 1.6em; width: auto; vertical-align: middle; border-radius: 6px; margin-right: .5em; }
+@media (prefers-reduced-motion: reduce) { .journey-still { animation: none; } }
+
+/* Finalen */
+.final-category { font-size: 1.2rem; }
+.final-category-huge { font: clamp(2rem, 5vw, 4.4rem) var(--display); color: var(--saffron); text-shadow: 0 0 .3em var(--gold-glow); margin: 0 0 .3em; }
+.final-board { list-style: none; padding: 0; margin: 0; display: grid; gap: .4em; align-content: start; }
+.final-board li { display: flex; gap: .6em; align-items: center; padding: .35em .9em; border-radius: 10px; background: rgba(11, 2, 4, .55); border-left: .4em solid var(--team); font-size: 1.3em; transition: opacity .4s; }
+.final-board .fb-name { flex: 1; text-align: left; font-weight: 800; }
+.final-board .fb-score { font-family: var(--display); font-weight: 400; }
+.final-board-row { grid-auto-flow: column; justify-content: center; margin-top: 1.5vw; }
+.final-board-row li { white-space: nowrap; font-size: 1.1em; }
+.final-board-row li.fb-wagered .fb-name::before { content: '✓ '; color: var(--saffron); }
+.final-board-row li:not(.fb-wagered) { opacity: .7; }
+/* Avslöjandet: ett lag i taget till vänster, ställningen till höger. */
+.final-reveal { display: grid; grid-template-columns: minmax(0, 62fr) minmax(0, 30fr); gap: 2.5vw; align-items: center; width: 100%; text-align: center; }
+.final-reveal p { margin: 0; }
+.final-stage { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(1 * var(--u)); min-height: calc(36 * var(--u)); padding: calc(1.5 * var(--u)) 2vw; border-radius: calc(2 * var(--u)); background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--team, var(--lingon)) 38%, #14040a), #14040a 85%); box-shadow: inset 0 0 0 calc(.3 * var(--u)) var(--team, var(--saffron)); animation: ending-in .5s ease-out both; }
+.final-no { font-size: calc(1.7 * var(--u)); font-weight: 700; color: var(--saffron); }
+.final-team { font-family: var(--display); line-height: 1.12; text-wrap: balance; }
+.final-question { font-size: calc(2.4 * var(--u)); line-height: 1.25; text-wrap: balance; }
+.final-wager { font-size: calc(2.4 * var(--u)); }
+.final-wager strong { font-family: var(--display); font-weight: 400; color: var(--saffron); font-size: 1.3em; }
+.final-answer { min-height: calc(5 * var(--u)); display: grid; place-items: center; font-weight: 700; line-height: 1.2; }
+.final-answer span { animation: pop .45s ease-out both; }
+.final-verdict { min-height: calc(6.5 * var(--u)); font: calc(5 * var(--u))/1.2 var(--display); white-space: nowrap; }
+.final-verdict span { display: inline-block; animation: pop .5s cubic-bezier(.2,.8,.3,1.4) both; }
+.final-verdict b { font-weight: 400; color: var(--snow); }
+.final-right { color: var(--saffron); }
+.final-wrong { color: #FF9AA2; }
+.final-facit { font-size: calc(2.2 * var(--u)); }
+.final-facit strong { color: var(--saffron); }
+.final-reveal .final-board { gap: calc(1 * var(--u)); }
+.final-reveal .final-board li { min-height: calc(4.6 * var(--u)); font-size: calc(1.9 * var(--u)); padding: .3em .8em; line-height: 1.15; }
+.final-reveal .fb-score { font-size: calc(2.3 * var(--u)); }
+.final-reveal .fb-now { background: color-mix(in srgb, var(--team) 45%, #0b0204); box-shadow: 0 0 0 calc(.25 * var(--u)) var(--snow); }
+@media (prefers-reduced-motion: reduce) { .final-stage, .final-answer span, .final-verdict span { animation: none; } }
+
+/* En fråga i taget: mobilens fråga fyller skärmen, låst svar syns tydligt. */
+.choice-legend { font-weight: 800; font-size: 1.2rem; margin: 0 0 .7rem; overflow-wrap: anywhere; }
+.choice-legend .q-of { display: block; color: var(--saffron); font-size: .8em; margin-bottom: .2em; }
+.choice-q .choices .choice { min-height: clamp(4.5rem, 16vh, 8rem); font-size: 1.2rem; }
+/* Små mobiler: mindre text och luft, så att långa ord ryms på en rad. */
+@media (max-width: 360px) {
+  .choices { gap: .4rem; }
+  .choice-q .choices .choice { font-size: .95rem; gap: .35em; padding: .5em; }
+}
+.choices .choice.on:disabled { opacity: 1; }
+.choices .choice.choice-dim:disabled { opacity: .3; }
+/* TV:n scrollar aldrig: sidan sitter fast i skärmens fyra kanter. Inte höjd i dvh: äldre TV-webbläsare förstår inte
+   enheten, och då växte sidan med innehållet (grönt under korta scener, scroll på långa). */
+.screen { position: fixed; top: 0; right: 0; bottom: 0; left: 0; min-height: 0; }
+/* Långa quiznamn på mobilen: krymp och radbryt i stället för att klippas. */
+.page .logo { font-size: clamp(1.6rem, 9vw, 2.5rem); overflow-wrap: anywhere; }
+/* Lagets mobil har inget fast fält längst ned; utfyllnaden ska inte ge en scroll. */
+.page.team { padding-bottom: 1.5rem; }
+/* Fel på en flervalsfråga: lugnt och dämpat, inte samma guldrubrik som Rätt!. */
+/* Fel i samma rosa som TV:ns fel-markering; "Inget svar" är neutralt grått. */
+.wrong-note { margin: .5rem 0 .25rem; font: 800 1.5rem var(--body); color: #FF9AA2; }
+.wrong-note.wrong-none { color: var(--muted); }
+
+/* Grinchen */
+:root { --grinch: #6E9A2F; --grinch-dark: #2E4413; }
+.btn-grinch { background: var(--grinch); color: var(--snow); box-shadow: 0 0 0 3px var(--grinch-dark) inset; }
+.btn-grinch:hover:not(:disabled) { background: #7FAE38; }
+.host-script { margin: 0 0 .5rem; padding: .55rem .75rem; border-radius: 10px; background: color-mix(in srgb, var(--grinch-dark) 92%, black); border: 1px dashed var(--grinch); }
+.host-script p { margin: 0; }
+.host-script-note { font-size: .85em; opacity: .8; margin-bottom: .3rem !important; }
+.host-script-say { font-style: italic; }
+.host-script-say span { font-style: normal; font-weight: 700; color: #C9E39A; }
+.grinch-note { margin: .2rem 0 .6rem; padding: .5rem .75rem; border-radius: 10px; background: color-mix(in srgb, var(--grinch) 22%, transparent); border: 1px solid var(--grinch); }
+.grinch-figure { display: block; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, .45)); }
+
+/* TV: entrén i pausen */
+.grinch-entrance {
+  position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; gap: 4vw;
+  padding: 0 6vw; overflow: hidden; cursor: pointer;
+}
+/* Första entrén står kvar med reglerna tills quizmastern trycker Fortsätt: ingen utfasning. */
+.grinch-dark {
+  position: absolute; inset: 0; background: radial-gradient(ellipse at 28% 62%, rgb(30, 52, 16), rgb(5, 9, 5) 62%);
+  animation: grinch-dark 1.1s ease-in both;
+}
+/* Grinchen tassar in på tå: sex steg, en paus där han spanar ut mot publiken, och en landning (i takt med grinch.wav, som börjar .5 s före). */
+.grinch-sneak { position: relative; width: 24vw; max-width: 54vh; flex: none; animation: grinch-tiptoe 4.4s ease-in-out .5s both; }
+.grinch-first .grinch-sneak { animation-delay: calc(var(--wait) + .5s); }
+/* Benen lyfts växelvis i Grinchens tåsteg (samma tidslinje som grinch-tiptoe). */
+.grinch-sneak .grinch-leg { animation: grinch-leg-l 4.4s ease-in-out .5s both; }
+.grinch-sneak .grinch-leg-r { animation-name: grinch-leg-r; }
+.grinch-first .grinch-sneak .grinch-leg { animation-delay: calc(var(--wait) + .5s); }
+@keyframes grinch-leg-l {
+  0.0% { transform: rotate(0deg); }
+  3.98% { transform: rotate(-32deg); }
+  7.95% { transform: rotate(0deg); }
+  25.0% { transform: rotate(0deg); }
+  28.98% { transform: rotate(-32deg); }
+  32.95% { transform: rotate(0deg); }
+  65.91% { transform: rotate(0deg); }
+  70.45% { transform: rotate(-32deg); }
+  75.0% { transform: rotate(0deg); }
+  100.0% { transform: rotate(0deg); }
+}
+@keyframes grinch-leg-r {
+  0.0% { transform: rotate(0deg); }
+  12.5% { transform: rotate(0deg); }
+  16.48% { transform: rotate(-32deg); }
+  20.45% { transform: rotate(0deg); }
+  37.5% { transform: rotate(0deg); }
+  41.48% { transform: rotate(-32deg); }
+  45.45% { transform: rotate(0deg); }
+  78.41% { transform: rotate(0deg); }
+  82.95% { transform: rotate(-32deg); }
+  87.5% { transform: rotate(0deg); }
+  100.0% { transform: rotate(0deg); }
+}
+
+/* Första gången: det gröna skenet växer fram där ögonen syns, och frågan kommer medan det är mörkt. */
+.grinch-first .grinch-dark { animation-duration: 1.2s; animation-delay: calc(var(--wait) - .9s); }
+.grinch-first .grinch-kicker { animation-delay: 3.9s; }
+.grinch-words { position: relative; max-width: 56vw; max-height: 94vh; color: var(--snow); }
+.grinch-kicker { font: 1.9vw/1.2 var(--body); font-style: italic; color: #C9E39A; margin: 0; animation: grinch-in .6s ease-out .4s both; }
+.grinch-title { font: 4.4vw/1.05 var(--display); color: #A6D65A; margin: .4vw 0 0; text-shadow: 0 0 2vw rgba(166, 214, 90, .5); animation: grinch-in .6s ease-out 1.6s both; }
+.grinch-first .grinch-title { animation-delay: calc(var(--wait) + 5s); }
+.grinch-team {
+  display: inline-block; margin: 1.4vw 0 0; padding: .3em .7em; border-radius: .5em; font-family: var(--display); line-height: 1.1;
+  background: var(--team); color: var(--snow); box-shadow: 0 0 0 .4vw var(--grinch), 0 1vw 3vw rgba(0, 0, 0, .6);
+  overflow-wrap: break-word; animation: grinch-stamp .5s cubic-bezier(.2, 1.6, .4, 1) 2.4s both;
+}
+.grinch-first .grinch-team { animation-delay: calc(var(--wait) + var(--stamp)); }
+.grinch-rules { list-style: none; padding: 0; margin: 1.6vw 0 0; display: grid; gap: .7vw; font: 2vw/1.3 var(--body); }
+.grinch-rules li { padding: .7vw 1.1vw; border-radius: .8vw; background: rgba(255, 253, 247, .08); border-left: .4vw solid var(--grinch); animation: grinch-in .6s ease-out both; }
+.grinch-rules li:nth-child(1) { animation-delay: calc(var(--wait) + 7.8s); }
+.grinch-rules li:nth-child(2) { animation-delay: calc(var(--wait) + 9.4s); }
+.grinch-rules li:nth-child(3) { animation-delay: calc(var(--wait) + 11s); }
+.grinch-rules strong { color: #C9E39A; }
+@keyframes grinch-dark { from { opacity: 0; } to { opacity: 1; } }
+@keyframes grinch-out { to { opacity: 0; } }
+@keyframes grinch-tiptoe {
+  0.0% { transform: translate(-38vw, 0vw) rotate(0deg); }
+  3.98% { transform: translate(-34.0vw, -2.2vw) rotate(5deg); }
+  7.95% { transform: translate(-30vw, 0vw) rotate(0deg); }
+  12.5% { transform: translate(-30vw, 0vw) rotate(0deg); }
+  16.48% { transform: translate(-26.0vw, -2.2vw) rotate(5deg); }
+  20.45% { transform: translate(-22vw, 0vw) rotate(0deg); }
+  25.0% { transform: translate(-22vw, 0vw) rotate(0deg); }
+  28.98% { transform: translate(-18.5vw, -2.2vw) rotate(5deg); }
+  32.95% { transform: translate(-15vw, 0vw) rotate(0deg); }
+  37.5% { transform: translate(-15vw, 0vw) rotate(0deg); }
+  41.48% { transform: translate(-11.5vw, -2.2vw) rotate(5deg); }
+  45.45% { transform: translate(-8vw, 0vw) rotate(0deg); }
+  50.0% { transform: translate(-8vw, -0.6vw) rotate(-4deg); }
+  55.68% { transform: translate(-8vw, -0.6vw) rotate(4deg); }
+  61.36% { transform: translate(-8vw, 0vw) rotate(0deg); }
+  65.91% { transform: translate(-8vw, 0vw) rotate(0deg); }
+  70.45% { transform: translate(-5.5vw, -2.2vw) rotate(5deg); }
+  75.0% { transform: translate(-3vw, 0vw) rotate(0deg); }
+  78.41% { transform: translate(-3vw, 0vw) rotate(0deg); }
+  82.95% { transform: translate(-1.5vw, -2.2vw) rotate(5deg); }
+  87.5% { transform: translate(0vw, 0vw) rotate(0deg); }
+  92.05% { transform: translate(0vw, 0.6vw) rotate(0deg); }
+  100.0% { transform: translate(0vw, 0vw) rotate(0deg); }
+}
+@keyframes grinch-in { from { opacity: 0; transform: translateY(1.2vw); } to { opacity: 1; transform: none; } }
+@keyframes grinch-stamp { from { opacity: 0; transform: scale(2.2) rotate(-6deg); } to { opacity: 1; transform: rotate(-2deg); } }
+.grinch-still, .grinch-still * { animation: none !important; }
+
+/* TV: uppbyggnaden före första entrén (tiderna hör ihop med LIGHTS_OUT och LURK_S i Grinch.tsx och grinch-first.wav) */
+.grinch-dim { position: absolute; inset: 0; background: #020402; animation: grinch-dim 3.2s linear both; }
+.grinch-lights { position: absolute; top: 0; left: 0; width: 100vw; height: 7vw; overflow: visible; animation: grinch-out .6s ease-in calc(var(--wait) - .6s) forwards; }
+.grinch-lights-wire { fill: none; stroke: #1d3b2a; stroke-width: 3; }
+.grinch-bulb {
+  fill: currentColor; filter: brightness(1.15) drop-shadow(0 0 8px currentColor) drop-shadow(0 0 18px currentColor);
+  animation: grinch-flicker .5s steps(1, end) calc(var(--k) * -.17s) 4, grinch-bulb-out .12s ease-in var(--out) forwards;
+}
+.grinch-eyes {
+  position: absolute; left: 14vw; top: 40vh; width: 13vw; overflow: visible;
+  filter: drop-shadow(0 0 .8vw rgba(242, 210, 58, .8)); animation: grinch-eyes 3.3s linear 3.3s both;
+}
+.grinch-eyes-lids { transform-box: fill-box; transform-origin: center; animation: grinch-lids 3.3s ease-in-out 3.3s both; }
+.grinch-eyes-look { animation: grinch-look 3.3s ease-in-out 3.3s both; }
+@keyframes grinch-dim { 0% { opacity: 0; } 8% { opacity: .22; } 11% { opacity: .05; } 24% { opacity: .28; } 28% { opacity: .08; } 46% { opacity: .32; } 100% { opacity: .97; } }
+@keyframes grinch-flicker { 0% { opacity: 1; } 18% { opacity: .35; } 26% { opacity: 1; } 61% { opacity: .5; } 66% { opacity: 1; } 84% { opacity: .2; } 90% { opacity: 1; } }
+@keyframes grinch-bulb-out { from { opacity: 1; } to { opacity: .22; filter: brightness(.3); } }
+@keyframes grinch-eyes { 0% { opacity: 0; } 8% { opacity: 1; } 88% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes grinch-lids { 0% { transform: scaleY(0); } 9% { transform: scaleY(1); } 36% { transform: scaleY(1); } 38% { transform: scaleY(.06); } 41% { transform: scaleY(1); } 48% { transform: scaleY(1); } 54%, 100% { transform: scaleY(.45); } }
+/* Ögonen letar åt vänster och höger och stannar sedan på laget som ligger sist (--lx/--ly sätts i Grinch.tsx). */
+@keyframes grinch-look { 0%, 12% { transform: translate(0, 0); } 17%, 24% { transform: translate(-10px, 0); } 29%, 34% { transform: translate(10px, 0); } 40%, 100% { transform: translate(var(--lx, 0px), var(--ly, 0px)); } }
+/* Grinch-lagets rad i ställningen lyser upp i mörkret när ögonen hittar den (3,3 s + 40 % av 3,3 s ≈ 4,6 s), och slocknar när Grinchen kommer. */
+.grinch-spot {
+  position: absolute; transform-origin: 0 0; pointer-events: none; opacity: 0;
+  filter: drop-shadow(0 0 .6vw rgba(242, 210, 58, .9)) drop-shadow(0 0 2.4vw rgba(166, 214, 90, .6));
+  animation: grinch-spot 2.7s ease-in-out 4.6s both;
+}
+.grinch-spot > * { margin: 0 !important; opacity: 1 !important; transform: none !important; transition: none !important; box-sizing: border-box; }
+@keyframes grinch-spot { 0% { opacity: 0; } 12% { opacity: 1; } 22% { opacity: .55; } 30% { opacity: 1; } 78% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Rundans namn och "Låt 1 av 3" behåller sin bredd i rubrikraden. */
+.stage-head > .stage-round, .stage-head > .stage-right { flex-shrink: 0; }
+
+/* TV: Grinchens ögonblick tar hela skärmen några sekunder och försvinner sedan. Inget står kvar under spelet. */
+.grinch-scene {
+  position: fixed; inset: 0; z-index: 31; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.5vh;
+  padding: 4vh 5vw; overflow: hidden; text-align: center; color: var(--snow);
+  background: radial-gradient(circle at 50% 40%, #24380f, #070b03 75%);
+  animation: grinch-dark .3s ease-out both, grinch-out .5s ease-in var(--out, 4.5s) forwards;
+}
+.grinch-scene-again { --out: 7s; cursor: pointer; }
+.grinch-scene-unveil { animation: grinch-dark .3s ease-out both; }
+.grinch-scene-figure { height: calc(var(--u) * 24); width: auto; animation: grinch-rise .6s cubic-bezier(.2, 1.4, .4, 1) both; }
+.grinch-scene-title { margin: 0; font: 400 calc(var(--u) * 5)/1.1 var(--display); color: #A6D65A; text-wrap: balance; text-shadow: 0 0 .4em rgba(166, 214, 90, .5); animation: grinch-scene-stamp .5s cubic-bezier(.2, 1.4, .4, 1) .4s both; }
+.grinch-scene-text { margin: 0; font: 600 calc(var(--u) * 2.8)/1.3 var(--body); text-wrap: balance; animation: grinch-in .5s ease-out .9s both; }
+.grinch-scene-text strong { color: #F2D23A; }
+.grinch-cards { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--u) * 1.4) calc(var(--u) * 2); animation: grinch-in .5s ease-out 1.2s both; }
+.grinch-cards li { display: flex; align-items: center; gap: .5em; padding: .55em .8em; border-radius: calc(var(--u) * 1); border: calc(var(--u) * .2) solid var(--grinch); background: #14230a; font: 800 calc(var(--u) * 2.4)/1.15 var(--body); }
+@keyframes grinch-scene-stamp { from { opacity: 0; transform: scale(2.4) rotate(-9deg); } to { opacity: 1; transform: none; } }
+
+/* TV: Grinchens förebud innan den har visat sig (Grinch.tsx: omenAt, OMEN_MS). Rummet fladdrar, ögon i hörnet, en hand plockar en lampa. */
+.grinch-omen-dim { position: fixed; inset: 0; z-index: 1; background: #020402; pointer-events: none; animation: grinch-omen-dim 1.8s linear both; }
+@keyframes grinch-omen-dim { 0% { opacity: 0; } 10% { opacity: .38; } 14% { opacity: .04; } 30% { opacity: .5; } 36% { opacity: .1; } 55% { opacity: .32; } 100% { opacity: 0; } }
+.garland-flicker .garland-bulb { animation: grinch-flicker .45s steps(1, end) 4; }
+.grinch-omen-eyes { position: fixed; right: 3vw; bottom: 5vh; width: 9vw; z-index: 3; pointer-events: none; }
+.grinch-omen-eyes::before { content: ''; position: absolute; inset: -120% -40%; background: radial-gradient(ellipse, rgba(2, 4, 2, .95) 30%, transparent 70%); animation: grinch-omen-eyes 3s linear both; }
+.grinch-omen-eyes .grinch-eyes { position: relative; left: auto; top: auto; width: 100%; animation: grinch-omen-eyes 3s linear both; }
+.grinch-omen-eyes .grinch-eyes-lids { animation: grinch-lids 3s ease-in-out both; }
+.grinch-omen-eyes .grinch-eyes-look { animation: grinch-look 3s ease-in-out both; }
+@keyframes grinch-omen-eyes { 0% { opacity: 0; } 8% { opacity: 1; } 84% { opacity: 1; } 100% { opacity: 0; } }
+.grinch-omen-reach { position: fixed; inset: 0; z-index: 3; overflow: hidden; pointer-events: none; }
+.grinch-omen-arm { position: absolute; width: 34vw; height: 6.8vw; animation: grinch-omen-reach 2s ease-in-out both; }
+.grinch-omen-arm .grinch-arm { position: static; display: block; width: 100%; height: 100%; transform: scaleX(-1); animation: none; }
+@keyframes grinch-omen-reach { 0% { translate: var(--from) 0; } 40%, 52% { translate: 0 0; } 60% { translate: .8vw .3vw; } 100% { translate: var(--from) 0; } }
+.garland-bulb-plucked { animation: garland-plucked 2s linear both; }
+/* Spåren efter förebuden: ligger kvar tills Grinchen kommer. */
+.garland-tuft { fill: none; stroke: #7FB83A; stroke-width: 1.8; stroke-linecap: round; transform-origin: 0 5px; animation: garland-tuft 3.2s ease-in-out infinite; }
+@keyframes garland-tuft { 0%, 100% { rotate: -9deg; } 50% { rotate: 9deg; } }
+.grinch-steps { position: fixed; inset: auto 0 0 0; height: 6vw; z-index: 1; pointer-events: none; }
+.grinch-step { position: absolute; bottom: .6vw; width: 3.4vw; opacity: .7; animation: grinch-step-in .5s ease-out both; }
+.grinch-step-alt { bottom: 2.4vw; }
+.grinch-step-print { display: block; width: 100%; fill: #6FA832; filter: drop-shadow(0 0 .4vw rgba(111, 168, 50, .55)); }
+.grinch-step-claw { fill: none; stroke: #6FA832; stroke-width: 2.4; stroke-linecap: round; }
+@keyframes grinch-step-in { from { opacity: 0; scale: .6; } }
+@media (prefers-reduced-motion: reduce) { .garland-tuft, .grinch-step { animation: none; } }
+@keyframes garland-plucked { 0%, 52% { opacity: 1; } 58%, 100% { opacity: 0; } }
+
+/* TV: stöldscenen (tiderna följer steal.wav: svep 0–0,35 s, smygtoner, duns 0,82 s, fniss 0,95 s) */
+.grinch-steal { pointer-events: none; }
+/* Först rycker armen med sig skylten, sedan dyker Grinchen upp på samma plats. */
+.grinch-steal-top { display: grid; place-items: center; }
+.grinch-steal-top > * { grid-area: 1 / 1; }
+.grinch-steal-top .grinch-scene-figure { animation-delay: 1.5s; }
+.grinch-still .grinch-steal-top .grinch-scene-figure { animation: none; }
+.grinch-steal-grab { position: relative; animation: grinch-yank .42s cubic-bezier(.55, 0, .9, .45) .45s forwards; }
+.grinch-steal-tag {
+  display: inline-block; padding: .25em .7em; border-radius: .45em; font-family: var(--display); font-size: 7vw; line-height: 1.1;
+  background: var(--grinch-dark); color: #F2D23A; box-shadow: 0 0 0 .35vw #A6D65A, 0 1vw 3vw rgba(0, 0, 0, .6);
+  animation: grinch-stamp .3s cubic-bezier(.2, 1.6, .4, 1) both, grinch-tremble .08s linear .38s 1;
+}
+.grinch-arm {
+  position: absolute; right: calc(100% - 2.2vw); top: 50%; width: 62vw; transform: translateY(-50%);
+  filter: drop-shadow(0 .8vw 1.2vw rgba(0, 0, 0, .5)); animation: grinch-reach .36s cubic-bezier(.2, .8, .3, 1) .04s both;
+}
+.grinch-steal-words { display: grid; gap: 1.5vh; animation: grinch-in .5s ease-out .95s both; }
+.grinch-steal-words > * { animation: none; }
+@keyframes grinch-reach { from { translate: -75vw 0; } to { translate: 0 0; } }
+@keyframes grinch-yank { 0% { transform: none; } 15% { transform: translateX(1.5vw) rotate(3deg); } 100% { transform: translateX(-130vw) rotate(-14deg); } }
+@keyframes grinch-tremble { 0%, 100% { translate: 0 0; } 50% { translate: .4vw 0; } }
+.grinch-steal.grinch-still .grinch-steal-grab { display: none; }
+
+.grinch-heart { transform-box: fill-box; transform-origin: center; animation: heart-grow 1.9s ease-out .2s both; }
+@keyframes heart-grow { 0% { transform: scale(.4); } 25% { transform: scale(1.1); } 33% { transform: scale(.95); } 58% { transform: scale(1.6); } 66% { transform: scale(1.4); } 90% { transform: scale(2.3); } 100% { transform: scale(2.1); } }
+@keyframes grinch-rise { from { opacity: 0; transform: translateY(4vh); } to { opacity: 1; transform: none; } }
+
+/* Mobilen */
+/* Mobilen vid första entrén: mörker och ögon samtidigt som TV:n (tiderna följer grinch-dim och grinch-eyes ovan). */
+.phone-dark {
+  position: fixed; inset: 0; z-index: 50; display: grid; place-content: center; justify-items: center; gap: 8vh;
+  background: #020402; animation: grinch-dim 3.2s linear both;
+}
+.phone-dark .grinch-eyes { position: relative; left: auto; top: auto; width: 62vw; max-width: 22rem; animation: phone-eyes .5s ease-out 3.3s both; }
+.phone-dark-text { margin: 0; color: #C9E39A; font-style: italic; opacity: .55; animation: grinch-in .8s ease-out 1.2s both; }
+@keyframes phone-eyes { from { opacity: 0; } to { opacity: 1; } }
+.phone-dark-lift { animation: grinch-out .9s ease-in both; }
+.phone-dark-lift .grinch-eyes, .phone-dark-lift .grinch-eyes * { animation: none; }
+.phone-dark-lift .grinch-eyes-lids { transform: scaleY(.45); }
+/* Grinch-lagets mobil när namnet stämplas in på TV:n. */
+.phone-grinch-me {
+  position: fixed; inset: 0; z-index: 50; display: grid; place-content: center; justify-items: center; gap: 1rem;
+  background: radial-gradient(ellipse at 50% 45%, rgb(30, 52, 16), rgb(5, 9, 5) 70%);
+  animation: grinch-dark .3s ease-out both, grinch-out .6s ease-in 3.4s forwards;
+}
+.phone-grinch-me .grinch-figure { width: 62vw; max-width: 20rem; animation: grinch-stamp .5s cubic-bezier(.2, 1.6, .4, 1) both; }
+.phone-grinch-me-title { margin: 0; font: 2.4rem/1.1 var(--display); color: #A6D65A; text-shadow: 0 0 1.2rem rgba(166, 214, 90, .5); animation: grinch-in .5s ease-out .35s both; }
+
+.grinch-last { margin: 0; padding: .45rem .7rem; border-radius: 10px; font-weight: 700; background: color-mix(in srgb, var(--saffron) 25%, transparent); border: 2px solid var(--saffron); }
+/* TV: paus utan Grinch (alla lika, eller finalen nästa) */
+.grinch-away {
+  position: fixed; left: 50%; bottom: 3vh; z-index: 3; display: flex; align-items: center; gap: 1vw; translate: -50% 0;
+  padding: .5vw 1.4vw .5vw .6vw; border-radius: 99px; background: color-mix(in srgb, var(--grinch-dark) 88%, black 12%); border: .2vw solid var(--grinch);
+  color: var(--snow); font: 600 1.4vw/1.2 var(--body); animation: grinch-in .6s ease-out 1.5s both;
+}
+.grinch-away p { margin: 0; }
+.grinch-away .grinch-figure { width: 4.5vw; filter: grayscale(.3); }
+
+.grinch-banner { margin: .5rem 0; padding: .6rem .8rem; border-radius: 12px; text-align: center; font-weight: 700; background: color-mix(in srgb, var(--grinch) 30%, transparent); border: 2px solid var(--grinch); }
+.grinch-robbed { background: color-mix(in srgb, var(--lingon) 30%, transparent); border-color: var(--lingon); }
+.grinch-banner-heart { background: color-mix(in srgb, #E43B5A 25%, transparent); border-color: #E43B5A; }
+.grinch-banner-small { display: inline-block; padding: .2rem .6rem; font-size: 1.2rem; }
+.grinch-other { font-weight: 600; }
+.grinch-other-rule { display: block; margin-top: .25rem; font-weight: 400; font-size: .9em; }
+.grinch-panel { margin: .6rem 0; padding: .8rem; border-radius: 14px; background: color-mix(in srgb, var(--grinch-dark) 70%, transparent); border: 2px solid var(--grinch); display: grid; gap: .6rem; }
+.grinch-panel-head { display: flex; gap: .7rem; align-items: center; }
+.grinch-panel-head .grinch-figure { width: 4.5rem; flex: none; }
+.grinch-panel-head p { margin: 0; }
+.grinch-panel-title { font: 1.3rem/1.1 var(--display); color: #C9E39A; }
+.tree-pause { margin: .3rem 0 .2rem; padding: .15rem .5rem; border-radius: 6px; font-size: .8rem; font-weight: 600; color: #C9E39A; background: color-mix(in srgb, var(--grinch) 20%, transparent); }
+
+/* Tomtesäcken */
+.sack-screen .sack-q { font-size: clamp(1.8rem, 3.6vw, 3.4rem); max-width: 30ch; margin-inline: auto; }
+.sack-value { color: var(--saffron); }
+.sack-ask { font: clamp(1.3rem, 2.4vw, 2.2rem) var(--display); color: var(--saffron); margin: .4em 0 0; }
+.sack-row { display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); gap: .9rem; width: min(100rem, 100%); margin: .8rem auto 0; }
+.sack { display: grid; justify-items: center; align-content: start; gap: .1em; min-width: 0; padding: .5em .6em .6em; border-radius: 1rem; text-wrap: balance;
+  border: 3px solid var(--team); background: rgba(11, 2, 4, .55); transition: opacity .3s, transform .3s; }
+.sack-icon { font-size: 1.3em; line-height: 1; }
+.sack-name { font-weight: 800; }
+.sack-pot { font: 1.5em/1.2 var(--display); color: var(--saffron); }
+.sack-state { font-size: 1em; color: var(--muted); }
+.sack-stay { box-shadow: 0 0 0 3px var(--saffron); }
+.sack-home { opacity: .75; }
+.sack-think { box-shadow: 0 0 0 3px rgba(255,253,247,.35); }
+.sack-think .sack-state { font-style: italic; opacity: .85; }
+.sack-clock { color: var(--snow); }
+.sack-time { font-weight: 600; margin: .8em 0 .2em; }
+/* Sprack: tydligt utslagen men namnet ska gå att läsa från soffan (opacity .4 gjorde det mörkt mot mörkt). */
+.sack-bust { transform: scale(.94); filter: grayscale(.7); }
+.sack-bust .sack-pot { color: var(--muted); text-decoration: line-through; }
+.sack-choice { text-align: center; }
+.sack-buttons { display: grid; gap: .6rem; margin: 1rem 0; }
+.sack-buttons .btn { margin: 0; }
+.sack-buttons .btn.on { outline: 3px solid var(--saffron); outline-offset: 2px; }
+.sack-mine { text-align: center; }
+
+/* Steg-intro: klippen som en stege, bredare ju längre klipp */
+.snippet-ladder { display: flex; gap: .6vw; list-style: none; padding: 0; margin: 2vw auto; width: min(70rem, 92vw); }
+.snippet-ladder li { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; padding: 1vw .5vw; border-radius: 1vw; background: rgba(255, 255, 255, .08); border: 2px solid rgba(255, 255, 255, .15); transition: background .3s, transform .3s, opacity .3s; }
+.snippet-ladder li.now { background: var(--saffron); border-color: var(--saffron); color: #2a1408; transform: scale(1.06); }
+.snippet-ladder li.past { opacity: .35; }
+.snippet-len { font: clamp(1.2rem, 2.6vw, 2.4rem) var(--display); }
+.snippet-pts { font-size: clamp(.9rem, 1.6vw, 1.4rem); opacity: .85; }
+.snippet-ladder-small { width: 100%; gap: .35rem; margin: .5rem 0 .8rem; }
+.snippet-ladder-small li { padding: .4rem .2rem; border-radius: .6rem; }
+.snippet-ladder-small .snippet-len { font-size: 1rem; }
+.snippet-ladder-small .snippet-pts { font-size: .8rem; }
+.snippet-auto { font-size: .75rem; margin-left: .4rem; }
+@media (prefers-reduced-motion: reduce) { .snippet-ladder li { transition: none; } }
+
+
+/* Fortsätt texten: raden vid facit, och quizmasterns förslag */
+.verdict.suggested { box-shadow: inset 0 0 0 2px var(--saffron); }
+
+/* Ljudkollen i lobbyn */
+.soundcheck { display: grid; gap: .5rem; justify-items: start; flex: 1 1 100%; border-top: 1px solid rgba(255,253,247,.15); padding-top: .75rem; }
+.soundcheck p { margin: 0; }
+.soundcheck-result { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
+.soundcheck-result .ok { color: #9BE39B; }
+.soundcheck-result .nok { color: #FFB3AA; }
+.soundcheck-result strong { color: inherit; }
+
+
+/* Resan: sista ledtråden – en varning på TV:n och i mobilen. */
+.clue-last { margin: .3em auto; padding: .25em .9em; border-radius: 99px; width: fit-content; font-weight: 800; color: var(--stage); background: var(--saffron); box-shadow: 0 0 1em var(--gold-glow); animation: clue-in .55s cubic-bezier(.2, .9, .3, 1.2) both; }
+.screen .clue-last { font: clamp(1.4rem, 2.4vw, 2.4rem)/1.2 var(--display); }
+
+/* Introtävlingen: klockan efter buzz (TV, mobil och quizmaster) och blixten efter felbuzz på TV:n. */
+.buzz-clock { margin: .4em auto 0; font: clamp(1.6rem, 6vw, 2.4rem)/1.1 var(--display); color: var(--saffron); }
+.screen .buzz-clock { font-size: clamp(2.4rem, 5vw, 5rem); color: var(--snow); text-shadow: 0 0 .3em var(--team); }
+.buzz-clock-out { color: var(--lingon) !important; animation: pop .35s cubic-bezier(.2,.8,.3,1.4) both; }
+.buzz-clock-host { margin-left: .5em; padding: .1em .6em; border-radius: 99px; border: 2px solid var(--saffron); color: var(--saffron); font-size: .8em; white-space: nowrap; }
+.buzz-clock-host.buzz-clock-out { border-color: var(--lingon); }
+.wrong-flash {
+  position: fixed; inset: 0; z-index: 8; display: grid; place-items: center; pointer-events: none;
+  background: radial-gradient(circle, color-mix(in srgb, var(--lingon) 45%, #0B0204) 0%, #0B0204 75%);
+  animation: wrong-flash 1.5s ease-out both;
+}
+.wrong-flash p { margin: 0 4vw; font: clamp(2.6rem, 6vw, 6.5rem)/1.1 var(--display); color: var(--snow); text-align: center; text-wrap: balance; text-shadow: 0 0 .3em var(--team), 0 .06em 0 rgba(0,0,0,.5); animation: pop .35s cubic-bezier(.2,.8,.3,1.4) both; }
+@keyframes wrong-flash { 0% { opacity: 0; } 5% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .wrong-flash, .wrong-flash p { animation: none; } }
+
+/* Fortsätt texten: raden före tystnaden, medan lagen svarar. */
+.lyric-before { opacity: .9; margin-bottom: .4em; }
+
+
+/* Steg-intro: nedräkningen mellan klippen – diskret på TV:n, tydligare när tiden är ute. */
+
+/* Rättningen i Fortsätt texten: ord som skiljer sig från facit. */
+.word-off { background: color-mix(in srgb, var(--saffron) 35%, transparent); color: var(--snow); border-radius: 4px; padding: 0 .15em; text-decoration: underline wavy var(--saffron); }
+
+/* Resultattavlan: TV:ns facit i alla rundor. --u är en hundradel av skärmens bredd i 16:9, och mindre om höjden är trängst. */
+.screen { --u: min(1vw, 1.78vh); }
+.rb-scene { width: 94vw; }
+.rb-kicker { margin: 0 0 .3em; font-size: calc(var(--u) * 2.2); font-weight: 800; color: var(--saffron); text-wrap: balance; }
+.rb-facit { margin: 0; font-family: var(--display); font-weight: 400; line-height: 1.08; color: var(--saffron); text-wrap: balance; text-shadow: 0 0 .35em var(--gold-glow); animation: pop .5s ease-out both; }
+.rb-song { margin: .25em 0 0; font-size: calc(var(--u) * 2); font-weight: 600; color: #e6dcd8; text-wrap: balance; }
+.rb { list-style: none; margin: 2.2vh 0 0; padding: 0; display: grid; gap: 1.2vh; text-align: left; }
+.rb-row { display: grid; grid-template-columns: auto calc(var(--u) * 25) minmax(0, 1fr) auto; align-items: center; gap: 0 calc(var(--u) * 1.6); min-height: 9.6vh; padding: .8vh calc(var(--u) * 1.6); border-radius: calc(var(--u) * .8); border-left: calc(var(--u) * .8) solid var(--team); background: #ffffff12; animation: rb-in .4s ease-out both; }
+.rb-right, .rb-half { background: #f2b23330; }
+.rb-row .dot-mascot { width: 2em; height: 2em; font-size: calc(var(--u) * 1.8); }
+.rb-name { font-weight: 600; line-height: 1.15; color: #e6dcd8; text-wrap: balance; }
+.rb-answer { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1em 1.1em; font-weight: 800; line-height: 1.12; color: var(--snow); }
+.rb-text { text-wrap: balance; }
+.rb-wrong .rb-answer, .rb-none .rb-answer { font-weight: 600; color: #c9b6b4; }
+.rb-part b { color: var(--saffron); }
+.rb-part-no { font-weight: 600; color: #c9b6b4; }
+.rb-part-no b { color: inherit; }
+.rb-sub { white-space: nowrap; font-size: calc(var(--u) * 1.7); font-weight: 600; color: #e6dcd8; }
+.rb-pill { min-width: calc(var(--u) * 9); padding: .25em .6em; border-radius: 99px; font: 400 calc(var(--u) * 2.6)/1.15 var(--display); text-align: center; white-space: nowrap; background: var(--saffron); color: #0E3A2C; animation: pts-up .5s ease-out both; }
+.rb-wrong .rb-pill, .rb-none .rb-pill { background: #ffffff1c; color: #d9c8c6; }
+.rb-pill s { opacity: .6; text-decoration-thickness: .12em; }
+/* Bredvid en bild eller ledtrådar: namnet ovanför svaret i stället för framför. */
+.rb-cols { display: grid; grid-template-columns: minmax(0, 36fr) minmax(0, 58fr); gap: calc(var(--u) * 2); align-items: center; margin-top: 1.5vh; }
+.rb-cols .rb { margin: 0; }
+.rb-narrow .rb-row { grid-template-columns: auto minmax(0, 1fr) auto; }
+.rb-narrow .dot { grid-row: 1 / 3; }
+.rb-narrow .rb-name { grid-area: 1 / 2; align-self: end; }
+.rb-narrow .rb-answer { grid-area: 2 / 2; align-self: start; }
+.rb-narrow .rb-pill { grid-area: 1 / 3 / 3 / 4; }
+.rb-aside .monitor { max-width: 100%; box-sizing: border-box; }
+.rb-aside .film-still-small { max-width: 100%; max-height: 48vh; margin: 0; }
+.rb-clues { margin: 0; padding: 0; list-style: none; display: grid; gap: 1vh; text-align: left; font-size: calc(var(--u) * 1.7); line-height: 1.25; }
+.rb-clues li { display: flex; align-items: center; gap: .6em; padding: .4em .7em; border-radius: .5em; background: #ffffff12; }
+.rb-clues img { height: 2.4em; border-radius: .25em; }
+.rb-scene .journey-map { max-height: 13vh; margin: .5vh auto 0; }
+.rb-qa { margin: .8vh 0 0; padding: 0; list-style: none; font-size: calc(var(--u) * 1.9); font-weight: 600; line-height: 1.3; }
+.rb-qa strong { color: var(--saffron); }
+.rb-scene .yl { margin: 0 auto; font-size: calc(var(--u) * 1.6); }
+.rb-scene .year-flip { margin: 0; }
+.rb-scene .year-flip span { font-size: calc(var(--u) * 5.5); }
+.rb-tight .rb { margin-top: 1.4vh; gap: .8vh; }
+.rb-tight .rb-row { min-height: 8vh; padding-block: .4vh; }
+.rb-tight .rb-kicker { font-size: calc(var(--u) * 1.9); margin: 0; }
+.rb-tight .rb-song { font-size: calc(var(--u) * 1.7); margin: .1em 0 0; }
+.rb-tight .rb-pill { font-size: calc(var(--u) * 2.2); }
+.rb-tight .rb-cols { margin-top: .8vh; }
+.rb-tight .rb-cols .rb { margin: 0; }
+.rb-tight .journey-map { max-height: 9vh; }
+.rb-tight .rb-qa { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.6em; font-size: calc(var(--u) * 1.7); margin-top: .4vh; }
+.rb-tight .yl { font-size: calc(var(--u) * 1.3); }
+.rb-tight .yl-track { margin: .4em 3em; }
+.rb-tight .year-flip span { font-size: calc(var(--u) * 4); }
+.rb-scene .sack-ask { margin: .2em 0 0; font-size: calc(var(--u) * 1.9); }
+.rb-row .timeline { display: flex; margin: 0; gap: .35em; }
+.rb-row .card-year { font-size: 1em; padding: .3em .35em; white-space: nowrap; }
+/* Grinchens rad ligger lågt i lagets egen rad, så att fem lag ryms även då. */
+.rb-loot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: .5em; margin-top: .2vh; font-size: calc(var(--u) * 1.8); font-weight: 800; line-height: 1.15; color: #C8E88A; animation: grinch-in .5s ease-out 1.2s both; }
+.rb-loot .grinch-figure { height: calc(var(--u) * 2.8); width: auto; flex: none; }
+.rb-loot-heart { color: #FF9AAE; }
+/* Hjärtat slår tre slag i takt med heart.wav (som Screen spelar 1,2 s efter att tavlan kommit). */
+.rb-loot-heart .grinch-heart { animation-delay: .78s; }
+.rb-narrow .rb-loot { grid-row: 3; font-size: calc(var(--u) * 1.5); }
+@keyframes rb-in { from { transform: translateX(-2vw); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .rb-facit, .rb-row, .rb-pill, .rb-loot, .rb-loot .grinch-heart { animation: none; } }
+</style><body style="margin:0;background:#4a1018"><div style="width:1000px;display:inline-block;margin:20px;vertical-align:bottom"><svg class="sleigh-svg" viewBox="0 0 620 180" aria-hidden="true"><g class="sleigh-trail"><path transform="translate(576 132) scale(1.35)" d="M0 -9 L2.2 -2.2 L9 0 L2.2 2.2 L0 9 L-2.2 2.2 L-9 0 L-2.2 -2.2 Z" style="animation-delay:0s"></path><path transform="translate(593 139.19188066642434) scale(1.28)" d="M0 -9 L2.2 -2.2 L9 0 L2.2 2.2 L0 9 L-2.2 2.2 L-9 0 L-2.2 -2.2 Z" style="animation-delay:-0.23s"></path><path transform="translate(610 126.37090740332698) scale(1.20)" d="M0 -9 L2.2 -2.2 L9 0 L2.2 2.2 L0 9 L-2.2 2.2 L-9 0 L-2.2 -2.2 Z" style="animation-delay:-0.46s"></path><path transform="translate(627 126.0525961399455) scale(1.13)" d="M0 -9 L2.2 -2.2 L9 0 L2.2 2.2 L0 9 L-2.2 2.2 L-9 0 L-2.2 -2.2 Z" style="animation-delay:-0.6900000000000001s"></path><path transform="translate(644 144.00220393319043) scale(1.05)" d="M0 -9 L2.2 -2.2 L9 0 L2.2 2.2 L0 9 L-2.2 2.2 L-9 0 L-2.2 -2.2 Z" style="animation-delay:-0.92s"></path><path transform="translate(661 130.94788431353467) scale(0.98)" d="M0 -9 L2.2 -2.2 L9 0 L2.2 2.2 L0 9 L-2.2 2.2 L-9 0 L-2.2 -2.2 Z" style="animation-delay:-1.1500000000000001s"></path><path transform="translate(678 117.65847499963104) scale(0.90)" d="M0 -9 L2.2 -2.2 L9 0 L2.2 2.2 L0 9 L-2.2 2.2 L-9 0 L-2.2 -2.2 Z" style="animation-delay:-1.3800000000000001s"></path><path transform="translate(695 143.51659990978155) scale(0.83)" d="M0 -9 L2.2 -2.2 L9 0 L2.2 2.2 L0 9 L-2.2 2.2 L-9 0 L-2.2 -2.2 Z" style="animation-delay:-1.61s"></path><path transform="translate(712 141.14429535045144) scale(0.75)" d="M0 -9 L2.2 -2.2 L9 0 L2.2 2.2 L0 9 L-2.2 2.2 L-9 0 L-2.2 -2.2 Z" style="animation-delay:-1.84s"></path><path transform="translate(729 111.92507389633448) scale(0.68)" d="M0 -9 L2.2 -2.2 L9 0 L2.2 2.2 L0 9 L-2.2 2.2 L-9 0 L-2.2 -2.2 Z" style="animation-delay:-2.0700000000000003s"></path><path transform="translate(746 135.29729861258494) scale(0.60)" d="M0 -9 L2.2 -2.2 L9 0 L2.2 2.2 L0 9 L-2.2 2.2 L-9 0 L-2.2 -2.2 Z" style="animation-delay:-2.3000000000000003s"></path><path transform="translate(763 152.9369176771395) scale(0.53)" d="M0 -9 L2.2 -2.2 L9 0 L2.2 2.2 L0 9 L-2.2 2.2 L-9 0 L-2.2 -2.2 Z" style="animation-delay:-2.5300000000000002s"></path><path transform="translate(780 113.76793214768509) scale(0.45)" d="M0 -9 L2.2 -2.2 L9 0 L2.2 2.2 L0 9 L-2.2 2.2 L-9 0 L-2.2 -2.2 Z" style="animation-delay:-2.7600000000000002s"></path><path transform="translate(797 120.76112744923739) scale(0.38)" d="M0 -9 L2.2 -2.2 L9 0 L2.2 2.2 L0 9 L-2.2 2.2 L-9 0 L-2.2 -2.2 Z" style="animation-delay:-2.99s"></path></g><path d="M46 82 Q200 112 372 104 M160 76 Q270 104 372 104 M272 70 Q330 92 372 104" class="rein"></path><g transform="translate(224 4)"><g class="deer" style="animation-delay:-0.34s"><g class="deer-far"><path d="M54 86 L50 104 L40 114" class="deer-leg deer-leg-b" style="transform-origin:54px 86px;animation-delay:-0.34s"></path><path d="M92 84 L100 102 L96 118" class="deer-leg deer-leg-a" style="transform-origin:92px 86px;animation-delay:-0.34s"></path></g><path d="M102 66 Q114 56 112 68 Q110 76 100 76 Z" fill="#fff1dc"></path><path d="M32 40 Q46 40 54 58 Q84 54 102 66 Q108 84 94 92 Q72 98 52 92 Q38 86 36 66 Q32 56 26 54 Z" fill="#a4643a"></path><path d="M44 84 Q70 98 96 90 Q72 100 52 92 Z" fill="#e6bd92"></path><ellipse cx="22" cy="45" rx="16" ry="10.5" transform="rotate(-18 22 45)" fill="#a4643a"></ellipse><ellipse cx="11" cy="50" rx="8" ry="6.5" fill="#e6bd92"></ellipse><path d="M34 36 Q48 26 48 36 Q44 44 35 43 Z" fill="#8a5130"></path><path d="M28 35 Q24 20 30 6 M27 24 Q18 20 17 9 M29 14 Q36 10 37 2 M34 36 Q38 22 48 16 M39 25 Q48 28 55 22" class="antler"></path><circle cx="23" cy="41" r="2.6" fill="#26130a"></circle><circle cx="22.2" cy="40.2" r=".9" fill="#fff"></circle><circle cx="5" cy="48" r="3.6" fill="#3a2015"></circle><path d="M34 62 Q46 64 54 56" class="harness"></path><path d="M64 56 Q60 76 66 95" class="harness"></path><circle cx="38" cy="67" r="4" class="bell"></circle><circle cx="46" cy="66" r="4" class="bell"></circle><circle cx="63" cy="76" r="4" class="bell"></circle><path d="M48 86 L38 102 L26 106" class="deer-leg deer-leg-a" style="transform-origin:48px 86px;animation-delay:-0.34s"></path><path d="M96 84 L108 98 L112 112" class="deer-leg deer-leg-b" style="transform-origin:98px 86px;animation-delay:-0.34s"></path></g></g><g transform="translate(112 10)"><g class="deer" style="animation-delay:-0.17s"><g class="deer-far"><path d="M54 86 L50 104 L40 114" class="deer-leg deer-leg-b" style="transform-origin:54px 86px;animation-delay:-0.17s"></path><path d="M92 84 L100 102 L96 118" class="deer-leg deer-leg-a" style="transform-origin:92px 86px;animation-delay:-0.17s"></path></g><path d="M102 66 Q114 56 112 68 Q110 76 100 76 Z" fill="#fff1dc"></path><path d="M32 40 Q46 40 54 58 Q84 54 102 66 Q108 84 94 92 Q72 98 52 92 Q38 86 36 66 Q32 56 26 54 Z" fill="#a4643a"></path><path d="M44 84 Q70 98 96 90 Q72 100 52 92 Z" fill="#e6bd92"></path><ellipse cx="22" cy="45" rx="16" ry="10.5" transform="rotate(-18 22 45)" fill="#a4643a"></ellipse><ellipse cx="11" cy="50" rx="8" ry="6.5" fill="#e6bd92"></ellipse><path d="M34 36 Q48 26 48 36 Q44 44 35 43 Z" fill="#8a5130"></path><path d="M28 35 Q24 20 30 6 M27 24 Q18 20 17 9 M29 14 Q36 10 37 2 M34 36 Q38 22 48 16 M39 25 Q48 28 55 22" class="antler"></path><circle cx="23" cy="41" r="2.6" fill="#26130a"></circle><circle cx="22.2" cy="40.2" r=".9" fill="#fff"></circle><circle cx="5" cy="48" r="3.6" fill="#3a2015"></circle><path d="M34 62 Q46 64 54 56" class="harness"></path><path d="M64 56 Q60 76 66 95" class="harness"></path><circle cx="38" cy="67" r="4" class="bell"></circle><circle cx="46" cy="66" r="4" class="bell"></circle><circle cx="63" cy="76" r="4" class="bell"></circle><path d="M48 86 L38 102 L26 106" class="deer-leg deer-leg-a" style="transform-origin:48px 86px;animation-delay:-0.17s"></path><path d="M96 84 L108 98 L112 112" class="deer-leg deer-leg-b" style="transform-origin:98px 86px;animation-delay:-0.17s"></path></g></g><g transform="translate(0 16)"><g class="deer" style="animation-delay:0s"><g class="deer-far"><path d="M54 86 L50 104 L40 114" class="deer-leg deer-leg-b" style="transform-origin:54px 86px;animation-delay:0s"></path><path d="M92 84 L100 102 L96 118" class="deer-leg deer-leg-a" style="transform-origin:92px 86px;animation-delay:0s"></path></g><path d="M102 66 Q114 56 112 68 Q110 76 100 76 Z" fill="#fff1dc"></path><path d="M32 40 Q46 40 54 58 Q84 54 102 66 Q108 84 94 92 Q72 98 52 92 Q38 86 36 66 Q32 56 26 54 Z" fill="#a4643a"></path><path d="M44 84 Q70 98 96 90 Q72 100 52 92 Z" fill="#e6bd92"></path><ellipse cx="22" cy="45" rx="16" ry="10.5" transform="rotate(-18 22 45)" fill="#a4643a"></ellipse><ellipse cx="11" cy="50" rx="8" ry="6.5" fill="#e6bd92"></ellipse><path d="M34 36 Q48 26 48 36 Q44 44 35 43 Z" fill="#8a5130"></path><path d="M28 35 Q24 20 30 6 M27 24 Q18 20 17 9 M29 14 Q36 10 37 2 M34 36 Q38 22 48 16 M39 25 Q48 28 55 22" class="antler"></path><circle cx="23" cy="41" r="2.6" fill="#26130a"></circle><circle cx="22.2" cy="40.2" r=".9" fill="#fff"></circle><circle cx="4" cy="48" r="15" class="deer-glow"></circle><circle cx="5" cy="48" r="6" fill="#ff2d3d"></circle><circle cx="3.4" cy="46" r="1.7" fill="#ffd3d3"></circle><path d="M34 62 Q46 64 54 56" class="harness"></path><path d="M64 56 Q60 76 66 95" class="harness"></path><circle cx="38" cy="67" r="4" class="bell"></circle><circle cx="46" cy="66" r="4" class="bell"></circle><circle cx="63" cy="76" r="4" class="bell"></circle><path d="M48 86 L38 102 L26 106" class="deer-leg deer-leg-a" style="transform-origin:48px 86px;animation-delay:0s"></path><path d="M96 84 L108 98 L112 112" class="deer-leg deer-leg-b" style="transform-origin:98px 86px;animation-delay:0s"></path></g></g><g class="sleigh-body"><g transform="translate(528 50) rotate(14)"><rect x="-14" y="-12" width="28" height="24" rx="2.5" fill="#3FA46A"></rect><path d="M0 -12 V12 M-14 0 H14" stroke="#fff6e8" stroke-width="4.5"></path><path d="M0 -12 Q-13 -25 -12 -14 Q-9 -10 0 -12 Q13 -25 12 -14 Q9 -10 0 -12 Z" fill="#fff6e8"></path></g><g transform="translate(494 40) rotate(-10)"><rect x="-14" y="-12" width="28" height="24" rx="2.5" fill="#5AA9DD"></rect><path d="M0 -12 V12 M-14 0 H14" stroke="#F2B233" stroke-width="4.5"></path><path d="M0 -12 Q-13 -25 -12 -14 Q-9 -10 0 -12 Q13 -25 12 -14 Q9 -10 0 -12 Z" fill="#F2B233"></path></g><path d="M472 112 Q464 62 488 58 Q516 50 546 62 Q568 78 556 116 Z" fill="#8f5a2e"></path><path d="M484 62 Q516 72 550 64" fill="none" stroke="#F2B233" stroke-width="5" stroke-linecap="round"></path><path d="M408 118 Q404 74 430 66 Q462 64 472 88 L476 118 Z" fill="#d4313f"></path><path d="M410 36 Q420 6 448 14 Q474 18 492 8 Q484 34 456 40 Z" fill="#d4313f" class="sleigh-hat"></path><circle cx="493" cy="9" r="7.5" fill="#fff" class="sleigh-hat"></circle><circle cx="429" cy="48" r="17" fill="#f6c9a4"></circle><path d="M408 34 Q430 24 455 36 Q460 42 453 46 Q430 36 410 44 Q402 40 408 34 Z" fill="#fff"></path><path d="M413 55 Q426 50 440 52 Q449 46 451 46 Q462 62 455 78 Q450 92 436 94 Q428 102 418 94 Q404 92 406 78 Q402 64 413 55 Z" fill="#fff"></path><path d="M414 76 Q418 86 424 88 M430 70 Q430 82 436 86 M443 64 Q446 74 444 80" fill="none" stroke="#cfdde4" stroke-width="2.4" stroke-linecap="round"></path><path d="M404 60 Q414 50 424 57 Q436 52 442 62 Q430 68 422 62 Q412 68 404 60 Z" fill="#fff" stroke="#cfdde4" stroke-width="1.2"></path><circle cx="412" cy="53" r="5" fill="#ee8f7d"></circle><circle cx="421" cy="46" r="2.3" fill="#26130a"></circle><g class="sleigh-wave"><path d="M452 88 Q470 74 472 52" fill="none" stroke="#b9222f" stroke-width="15" stroke-linecap="round"></path><path d="M465 55 L480 57" stroke="#fff" stroke-width="8" stroke-linecap="round"></path><circle cx="474" cy="44" r="9" fill="#1f7a50"></circle></g><path d="M372 92 Q352 92 354 74 Q358 60 372 66 Q380 72 372 78 Q392 84 404 98 Q430 108 474 104 Q536 102 558 72 Q572 60 580 72 Q586 138 540 146 L424 146 Q384 142 372 92 Z" fill="#c3202f"></path><path d="M398 130 Q470 146 568 118 Q560 144 538 146 L424 146 Q406 144 398 130 Z" fill="#8e1420"></path><path d="M372 78 Q392 84 404 98 Q430 108 474 104 Q536 102 558 72 Q572 60 580 72" fill="none" stroke="#ffd166" stroke-width="6" stroke-linecap="round"></path><circle cx="414" cy="117" r="5" class="sleigh-lamp" style="fill:#F2B233;animation-delay:0s"></circle><circle cx="438" cy="122" r="5" class="sleigh-lamp" style="fill:#5AA9DD;animation-delay:-0.3s"></circle><circle cx="462" cy="123" r="5" class="sleigh-lamp" style="fill:#D4313F;animation-delay:-0.6s"></circle><circle cx="486" cy="122" r="5" class="sleigh-lamp" style="fill:#3FA46A;animation-delay:-0.8999999999999999s"></circle><circle cx="510" cy="119" r="5" class="sleigh-lamp" style="fill:#FFF6E8;animation-delay:-1.2s"></circle><circle cx="534" cy="112" r="5" class="sleigh-lamp" style="fill:#F2B233;animation-delay:-1.5s"></circle><circle cx="558" cy="100" r="5" class="sleigh-lamp" style="fill:#5AA9DD;animation-delay:-1.7999999999999998s"></circle><path d="M434 146 L428 164 M532 146 L540 164" stroke="#ffd166" stroke-width="6" stroke-linecap="round"></path><path d="M364 138 Q348 138 350 152 Q354 166 378 166 L572 166 Q594 166 600 148" fill="none" stroke="#ffd166" stroke-width="7" stroke-linecap="round"></path></g></svg></div><br><div style="width:330px;display:inline-block;margin:20px;vertical-align:bottom"><svg class="gnome-svg" viewBox="0 0 200 230" aria-hidden="true"><g class="gnome-arm"><path d="M44 208 Q12 186 16 142" fill="none" stroke="#b9222f" stroke-width="26" stroke-linecap="round"></path><path d="M31 142 L1 138" stroke="#fff" stroke-width="14" stroke-linecap="round"></path><path d="M28 130 Q34 104 18 100 Q0 98 2 130 Z" fill="#1f7a50"></path><path d="M26 126 Q40 120 37 110 Q30 106 22 116 Z" fill="#1f7a50"></path></g><path d="M22 232 Q20 172 62 160 L132 160 Q172 174 172 232 Z" fill="#c3202f"></path><ellipse cx="96" cy="112" rx="52" ry="44" fill="#f6c9a4"></ellipse><circle cx="46" cy="114" r="9" fill="#f0b48c"></circle><circle cx="146" cy="114" r="9" fill="#f0b48c"></circle><circle cx="62" cy="124" r="12" fill="#ee8f7d" opacity=".7"></circle><circle cx="130" cy="124" r="12" fill="#ee8f7d" opacity=".7"></circle><path d="M44 112 Q52 134 76 130 Q96 124 116 130 Q140 134 148 112 Q164 122 158 142 Q170 156 156 170 Q160 188 142 194 Q136 212 118 208 Q108 226 96 222 Q84 226 74 208 Q56 212 50 194 Q32 188 36 170 Q22 156 34 142 Q28 122 44 112 Z" fill="#fff" stroke="#c9d9e2" stroke-width="2.5" stroke-linejoin="round"></path><path d="M54 150 Q52 168 64 178 M74 158 Q70 182 84 194 M96 162 Q92 184 98 206 M118 158 Q124 180 110 194 M138 150 Q142 168 130 178" fill="none" stroke="#c9d9e2" stroke-width="4" stroke-linecap="round"></path><path d="M84 144 Q96 160 108 144 Z" fill="#a3303a"></path><path d="M96 130 Q80 118 64 130 Q52 140 42 132 Q46 152 68 150 Q88 150 96 138 Q104 150 124 150 Q146 152 150 132 Q140 140 128 130 Q112 118 96 130 Z" fill="#fff" stroke="#c9d9e2" stroke-width="2.5" stroke-linejoin="round"></path><ellipse cx="96" cy="122" rx="13" ry="11" fill="#e87f6d"></ellipse><ellipse cx="92" cy="118" rx="4" ry="3" fill="#f9b9a8"></ellipse><g class="gnome-eyes"><circle cx="76" cy="106" r="6" fill="#26130a"></circle><circle cx="116" cy="106" r="6" fill="#26130a"></circle><circle cx="74" cy="104" r="2" fill="#fff"></circle><circle cx="114" cy="104" r="2" fill="#fff"></circle></g><path d="M62 94 Q74 84 86 92 M106 92 Q118 84 130 94" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"></path><path d="M44 82 Q48 18 104 10 Q160 8 178 62 Q156 46 140 52 Q148 64 150 82 Z" fill="#d4313f"></path><path d="M140 52 Q126 40 112 42" fill="none" stroke="#a81f2c" stroke-width="4" stroke-linecap="round"></path><circle cx="180" cy="68" r="14" fill="#fff" stroke="#c9d9e2" stroke-width="2"></circle><rect x="34" y="70" width="126" height="26" rx="13" fill="#fff" stroke="#c9d9e2" stroke-width="2"></rect></svg></div><div style="width:330px;display:inline-block;margin:20px;vertical-align:bottom"><svg class="grinch-figure " viewBox="-66 -14 276 420" aria-hidden="true"><g class="grinch-lower"><g class="grinch-leg grinch-leg-l" style="transform-origin:82px 318px"><path d="M82 318 C77 342 78 364 82 384" stroke="#5A8226" stroke-width="17" fill="none" stroke-linecap="round"></path><path d="M82 318 C77 342 78 364 82 384" stroke="#6E9A2F" stroke-width="11" fill="none" stroke-linecap="round"></path><path d="M75 338 l-6 -2 M88 352 l6 -1 M76 366 l-6 1" stroke="#5A8226" stroke-width="3" stroke-linecap="round"></path><path d="M74 380 C84 390 100 398 116 396 C122 394 122 388 116 390 C104 404 80 404 72 390 Z" fill="#D4313F" stroke="#8E1D27" stroke-width="3" stroke-linejoin="round"></path><circle cx="120" cy="388" r="5" fill="#FFFDF7"></circle></g><g class="grinch-leg grinch-leg-r" style="transform-origin:124px 318px"><path d="M124 318 C119 342 120 364 124 384" stroke="#5A8226" stroke-width="17" fill="none" stroke-linecap="round"></path><path d="M124 318 C119 342 120 364 124 384" stroke="#6E9A2F" stroke-width="11" fill="none" stroke-linecap="round"></path><path d="M117 338 l-6 -2 M130 352 l6 -1 M118 366 l-6 1" stroke="#5A8226" stroke-width="3" stroke-linecap="round"></path><path d="M116 380 C126 390 142 398 158 396 C164 394 164 388 158 390 C146 404 122 404 114 390 Z" fill="#D4313F" stroke="#8E1D27" stroke-width="3" stroke-linejoin="round"></path><circle cx="162" cy="388" r="5" fill="#FFFDF7"></circle></g><path d="M179.4 294.8 L203.6 299.9 L175.1 304.8 Z M176.2 303.2 L185.6 313.7 L167.5 312.5 Z M169.3 311.0 L183.1 319.7 L156.7 319.1 Z M159.1 317.9 L163.2 332.8 L143.2 324.3 Z M146.1 323.4 L148.8 332.4 L127.6 327.9 Z M130.8 327.3 L120.8 339.6 L110.9 329.6 Z M114.3 329.5 L109.3 342.3 L93.7 329.5 Z M97.1 329.6 L78.5 336.4 L77.2 327.3 Z M80.4 327.9 L66.3 336.5 L61.9 323.4 Z M64.8 324.3 L36.6 329.5 L48.9 317.9 Z M51.3 319.1 L34.3 322.3 L38.7 311.0 Z M40.5 312.5 L14.4 310.1 L31.8 303.2 Z M32.9 304.8 L6.6 305.0 L28.6 294.8 Z " fill="#5A8226"></path><path d="M22 230 C10 280 34 330 104 332 C174 330 198 280 186 230 Z" fill="#6E9A2F"></path><path d="M60 262 l-4 10 M92 284 l0 10 M132 268 l3 10 M150 300 l2 9 M74 306 l-2 9" stroke="#4E7420" stroke-width="3" stroke-linecap="round"></path></g><g class="grinch-sack"><path d="M26 30 L34 2 C36 -10 52 -10 53 2" stroke="#FFFDF7" stroke-width="7" fill="none" stroke-linecap="round"></path><path d="M26 30 L34 2 C36 -10 52 -10 53 2" stroke="#D4313F" stroke-width="7" fill="none" stroke-dasharray="5 5"></path><g transform="rotate(-14 10 22)"><rect x="-2" y="8" width="24" height="22" rx="2" fill="#3FA46A"></rect><path d="M10 8 V30 M-2 19 H22" stroke="#F2B233" stroke-width="4"></path><path d="M10 8 C4 0 -2 2 2 7 Z M10 8 C16 0 22 2 18 7 Z" fill="#F2B233"></path></g><path d="M-6 40 C-2 26 34 22 44 34 C48 42 40 50 30 50 C14 52 -4 52 -6 40 Z" fill="#B07A40" stroke="#6E4520" stroke-width="3"></path><path d="M4 50 C6 62 8 72 6 80 L36 84 C32 72 32 60 34 48 Z" fill="#9C6A36" stroke="#6E4520" stroke-width="3"></path><path d="M2 64 C12 58 28 60 38 66" stroke="#E8D7A0" stroke-width="6" fill="none" stroke-linecap="round"></path><path d="M-50 176 C-68 128 -46 82 2 76 C26 72 44 80 52 96 C70 128 62 176 34 200 C4 222 -38 214 -50 176 Z" fill="#9C6A36" stroke="#6E4520" stroke-width="3"></path><path d="M-36 112 C-28 104 -14 100 -4 102 M-44 150 C-30 140 -12 138 4 142 M-30 186 C-14 180 4 182 18 190" stroke="#6E4520" stroke-width="3" fill="none" opacity=".7"></path><path d="M-26 126 l20 -5 l4 20 l-20 5 Z" fill="#C49A5C" stroke="#6E4520" stroke-width="2" stroke-dasharray="3 3"></path></g><path d="M18.1 234.2 L-9.8 230.5 L21.8 226.9 Z M20.9 228.1 L8.3 219.4 L27.7 221.1 Z M26.3 222.2 L7.4 215.7 L35.9 215.8 Z M34.1 216.8 L22.5 204.1 L46.2 211.2 Z M44.0 212.1 L34.7 204.8 L58.2 207.5 Z M55.7 208.2 L57.3 196.3 L71.6 204.6 Z M68.9 205.1 L62.7 193.2 L86.0 202.8 Z M83.1 203.1 L94.8 194.2 L101.0 202.0 Z M98.0 202.1 L102.1 192.0 L116.0 202.4 Z M113.0 202.2 L133.8 191.6 L130.7 203.8 Z M127.8 203.4 L138.4 196.4 L144.6 206.2 Z M141.9 205.6 L167.3 200.3 L157.2 209.6 Z M154.8 208.9 L176.5 200.7 L168.2 213.9 Z M166.2 213.0 L190.5 212.8 L177.3 218.9 Z M175.6 217.9 L198.6 214.3 L184.1 224.5 Z M182.9 223.4 L215.3 225.6 L188.5 230.5 Z " fill="#5A8226"></path><path d="M8 244 C12 214 52 198 104 200 C156 198 196 214 200 244 Z" fill="#6E9A2F"></path><path d="M40 222 C8 196 -4 134 16 76" stroke="#5A8226" stroke-width="26" fill="none" stroke-linecap="round"></path><path d="M40 222 C8 196 -4 134 16 76" stroke="#6E9A2F" stroke-width="19" fill="none" stroke-linecap="round"></path><path d="M4 150 l-9 -2 M2 124 l-9 -4 M8 100 l-8 -6" stroke="#5A8226" stroke-width="3" stroke-linecap="round"></path><ellipse cx="18" cy="68" rx="16" ry="13" fill="#6E9A2F" stroke="#5A8226" stroke-width="3"></ellipse><path d="M8 60 C4 66 6 74 12 76 M18 58 C14 64 16 74 22 76 M28 60 C24 66 26 74 31 74" stroke="#4E7420" stroke-width="3" fill="none" stroke-linecap="round"></path><path d="M58 62 C70 18 128 4 170 30 C182 38 188 54 184 70 C160 54 120 50 58 62 Z" fill="#D4313F"></path><path d="M170 30 C186 40 196 60 190 86" stroke="#D4313F" stroke-width="14" fill="none" stroke-linecap="round"></path><circle cx="190" cy="92" r="12" fill="#FFFDF7"></circle><path d="M157.3 107.3 L178.1 100.4 L164.3 119.0 Z M163.4 116.9 L180.8 123.0 L167.7 129.6 Z M167.2 127.4 L185.8 128.5 L168.8 140.6 Z M168.8 138.4 L189.6 150.7 L167.5 151.6 Z M167.9 149.4 L181.2 155.8 L163.8 162.1 Z M164.7 160.1 L175.7 176.8 L158.0 171.9 Z M159.3 170.0 L174.8 184.1 L150.1 180.4 Z M151.9 178.8 L152.8 195.5 L140.6 187.5 Z M142.6 186.2 L149.1 201.7 L129.7 192.9 Z M132.0 191.9 L127.8 213.8 L117.9 196.3 Z M120.3 195.7 L119.1 209.1 L105.6 197.6 Z M108.1 197.5 L95.3 213.2 L93.2 196.8 Z M95.7 197.1 L87.5 215.4 L81.2 193.9 Z M83.5 194.7 L66.8 202.2 L70.0 189.1 Z M72.2 190.2 L58.9 201.7 L60.1 182.4 Z M62.0 183.9 L37.8 189.4 L51.8 174.2 Z M53.4 175.9 L39.1 180.4 L45.5 164.7 Z M46.6 166.7 L25.3 162.7 L41.2 154.3 Z M41.9 156.5 L19.8 157.3 L39.3 143.4 Z M39.5 145.6 L25.0 135.1 L39.8 132.4 Z M39.5 134.6 L22.2 128.5 L42.6 121.6 Z M41.8 123.7 L26.3 106.3 L47.7 111.5 Z " fill="#5A8226"></path><path d="M48 84 C30 96 26 128 36 150 C28 156 30 166 40 164 C50 192 80 206 104 206 C134 206 162 190 170 160 C180 162 182 150 172 146 C182 122 176 96 160 84 C126 70 84 70 48 84 Z" fill="#6E9A2F"></path><path d="M40 136 l10 4 M38 146 l11 2 M42 156 l10 0 M168 132 l-10 4 M170 142 l-11 2 M166 152 l-10 0 M90 196 l4 8 M104 198 l0 9 M118 196 l-4 8 M84 88 l4 7 M100 86 l1 8 M116 86 l-1 8 M130 88 l-3 7" stroke="#4E7420" stroke-width="3" stroke-linecap="round"></path><path d="M50 66 C90 50 150 50 190 70 L186 84 C146 66 94 66 54 82 Z" fill="#FFFDF7"></path><path d="M52 104 C66 96 84 98 98 112 C86 106 70 104 52 104 Z M110 112 C124 96 144 92 158 100 C142 100 126 104 110 112 Z" fill="#2E4413" stroke="#2E4413" stroke-width="8" stroke-linejoin="round"></path><path d="M58 100 l-2 -6 M70 97 l0 -6 M82 100 l2 -6 M128 98 l-2 -6 M140 95 l0 -6 M152 97 l2 -6" stroke="#2E4413" stroke-width="4" stroke-linecap="round"></path><ellipse cx="78" cy="124" rx="15" ry="10" fill="#F2D23A"></ellipse><ellipse cx="132" cy="122" rx="15" ry="10" fill="#F2D23A"></ellipse><circle cx="82" cy="125" r="5" fill="#B0161E"></circle><circle cx="136" cy="123" r="5" fill="#B0161E"></circle><path d="M62 118 C72 114 88 114 94 120 M116 118 C124 112 140 112 148 116" stroke="#5A8226" stroke-width="5" fill="none"></path><path d="M100 132 C96 142 106 146 112 140" stroke="#2E4413" stroke-width="4" fill="none" stroke-linecap="round"></path><path d="M58 150 C80 176 130 178 158 146 C140 160 96 166 58 150 Z" fill="#2E4413"></path><path d="M80 160 L86 168 L92 162 L100 170 L108 163 L116 169 L124 161 L132 165" stroke="#F4F0C8" stroke-width="3" fill="none"></path></svg></div>
