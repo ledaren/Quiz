@@ -7,7 +7,6 @@ import { FinalIntro, FinalReveal } from '../components/Final';
 import { Answered, ScreenPlaying, ScreenReveal, SongIntro, WrongBuzzFlash } from '../rounds/ScreenRound';
 import { ThreadFinal } from '../rounds/Thread';
 import { TimelineGuesses } from '../rounds/Timeline';
-import { RULE_TEXT } from '../rounds/TeamRound';
 import { ScreenEffect } from '../rounds/Powerups';
 import { GrinchHeist, GrinchStageContext, HEART_MS, HEIST_MS, grinchBeat, verdictDelay, type GrinchStage } from '../rounds/GrinchHeist';
 import { GrinchAway, GrinchEntrance, GrinchHeartScene, GrinchOmen, GrinchSteal, GrinchTraces, GrinchUnveil, facitWait, rollFor, useGrinchOmen } from '../rounds/Grinch';
@@ -17,12 +16,13 @@ import { YouTubeOverlay } from '../components/YouTubeOverlay';
 import { Festive, Garland } from '../components/Festive';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { AFTER_DRUMROLL, alreadyDecided, awaitingWinner, createSfx, duelStart, holdCancelled, sfxCues, someoneScored, standingsStart, tickCue } from '../sfx';
-import { itemLabel, jokerHint, taskText } from '../taskText';
+import { itemLabel, taskText } from '../taskText';
 import { festive } from '../festive';
 import { fitZoom } from '../fitZoom';
 import { TeamPresentation } from '../components/TeamPresentation';
 import { SCENES } from '../scene';
 import { SceneLayer } from '../scene/parts';
+import { RoundSign } from '../scene/RoundSign';
 
 const IN_PLAY = new Set(['playing', 'buzzed', 'answering', 'revealed']);
 
@@ -47,23 +47,6 @@ function StageHead({ view, secondsLeft }: { view: PublicView; secondsLeft?: numb
 /** Helskärm, så att webbläsarens egna fält inte tar plats. Där det inte går spelar quizet vidare i fönstret. */
 function goFullscreen() {
   try { document.documentElement.requestFullscreen?.()?.catch(() => {}); } catch { /* stöds inte */ }
-}
-
-/** Rundans presentation: namnet, vad man gör och hur man får poäng. */
-function RoundIntro({ view }: { view: PublicView }) {
-  const jokers = view.teams.some(t => (view.powerups[t.id]?.joker ?? 0) > 0);
-  return (
-    <div className="screen-center round-intro">
-      <p className="screen-kicker">Runda {view.roundNo} av {view.roundCount}</p>
-      <div className="marquee"><h1 className="logo logo-huge">{view.roundTitle}</h1></div>
-      <div className="rule-card">
-        <p className="rule-main">{RULE_TEXT[view.roundType]}</p>
-        {view.scoring && <ul className="rule-points">{view.scoring.split(' · ').map(p => <li key={p}>{p}</li>)}</ul>}
-        {view.roundType === 'timeline' && view.startYear && <p className="rule-extra">Första lampan: <strong>{view.startYear}</strong>.</p>}
-      </div>
-      {jokers && <p className="joker-hint">{jokerHint(view, Math.max(...view.teams.map(t => view.powerups[t.id]?.joker ?? 0)))}</p>}
-    </div>
-  );
 }
 
 /** Finalen: vilka lag som har satsat (aldrig hur mycket). */
@@ -348,9 +331,10 @@ export default function Screen() {
   const task = taskText(view);
   // Rundor med en egen plats ritas i ett eget lager utanför Stage: figurerna får komma in från sidan och bilden krymps aldrig.
   const Scene = IN_PLAY.has(view.phase) && view.roundType ? SCENES[view.roundType] : undefined;
-  const place = view.roundType && SCENES[view.roundType] && view.phase !== 'lobby' && view.phase !== 'finished' ? ` screen-rum rum-bg-${view.roundType}` : '';
+  const presents = view.phase === 'roundIntro';
+  const place = view.roundType && view.roundType !== 'sack' && (presents || Scene) ? ` screen-rum rum-bg-${view.roundType}` : '';
   // Tomtens säck spelas i tomtens verkstad: säckarna står i snön längst ner.
-  const sackStage = view.roundType === 'sack' && (view.phase === 'answering' || view.phase === 'revealed');
+  const sackStage = view.roundType === 'sack' && (presents || view.phase === 'answering' || view.phase === 'revealed');
   // Varje ny scen tonar in; en ny ledtråd i samma resmål är inte en ny scen.
   const scene = `${view.thread?.step === 'guess' ? 'thread' : view.phase}-${view.roundNo}-${view.itemNo}-${view.thread?.step ?? ''}-${hold ? 'hold' : songIntro ? 'song' : ''}`;
 
@@ -362,7 +346,7 @@ export default function Screen() {
       {sackStage && <div className="sack-snow" aria-hidden />}
       {IN_PLAY.has(view.phase) && <StageHead view={view} secondsLeft={secondsLeft} />}
       <GrinchStageContext.Provider value={stage}>
-      {Scene ? <SceneLayer key={`${view.roundNo}-${view.itemNo}`} view={view}><Scene view={view} hold={!!hold} /></SceneLayer> : <Stage key={scene}>
+      {presents ? <RoundSign key={view.roundNo} view={view} /> : Scene ? <SceneLayer key={`${view.roundNo}-${view.itemNo}`} view={view}><Scene view={view} hold={!!hold} /></SceneLayer> : <Stage key={scene}>
         {view.phase === 'lobby' && (
           <div className="screen-lobby">
             <div className="marquee"><h1 className="logo logo-huge">{view.quizTitle}</h1></div>
@@ -382,7 +366,6 @@ export default function Screen() {
             ) : <p className="screen-sub">Väntar på lagen… (högst 5 lag)</p>}
           </div>
         )}
-        {view.phase === 'roundIntro' && <RoundIntro view={view} />}
         {special}
         {!special && view.phase === 'playing' && view.answersOpened && (
           // Svaren är stängda (fritext, finalen): quizmastern dömer innan facit.

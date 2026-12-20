@@ -782,13 +782,8 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .locked-out { display: inline-block; padding: .3em 1em; border-radius: 99px; background: rgba(212, 49, 63, .25); border: 2px solid var(--lingon); font-weight: 800; font-size: 1.3em; }
 
 /* Rundans presentation */
-.round-intro .rule-card { width: min(80rem, 92vw); margin: .5vw auto 0; padding: 1.2em 1.6em; border-radius: 1.2vw; background: rgba(11, 2, 4, .6); border: 2px solid rgba(242, 178, 51, .55); box-shadow: 0 0 2.5vw rgba(242, 178, 51, .15); }
-.rule-main { font-size: 1.6em; font-weight: 800; margin: 0 0 .5em; text-wrap: balance; }
 .rule-points { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: .5em; }
 .rule-points li { padding: .25em .9em; border-radius: 99px; background: rgba(242, 178, 51, .14); border: 1.5px solid rgba(242, 178, 51, .6); color: var(--saffron); font-weight: 800; font-size: 1.15em; }
-.rule-extra { margin: .6em 0 0; font-size: 1.25em; }
-.rule-extra strong { font-family: var(--display); color: var(--saffron); }
-.joker-hint { margin-top: 1.2vw; font-size: 1.3em; font-weight: 800; color: var(--saffron); text-shadow: 0 0 .4em var(--gold-glow); }
 
 /* Frågorna med poäng */
 .screen-questions { counter-reset: q; width: min(60rem, 92vw); margin: 0 auto; }
@@ -2103,4 +2098,20 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .rum-pill .rb-pill.rb-pill-loot { background: #A6D65A; color: #14230a; }
 .rum-pill .rb-pill.rb-pill-struck { background: #4a1219; color: var(--snow); }
 .rum-pill .rb-loot { max-width: calc(var(--u) * 18); font-size: calc(var(--u) * 1.4); }
+.rum-round { position: absolute; z-index: 3; left: calc(var(--u) * 4); top: calc(var(--u) * 6); margin: 0; font: calc(var(--u) * 2.6)/1.2 var(--display); color: var(--snow); }
+/* Platsen: golvet går utanför bilden på breda skärmar, så att kanten aldrig syns. */
+.rum-cone { position: absolute; top: -8%; left: calc(var(--u) * 2); width: 34%; height: 105%; background: linear-gradient(rgba(255, 236, 190, .34), rgba(255, 236, 190, 0) 88%); clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%); mix-blend-mode: screen; }
+.rum-cone:nth-of-type(2) { left: calc(var(--u) * 33); }
+.rum-cone:nth-of-type(3) { left: calc(var(--u) * 64); }
+.rum-floor { position: absolute; left: calc(50% - 56vw); width: 112vw; bottom: calc(var(--u) * -2); height: calc(var(--u) * 13); border-radius: 50% 50% 0 0/40% 40% 0 0; background: linear-gradient(rgba(255, 255, 255, .2), rgba(0, 0, 0, .35)); }
+.rum-planks { background: repeating-linear-gradient(90deg, rgba(0, 0, 0, .14) 0 2px, transparent 2px 9%), linear-gradient(#c27a3c, #5e3014); }
+/* Presentationen av rundan. */
+.rum-host { position: absolute; z-index: 2; left: calc(var(--u) * 2); bottom: calc(var(--u) * 4); width: calc(var(--u) * 36); height: calc(var(--u) * 36); animation: rum-skate-in .9s cubic-bezier(.2, .7, .3, 1) both; }
+@keyframes rum-skate-in { from { transform: translateX(calc(var(--u) * -60)); } 80% { transform: translateX(calc(var(--u) * 1.5)) rotate(-4deg); } to { transform: none; } }
+.rum-rules { position: absolute; z-index: 3; left: calc(var(--u) * 40); top: calc(var(--u) * 13); width: calc(var(--u) * 54); box-sizing: border-box; padding: calc(var(--u) * 2.2) calc(var(--u) * 3); border: calc(var(--u) * .6) solid #d9a441; border-radius: calc(var(--u) * 1.6); background: #fffdf7; color: #17303a; text-align: left; box-shadow: 0 calc(var(--u) * 1) calc(var(--u) * 3) rgba(0, 0, 0, .4); animation: rum-pop .4s ease-out .7s both; }
+.rum-rules h1 { margin: 0 0 .35em; line-height: 1.1; color: #A81F2C; text-wrap: balance; overflow-wrap: anywhere; }
+.rum-rule { margin: 0 0 .5em; font-size: calc(var(--u) * 2.2); font-weight: 700; line-height: 1.35; }
+.rum-rules ul { list-style: none; display: flex; flex-wrap: wrap; gap: calc(var(--u) * .8); margin: 0; padding: 0; }
+.rum-rules li { padding: .3em .9em; border-radius: 99px; background: #23784f; color: #fff; font-size: calc(var(--u) * 2); font-weight: 800; }
+.rum-joker { margin: .8em 0 0; font-size: calc(var(--u) * 1.55); font-weight: 800; color: #7d1620; }
 @media (prefers-reduced-motion: reduce) { .rum *, .rum-moves { animation: none !important; } }
