@@ -35,9 +35,4 @@ describe('TV-sidans ram', () => {
     const body = rules.filter(r => r.sel === `.rum-bg-${type}`).map(r => r.body).join(';');
     for (const c of colors.split(' ')) expect(body).toContain(c);
   });
-  it('buzz-skenet gör inte scenen bredare: då krymps facit till hälften', () => {
-    const body = rules.filter(r => r.sel === '.buzz-flash').map(r => r.body).join(';');
-    expect(body).toMatch(/inset:\s*0;/);
-    expect(body).toMatch(/border-image:/);
-  });
 });

@@ -36,24 +36,30 @@ export function Bubble({ tone, mark, text, sub, width = 17 }: { tone: Tone; mark
   );
 }
 
+/** Slutplatsen, och förra platsen om figuren ska glida därifrån. */
+export const spot = (at: At, from?: At) => ({
+  left: u(at.x - at.size / 2), bottom: u(at.bottom), width: u(at.size), '--size': u(at.size),
+  ...(from && { '--dx': u(from.x - at.x), '--dy': u(at.bottom - from.bottom), '--ds': Number((from.size / at.size).toFixed(3)) }),
+}) as CSSProperties;
+
 /**
  * Ett lag på scenen. Yttersta rutan står på slutplatsen; from låter den glida dit från förra platsen.
- * base är det laget står bakom (till exempel ett podium) och barnen hamnar ovanför huvudet.
+ * base är det laget står bakom (till exempel ett podium) front det som ligger framför figuren (till exempel snö)
+ * och barnen hamnar ovanför huvudet.
  */
-export function SceneTeam({ team, at, from, mood, base, children }: {
-  team: PublicView['teams'][number]; at: At; from?: At; mood?: 'cheer' | 'dim' | 'fallen'; base?: ReactNode; children?: ReactNode;
+export function SceneTeam({ team, at, from, mood, base, front, nameWidth, children }: {
+  team: PublicView['teams'][number]; at: At; from?: At; mood?: 'cheer' | 'dim' | 'fallen'; base?: ReactNode; front?: ReactNode; nameWidth?: number; children?: ReactNode;
 }) {
-  const width = useContext(NameWidth);
-  const style = {
-    left: u(at.x - at.size / 2), bottom: u(at.bottom), width: u(at.size), '--size': u(at.size), '--team': colorHex(team.color),
-    ...(from && { '--dx': u(from.x - at.x), '--dy': u(at.bottom - from.bottom), '--ds': Number((from.size / at.size).toFixed(3)) }),
-  } as CSSProperties;
+  const gap = useContext(NameWidth);
+  const width = nameWidth ?? gap;
+  const style = { ...spot(at, from), '--team': colorHex(team.color) } as CSSProperties;
   return (
     <div className={`rum-team${from ? ' rum-moves' : ''}${mood === 'dim' ? ' rum-dim' : mood === 'fallen' ? ' rum-fallen' : ''}`} style={style}>
       <div className="rum-body">
         <div className={`rum-fig${mood === 'cheer' ? ' gala-cheer' : ''}`} aria-hidden><MascotFigure id={team.mascot ?? ""} /></div>
         {base}
       </div>
+      {front}
       <b className="rum-name" style={{ maxWidth: u(width), fontSize: u(fitText(team.name, 1.75, width - 1.2, 1, .62, 1.1)) }}>{team.name}</b>
       {children && <div className="rum-over">{children}</div>}
     </div>
@@ -78,10 +84,13 @@ export function verdictBubble(row: ResultRow): { tone: Tone; mark?: Mark; text: 
 
 /** Skylten med det rätta svaret. */
 export function Sign({ kicker, title, sub, small }: { kicker?: string; title: string; sub?: string; small?: boolean }) {
+  // Två rader får vara lägre, så att skylten inte når ner till lagen.
+  const one = fitText(title, small ? 2.6 : 4, 76, 1, .68);
+  const size = Math.max(one, fitText(title, small ? 2.6 : 3.2, 76, 2, .68));
   return (
     <div className="rum-top">
       {kicker && <p className="rum-kicker">{kicker}</p>}
-      <div className="rum-sign" style={{ fontSize: u(fitText(title, small ? 2.6 : 4, 76, 2, .68)) }}>
+      <div className="rum-sign" style={{ fontSize: u(size) }}>
         {title}
         {sub && <small>{sub}</small>}
       </div>

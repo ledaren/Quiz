@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import type { PublicView } from '@julquiz/shared';
-import { colorHex, fitName, TeamDot, teamLabel } from '../shared-ui';
+import { colorHex, TeamDot, teamLabel } from '../shared-ui';
 import { clueStepPoints } from './TeamRound';
 import { LampLine, TimelineFacit } from './Timeline';
 import { guessLine } from '../timeline';
 import { answerRows, fitText, questionRows, resultRows } from '../resultRows';
 import { lastClueWarning, pointsLabel, taskText } from '../taskText';
-import { BUZZ_ANSWER_S, buzzClockText, useBuzzClock, useFreshLockout, wrongFlashText } from '../buzzClock';
+import { useFreshLockout, wrongFlashText } from '../buzzClock';
 import { YearLine } from '../components/YearLine';
 import { ChoiceBoard, questionOf, symbolFor } from './choices';
 import { JourneyMap } from './JourneyMap';
@@ -56,7 +56,6 @@ function Questions({ view }: { view: PublicView }) {
 /** Nedräkningen visas inte här utan i studioskylten överst (StageHead i Screen.tsx). */
 export function ScreenPlaying({ view }: { view: PublicView }) {
   const t = view.roundType;
-  if (t === 'intro' && view.phase === 'buzzed' && view.buzzTeamId) return <BuzzedScreen view={view} />;
   if (t === 'sack' && view.phase === 'answering') return <SackScreen view={view} />;
   // Film och låttext: svaren är inne. Lagens svar visas medan quizmastern rättar, facit kommer med nästa tryck.
   if (view.answerTexts && view.phase === 'playing') {
@@ -126,30 +125,7 @@ export function ScreenPlaying({ view }: { view: PublicView }) {
       </div>
     );
   }
-  if (t === 'intro' && view.phase === 'playing' && view.lockedOut.length) {
-    return (
-      <div className="screen-center task">
-        <h1 className="task-title">{taskText(view)}</h1>
-        <Eq />
-        <p className="locked-out">Utelåsta: {view.lockedOut.map(id => nameOf(view, id)?.name).join(', ')}</p>
-      </div>
-    );
-  }
   return null;
-}
-
-/** TV:n efter buzz: lagets namn och klockan "Säg titeln – 5…". */
-function BuzzedScreen({ view }: { view: PublicView }) {
-  const team = nameOf(view, view.buzzTeamId!)!;
-  const left = useBuzzClock(`${view.roundNo}-${view.itemNo}-${view.buzzTeamId}-${view.lockedOut.length}`) ?? BUZZ_ANSWER_S;
-  return (
-    <div className="screen-center" style={{ ['--team' as string]: colorHex(team.color) }}>
-      <div className="buzz-flash" aria-hidden />
-      <p className="screen-kicker">BUZZ!</p>
-      <h1 className="logo logo-huge buzzed-team" style={{ fontSize: fitName(team.name, 11) }}>{team.name}</h1>
-      <p className={`buzz-clock${left === 0 ? ' buzz-clock-out' : ''}`} role="timer">{buzzClockText(left)}</p>
-    </div>
-  );
 }
 
 /** TV:n: blixten efter en felbuzz, så att rummet ser vad som hände och vet att de andra får buzza. */
@@ -179,15 +155,6 @@ export function ScreenReveal({ view }: { view: PublicView }) {
       <RevealScene view={view} answer={r.title} song={last && <span className="rb-last-clue">{last}</span>}>
         <JourneyMap key={`${view.roundNo}-${view.itemNo}`} step={view.clueStep ?? 0} count={view.clueCount ?? clues.length} points={view.cluePoints ?? []} arrived destination={r.title} itemKey={`${view.roundNo}-${view.itemNo}`} />
       </RevealScene>
-    );
-  }
-  if (t === 'intro') {
-    const winner = r.winners[0] ? nameOf(view, r.winners[0]) : undefined;
-    return (
-      <div style={winner ? { ['--team' as string]: colorHex(winner.color) } : undefined}>
-        {winner && <div className="buzz-flash" aria-hidden />}
-        <RevealScene view={view} kicker={winner ? (view.buzzArtist ? 'Rätt – med artist!' : 'Rätt!') : 'Ingen kunde den!'} answer={r.title} song={artist} />
-      </div>
     );
   }
   if (t === 'film') {
