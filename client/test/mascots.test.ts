@@ -3,6 +3,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { MASCOTS } from '@julquiz/shared';
+import { Sleigh } from '../src/components/Sleigh';
 import { LiftFigure } from '../src/mascots/Lift';
 import { MascotFigure } from '../src/mascots/MascotFigure';
 import { QuizmasterFigure } from '../src/mascots/Quizmaster';
@@ -50,6 +51,30 @@ describe('maskotfigurerna', () => {
     expect(animated('gala-cheer').has('mf-qmic')).toBe(true);
     for (const [, ref] of svg.matchAll(/url\(#([\w-]+)\)/g)) expect(svg).toContain(`id="${ref}"`);
     expect(MASCOTS.some(m => (m.id as string) === 'quizmaster')).toBe(false);
+  });
+
+  const qm = (pose?: 'skate' | 'mic' | 'pen') => renderToStaticMarkup(createElement(QuizmasterFigure, { pose }));
+  it('quizmastern åker, intervjuar eller rättar', () => {
+    expect(qm()).toContain('mf-qboard'); expect(qm()).toContain('mf-qmic');
+    expect(qm('mic')).not.toContain('mf-qboard'); expect(qm('mic')).toContain('mf-qmic');
+    expect(qm('pen')).toContain('mf-qpen'); expect(qm('pen')).not.toContain('mf-qmic'); expect(qm('pen')).not.toContain('mf-qboard');
+  });
+
+  it('quizmastern kör släden i Resan, tomten på övriga ställen', () => {
+    expect(renderToStaticMarkup(createElement(Sleigh))).not.toContain('mf-qrider');
+    expect(renderToStaticMarkup(createElement(Sleigh))).toContain('sleigh-beard');
+    const own = renderToStaticMarkup(createElement(Sleigh, { driver: 'quizmaster' }));
+    expect(own).toContain('mf-qrider');
+    expect(own).not.toContain('sleigh-beard');
+  });
+
+  it('alla poser och släden kan synas samtidigt utan krockande toningar', () => {
+    const svg = renderToStaticMarkup(createElement('div', null,
+      ...(['skate', 'mic', 'pen'] as const).map(pose => createElement(QuizmasterFigure, { key: pose, pose })),
+      createElement(Sleigh), createElement(Sleigh, { driver: 'quizmaster' })));
+    const ids = [...svg.matchAll(/ id="([^"]+)"/g)].map(x => x[1]);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const [, ref] of svg.matchAll(/url\(#([^)]+)\)/g)) expect(ids).toContain(ref);
   });
 
   it('en okänd maskot faller tillbaka på emojin', () => {

@@ -1973,6 +1973,8 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .gala-cheer .mf-qmic { animation: mf-qmic .5s ease-in-out infinite alternate; }
 @keyframes mf-qmic { from { transform: none; } to { transform: rotate(-24deg); } }
 .gala-cheer .mf-quizmaster .mf-head { animation: mf-nod 1s ease-in-out infinite alternate; }
+.mf-qpen { animation: mf-qpen .6s ease-in-out infinite alternate; }
+@keyframes mf-qpen { from { transform: rotate(-5deg); } to { transform: rotate(7deg); } }
 .mf-qbulb { animation: mf-qbulb .4s steps(1) infinite alternate; }
 .mf-qodd { animation-delay: -.4s; }
 @keyframes mf-qbulb { 0% { opacity: 1; } 50%, 100% { opacity: .3; } }
