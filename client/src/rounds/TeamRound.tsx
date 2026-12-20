@@ -4,19 +4,20 @@ import { grinchTouched, netLine } from '../netPoints';
 import YearSlider from '../components/YearSlider';
 import { rangeFor } from '../yearSlider';
 import { fmtPts } from './Powerups';
-import { ChoiceAnswers, ChoiceResult } from './choices';
+import { ChoiceAnswers, ChoiceResult, SongPhone, symbolFor } from './choices';
 import { lastClueWarning, pointsLabel } from '../taskText';
 import { BUZZ_ANSWER_S, buzzClockText, useBuzzClock } from '../buzzClock';
 import { SackAnswer, SackReveal } from './Sack';
 import { secs, SnippetGuess } from './Snippet';
+import { placementLine, TimelinePlacer } from './Timeline';
 
-type Act = (action: Record<string, unknown>) => Promise<unknown>;
+export type Act = (action: Record<string, unknown>) => Promise<unknown>;
 
 export const RULE_TEXT: Record<string, string> = {
   intro: 'Buzza så fort ni känner igen låten och säg titeln. Säger ni artisten också blir det bonus.',
-  questions: 'Frågorna kommer en i taget medan låten spelar. Välj rätt av fyra alternativ – svaret låses direkt.',
+  questions: 'Ni får se vilken låt det är. Sedan kommer frågor om historien bakom den, en i taget. Välj rätt av fyra alternativ – svaret låses direkt.',
   lyrics: 'Musiken stannar mitt i en rad. Ha mobilen redo – svarsrutan öppnas i samma stund som musiken tystnar, och då skriver ni hur raden fortsätter.',
-  timeline: 'Var hör låten hemma på er tidslinje – före, mellan eller efter åren ni har? Rätt plats lägger till året på er linje.',
+  timeline: 'Alla lag delar en ljusslinga med årtal, från äldst till nyast. Välj luckan där låten hör hemma. Sedan tänds låtens årtal på slingan.',
   film: 'Titta på bilden på TV:n och skriv vilken film den är från. Prata ihop er i laget – musiken spelar så att ingen hör er.',
   nearYear: 'Gissa vilket år den här inspelningen kom ut. Ni kan svara medan låten spelar. Ju närmare, desto fler poäng – och laget som kommer närmast får bonus.',
   journey: 'Ledtrådar en i taget, svåraste först. Bromsa när ni vet – ju tidigare, desto fler poäng. Bara en gissning.',
@@ -49,7 +50,7 @@ export function TeamRound({ view, act, secondsLeft }: { view: TeamView; act: Act
       </section>
     );
   }
-  if (t === 'questions') return <section className="answer">{head}<ChoiceAnswers view={view} act={act} /></section>;
+  if (t === 'questions') return <section className="answer"><SongPhone view={view} />{head}<ChoiceAnswers view={view} act={act} /></section>;
   if (t === 'lyrics' || t === 'film' || t === 'final') return <section className="answer">{head}<TextAnswers view={view} act={act} /></section>;
   if (t === 'timeline') return <section className="answer">{head}<TimelinePlacer view={view} act={act} /></section>;
   return null;
@@ -152,54 +153,6 @@ function TextAnswers({ view, act }: { view: TeamView; act: Act }) {
 /** Bromsknappen: med joker står det laget faktiskt får, så att beslutet fattas på rätt siffra. */
 export const brakeLabel = (pts: number, joker: boolean) => (joker ? `Dra i bromsen! (${pts * 2} p med joker)` : `Dra i bromsen! (${pts} p)`);
 
-/** Luckans text: "Före 1957", "Mellan 1957 och 1971" eller "Efter 1971". */
-export const slotLabel = (years: number[], i: number) =>
-  i === 0 ? `Före ${years[0]}` : i === years.length ? `Efter ${years[years.length - 1]}` : `Mellan ${years[i - 1]} och ${years[i]}`;
-
-/**
- * Tidslinjen. Vid facit: `fresh` är platsen där det nya kortet just lades in (glider in),
- * `miss` ett felplacerat kort, överstruket där laget lade det.
- */
-export function TimelineList({ years, slots, picked, onPick, fresh, miss }: {
-  years: number[]; slots?: boolean; picked?: number; onPick?: (slot: number) => void;
-  fresh?: number; miss?: { slot: number; year: number };
-}) {
-  const items: ReactElement[] = [];
-  for (let i = 0; i <= years.length; i++) {
-    if (miss?.slot === i) items.push(<li key="miss" className="card-year card-miss" aria-label={`${miss.year}, fel plats`}><s>{miss.year}</s></li>);
-    if (slots) {
-      items.push(
-        <li key={`s${i}`}>
-          <button type="button" className={`slot-btn${picked === i ? ' picked' : ''}`} onClick={() => onPick?.(i)} aria-pressed={picked === i}>
-            {slotLabel(years, i)}{picked === i ? ' ✓' : ''}
-          </button>
-        </li>,
-      );
-    }
-    if (i < years.length) items.push(<li key={`y${i}`} className={`card-year${fresh === i ? ' card-fresh' : ''}`}>{years[i]}</li>);
-  }
-  return <ol className={`timeline${slots ? ' timeline-pick' : ''}`}>{items}</ol>;
-}
-
-function TimelinePlacer({ view, act }: { view: TeamView; act: Act }) {
-  const [error, setError] = useState('');
-  const years = view.timelines[view.me.id] ?? [];
-  const pick = (slot: number) => { setError(''); act({ type: 'place', slot }).catch(e => setError((e as Error).message)); };
-  return (
-    <>
-      <TimelineList years={years} slots picked={view.myPlacement} onPick={pick} />
-      {error && <p className="error" role="alert">{error}</p>}
-    </>
-  );
-}
-
-/** Tidslinjens facit: var kortet landade, eller var laget felaktigt lade det. */
-export function revealMarks(r: { winners: string[]; placements?: Record<string, number>; year?: number } | undefined, teamId: string): { fresh?: number; miss?: { slot: number; year: number } } {
-  const slot = r?.placements?.[teamId];
-  if (!r || slot === undefined || r.year === undefined) return {};
-  return r.winners.includes(teamId) ? { fresh: slot } : { miss: { slot, year: r.year } };
-}
-
 /** Poängen en gissning på ett visst steg är värd. */
 export const clueStepPoints = (v: { cluePoints?: number[] }, step: number) => cluePointsAt(v.cluePoints ?? [0], step);
 
@@ -273,7 +226,7 @@ export function TeamReveal({ view, act }: { view: TeamView; act?: Act }) {
     const who = right ? (view.buzzArtist ? 'Ni tog den – med artisten!' : 'Ni tog den!') : winner ? `${winner.name} tog den.` : 'Ingen kunde den.';
     line = award && award < 0 ? `${who} Er fel buzz kostade ${-award} p.` : who;
   }
-  else if (t === 'timeline') line = r.placements?.[me] === undefined ? 'Ni placerade inte låten.' : award ? 'Rätt placerad – kortet är ert!' : 'Fel plats den här gången.';
+  else if (t === 'timeline') line = placementLine(view, me);
   else if (t === 'snippet') {
     const g = view.myClueGuess;
     line = !g ? 'Ni gissade inte på den här låten.' : `Ni gissade ${g.text} efter ${secs(view.snippetSteps?.[g.step] ?? 0)}.`;
@@ -287,6 +240,7 @@ export function TeamReveal({ view, act }: { view: TeamView; act?: Act }) {
   // Ordet i guldet: "Rätt!" bara när det verkligen var rätt.
   const fullHouse = t === 'questions' && !!r.fullHouse?.includes(me);
   const burst = t === 'nearYear' ? (off === 0 ? 'Exakt!' : closest ? 'Närmast!' : 'Nära!') : fullHouse ? 'Fullt hus!' : onlyHalf(r.judgments?.[me]) ? 'Halvrätt!' : 'Rätt!';
+  if (t === 'questions') return <QuestionsReveal view={view} burst={fullHouse ? 'Fullt hus!' : 'Rätt!'} points={pointsText(itemNet(r.grinch, me, award ?? 0))} />;
   const leadsWithYear = t === 'nearYear' || t === 'timeline';
   return (
     <section className="reveal-mini">
@@ -302,7 +256,24 @@ export function TeamReveal({ view, act }: { view: TeamView; act?: Act }) {
       {fullHouse && <p className="result">Alla rätt på låten – bonus!</p>}
       {t === 'final' && <p className="result">Insats: {view.myWager ?? 0} poäng</p>}
       {!(t === 'journey' && view.myClueGuess && !view.myClueGuess.verdict) && <p className="result">{pointsText(itemNet(r.grinch, me, award ?? 0))}</p>}
-      {t === 'timeline' && <TimelineList years={view.timelines[me] ?? []} {...revealMarks(r, me)} />}
+    </section>
+  );
+}
+
+/** Låt + följdfrågor: svaret på sista frågan och låtens poäng i samma bild. */
+function QuestionsReveal({ view, burst, points }: { view: TeamView; burst: string; points: string }) {
+  const qs = view.questions ?? [];
+  const q = qs[(view.questionNo ?? qs.length) - 1];
+  const answers = view.reveal!.questionAnswers ?? {};
+  const mine = q && view.myTexts?.[q.id];
+  const right = !!q && mine === answers[q.id];
+  const n = qs.filter(x => view.myTexts?.[x.id] !== undefined && view.myTexts[x.id] === answers[x.id]).length;
+  return (
+    <section className="reveal-mini">
+      {right ? <p className="right-burst" aria-hidden>{burst}</p> : <p className={`wrong-note${mine === undefined ? ' wrong-none' : ''}`}>{mine === undefined ? 'Inget svar' : 'Fel'}</p>}
+      {q && <p className="result">Rätt svar: <strong>{symbolFor(q, answers[q.id] ?? '')} {answers[q.id]}</strong></p>}
+      {qs.length > 1 && <p className="result">{n === qs.length ? 'Alla rätt' : `${n} av ${qs.length} rätt`} på låten{burst === 'Fullt hus!' ? ' – bonus!' : ''}</p>}
+      <p className="result">{points}</p>
     </section>
   );
 }

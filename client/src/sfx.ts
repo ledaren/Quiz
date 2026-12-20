@@ -51,6 +51,19 @@ function silent(prev: PublicView | undefined, next: PublicView): prev is undefin
 /** Lag som har lämnat in något: svar, resmålsgissning eller finalinsats. */
 const inIds = (v: PublicView) => new Set([...v.answeredTeamIds, ...v.clueGuessedTeamIds, ...v.wageredTeamIds]);
 
+/** Rundans sista låt: ingen mer kommer, eller (Tomtens säck) inget lag kan fortsätta. */
+const lastOfRound = (v: PublicView) => v.itemNo >= v.itemCount
+  || (v.roundType === 'sack' && !Object.values(v.sack ?? {}).some(r => r.canChoose));
+
+/**
+ * Trumvirveln före facit sparas till rundans sista låt, så att den betyder något när den kommer.
+ * Låt + följdfrågor har den aldrig: där är facit svaret på en fråga som de andra.
+ */
+const rollsBeforeFacit = (v: PublicView) => v.roundType !== 'questions' && lastOfRound(v);
+
+/** En buzz som quizmastern dömt rätt är redan avgjord när facit kommer: då väntar inget, inte heller för ett förebud. */
+export const alreadyDecided = (prev: PublicView | undefined, next: PublicView) => next.roundType === 'intro' && prev?.phase === 'buzzed';
+
 /** Ljuden som hör till övergången från prev till next. */
 export function sfxCues(prev: PublicView | undefined, next: PublicView): Cue[] {
   if (silent(prev, next)) return [];
@@ -76,10 +89,9 @@ export function sfxCues(prev: PublicView | undefined, next: PublicView): Cue[] {
   } else if (next.roundType === 'final' && next.phase === 'revealed' && prev.phase !== 'revealed') {
     out.push('drumroll');
   } else if (next.phase === 'revealed' && prev.phase !== 'revealed' && next.roundNo === prev.roundNo && next.itemNo === prev.itemNo) {
-    // En buzz som quizmastern dömt rätt är redan avgjord: firas direkt, utan trumvirvel.
     // Fick ingen poäng blir det den sorgsna trombonen i stället för jubel.
     const result: Cue = next.reveal?.winners.length ? 'tada' : 'nobody';
-    out.push(...(next.roundType === 'intro' && prev.phase === 'buzzed' ? [result] : ['drumroll' as const, result]));
+    out.push(...(alreadyDecided(prev, next) || !rollsBeforeFacit(next) ? [result] : ['drumroll' as const, result]));
   }
   if ((next.effect?.id ?? 0) > (prev.effect?.id ?? 0) && next.effect) out.push(next.effect.kind);
   // Grinchens hjärta växer (vid facit, efter virveln, eller när en dom efter facit ger Grinchen vinsten).
@@ -96,9 +108,15 @@ export function sfxCues(prev: PublicView | undefined, next: PublicView): Cue[] {
 /** Steget och laget som avslutningen visar. */
 const endingKey = (v: PublicView) => `${v.ending?.stage}-${v.ending?.teams?.map(t => t.id).join()}`;
 
-/** Avslutningens väntan på vinnaren börjar: trumvirveln rullar tills steget lämnas. */
+/** Finalen: sista lagets svar visas, och nästa tryck visar vinnaren. */
+export const lastFinalAnswer = (v: PublicView) => v.finalWager?.answer !== undefined && (v.finalReveal?.length ?? 0) === v.teams.length - 1;
+
+/** TV:n väntar på vinnaren: sista lagets svar i finalen, eller de sista lagen i ett quiz utan final. */
+export const awaitingWinner = (v: PublicView | undefined) => !!v && (v.ending?.stage === 'duel' || lastFinalAnswer(v));
+
+/** Väntan på vinnaren börjar: trumvirveln rullar tills steget lämnas. */
 export function duelStart(prev: PublicView | undefined, next: PublicView): boolean {
-  return !silent(prev, next) && next.ending?.stage === 'duel' && prev?.ending?.stage !== 'duel';
+  return !silent(prev, next) && awaitingWinner(next) && !awaitingWinner(prev);
 }
 
 /** Pausens ställning börjar visas framåt: då får avslöjandet trumvirvel, cymbal och applåd. Prispallen i slutet är tyst, för låten spelar. */

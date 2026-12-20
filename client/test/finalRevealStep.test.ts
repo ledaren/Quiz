@@ -5,12 +5,15 @@ import { endingStep, finalRevealStep } from '../src/questionStep';
 const teams = [{ id: 'a', name: 'Tomtarna' }, { id: 'b', name: 'Mormors gäng' }] as HostView['teams'];
 
 describe('finalRevealStep – tre takter per lag', () => {
-  const v = { teams, finalOrder: ['a', 'b'], finalShown: 1 };
+  const v = { teams, finalOrder: ['b', 'a'], finalShown: 0 };
   const wager = { teamId: 'b', wager: 44, before: 44 };
   it('insatsen, svaret, sedan domen', () => {
-    expect(finalRevealStep(v)).toEqual({ label: 'Visa insatsen – Mormors gäng (1 kvar)', action: { type: 'revealFinalTeam', only: 'wager' } });
+    expect(finalRevealStep(v)).toEqual({ label: 'Visa insatsen – Mormors gäng (2 kvar)', action: { type: 'revealFinalTeam', only: 'wager' } });
     expect(finalRevealStep({ ...v, finalWager: wager })).toEqual({ label: 'Visa svaret – Mormors gäng', action: { type: 'revealFinalTeam', only: 'answer' } });
     expect(finalRevealStep({ ...v, finalWager: { ...wager, answer: 'Die Hard' } })).toEqual({ label: 'Visa rätt eller fel – Mormors gäng', action: { type: 'revealFinalTeam' } });
+  });
+  it('sista lagets dom kommer med vinnaren', () => {
+    expect(finalRevealStep({ ...v, finalOrder: ['a', 'b'], finalShown: 1, finalWager: { ...wager, answer: 'Die Hard' } })).toEqual({ label: 'Visa vinnaren', action: { type: 'next' } });
   });
   it('ett lag utan svar har också sin svarstakt: tomt svar är inte samma sak som ovisat', () => {
     expect(finalRevealStep({ ...v, finalWager: { ...wager, answer: '' } }).action).toEqual({ type: 'revealFinalTeam' });

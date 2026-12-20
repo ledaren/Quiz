@@ -399,13 +399,21 @@ export function GrinchTraces({ view, traces }: { view: PublicView; traces: numbe
 /** Hur länge TV:n visar vem som var Grinchen innan resultattavlan kommer. */
 export const UNVEIL_MS = 4000;
 
+const ROLL_MS = 1500;
+/** Väntan före facit, i ms. Tidslinjen visar lagens gissningar under tiden, och de ska hinna ses. */
+export const rollFor = (roundType: PublicView['roundType']): number => (roundType === 'timeline' ? 3500 : ROLL_MS);
+
 /**
- * Hur länge facit väntar efter att quizmastern tryckt: först "Och svaret är…" (bara med trumvirvel), sedan Grinchens
- * helskärm om den slog till på låten. TV:n och mobilerna räknar likadant, så att mobilen aldrig berättar före TV:n.
+ * Hur länge facit väntar efter att quizmastern tryckt: först "Och svaret är…" (med trumvirvel, eller så länge ett
+ * förebud pågår), sedan Grinchens helskärm om den slog till på låten. TV:n och mobilerna räknar likadant, så att mobilen aldrig berättar före TV:n.
  */
-export function facitWait(cues: readonly Cue[], view: Pick<PublicView, 'reveal'>, rollMs: number): { roll: number; unveil: number } {
-  const roll = cues.includes('drumroll') ? rollMs : 0;
+export function facitWait(cues: readonly Cue[], view: Pick<PublicView, 'reveal' | 'roundType'>, rollMs: number, omen?: OmenKind): { roll: number; unveil: number } {
   const revealed = cues.includes('tada') || cues.includes('nobody');
+  // Tidslinjen visar alltid lagens gissningar före facit, även på låtarna som inte får trumvirvel.
+  const holds = cues.includes('drumroll') || (revealed && view.roundType === 'timeline');
+  // Förebudet skymmer lagens gissningar på tidslinjen, så de får stå kvar en stund efter det.
+  const extra = holds && omen ? rollMs - ROLL_MS : 0;
+  const roll = holds || (revealed && omen) ? omenHoldMs(omen, holds ? rollMs : 0) + extra : 0;
   return { roll, unveil: revealed && view.reveal?.grinch?.targetId ? UNVEIL_MS : 0 };
 }
 

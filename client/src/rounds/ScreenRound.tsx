@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { mascotEmoji, type PublicView } from '@julquiz/shared';
 import { colorHex, fitName, TeamDot, teamLabel } from '../shared-ui';
-import { clueStepPoints, TimelineList } from './TeamRound';
-import { fitText, questionRows, resultRows, sackSub } from '../resultRows';
+import { clueStepPoints } from './TeamRound';
+import { LampLine, TimelineFacit } from './Timeline';
+import { guessLine } from '../timeline';
+import { answerRows, fitText, questionRows, resultRows, sackSub } from '../resultRows';
 import { lastClueWarning, pointsLabel, taskText } from '../taskText';
 import { BUZZ_ANSWER_S, buzzClockText, useBuzzClock, useFreshLockout, wrongFlashText } from '../buzzClock';
 import { YearLine } from '../components/YearLine';
@@ -12,15 +14,33 @@ import { JourneyMap } from './JourneyMap';
 import { RevealScene } from './ResultBoard';
 import { SackScreen, useSackChoiceLeft } from './Sack';
 import { SnippetScreen } from './Snippet';
+import { lastFinalAnswer } from '../sfx';
 
 const nameOf = (v: PublicView, id: string) => v.teams.find(t => t.id === id);
 const Eq = ({ small }: { small?: boolean }) => <div className={`equalizer${small ? ' equalizer-small' : ''}`} aria-hidden><span /><span /><span /><span /><span /></div>;
+
+/** Låt + följdfrågor: låten presenteras stort innan första frågan. Den är ingen hemlighet, frågorna handlar om den. */
+export function SongIntro({ view }: { view: PublicView }) {
+  const s = view.song!;
+  return (
+    <div className="screen-center song-intro">
+      <p className="screen-kicker">Ni hör</p>
+      <h1 style={{ fontSize: `calc(var(--u) * ${fitText(s.title, 10, 90, s.title.length > 24 ? 2 : 1, 1, 4)})` }}>{s.title}</h1>
+      <p className="song-intro-artist">{s.artist}, {s.year}</p>
+      <Eq />
+    </div>
+  );
+}
+
+/** Skylten med låten, kvar överst medan frågorna ställs och besvaras. */
+const SongSign = ({ view }: { view: PublicView }) => view.song ? <p className="song-sign"><span aria-hidden>♪</span> <b>{view.song.title}</b> {view.song.artist}, {view.song.year}</p> : null;
 
 /** Frågorna med poäng, som lagen ska lyssna efter. Flervalet visar alternativen som brickor. */
 function Questions({ view }: { view: PublicView }) {
   if (view.roundType === 'questions') {
     return (
       <div className="screen-mc">
+        <SongSign view={view} />
         {questionOf(view) && <p className="screen-kicker">{questionOf(view)}</p>}
         {view.questions?.map(q => <div key={q.id} className="screen-mc-q"><p className="screen-q">{q.text} <small className="q-pts">{q.points} p</small></p><ChoiceBoard q={q} /></div>)}
       </div>
@@ -39,10 +59,15 @@ export function ScreenPlaying({ view }: { view: PublicView }) {
   const t = view.roundType;
   if (t === 'intro' && view.phase === 'buzzed' && view.buzzTeamId) return <BuzzedScreen view={view} />;
   if (t === 'sack' && view.phase === 'answering') return <SackScreen view={view} />;
+  // Film och låttext: svaren är inne. Lagens svar visas medan quizmastern rättar, facit kommer med nästa tryck.
+  if (view.answerTexts && view.phase === 'playing') {
+    const still = view.image && <div className="monitor"><img className="film-still film-still-small" src={view.image} alt="Bild från filmen" /></div>;
+    return <RevealScene view={view} answer="Så svarade lagen" song="Quizmastern rättar – snart kommer facit" aside={still || undefined} rows={answerRows(view)} />;
+  }
   if (t === 'film' && view.image && (view.phase === 'playing' || view.phase === 'answering')) {
     return (
       <div className="screen-film">
-        <p className="film-caption">{view.phase === 'playing' && view.answersOpened ? 'Svaren är inne – quizmastern rättar' : taskText(view)}</p>
+        <p className="film-caption">{taskText(view)}</p>
         <div className="monitor"><img className="film-still" src={view.image} alt="Bild från filmen" /></div>
         {view.phase === 'answering' && <Answered view={view} />}
       </div>
@@ -50,13 +75,7 @@ export function ScreenPlaying({ view }: { view: PublicView }) {
   }
   if ((t === 'questions' || t === 'lyrics') && view.phase === 'playing' && !view.final) {
     if (view.questionReveal) return <QuestionFacit view={view} />;
-    return t === 'lyrics' ? null : (
-      <div className="screen-center task">
-        <p className="task-small">{taskText(view)}</p>
-        <Questions view={view} />
-        <Eq small />
-      </div>
-    );
+    return null;
   }
   if ((t === 'questions' || t === 'lyrics') && view.phase === 'answering') {
     return (
@@ -70,11 +89,17 @@ export function ScreenPlaying({ view }: { view: PublicView }) {
   }
   if (t === 'timeline' && (view.phase === 'playing' || view.phase === 'answering')) {
     return (
-      <div className="screen-center">
-        <p className="task-small">{taskText(view)}</p>
-        {view.phase !== 'answering' && <Eq small />}
-        <Timelines view={view} />
-        {view.phase === 'answering' && <Answered view={view} />}
+      <div className="screen-center lamp-scene">
+        <div className="lamp-head">
+        <h1 className="task-small">{taskText(view)}</h1>
+        {/* De första låtarna: en rad som säger hur man svarar. Sedan kan alla det. */}
+        {view.phase === 'answering' && view.itemNo <= 2 && <p className="task-hint">Välj en lucka i mobilen</p>}
+        <Eq small />
+        </div>
+        <div className="lamp-below">
+          <LampLine years={guessLine(view)} />
+          {view.phase === 'answering' && <Answered view={view} />}
+        </div>
       </div>
     );
   }
@@ -144,16 +169,13 @@ export function ScreenReveal({ view }: { view: PublicView }) {
   const artist = `${r.artist} (${r.year})`;
   if (t === 'sack') return <SackFacit view={view} />;
   if (t === 'nearYear') return <RevealScene view={view}><YearLine view={view} /></RevealScene>;
-  if (t === 'timeline') return <RevealScene view={view} answer={String(r.year)} song={`${r.title} – ${r.artist}`} />;
+  if (t === 'timeline') return <TimelineFacit view={view} />;
   if (t === 'journey') {
+    // Bara sista ledtråden: alla fem på en gång hann ingen läsa, och de gjorde lagens svar små.
     const clues = view.clues ?? [];
+    const last = clues[clues.length - 1];
     return (
-      <RevealScene view={view} answer={r.title} aside={(
-        <ol className="rb-clues">{clues.map((c, i) => {
-          const img = view.clueImages?.[i];
-          return <li key={i}>{img && <img src={img} alt="" />}<span>{c}</span></li>;
-        })}</ol>
-      )}>
+      <RevealScene view={view} answer={r.title} song={last && <span className="rb-last-clue">{last}</span>}>
         <JourneyMap key={`${view.roundNo}-${view.itemNo}`} step={view.clueStep ?? 0} count={view.clueCount ?? clues.length} points={view.cluePoints ?? []} arrived destination={r.title} itemKey={`${view.roundNo}-${view.itemNo}`} />
       </RevealScene>
     );
@@ -175,8 +197,13 @@ export function ScreenReveal({ view }: { view: PublicView }) {
   }
   const only = qs.length === 1 ? r.questionAnswers?.[qs[0].id] : undefined;
   if (t === 'lyrics' && only) return <RevealScene view={view} answer={`♪ ${only} ♪`} song={song} />;
-  if (t === 'questions' && only) return <RevealScene view={view} kicker={qs[0].text} answer={`${symbolFor(qs[0], only)} ${only}`} song={song} />;
-  if (t === 'questions' || t === 'lyrics') return <RevealScene view={view} answer={r.title} song={artist}><Facit view={view} /></RevealScene>;
+  if (t === 'questions') {
+    // Sista frågans svar och låtens poäng i samma bild. Avslutar quizmastern tidigare är det frågan som var uppe.
+    const q = qs[(view.questionNo ?? qs.length) - 1];
+    const a = (q && r.questionAnswers?.[q.id]) ?? '';
+    return <RevealScene view={view} top={<SongSign view={view} />} kicker={q?.text} answer={`${q ? symbolFor(q, a) : ''} ${a}`.trim()} />;
+  }
+  if (t === 'lyrics') return <RevealScene view={view} answer={r.title} song={artist}><Facit view={view} /></RevealScene>;
   if (t === 'snippet') return <RevealScene view={view} answer={r.title} song={artist} />;
   return null;
 }
@@ -199,7 +226,7 @@ function Facit({ view }: { view: PublicView }) {
 function QuestionFacit({ view }: { view: PublicView }) {
   const qr = view.questionReveal!;
   const q = view.questions?.find(x => x.id === qr.questionId);
-  return <RevealScene view={view} kicker={<>{questionOf(view) && `${questionOf(view)}: `}{q?.text}</>} answer={`${q ? symbolFor(q, qr.answer) : ''} ${qr.answer}`.trim()} rows={questionRows(view)} />;
+  return <RevealScene view={view} top={<SongSign view={view} />} kicker={<>{questionOf(view) && `${questionOf(view)}: `}{q?.text}</>} answer={`${q ? symbolFor(q, qr.answer) : ''} ${qr.answer}`.trim()} rows={questionRows(view)} />;
 }
 
 /** Tomtesäcken vid svaret: lagens val, säckarna och valet att stanna eller fortsätta. */
@@ -267,20 +294,6 @@ function Brakes({ view }: { view: PublicView }) {
   );
 }
 
-function Timelines({ view }: { view: PublicView }) {
-  return (
-    // Alla lag på en rad: radbrutna tidslinjer gjorde scenen så hög att TV:n krympte den till hälften.
-    <div className="screen-timelines" style={{ ['--n' as string]: view.teams.length }}>
-      {view.teams.map(t => (
-        <div key={t.id} className="screen-timeline" style={{ ['--team' as string]: colorHex(t.color) }}>
-          <p className="name">{t.name}</p>
-          <TimelineList years={view.timelines[t.id] ?? []} />
-        </div>
-      ))}
-    </div>
-  );
-}
-
 /**
  * Finalen: ett lag i taget mitt på scenen, i tre takter (insatsen, svaret, domen). Laget står kvar tills nästa insats visas.
  * Ställningen bredvid räknas om vid domen; laget som är framme är markerat.
@@ -307,6 +320,7 @@ export function FinalReveal({ view }: { view: PublicView }) {
             {answer !== undefined && <span>{answer ? `”${answer}”` : 'Inget svar'}</span>}
           </p>
           <p className={`final-verdict${row ? (row.correct ? ' final-right' : ' final-wrong') : ''}`}>
+            {lastFinalAnswer(view) && <span className="final-decides">Nu avgörs det …</span>}
             {row && <span>{row.correct ? 'RÄTT!' : 'FEL!'} <b>{fmtPts(row.before, false)} → {fmtPts(row.after, false)}</b></span>}
           </p>
           {view.finalAnswer && <p className="final-facit">Rätt svar: <strong>{view.finalAnswer}</strong></p>}

@@ -4,19 +4,19 @@ import { MASCOTS, mascotEmoji, MOTTO_MAX, type TeamView } from '@julquiz/shared'
 import { call, useConnected, useOnConnect, useView } from '../socket';
 import { colorHex, TEAM_COLORS, useSecondsLeft } from '../shared-ui';
 import { useCountdownCues } from '../countdown';
-import { ruleText, TeamFinalReveal, TeamReveal, TeamRound, TimelineList } from '../rounds/TeamRound';
+import { SongPhone, useSongIntro } from '../rounds/choices';
+import { ruleText, TeamFinalReveal, TeamReveal, TeamRound } from '../rounds/TeamRound';
+import { guessLine } from '../timeline';
 import { waitText } from '../waitText';
-import { grinchBeat } from '../rounds/GrinchHeist';
-import { GrinchBar, GrinchPauseNote, facitWait, omenFor, omenHoldMs } from '../rounds/Grinch';
+import { boardDelay, grinchBeat } from '../rounds/GrinchHeist';
+import { GrinchBar, GrinchPauseNote, facitWait, rollFor, omenFor } from '../rounds/Grinch';
 import { fmtPts, POWERUP_INTRO, PowerupBar, PowerupStatus, WagerForm } from '../rounds/Powerups';
 import { roomCodeError, roomCodeInput } from '../roomCode';
 import { taskText } from '../taskText';
-import { sfxCues } from '../sfx';
+import { alreadyDecided, sfxCues } from '../sfx';
 import { usePresentationStep } from '../gala';
 import { useWakeLock } from '../wakeLock';
 
-/** Lika länge som TV:ns trumvirvel och en liten marginal, så att mobilen inte avslöjar svaret före TV:n. */
-const HOLD_MS = 1500;
 const HOLD_MARGIN_MS = 200;
 
 interface Saved { token: string; name: string; color: string; mascot?: string; motto?: string }
@@ -85,7 +85,7 @@ export default function Join() {
     }
     // Gäller även med minskad rörelse: det är bara en text som byts, och TV:n trummar ändå.
     const cues = prev ? sfxCues(prev, view) : [];
-    const wait = facitWait(cues, view, omenHoldMs(omenFor(view), HOLD_MS));
+    const wait = facitWait(cues, view, rollFor(view.roundType), alreadyDecided(prev, view) ? undefined : omenFor(view));
     const beat = cues.includes('tada') || cues.includes('nobody') ? grinchBeat(view) : undefined;
     if (beat) {
       // Offret får veta det när armen rycker på TV:n, alla andra när poängen har landat.
@@ -100,16 +100,19 @@ export default function Join() {
         try { navigator.vibrate?.([60, 40, 350]); } catch { /* inte alla webbläsare */ }
       }, wait.roll + wait.unveil + (victim ? beat.taken : beat.done) + HOLD_MARGIN_MS);
     }
-    if (wait.roll + wait.unveil === 0) return;
+    // Poängen på TV:n kommer en stund efter facit i några rundor. Mobilen får inte berätta först.
+    const shown = wait.roll + wait.unveil + (cues.includes('tada') || cues.includes('nobody') ? boardDelay(view.roundType) : 0);
+    if (shown === 0) return;
     // Timern ligger utanför effektens städning: andra uppdateringar under väntan får inte stoppa den.
     setHolding(true);
     clearTimeout(holdTimer.current);
-    holdTimer.current = setTimeout(() => setHolding(false), wait.roll + wait.unveil + HOLD_MARGIN_MS);
+    holdTimer.current = setTimeout(() => setHolding(false), shown + HOLD_MARGIN_MS);
   }, [view]);
   useEffect(() => () => { clearTimeout(holdTimer.current); clearTimeout(grinchTimer.current); }, []);
 
   const secondsLeft = useSecondsLeft(view?.phase === 'answering' ? view.answersClosesAt : undefined);
   const cueActive = !!view?.me && view.phase === 'answering' && !view.answeredTeamIds.includes(view.me.id);
+  const songIntro = useSongIntro(view);
   const pulse = useCountdownCues(secondsLeft, cueActive);
   // Mobilen ska inte somna mitt i quizet: då hinner laget inte buzza.
   useWakeLock(!!saved && view?.phase !== 'finished');
@@ -176,7 +179,7 @@ export default function Join() {
 
   const me = view.me;
   const act = (action: Record<string, unknown>) => call('team:action', { code, token: saved.token, action });
-  const active = TeamRound({ view, act, secondsLeft });
+  const active = songIntro ? <SongPhone view={view} big /> : TeamRound({ view, act, secondsLeft });
   return (
     <main className={`page team${pulse ? ' countdown-pulse' : ''}${robbed ? ' team-robbed' : ''}`} style={{ ['--team' as string]: colorHex(me.color) }}>
       <header className="team-bar">
@@ -195,7 +198,7 @@ export default function Join() {
         <Listening view={view} />
       ))}
       {view.roundType === 'timeline' && view.phase === 'playing' && (
-        <section className="answer"><p className="muted">Er tidslinje</p><TimelineList years={view.timelines[me.id] ?? []} /></section>
+        <section className="answer"><p className="muted">Slingan just nu</p><p className="slots-now">{guessLine(view).join(' · ')}</p></section>
       )}
       <GrinchBar view={view} act={act} waiting={holding || grinchAway} />
       <PowerupBar view={view} act={act} />
@@ -278,12 +281,10 @@ function RoundIntro({ view }: { view: TeamView }) {
 function Listening({ view }: { view: TeamView }) {
   const w = waitText(view);
   const task = view.phase === 'answering' ? '' : taskText(view);
-  const qs = view.roundType === 'questions' && view.phase === 'playing' ? view.questions ?? [] : [];
   return (
     <section className="wait">
       <h2>{w.title}</h2>
       {task && <p className="task-phone">{task}</p>}
-      {qs.length > 0 && <ol className="phone-questions">{qs.map(q => <li key={q.id}>{q.text} <small>{q.points} p</small></li>)}</ol>}
       <p>{w.text}</p>
     </section>
   );
@@ -307,6 +308,8 @@ function FinalStandings({ view }: { view: TeamView }) {
     const mine = teams.find(t => t.id === view.me.id);
     if (mine && stage === 'winner') return <section className="wait"><p className="right-burst" aria-hidden>🏆</p><h2>Ni vann!</h2><p>{fmtPts(mine.score, false)} poäng. Grattis!</p></section>;
     if (mine) return <section className="wait"><h2>Ni kom på plats {mine.place}</h2><p>{fmtPts(mine.score, false)} poäng. Bra kämpat!</p></section>;
+    const own = view.myResult;
+    if (own) return <section className="wait"><h2>Ni kom på plats {own.place}</h2><p>{fmtPts(own.score, false)} poäng. Bra kämpat!</p></section>;
     return <Wait title="Nu avgörs det!" text="Titta på TV:n – lagen visas ett i taget." />;
   }
   return (

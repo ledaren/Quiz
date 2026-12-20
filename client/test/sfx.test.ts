@@ -51,7 +51,8 @@ describe('sfxCues', () => {
   });
   it('the heart grows after the drumroll, or right away when a later ruling gives the Grinch the win', () => {
     const rev = (grinch?: { teamId: string; heart?: number }) => view({ phase: 'revealed', reveal: { title: 'T', artist: 'A', year: 1990, answers: {}, winners: ['b'], ...(grinch ? { grinch } : {}) } });
-    expect(sfxCues(view({ phase: 'answering' }), rev({ teamId: 'b', heart: 5 }))).toEqual(['drumroll', 'tada', 'heart']);
+    const last = { itemNo: 3 };
+    expect(sfxCues(view({ phase: 'answering', ...last }), { ...rev({ teamId: 'b', heart: 5 }), ...last })).toEqual(['drumroll', 'tada', 'heart']);
     expect(sfxCues(rev(), rev({ teamId: 'b', heart: 5 }))).toEqual(['heart']);
   });
   it('buzzer', () => {
@@ -68,18 +69,31 @@ describe('sfxCues', () => {
   });
   const won = (winners: string[]): Partial<PublicView> => ({ phase: 'revealed', reveal: { title: 'T', artist: 'A', year: 1990, answers: {}, winners } });
   it('gong not on reveal', () => {
-    expect(sfxCues(view({ phase: 'answering' }), view(won(['a'])))).toEqual(['drumroll', 'tada']);
+    expect(sfxCues(view({ phase: 'answering' }), view(won(['a'])))).toEqual(['tada']);
   });
-  it('drumroll and tada on reveal from playing', () => {
-    expect(sfxCues(view(), view(won(['a'])))).toEqual(['drumroll', 'tada']);
+  it('the drumroll is saved for the last song of the round', () => {
+    const last = { itemNo: 3 };
+    expect(sfxCues(view(), view(won(['a'])))).toEqual(['tada']);
+    expect(sfxCues(view(last), view({ ...last, ...won(['a']) }))).toEqual(['drumroll', 'tada']);
     // En buzz som dömts rätt firas direkt, utan trumvirvel.
-    const intro = { roundType: 'intro' as const };
+    const intro = { roundType: 'intro' as const, ...last };
     expect(sfxCues(view({ ...intro, phase: 'buzzed', buzzTeamId: 'a' }), view({ ...intro, ...won(['a']), buzzTeamId: 'a' }))).toEqual(['tada']);
     expect(sfxCues(view(intro), view({ ...intro, ...won(['b']) }))).toEqual(['drumroll', 'tada']);
   });
+  it('the questions round never has a drumroll: the facit is the answer to its last question', () => {
+    const q = { roundType: 'questions' as const };
+    expect(sfxCues(view(q), view({ ...q, ...won(['a']) }))).toEqual(['tada']);
+    const last = { ...q, itemNo: 3, itemCount: 3 };
+    expect(sfxCues(view(last), view({ ...last, ...won(['a']) }))).toEqual(['tada']);
+  });
+  it('the sack: the last song is the one where no team can go on', () => {
+    const sack = (canChoose?: true) => ({ roundType: 'sack' as const, sack: { a: { pot: 3, status: canChoose ? 'in' as const : 'bust' as const, ...(canChoose ? { canChoose } : {}) } } });
+    expect(sfxCues(view({ roundType: 'sack' }), view({ ...won(['a']), ...sack(true) }))).toEqual(['tada']);
+    expect(sfxCues(view({ roundType: 'sack' }), view({ ...won([]), ...sack() }))).toEqual(['drumroll', 'nobody']);
+  });
   it('no cheering when nobody scored: the sad trombone instead', () => {
-    expect(sfxCues(view(), view(won([])))).toEqual(['drumroll', 'nobody']);
-    expect(sfxCues(view({ roundType: 'intro' }), view({ roundType: 'intro', phase: 'revealed' }))).toEqual(['drumroll', 'nobody']);
+    expect(sfxCues(view(), view(won([])))).toEqual(['nobody']);
+    expect(sfxCues(view({ roundType: 'intro' }), view({ roundType: 'intro', phase: 'revealed' }))).toEqual(['nobody']);
   });
   it('a small bell when a team hands something in, not on a new song or question', () => {
     expect(sfxCues(view({ phase: 'answering' }), view({ phase: 'answering', answeredTeamIds: ['a'] }))).toEqual(['lockin']);
@@ -113,6 +127,13 @@ describe('sfxCues', () => {
     expect(sfxCues(at('duel'), at('winner', 'a', { song: true }))).toEqual(['cymbal', 'applause']);
     expect(sfxCues(at('duel'), at('winner', 'a'))).toEqual(['cymbal', 'applause', 'fanfare']);
     expect(sfxCues(at('winner', 'a'), at('podium'))).toEqual([]);
+  });
+  it('the final: the roll starts with the last answer, not with the earlier ones', () => {
+    const teams = [{ id: 'a' }, { id: 'b' }];
+    const fin = (n: number, answer?: string) => view({ roundType: 'final', phase: 'revealed', teams, finalReveal: Array(n).fill({ teamId: 'a', correct: true }), finalWager: { teamId: 'b', wager: 1, before: 1, ...(answer !== undefined ? { answer } : {}) } } as never);
+    expect(duelStart(fin(0), fin(0, 'x'))).toBe(false);
+    expect(duelStart(fin(1), fin(1, ''))).toBe(true);
+    expect(duelStart(fin(1, 'x'), fin(1, 'x'))).toBe(false);
   });
   it('intermission itself makes no cue', () => {
     expect(sfxCues(view(), view({ intermission: true }))).toEqual([]);

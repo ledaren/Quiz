@@ -7,12 +7,13 @@ import { secs } from './rounds/Snippet';
 import { yearWinLabel } from './taskText';
 
 export type Verdict = 'right' | 'half' | 'wrong' | 'none';
-type Mark = '✓' | '½' | '✗';
+type Mark = '✓' | '½' | '✗' | '';
 
 /** Ett lags rad på resultattavlan: vad laget svarade, om det var rätt och vad det gav. */
 export interface ResultRow {
   teamId: string;
-  verdict: Verdict;
+  /** 'open': svaret är inne men inte dömt än. */
+  verdict: Verdict | 'open';
   /** Lagets svar. Tomt svar skrivs ut ("Inget svar"), så att ingen tror att det försvann. */
   answer: string;
   /** Flera frågor i samma låt: ett svar per fråga, med bock eller kryss. */
@@ -75,7 +76,7 @@ export function grinchLine(view: PublicView, teamId: string): ResultRow['grinch'
   return { text: unmasked ? `Det var ${who} som var Grinchen! De ${did}` : `Grinchen ${who} ${did}`, heart: false };
 }
 
-/** Svaret på den aktuella frågan (Låt + följdfrågor) innan låtens facit: rätt eller fel, poängen kommer sist. */
+/** Svaret på den aktuella frågan (Låt + följdfrågor) innan låtens facit: rätt eller fel, poängen kommer efter låtens sista fråga. */
 export function questionRows(view: PublicView): ResultRow[] {
   const qr = view.questionReveal;
   const q = view.questions?.find(x => x.id === qr?.questionId);
@@ -84,6 +85,18 @@ export function questionRows(view: PublicView): ResultRow[] {
     const pick = qr.picks[t.id];
     const verdict: Verdict = pick === undefined ? 'none' : pick === qr.answer ? 'right' : 'wrong';
     return { teamId: t.id, verdict, answer: pick === undefined ? 'Inget svar' : `${q ? symbolFor(q, pick) : ''} ${pick}`.trim(), pill: { text: MARK[verdict] || '–', label: WORD[verdict] } };
+  });
+}
+
+/** Film och låttext innan facit: vad lagen skrev, utan dom och utan poäng. */
+export function answerRows(view: PublicView): ResultRow[] {
+  const qs = view.questions ?? [];
+  return view.teams.map(({ id }): ResultRow => {
+    const texts = qs.map(q => view.answerTexts?.[id]?.[q.id]?.trim() ?? '');
+    const row = { teamId: id, pill: { text: '', label: '' } };
+    if (texts.every(x => !x)) return { ...row, verdict: 'none', answer: 'Inget svar' };
+    if (texts.length === 1) return { ...row, verdict: 'open', answer: texts[0] };
+    return { ...row, verdict: 'open', answer: '', parts: texts.map(x => ({ mark: '', text: x || '–' })) };
   });
 }
 
@@ -136,6 +149,8 @@ export function resultRows(view: PublicView): ResultRow[] {
           const text = r.texts?.[id]?.[q.id]?.trim();
           const j = r.judgments?.[id]?.[q.id];
           const v: Verdict = !text ? 'none' : j === 'half' ? 'half' : j === 'right' || (view.roundType === 'questions' && text === r.questionAnswers?.[q.id]) ? 'right' : 'wrong';
+          // Följdfrågorna: svaren har redan visats ett i taget, så här räcker bocken eller krysset.
+          if (view.roundType === 'questions' && !single) return { v, text: '' };
           return { v, text: text ? (view.roundType === 'questions' ? `${symbolFor(q, text)} ${text}`.trim() : text) : single ? 'Inget svar' : '–' };
         });
         if (single) return row(judged[0]?.v ?? 'none', judged[0]?.text ?? 'Inget svar');

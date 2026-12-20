@@ -2,24 +2,24 @@ import { useParams } from 'react-router-dom';
 import type { PublicView } from '@julquiz/shared';
 import { call, socket, useOnConnect, useView } from '../socket';
 import { colorHex, Qr, reducedMotion, teamLabel, useJoinBase, useSecondsLeft } from '../shared-ui';
-import { Answered, FinalReveal, ScreenPlaying, ScreenReveal, WrongBuzzFlash } from '../rounds/ScreenRound';
+import { useSongIntro } from '../rounds/choices';
+import { Answered, FinalReveal, ScreenPlaying, ScreenReveal, SongIntro, WrongBuzzFlash } from '../rounds/ScreenRound';
+import { TimelineGuesses } from '../rounds/Timeline';
 import { RULE_TEXT } from '../rounds/TeamRound';
 import { ScreenEffect } from '../rounds/Powerups';
-import { GrinchHeist, GrinchStageContext, HEART_MS, HEIST_MS, grinchBeat, type GrinchStage } from '../rounds/GrinchHeist';
-import { GrinchAway, GrinchEntrance, GrinchHeartScene, GrinchOmen, GrinchSteal, GrinchTraces, GrinchUnveil, facitWait, omenHoldMs, useGrinchOmen } from '../rounds/Grinch';
+import { GrinchHeist, GrinchStageContext, HEART_MS, HEIST_MS, grinchBeat, verdictDelay, type GrinchStage } from '../rounds/GrinchHeist';
+import { GrinchAway, GrinchEntrance, GrinchHeartScene, GrinchOmen, GrinchSteal, GrinchTraces, GrinchUnveil, facitWait, rollFor, useGrinchOmen } from '../rounds/Grinch';
 import { EndingScreen } from '../components/Ending';
 import { Standings } from '../components/Standings';
 import { YouTubeOverlay } from '../components/YouTubeOverlay';
 import { Festive, Garland } from '../components/Festive';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { AFTER_DRUMROLL, createSfx, duelStart, holdCancelled, sfxCues, standingsStart, tickCue } from '../sfx';
+import { AFTER_DRUMROLL, alreadyDecided, awaitingWinner, createSfx, duelStart, holdCancelled, sfxCues, standingsStart, tickCue } from '../sfx';
 import { itemLabel, jokerHint, taskText } from '../taskText';
 import { festive } from '../festive';
 import { fitZoom } from '../fitZoom';
 import { TeamPresentation } from '../components/TeamPresentation';
 
-/** Så länge trumvirveln får spela innan facit vänds fram. */
-const HOLD_MS = 1500;
 const IN_PLAY = new Set(['playing', 'buzzed', 'answering', 'revealed']);
 
 /**
@@ -56,7 +56,7 @@ function RoundIntro({ view }: { view: PublicView }) {
         {view.category && <p className="final-category-huge">{view.category}</p>}
         <p className="rule-main">{RULE_TEXT[view.roundType]}</p>
         {view.scoring && <ul className="rule-points">{view.scoring.split(' · ').map(p => <li key={p}>{p}</li>)}</ul>}
-        {view.roundType === 'timeline' && view.startYear && <p className="rule-extra">Alla börjar med <strong>{view.startYear}</strong>.</p>}
+        {view.roundType === 'timeline' && view.startYear && <p className="rule-extra">Första lampan: <strong>{view.startYear}</strong>.</p>}
       </div>
       {view.final ? <><ScoreLine view={view} /><p className="screen-sub">{view.wageredTeamIds.length} av {view.teams.length} lag har satsat</p></> : jokers && <p className="joker-hint">{jokerHint(view, Math.max(...view.teams.map(t => view.powerups[t.id]?.joker ?? 0)))}</p>}
     </div>
@@ -127,7 +127,8 @@ export default function Screen() {
   const code = (useParams().code ?? '').toUpperCase();
   const view = useView<PublicView>();
   useOnConnect(() => { void call('screen:watch', { code }).catch(() => {}); }, [code]);
-  const secondsLeft = useSecondsLeft(view?.phase === 'answering' ? view.answersClosesAt : undefined);
+  const songIntro = useSongIntro(view);
+  const secondsLeft = useSecondsLeft(view?.phase === 'answering' && !songIntro ? view.answersClosesAt : undefined);
   const joinBase = useJoinBase();
   // Webbläsaren kräver ett klick innan video med ljud får spelas.
   const [started, setStarted] = useState(false);
@@ -181,9 +182,9 @@ export default function Screen() {
       // Ställningen lämnades innan ledaren visats: virveln får inte loopa vidare.
       if (prev?.standings) sfx.stop('drumrollLoop');
     }
-    // Avslutningen: virveln rullar från att två lag är kvar tills quizmastern visar vinnaren (eller ångrar).
+    // Avslutningen: virveln rullar från sista lagets svar (utan final: från att två lag är kvar) tills quizmastern visar vinnaren (eller ångrar).
     if (duelStart(prev, view)) { if (started) sfx.play('drumrollLoop', view.sfx, { loop: true }); }
-    else if (prev?.ending?.stage === 'duel' && view.ending?.stage !== 'duel') sfx.stop('drumrollLoop');
+    else if (awaitingWinner(prev) && !awaitingWinner(view)) sfx.stop('drumrollLoop');
     if (holdCancelled(prev, view) && holdTimer.current) {
       // Facit-väntan avbröts (Ångra eller nästa steg): trumvirveln tystnar och ta-da spelas inte.
       clearTimeout(holdTimer.current);
@@ -195,12 +196,14 @@ export default function Screen() {
     }
     if (prev?.phase === 'revealed' && (view.phase !== 'revealed' || view.itemNo !== prev.itemNo || view.roundNo !== prev.roundNo)) endBeat();
     if (!started) return;
-    const wait = facitWait(cues, view, omenHoldMs(omenNow, HOLD_MS));
+    const wait = facitWait(cues, view, rollFor(view.roundType), alreadyDecided(prev, view) ? undefined : omenNow);
     // Utan rörelse hoppas Grinchens helskärm över: raden på resultattavlan säger samma sak.
     if (reducedMotion()) wait.unveil = 0;
     const revealed = cues.includes('tada') || cues.includes('nobody');
     const plan = revealed && !reducedMotion() ? grinchBeat(view) : undefined;
-    const later = wait.roll + wait.unveil > 0 || !!plan;
+    // Film och låttext: jublet (eller trombonen) väntar på domarna, annars avslöjar ljudet dem.
+    const judged = revealed && !reducedMotion() ? verdictDelay(view.roundType) : 0;
+    const later = wait.roll + wait.unveil + judged > 0 || !!plan;
     // Utan rörelse blir Grinchens första entré en stillbild direkt: då hoppar ljudet också över uppbyggnaden.
     for (const c of cues) if (!later || !AFTER_DRUMROLL.includes(c)) sfx.play(c === 'grinchLurk' && reducedMotion() ? 'grinch' : c, view.sfx);
     // Trumvirvel före facit, sedan Grinchens helskärm om den slog till, sedan cymbal och jubel (eller trombon).
@@ -217,8 +220,11 @@ export default function Screen() {
         setHolding(false);
         const cur = still();
         if (!cur) return;
+        const then = (ms: number, f: () => void) => beatTimers.current.push(setTimeout(f, ms));
         sfx.play('cymbal', cur.sfx);
-        if (cur.roundType !== 'final') sfx.play(cur.reveal?.winners.length ? 'tada' : 'nobody', cur.sfx);
+        const result = () => { const now = still(); if (now && now.roundType !== 'final') sfx.play(now.reveal?.winners.length ? 'tada' : 'nobody', now.sfx); };
+        if (judged) then(judged, result);
+        else result();
         // Räknas om här: en dom kan ha ändrats medan virveln gick.
         const p = plan && grinchBeat(cur);
         if (!p) {
@@ -226,7 +232,6 @@ export default function Screen() {
           if (cur.reveal?.grinch?.heart !== undefined) sfx.play('heart', cur.sfx);
           return;
         }
-        const then = (ms: number, f: () => void) => beatTimers.current.push(setTimeout(f, ms));
         then(p.at, () => { setBeat(p.kind); if (p.kind === 'heist') sfx.play('steal', cur.sfx); });
         // Hjärtat slår i takt med heart.wav, när figuren har hunnit dyka upp.
         if (p.kind === 'heart') then(p.at + 600, () => sfx.play('heart', cur.sfx));
@@ -322,18 +327,19 @@ export default function Screen() {
       </main>
     );
   }
-  const hold = holding && view.phase === 'revealed' && (
+  // Tidslinjen: under trumvirveln ser alla var lagen lade låten.
+  const hold = holding && view.phase === 'revealed' && (view.roundType === 'timeline' ? <TimelineGuesses view={view} /> :
     <div className="screen-center reveal-hold" role="status">
       <p className="screen-kicker">{view.roundType === 'final' ? 'Nu avgörs finalen…' : 'Och svaret är…'}</p>
       <div className="drum" aria-hidden />
     </div>
   );
-  const special = hold || (view.roundType === 'final' && view.phase === 'revealed' ? <FinalReveal view={view} />
+  const special = hold || (songIntro ? <SongIntro view={view} /> : view.roundType === 'final' && view.phase === 'revealed' ? <FinalReveal view={view} />
     : view.phase === 'revealed' && view.reveal ? ScreenReveal({ view })
     : ScreenPlaying({ view }));
   const task = taskText(view);
   // Varje ny scen tonar in; en ny ledtråd i samma resmål är inte en ny scen.
-  const scene = `${view.phase}-${view.roundNo}-${view.itemNo}-${hold ? 'hold' : ''}`;
+  const scene = `${view.phase}-${view.roundNo}-${view.itemNo}-${hold ? 'hold' : songIntro ? 'song' : ''}`;
 
   return (
     <main className="screen">

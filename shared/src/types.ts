@@ -223,11 +223,13 @@ export interface GameState {
   questionNo: number;
   /** questions: svaret på aktuell fråga visas */
   questionShown?: boolean;
+  /** questions: låten presenteras på skärmarna fram till dess (serverns klocka), sedan visas första frågan */
+  songIntroUntil?: number;
   /** sack: lever genom rundan, teamId -> säcken */
   sack?: Record<string, SackTeam>;
   /** sack: valet stanna eller fortsätta efter svaret på en fråga pågår till `until` (serverns klocka) */
   sackChoice?: { round: number; item: number; until: number };
-  /** timeline: lever genom rundan, sorterade år */
+  /** timeline: lever genom rundan, sorterade år. Alla lag har samma linje. */
   timelines: Record<string, number[]>;
   /** timeline: teamId -> vald lucka för aktuell låt */
   placements: Record<string, number>;
@@ -297,7 +299,7 @@ export type Action =
   | { type: 'submitYear'; teamId: string; year: number; now: number }
   | { type: 'closeAnswers'; auto?: true; now?: number }
   | { type: 'reveal' }
-  | { type: 'next'; now?: number }
+  | { type: 'next'; now?: number; /** finalens sista tryck visar vinnaren: låten går att spela */ song?: boolean }
   | { type: 'adjustScore'; teamId: string; delta: number }
   | { type: 'buzz'; teamId: string; now: number }
   | { type: 'submitTexts'; teamId: string; texts: Record<string, string>; now: number; done?: boolean }

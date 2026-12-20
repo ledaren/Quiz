@@ -19,6 +19,12 @@ export const HEIST_MS = 2800;
 /** Hjärtats helskärm. */
 export const HEART_MS = 4400;
 
+/** Film och låttext: så länge står facit bredvid lagens svar innan domarna och poängen kommer, i ms. */
+export const verdictDelay = (roundType: PublicView['roundType']): number => (roundType === 'film' || roundType === 'lyrics' ? 1600 : 0);
+
+/** Från att tavlan visas tills poängen börjar komma, i ms. Närmast året och tidslinjen: året faller på plats först. */
+export const boardDelay = (roundType: PublicView['roundType']): number => (roundType === 'nearYear' || roundType === 'timeline' ? 1300 : verdictDelay(roundType));
+
 /**
  * Tiderna för Grinchens ögonblick, i ms från att resultattavlan visas: när det börjar, när offret blir av med
  * poängen och när allt är klart. Lagen hinner läsa svaret och sina egna poäng först. Mobilerna räknar likadant,
@@ -27,8 +33,7 @@ export const HEART_MS = 4400;
 export function grinchBeat(view: Pick<PublicView, 'reveal' | 'roundType'>): { kind: 'heist' | 'heart'; at: number; taken: number; done: number } | undefined {
   const g = view.reveal?.grinch;
   if (!g) return undefined;
-  // Närmast året: raderna kommer först när året har fallit ner på linjen.
-  const rows = view.roundType === 'nearYear' ? 1300 : 0;
+  const rows = boardDelay(view.roundType);
   if (g.heart !== undefined) {
     const at = rows + 2400;
     return { kind: 'heart', at, taken: at + HEART_MS, done: at + HEART_MS };

@@ -6,7 +6,7 @@ import { maxWager } from './rounds/final';
 import { handlePowerup } from './powerups';
 import { places } from './places';
 import { youtubeId } from './youtube';
-import { endingDone, nextEnding } from './ending';
+import { endingDone, lastFinalTeam, nextEnding } from './ending';
 import { grinchSteal, pickGrinch, settleGrinch, showGrinch } from './grinch';
 
 export { GameError, currentItem, MIN_YEAR, MAX_YEAR, cluePointsAt, snippetStepCount, stampSackChoice, SACK_CHOICE_MS } from './rounds';
@@ -112,7 +112,8 @@ function undoLast(s: GameState, now: number): GameState {
     return r;
   }
   const r = structuredClone(s.undo);
-  if (s.undoOf !== 'openAnswers' && r.roundIndex === s.roundIndex && r.itemIndex === s.itemIndex) {
+  // När quizet är slut är låtens svar och insatser redan rensade: då gäller de sparade.
+  if (s.undoOf !== 'openAnswers' && s.phase !== 'finished' && r.roundIndex === s.roundIndex && r.itemIndex === s.itemIndex) {
     // Samma låt: lagens egna svar och power-ups efter steget står kvar. Bara "Öppna för svar" tar dem med sig.
     Object.assign(r, structuredClone({
       answers: s.answers, texts: s.texts, placements: s.placements, wagers: s.wagers,
@@ -183,6 +184,9 @@ function doReveal(s: GameState) {
   s.phase = 'revealed';
 }
 
+/** Låt + följdfrågor: så länge visas låten stort innan första frågan kommer. */
+export const SONG_INTRO_MS = 4000;
+
 /** Grentyper som rättas av sig själva: när svaren stängs går spelet direkt vidare till facit. */
 const SELF_SCORING = new Set(['nearYear', 'timeline', 'sack']);
 
@@ -194,14 +198,13 @@ export function closeLeadsOn(s: GameState): boolean {
 
 /**
  * Svarsfönstret stängs (tiden ute, alla har svarat eller quizmastern stänger). Flödet går vidare av sig självt:
- * flervalet visar svaret, årtal och tidslinje går till facit. Fritext väntar på quizmasterns dom (Visa facit).
+ * flervalet visar svaret (efter låtens sista fråga också poängen), årtal och tidslinje går till facit. Fritext väntar på quizmasterns dom (Visa facit).
  */
 function closeWindow(s: GameState, now?: number) {
   s.answersClosesAt = undefined;
   const type = currentRound(s)?.type ?? '';
   if (type === 'questions') {
-    s.questionShown = true;
-    s.phase = 'playing';
+    showQuestionAnswer(s);
   } else if (SELF_SCORING.has(type)) {
     doReveal(s);
   } else {
@@ -209,6 +212,16 @@ function closeWindow(s: GameState, now?: number) {
     // Lagens sista tangenttryckningar är kanske på väg.
     if (now !== undefined) s.lateTextsUntil = now + LATE_TEXT_MS;
   }
+}
+
+/** Låt + följdfrågor: svaret på frågan visas. Efter låtens sista fråga kommer poängen i samma stund, utan egen sammanfattning. */
+function showQuestionAnswer(s: GameState) {
+  s.questionShown = true;
+  s.answersClosesAt = undefined;
+  delete s.songIntroUntil;
+  const last = (s.questionNo ?? 0) >= (currentItem(s)?.questions?.length ?? 1) - 1;
+  if (last) doReveal(s);
+  else s.phase = 'playing';
 }
 
 /** Flerval: ett lag som tappar anslutningen kan vara det sista som fattades – då stängs frågan direkt. */
@@ -230,6 +243,11 @@ function openOnPlay(s: GameState, now: number | undefined) {
   if (now === undefined) return;
   if (round?.type !== 'sack' && !((round?.type === 'nearYear' || round?.type === 'timeline' || round?.type === 'questions' || round?.type === 'film') && round.settings.openOnPlay)) return;
   openAnswers(s, now);
+  if (round?.type === 'questions') {
+    // Låten presenteras först. Svarstiden räknas från att frågan syns.
+    s.songIntroUntil = now + SONG_INTRO_MS;
+    s.answersClosesAt = s.answersClosesAt! + SONG_INTRO_MS;
+  }
 }
 
 /** Paus med ställning: Grinchen väljs (och visas när quizmastern släpper in den). */
@@ -368,9 +386,7 @@ function reduce(prev: GameState, a: Action): GameState {
       requirePhase(s, 'playing', 'answering');
       if (currentRound(s)?.type !== 'questions') throw new GameError('Går bara i Låt + följdfrågor');
       if (s.questionShown) throw new GameError('Svaret visas redan');
-      s.questionShown = true;
-      s.phase = 'playing';
-      s.answersClosesAt = undefined;
+      showQuestionAnswer(s);
       return s;
     case 'nextQuestion':
       requirePhase(s, 'playing');
@@ -391,6 +407,8 @@ function reduce(prev: GameState, a: Action): GameState {
       requirePhase(s, 'revealed');
       if (currentRound(s)?.type !== 'final') throw new GameError('Går bara i finalen');
       if ((s.finalShown ?? 0) >= (s.finalOrder?.length ?? 0)) throw new GameError('Alla lag är avslöjade');
+      // Sista lagets dom avgör vem som vann: den kommer med vinnaren (next), aldrig som en egen takt.
+      if (!a.only && lastFinalTeam(s)) throw new GameError('Sista laget avgörs när vinnaren visas');
       // Tre takter per lag: insatsen, svaret och domen (de två första kan hoppas över).
       if (a.only === 'wager') {
         if (s.finalWagerShown) throw new GameError('Insatsen visas redan');
@@ -409,7 +427,8 @@ function reduce(prev: GameState, a: Action): GameState {
       return s;
     case 'next': {
       requirePhase(s, 'revealed');
-      if (currentRound(s)?.type === 'final' && (s.finalShown ?? 0) < (s.finalOrder?.length ?? 0)) throw new GameError('Avslöja alla lag först');
+      const final = currentRound(s)?.type === 'final';
+      if (final && (s.finalShown ?? 0) < (s.finalOrder?.length ?? 0) && !(lastFinalTeam(s) && s.finalAnswerShown)) throw new GameError('Avslöja alla lag först');
       const over = rules.roundOver?.(s) ?? false;
       resetItemState(s);
       const round = currentRound(s)!;
@@ -432,7 +451,9 @@ function reduce(prev: GameState, a: Action): GameState {
       } else {
         stopClock(s, a.now);
         s.phase = 'finished';
-        s.ending = nextEnding(s);
+        // Efter finalen har alla andra lag redan haft sin stund: rakt på vinnaren.
+        s.ending = final && s.teams.length ? { stage: 'winner', placed: [] } : nextEnding(s);
+        if (s.ending.stage === 'winner' && a.song) s.ending.song = true;
       }
       return s;
     }

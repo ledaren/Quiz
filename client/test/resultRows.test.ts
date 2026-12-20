@@ -1,12 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import type { PublicView } from '@julquiz/shared';
-import { fitText, grinchLine, questionRows, resultPill, resultRows } from '../src/resultRows';
+import { answerRows, fitText, grinchLine, questionRows, resultPill, resultRows } from '../src/resultRows';
 
 const teams = [{ id: 'a', name: 'Tomtarna' }, { id: 'b', name: 'Granbarren' }, { id: 'c', name: 'Pepparkakorna' }];
 const reveal = { title: 'Last Christmas', artist: 'Wham!', year: 1984, answers: {}, winners: [] as string[] };
 const view = (roundType: string, more: Record<string, unknown> = {}, r: Record<string, unknown> = {}) =>
   ({ roundType, phase: 'revealed', teams, jokers: [], lockedOut: [], timelines: {}, final: false, reveal: { ...reveal, ...r }, ...more }) as unknown as PublicView;
 const q = (id: string) => ({ id, text: `Fråga ${id}` });
+
+describe('answerRows', () => {
+  it('visar lagens svar utan märke och poäng, i lagens ordning', () => {
+    const rows = answerRows(view('film', { phase: 'playing', questions: [q('1')], answerTexts: { c: { 1: 'Frost' }, a: { 1: ' ' } } }));
+    expect(rows.map(r => [r.teamId, r.verdict, r.answer, r.pill.text])).toEqual([['a', 'none', 'Inget svar', ''], ['b', 'none', 'Inget svar', ''], ['c', 'open', 'Frost', '']]);
+  });
+  it('flera frågor: ett omärkt svar per fråga', () => {
+    const [a] = answerRows(view('lyrics', { questions: [q('1'), q('2')], answerTexts: { a: { 1: 'Ja' } } }));
+    expect(a.parts).toEqual([{ mark: '', text: 'Ja' }, { mark: '', text: '–' }]);
+  });
+});
 
 describe('resultRows', () => {
   it('visar alla lag i lagens ordning, även de som inte svarade', () => {
@@ -29,7 +40,8 @@ describe('resultRows', () => {
       questionAnswers: { 1: 'Ja', 2: 'Nej' }, texts: { a: { 1: 'Ja', 2: 'Ja' } }, points: { a: 1 },
     }));
     expect(a.answer).toBe('1 av 2 rätt');
-    expect(a.parts?.map(p => p.mark)).toEqual(['✓', '✗']);
+    // Svaren har redan visats fråga för fråga: bara bocken och krysset står kvar.
+    expect(a.parts).toEqual([{ mark: '✓', text: '' }, { mark: '✗', text: '' }]);
   });
 
   it('intro: vinnaren, fel buzz med minus och lag som aldrig buzzade', () => {

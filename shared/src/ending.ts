@@ -25,5 +25,8 @@ export function nextEnding(s: GameState, from?: Ending): Ending {
   return { stage: last.length > 1 ? 'duel' : 'winner', placed };
 }
 
+/** Finalen: bara ett lag är kvar att avslöja. Dess dom avgör vem som vann. */
+export const lastFinalTeam = (s: GameState): boolean => !!s.finalOrder?.length && (s.finalShown ?? 0) === s.finalOrder.length - 1;
+
 /** Ställningen får synas först när vinnaren har haft sin stund. Rum utan avslutning (sparade före den fanns) visar den direkt. */
 export const endingDone = (s: GameState): boolean => !s.ending || s.ending.stage === 'podium';

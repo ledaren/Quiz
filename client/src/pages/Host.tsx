@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom';
 import { cluePointsAt, itemNet, type HostActionIn, type HostView, type SoundCheck, type SpotifyDevice } from '@julquiz/shared';
 import { call, socket, useConnected, useOnConnect, useView } from '../socket';
 import { getClientId, startSpotifyLogin, takePendingTokens } from '../spotifyAuth';
-import { Qr, TeamDot, useJoinBase, useSecondsLeft } from '../shared-ui';
+import { Qr, TeamDot, useBefore, useJoinBase, useSecondsLeft } from '../shared-ui';
 import { fmtPts } from '../rounds/Powerups';
 import { HostJudge, teamAnswerText } from '../rounds/HostRound';
 import { secs } from '../rounds/Snippet';
@@ -11,7 +11,7 @@ import { winnersText } from '../podium';
 import { itemWord, pointsLabel } from '../taskText';
 import { endingStep, finalRevealStep, questionStep, useAutoNextQuestion } from '../questionStep';
 import { grinchScript, phoneSwapSay } from '../grinchScript';
-import { earlyCloseLabel, notWagered, notWageredLabel, skipLabel, stillWaiting, facitJustArrived } from '../earlyClose';
+import { answersFirst, earlyCloseLabel, notWagered, notWageredLabel, skipLabel, stillWaiting, facitJustArrived } from '../earlyClose';
 import { netLine } from '../netPoints';
 import { sackWaitingFor } from '../rounds/Sack';
 import { MusicBar } from '../components/MusicBar';
@@ -37,8 +37,9 @@ const FACIT_GUARD_MS = 1500;
 /**
  * Quizmasterns nästa steg. `sackLeft`: sekunder kvar av valet stanna eller fortsätta i Tomtesäcken
  * (knappen väntar på valen, annars blir "Nästa runda" fel när ett lag sedan trycker Fortsätt).
+ * `songIntro`: låten presenteras på TV:n, så svaret på frågan får inte visas före frågan.
  */
-export function primaryStep(v: HostView, sackLeft?: number, nextQuestionIn?: number): Step {
+export function primaryStep(v: HostView, sackLeft?: number, nextQuestionIn?: number, songIntro = false): Step {
   switch (v.phase) {
     // Lagen presenteras på TV:n först (när det finns lag), sedan börjar runda 1.
     case 'lobby': return v.teams.length && v.presentAt === undefined ? { label: 'Presentera lagen', action: { type: 'presentTeams' } } : { label: 'Starta runda 1', action: { type: 'startRound' } };
@@ -63,9 +64,10 @@ export function primaryStep(v: HostView, sackLeft?: number, nextQuestionIn?: num
       return { label: 'Öppna för svar', action: { type: 'openAnswers' } };
     case 'buzzed': return undefined;
     case 'answering':
-      if (v.roundType === 'questions') return questionStep(v);
+      if (v.roundType === 'questions') return songIntro ? { ...questionStep(v), label: 'Låten presenteras – frågan kommer strax', disabled: true } : questionStep(v);
       if (v.roundType === 'sack') return { label: 'Visa svaret', action: { type: 'reveal' } };
       if (v.roundType === 'final') return unjudged(v) ? { label: 'Döm alla svar först', action: { type: 'reveal' }, disabled: true } : { label: 'Avslöja', action: { type: 'reveal' } };
+      if (answersFirst(v.roundType)) return { label: 'Visa lagens svar', action: { type: 'closeAnswers' } };
       return { label: withUnjudged('Visa facit', v), action: { type: 'reveal' } };
     case 'revealed': {
       const left = (v.finalOrder?.length ?? 0) - (v.finalShown ?? 0);
@@ -164,7 +166,7 @@ export default function Host() {
     return () => clearTimeout(t);
   }, [confirmEarly]);
 
-  // Huvudknappen byter från nästa klipp till facit på samma ställe. Ett dubbeltryck får inte visa facit.
+  // Huvudknappen byter från nästa klipp (eller lagens svar) till facit på samma ställe. Ett dubbeltryck får inte visa facit.
   const facitKey = view && facitJustArrived(view) ? `${view.roundNo}-${view.itemNo}` : '';
   const [readyKey, setReadyKey] = useState('');
   useEffect(() => {
@@ -219,6 +221,7 @@ export default function Host() {
   const sackLeft = useSecondsLeft(view?.phase === 'revealed' ? view.sackChoiceUntil : undefined);
   // Följdfrågor: nästa fråga öppnas av sig själv när svaret har stått en stund (K9).
   const nextQuestionIn = useAutoNextQuestion(view, act);
+  const songIntro = useBefore(view?.songIntroUntil);
   const joinBase = useJoinBase();
 
   if (!authed) {
@@ -237,7 +240,7 @@ export default function Host() {
   }
   if (!view) return <main className="page"><p className="muted">Laddar…</p></main>;
 
-  const step = primaryStep(view, sackLeft, nextQuestionIn);
+  const step = primaryStep(view, sackLeft, nextQuestionIn, songIntro);
   const item = view.item;
   const sorted = [...view.teams].sort((a, b) => b.score - a.score);
   const canPause = !view.intermission && (view.phase === 'roundIntro' || view.phase === 'playing' || view.phase === 'revealed');
@@ -357,7 +360,8 @@ export default function Host() {
               setConfirmSkip(false); void act({ type: 'reveal' });
             }}>{confirmSkip ? skipLabel(view) : 'Visa facit direkt'}</button>
           )}
-          {view.phase === 'answering' && view.roundType !== 'questions' && view.roundType !== 'nearYear' && view.roundType !== 'timeline' && (
+          {/* Film och låttext: där är det huvudknappen som stänger svaren. */}
+          {view.phase === 'answering' && !answersFirst(view.roundType) && view.roundType !== 'questions' && view.roundType !== 'nearYear' && view.roundType !== 'timeline' && (
             // Samma dubbeltryck som huvudknappen när lag inte är klara (K10).
             <button className={`btn btn-quiet${confirmClose ? ' btn-wrong' : ''}`} onClick={() => {
               if (stillWaiting(view).length > 0 && !confirmClose) { setConfirmClose(true); return; }
@@ -379,7 +383,7 @@ export default function Host() {
               <TeamDot team={t} />
               <span className="team-main">
                 <span className="team-name">{t.name}{view.nextJokers.includes(t.id) ? ' 🃏 nästa' : view.jokers.includes(t.id) && !view.final ? ' 🃏' : ''}{grinchMark(view, t.id)}</span>
-                <span className="team-answer">{teamAnswerText(view, t.id)}{view.final && view.phase !== 'revealed' ? (view.wagers[t.id] === undefined ? ' har inte satsat' : ` satsar ${view.wagers[t.id]}`) : ''}</span>
+                <span className="team-answer">{teamAnswerText(view, t.id)}{view.final && view.phase !== 'revealed' && view.phase !== 'finished' ? (view.wagers[t.id] === undefined ? ' har inte satsat' : ` satsar ${view.wagers[t.id]}`) : ''}</span>
               </span>
               {view.phase === 'revealed' && netLine(itemNet(view.reveal?.grinch, t.id, view.awards[t.id] ?? 0)) ? <span className="award">{netLine(itemNet(view.reveal?.grinch, t.id, view.awards[t.id] ?? 0))}</span> : null}
               <span className="team-score">{fmtPts(t.score, false)}</span>

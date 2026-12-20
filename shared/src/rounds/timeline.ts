@@ -5,7 +5,7 @@ export function placementFits(timeline: number[], slot: number, year: number): b
   return (slot === 0 || timeline[slot - 1] <= year) && (slot === timeline.length || year <= timeline[slot]);
 }
 
-/** Tidslinje (Hitster-stil): alla lag placerar samtidigt på sin egen tidslinje. */
+/** Tidslinjen: alla lag placerar samtidigt på samma linje. Linjen sparas per lag, men är alltid lika för alla. */
 export const timelineRules: RoundRules = {
   usesAnswerWindow: true,
   onRoundStart(s) {
@@ -14,7 +14,8 @@ export const timelineRules: RoundRules = {
     s.itemIndex = 1; // första låten är startkortet
   },
   onJoin(s, teamId) {
-    s.timelines[teamId] ??= [currentRound(s)!.items[0].year];
+    // Ett lag som kommer sent får linjen som den ser ut nu.
+    s.timelines[teamId] ??= [...(Object.values(s.timelines)[0] ?? [currentRound(s)!.items[0].year])];
   },
   handle(s, a) {
     if (a.type !== 'place') return false;
@@ -30,17 +31,15 @@ export const timelineRules: RoundRules = {
     const slot = s.placements[teamId];
     return slot !== undefined && placementFits(s.timelines[teamId] ?? [], slot, currentItem(s)!.year) ? 1 : 0;
   },
-  /** Vid reveal: lägg in kortet hos lag som placerat rätt. */
+  /** Vid facit: rätt placering ger poäng, och låtens år läggs in på linjen hos alla – även när ingen gissade rätt. */
   score(s) {
     const year = currentItem(s)!.year;
     const pts = currentRound(s)!.settings.cardPoints;
     const awards: Record<string, number> = {};
     for (const [teamId, slot] of Object.entries(s.placements)) {
-      const tl = s.timelines[teamId] ?? [];
-      if (!placementFits(tl, slot, year)) continue;
-      s.timelines[teamId] = [...tl.slice(0, slot), year, ...tl.slice(slot)];
-      awards[teamId] = pts;
+      if (placementFits(s.timelines[teamId] ?? [], slot, year)) awards[teamId] = pts;
     }
+    for (const [teamId, tl] of Object.entries(s.timelines)) s.timelines[teamId] = [...tl, year].sort((a, b) => a - b);
     return awards;
   },
 };

@@ -420,20 +420,24 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     // Gissa filmen: musiken tystnar vid facit.
     if (action?.type === 'reveal' && state.quiz.rounds[state.roundIndex]?.type === 'film') stopSound(code).catch(fail);
     // Pausen börjar av quizmastern eller av körschemat (Nästa runda med paus före).
+    let stopped: Promise<unknown> = Promise.resolve();
     const pauseStarted = action?.type === 'startIntermission' || (action?.type === 'next' && !!state.intermission);
     if (pauseStarted && state.quiz.backgroundMusic) {
       // Pausen får bakgrundsmusik i stället för tystnad.
       void startMusic(code);
     } else if (action?.type === 'next' && (state.phase === 'roundIntro' || state.phase === 'finished')) {
       // Ny runda eller slut: låten från förra rundan ska inte följa med.
-      if (sounds.get(code)?.state === 'playing') stopSound(code).catch(fail);
+      if (sounds.get(code)?.state === 'playing') stopped = stopSound(code).catch(fail);
       else { clearSound(code); setSound(code, undefined); }
     } else if (action?.type === 'buzz' || pauseStarted || action?.type === 'showVideo') {
       pauseSound(code).catch(fail);
     }
     // Avslutningen: trycket som visar vinnaren startar också låten. Den spelar vidare över prispallen.
     const winnerStage = state.ending?.stage === 'winner' || state.ending?.stage === 'podium';
-    if (state.phase === 'finished' && state.ending?.stage === 'winner' && (action?.type === 'nextEnding' || action?.type === 'next')) void playWinnerSong(code);
+    if (state.phase === 'finished' && state.ending?.stage === 'winner' && (action?.type === 'nextEnding' || action?.type === 'next')) {
+      // Finalens låt ska hinna tystna först, annars kan pausen träffa vinnarlåten.
+      void stopped.then(() => { if (rooms.get(code).state.ending?.stage === 'winner') return playWinnerSong(code); }).catch(fail);
+    }
     if (action?.type === 'undo') {
       clearTimeout(musicTimers.get(code));
       // Vinnaren togs tillbaka: då ska låten också tystna.
@@ -501,7 +505,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
       if (!action || !HOST_ACTIONS.includes(action.type as any)) throw new Error('Okänd action');
       const a = (SERVER_CLOCK.includes(action.type) ? { type: action.type, now: Date.now() } : action) as Action;
       // TV:n skriver vinnarlåtens namn bara om den går att spela.
-      rooms.dispatch(c, a.type === 'nextEnding' ? { type: a.type, song: !!spotifyFor(c) } : a);
+      rooms.dispatch(c, a.type === 'nextEnding' || a.type === 'next' ? { ...a, song: !!spotifyFor(c) } : a);
       return {};
     }));
 

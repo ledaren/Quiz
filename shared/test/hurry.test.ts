@@ -56,6 +56,17 @@ describe('när alla har svarat blir det HURRY_MS kvar', () => {
       expect(all.answersClosesAt).toBe(3000 + HURRY_MS);
     });
 
+    it('lagens svar visas först när svaren är stängda, och utan dom eller facit', () => {
+      const s = run(lyrics(), ...open, text('a', 'så där'));
+      expect(publicView(s).answerTexts).toBeUndefined();
+      const v = publicView(run(s, { type: 'closeAnswers', now: 5000 }, { type: 'judgeText', teamId: 'a', questionId: 'q1', verdict: 'wrong' }));
+      expect(v.phase).toBe('playing');
+      expect(v.answerTexts).toEqual({ a: { q1: 'så där' } });
+      expect(JSON.stringify(v)).not.toContain('så här');
+      expect(JSON.stringify(v)).not.toContain('"wrong"');
+      expect(v.reveal).toBeUndefined();
+    });
+
     it('klar-listan nollställs på nästa låt', () => {
       const two = gameWith({ type: 'lyrics', items: [
         item('x', 1990, { pauseMs: 5000, questions: [{ id: 'q1', text: 'Hur?', answer: 'a', points: 1 }] }),

@@ -82,6 +82,10 @@ describe('facitJustArrived', () => {
     expect(facitJustArrived(v({}))).toBe(true);
     expect(facitJustArrived(v({ clueStep: 2 }))).toBe(false);
     expect(facitJustArrived(v({ phase: 'revealed' }))).toBe(false);
-    expect(facitJustArrived(v({ roundType: 'lyrics' }))).toBe(false);
+    for (const roundType of ['lyrics', 'film']) {
+      expect(facitJustArrived(v({ roundType }))).toBe(false);
+      expect(facitJustArrived(v({ roundType, answersOpened: true }))).toBe(true);
+    }
+    expect(facitJustArrived(v({ roundType: 'nearYear', answersOpened: true }))).toBe(false);
   });
 });

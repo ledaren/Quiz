@@ -32,7 +32,7 @@ const SETTINGS: Record<string, { key: string; label: string; dflt: number }[]> =
   ],
   timeline: [
     { key: 'answerSeconds', label: 'Svarstid (sekunder)', dflt: 45 },
-    { key: 'cardPoints', label: 'Poäng per rätt placerat kort', dflt: 3 },
+    { key: 'cardPoints', label: 'Poäng per rätt placerad låt', dflt: 3 },
   ],
 };
 

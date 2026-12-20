@@ -6,8 +6,8 @@ describe('taskText', () => {
     expect(taskText({ roundType: 'nearYear' })).toBe('Vilket år kom den här inspelningen?');
     expect(taskText({ roundType: 'intro' })).toBe('Buzza och säg titeln!');
     expect(taskText({ roundType: 'journey' })).toBe('Vart är vi på väg?');
-    expect(taskText({ roundType: 'questions' })).toBe('Lyssna och välj rätt alternativ');
-    expect(taskText({ roundType: 'timeline' })).toBe('Var på tidslinjen hör låten hemma?');
+    expect(taskText({ roundType: 'questions' })).toBe('Historien bakom låten');
+    expect(taskText({ roundType: 'timeline' })).toBe('Var hör låten hemma?');
   });
   it('the final shows the category at the round intro and the question after', () => {
     expect(taskText({ roundType: 'final', phase: 'roundIntro', category: 'Julfilmer' })).toBe('Kategori: Julfilmer');

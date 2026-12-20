@@ -57,7 +57,10 @@ export function skipLabel(v: Pick<HostView, 'roundType' | 'clueStep' | 'clueCoun
   return `Hoppa över ${left} ${what}? Tryck igen`;
 }
 
-/** Sista klippet eller ledtråden: huvudknappen har just bytt från nästa steg till facit, på samma ställe. */
-export const facitJustArrived = (v: Pick<HostView, 'roundType' | 'phase' | 'intermission' | 'clueStep' | 'clueCount'>) =>
-  v.phase === 'playing' && !v.intermission && (v.roundType === 'snippet' || v.roundType === 'journey')
-  && (v.clueCount ?? 1) > 1 && (v.clueStep ?? 0) >= (v.clueCount ?? 1) - 1;
+/** Film och låttext: TV:n visar lagens svar först, och facit kommer med nästa tryck. */
+export const answersFirst = (t: HostView['roundType']) => t === 'film' || t === 'lyrics';
+
+/** Sista klippet eller ledtråden, eller svaren som just stängts: huvudknappen har bytt till facit på samma ställe. */
+export const facitJustArrived = (v: Pick<HostView, 'roundType' | 'phase' | 'intermission' | 'clueStep' | 'clueCount' | 'answersOpened'>) =>
+  v.phase === 'playing' && !v.intermission && (answersFirst(v.roundType) ? !!v.answersOpened
+    : (v.roundType === 'snippet' || v.roundType === 'journey') && (v.clueCount ?? 1) > 1 && (v.clueStep ?? 0) >= (v.clueCount ?? 1) - 1);

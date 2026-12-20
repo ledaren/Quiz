@@ -29,6 +29,18 @@ export function useSecondsLeft(deadline?: number) {
   return left;
 }
 
+/** Är klockslaget (serverns klocka) kvar att vänta på? Räknas vid varje ritning, så att inget hinner blinka till före. */
+export function useBefore(until?: number): boolean {
+  const [, redraw] = useState(0);
+  useEffect(() => {
+    const ms = (until ?? 0) - (Date.now() + clockOffset);
+    if (ms <= 0) return;
+    const t = setTimeout(() => redraw(n => n + 1), ms + 20);
+    return () => clearTimeout(t);
+  }, [until]);
+  return until !== undefined && Date.now() + clockOffset < until;
+}
+
 export function Qr({ text, size = 240 }: { text: string; size?: number }) {
   const [src, setSrc] = useState<string>();
   useEffect(() => {

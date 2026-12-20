@@ -13,9 +13,9 @@ describe('timeline', () => {
     expect(s.itemIndex).toBe(1);
   });
 
-  it('a right placement adds the card sorted and gives three points', () => {
+  it('a right placement gives three points, and the year joins the line for every team', () => {
     const s = run(answering(), { type: 'place', teamId: 'a', slot: 0, now: 1 }, { type: 'reveal' });
-    expect(s.timelines.a).toEqual([1984, 1990]);
+    expect(s.timelines).toEqual({ a: [1984, 1990], b: [1984, 1990] });
     expect(s.lastAwards).toEqual({ a: 3 });
     expect(score(s, 'a')).toBe(3);
   });
@@ -28,17 +28,17 @@ describe('timeline', () => {
     expect(off.phase).toBe('playing');
   });
 
-  it('a wrong placement gives nothing', () => {
+  it('a wrong placement gives nothing, but the year still joins the line', () => {
     const s = run(answering(), { type: 'place', teamId: 'b', slot: 1, now: 1 }, { type: 'reveal' });
-    expect(s.timelines.b).toEqual([1990]);
+    expect(s.timelines).toEqual({ a: [1984, 1990], b: [1984, 1990] });
     expect(score(s, 'b')).toBe(0);
   });
 
   it('an equal year is right on both sides', () => {
     let s = run(answering(), { type: 'reveal' }, { type: 'next' }, { type: 'openAnswers', now: 0 }); // låt b = 1990
-    s = run(s, { type: 'place', teamId: 'a', slot: 0, now: 1 }, { type: 'place', teamId: 'b', slot: 1, now: 1 }, { type: 'reveal' });
+    s = run(s, { type: 'place', teamId: 'a', slot: 1, now: 1 }, { type: 'place', teamId: 'b', slot: 2, now: 1 }, { type: 'reveal' });
     expect(s.lastAwards).toEqual({ a: 3, b: 3 });
-    expect(s.timelines.a).toEqual([1990, 1990]);
+    expect(s.timelines.a).toEqual([1984, 1990, 1990]);
   });
 
   it('rejects a slot outside the timeline', () => {
@@ -50,6 +50,17 @@ describe('timeline', () => {
   it('a team that joins after the round started gets the start card', () => {
     const s = applyAction(timeline(), { type: 'join', teamId: 'c', name: 'C', color: 'frost' });
     expect(s.timelines.c).toEqual([1990]);
+  });
+
+  it('a team that joins later gets the whole shared line', () => {
+    const s = run(answering(), { type: 'reveal' }, { type: 'next' }, { type: 'join', teamId: 'c', name: 'C', color: 'frost' });
+    expect(s.timelines.c).toEqual([1984, 1990]);
+    expect(s.timelines.c).toEqual(s.timelines.a);
+  });
+
+  it('undo takes the year off the line again', () => {
+    const s = run(answering(), { type: 'place', teamId: 'a', slot: 0, now: 1 }, { type: 'reveal' }, { type: 'undo', now: 2 });
+    expect(s.timelines).toEqual({ a: [1990], b: [1990] });
   });
 
   it('the latest placement counts', () => {

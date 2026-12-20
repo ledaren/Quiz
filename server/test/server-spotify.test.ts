@@ -652,6 +652,23 @@ describe('background music', () => {
     expect(urls.filter(u => u.includes('/player/play') || u.includes('/pause'))).toEqual([]);
   });
 
+  it('the final: the press after the last answer stops the round music and then plays the winner song', async () => {
+    const { urls, fetchFn } = recorder();
+    const fin = { id: 'f', type: 'final', title: 'Finalen', category: 'Jul', items: [{ id: 'fi', questions: [{ id: 'q', text: 'Vem?', answer: 'Tomten' }] }] };
+    const code = await startEnding(fetchFn, {}, { ...musicQuiz, rounds: [fin] });
+    srv!.rooms.dispatch(code, { type: 'join', teamId: 'a', name: 'a', color: 'a' });
+    await act(code, 'startRound', 'play', 'openAnswers', 'closeAnswers', 'reveal');
+    await call(sock!, 'host:music', { code, on: true });
+    expect((await call(sock!, 'host:action', { code, action: { type: 'revealFinalTeam', only: 'answer' } })).ok).toBe(true);
+    urls.length = 0;
+    await act(code, 'next');
+    await vi.waitFor(() => expect(urls).toContain(CHAMPIONS));
+    await wait();
+    expect(urls.findIndex(u => u.includes('/pause'))).toBeGreaterThanOrEqual(0);
+    expect(urls.map(u => u.includes('/pause')).lastIndexOf(true)).toBeLessThan(urls.indexOf(CHAMPIONS));
+    expect(srv!.rooms.get(code).state.ending).toMatchObject({ stage: 'winner', song: true });
+  });
+
   it('the background music takes over when the winner song ends', async () => {
     const { urls, fetchFn } = recorder();
     const code = await startEnding(fetchFn, { winnerSongMs: 60 });

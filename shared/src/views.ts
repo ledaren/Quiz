@@ -97,6 +97,8 @@ export interface EndingView {
   left?: string[];
   /** vinnarsteget: låten spelas. Utan den skriver TV:n ingen låt och spelar sin egen fanfar. */
   song?: boolean;
+  /** vinnarsteget efter finalen: rätt svar, som ingen har sett ännu */
+  answer?: string;
 }
 export interface Standings {
   teams: StandingRow[];
@@ -147,15 +149,21 @@ export interface PublicView {
   /** questions: aktuell fråga (1-baserad) och antal frågor i låten */
   questionNo?: number;
   questionCount?: number;
+  /** questions: låten är känd från början – frågorna handlar om historien bakom den */
+  song?: { title: string; artist: string; year: number };
+  /** questions: låten presenteras fram till dess (serverns klocka), sedan visas första frågan */
+  songIntroUntil?: number;
   /** questions: svaret på aktuell fråga och vad varje lag valde, när värden visat svaret */
   questionReveal?: { questionId: string; answer: string; picks: Record<string, string> };
-  /** timeline: vunna kort per lag och rundans startår */
+  /** timeline: den gemensamma linjen (samma år hos alla lag) och rundans startår */
   timelines: Record<string, number[]>;
   startYear?: number;
   /** year/nearYear: sliderns intervall */
   yearRange?: { min: number; max: number };
   /** nearYear: poängskalan */
   nearScale?: NearStep[];
+  /** film/lyrics: lagens svar (lag → fråga → text) när svaren är stängda men inte facit. Aldrig domar eller rätt svar. */
+  answerTexts?: Record<string, Record<string, string>>;
   /** lyrics: raden som sjöngs före tystnaden, medan lagen svarar */
   lineBefore?: string;
   /** finalen: kategorin, från rundintrot */
@@ -244,6 +252,8 @@ export interface TeamView extends PublicView {
   /** intro: vad den fela buzzen kostar vid facit (0 när laget inte har några poäng att förlora) */
   myWrongCost?: number;
   myWager?: number;
+  /** vinnarsteget: lagets egen plats, som ingen mer ser förrän prispallen */
+  myResult?: { place: number; score: number };
   /** lagets egna poäng på låten vid facit */
   myAward?: number;
   /** finalen: så mycket laget kan satsa */
@@ -334,12 +344,14 @@ function standings(s: GameState): Standings {
 function endingView(s: GameState, e: Ending): EndingView {
   const { teams } = standings(s);
   const row = (id: string) => teams.filter(t => t.id === id);
+  const round = s.quiz.rounds[s.roundIndex];
+  const answer = round?.type === 'final' ? round.items[0]?.questions?.[0]?.answer : undefined;
   return {
     stage: e.stage,
     ...(e.stage === 'place' ? { teams: row(e.placed[e.placed.length - 1]) } : {}),
     // De sista i bokstavsordning och utan poäng, så att ordningen inte avslöjar något.
     ...(e.stage === 'duel' ? { left: finalists(s) } : {}),
-    ...(e.stage === 'winner' ? { teams: teams.filter(t => t.place === 1), ...(e.song ? { song: true } : {}) } : {}),
+    ...(e.stage === 'winner' ? { teams: teams.filter(t => t.place === 1), ...(e.song ? { song: true } : {}), ...(answer ? { answer } : {}) } : {}),
   };
 }
 
@@ -453,6 +465,10 @@ export function publicView(s: GameState): PublicView {
       const no = s.questionNo ?? 0;
       v.questionNo = no + 1;
       v.questionCount = item.questions.length;
+      if (s.phase === 'playing' || s.phase === 'answering' || s.phase === 'revealed') {
+        v.song = { title: item.title, artist: item.artist, year: item.year };
+        if (s.songIntroUntil !== undefined) v.songIntroUntil = s.songIntroUntil;
+      }
       if (s.phase !== 'revealed') v.questions = v.questions.slice(no, no + 1);
       const q = item.questions[no];
       if (s.questionShown && s.phase !== 'revealed' && q) {
@@ -462,6 +478,7 @@ export function publicView(s: GameState): PublicView {
     }
   }
   if (type === 'film' && item?.image && (s.phase === 'playing' || s.phase === 'answering' || s.phase === 'revealed')) v.image = item.image;
+  if ((type === 'film' || type === 'lyrics') && s.phase === 'playing' && s.answersOpened) v.answerTexts = structuredClone(s.texts);
   if (type === 'lyrics' && item?.lineBefore && s.phase === 'answering') v.lineBefore = item.lineBefore;
   if (type === 'sack' && round) {
     const last = s.itemIndex >= round.items.length - 1;
@@ -500,7 +517,7 @@ export function publicView(s: GameState): PublicView {
     v.snippetSteps = [...round.settings.snippetSteps];
   }
   if (type === 'final' && s.phase === 'revealed') {
-    // Svar, insatser och domar visas lag för lag; facit först när alla är avslöjade.
+    // Svar, insatser och domar visas lag för lag; facit kommer med vinnaren (eller när alla är avslöjade, i äldre sparade rum).
     v.finalReveal = finalReveal(s);
     const nextId = s.finalWagerShown ? s.finalOrder?.[s.finalShown ?? 0] : undefined;
     if (nextId) {
@@ -577,12 +594,14 @@ export function teamView(s: GameState, teamId: string): TeamView {
   if (!me) throw new Error('Okänt lag');
   const myClue = s.clueGuesses?.[teamId];
   const finalHidden = s.quiz.rounds[s.roundIndex]?.type === 'final' && !(s.finalOrder ?? []).slice(0, s.finalShown ?? 0).includes(teamId);
+  const own = s.phase === 'finished' && s.ending?.stage === 'winner' ? standings(s).teams.find(t => t.id === teamId) : undefined;
   const award = s.phase !== 'revealed' || finalHidden ? undefined : s.lastAwards?.[teamId];
   return {
     ...publicView(s),
     ...(s.grinch?.teamId === teamId ? grinchInTheKnow(s) : {}),
     me: { ...me, score: scoresVisible(s) ? shownScore(s, teamId) : 0 },
     ...(award !== undefined ? { myAward: award } : {}),
+    ...(own ? { myResult: { place: own.place, score: own.score } } : {}),
     ...(s.quiz.rounds[s.roundIndex]?.final ? { myMaxWager: maxWager(s, me.score) } : {}),
     myAnswer: s.answers[teamId],
     myTexts: s.texts[teamId] && { ...s.texts[teamId] },

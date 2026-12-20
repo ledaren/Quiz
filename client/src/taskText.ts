@@ -7,9 +7,9 @@ export function taskText(v: V): string {
   switch (v.roundType) {
     case 'nearYear': return 'Vilket år kom den här inspelningen?';
     case 'intro': return 'Buzza och säg titeln!';
-    case 'questions': return 'Lyssna och välj rätt alternativ';
+    case 'questions': return 'Historien bakom låten';
     case 'lyrics': return 'Musiken stannar mitt i en rad';
-    case 'timeline': return 'Var på tidslinjen hör låten hemma?';
+    case 'timeline': return 'Var hör låten hemma?';
     case 'film': return v.questions?.[0]?.text ?? 'Vilken film?';
     case 'journey': return 'Vart är vi på väg?';
     case 'snippet': return 'Vilken låt är det?';

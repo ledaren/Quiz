@@ -81,6 +81,7 @@ export function resetItemState(s: GameState) {
   s.clueGuesses = {};
   s.questionNo = 0;
   s.questionShown = false;
+  delete s.songIntroUntil;
   delete s.grinchResult;
 }
 

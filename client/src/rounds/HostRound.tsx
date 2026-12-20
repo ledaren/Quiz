@@ -4,6 +4,7 @@ import { judgingOpen } from '../judging';
 import { hasWritten } from '../earlyClose';
 import { diffWords } from '../wordDiff';
 import { BUZZ_ANSWER_S, useBuzzClock } from '../buzzClock';
+import { guessLine, slotLabel, slotLetter } from '../timeline';
 import { SackHost } from './Sack';
 import { SnippetHost } from './Snippet';
 
@@ -102,12 +103,11 @@ export function HostJudge({ view, act }: { view: HostView; act: Act }) {
   if (t === 'timeline' && (view.phase === 'answering' || view.phase === 'revealed' || Object.keys(view.placements).length)) {
     return (
       <section className="panel">
-        <h2>Placeringar</h2>
+        <h2>Lagens luckor</h2>
         <ul className="judge-list">
           {view.teams.map(team => {
-            const tl = view.timelines[team.id] ?? [];
             const slot = view.placements[team.id];
-            const where = slot === undefined ? 'inte placerad' : slot === 0 ? `före ${tl[0]}` : slot === tl.length ? `efter ${tl[tl.length - 1]}` : `mellan ${tl[slot - 1]} och ${tl[slot]}`;
+            const where = slot === undefined ? 'inget svar' : `${slotLetter(slot)}: ${slotLabel(guessLine(view), slot)}`;
             return <li key={team.id}><span className="judge-team">{team.name}</span><span className="judge-answer">{where}</span></li>;
           })}
         </ul>

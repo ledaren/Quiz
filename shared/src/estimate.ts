@@ -80,7 +80,7 @@ export function estimateRound(r: RoundLike): RoundEstimate {
       break;
     case 'questions': {
       const bonus = num(s.fullHouseBonus, 1);
-      seconds = per(it => 45 + (it.questions?.length ?? 0) * (answer + 10));
+      seconds = per(it => 35 + (it.questions?.length ?? 0) * (answer + 10));
       maxPoints = r.items.reduce((t, it) => t + qPoints(r, it) + ((it.questions?.length ?? 0) >= 2 ? bonus : 0), 0);
       break;
     }

@@ -94,16 +94,42 @@ describe('Finalen', () => {
     expect(v.teams.find(t => t.id === 'b')!.score).toBe(0);
     expect(v.teams.find(t => t.id === 'a')!.score).toBe(5);
     expect(v.finalAnswer).toBeUndefined();
-    const all = run(s, showNext, showNext);
-    expect(publicView(all).finalReveal?.map(r => r.teamId)).toEqual(['b', 'c', 'a']);
-    expect(publicView(all).finalReveal?.[1]).toEqual({ teamId: 'c', correct: false, wager: 1, before: 2, after: 1 });
-    expect(publicView(all).finalAnswer).toBe('Ensam hemma');
-    expect(() => applyAction(all, showNext)).toThrow(GameError);
+    const two = run(s, showNext);
+    expect(publicView(two).finalReveal?.map(r => r.teamId)).toEqual(['b', 'c']);
+    expect(publicView(two).finalReveal?.[1]).toEqual({ teamId: 'c', correct: false, wager: 1, before: 2, after: 1 });
+    expect(() => applyAction(two, showNext)).toThrow(GameError);
+  });
+
+  it("keeps the last team's verdict, new score and the right answer secret until the winner is shown", () => {
+    const s = run(revealed(), showNext, showNext, { type: 'revealFinalTeam', only: 'wager' }, { type: 'revealFinalTeam', only: 'answer' });
+    for (const v of [publicView(s), teamView(s, 'a'), teamView(s, 'b')]) {
+      expect(v.finalWager).toEqual({ teamId: 'a', wager: 3, before: 5, answer: 'Ensam hemma' });
+      expect(v.finalReveal).toHaveLength(2);
+      expect(v.finalAnswer).toBeUndefined();
+      expect(v.reveal).toBeUndefined();
+      expect(v.teams.find(t => t.id === 'a')!.score).toBe(5);
+    }
+    expect(teamView(s, 'a').myAward).toBeUndefined();
+    const w = run(s, { type: 'next', song: true });
+    expect(w.phase).toBe('finished');
+    expect(publicView(w).ending).toMatchObject({ stage: 'winner', song: true, answer: 'Ensam hemma', teams: [{ id: 'a', score: 8 }] });
+    expect(teamView(w, 'b').myResult).toEqual({ place: 3, score: 0 });
+    expect(publicView(run(w, { type: 'undo', now: 0 })).finalWager).toEqual({ teamId: 'a', wager: 3, before: 5, answer: 'Ensam hemma' });
+    expect(publicView(run(w, { type: 'nextEnding' })).ending?.stage).toBe('podium');
+  });
+
+  it('a single team goes straight to the winner', () => {
+    let s = createGame('ABCD', validateQuiz({ id: 'q', title: 'Q', rounds: [finalRound()] }));
+    s = open(run(s, { type: 'join', teamId: 'a', name: 'Alfa', color: 'a' }, { type: 'startRound' }));
+    s = run(s, { type: 'reveal' }, { type: 'revealFinalTeam', only: 'answer' }, { type: 'next' });
+    expect(s.ending?.stage).toBe('winner');
   });
 
   it('goes to the final standings only when every team is revealed', () => {
     expect(() => applyAction(run(revealed(), showNext), { type: 'next' })).toThrow(/Avslöja alla lag först/);
-    expect(run(revealed(), showNext, showNext, showNext, { type: 'next' }).phase).toBe('finished');
+    // Sista lagets svar måste ha visats först.
+    expect(() => applyAction(run(revealed(), showNext, showNext), { type: 'next' })).toThrow(/Avslöja alla lag först/);
+    expect(run(revealed(), showNext, showNext, { type: 'revealFinalTeam', only: 'answer' }, { type: 'next' }).phase).toBe('finished');
   });
 
   it("keeps the host's team list in step with the TV until each team is revealed", () => {

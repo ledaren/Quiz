@@ -5,28 +5,27 @@ import type { HostActionIn, HostView } from '@julquiz/shared';
 export const QUESTION_HOLD_S = 5;
 
 /**
- * Värdens primärknapp i Låt + följdfrågor: en fråga i taget, svaret efter varje fråga, sist låtens facit.
+ * Värdens primärknapp i Låt + följdfrågor: en fråga i taget, svaret efter varje fråga. Sista svaret ger också poängen.
  * `autoIn`: sekunder tills nästa fråga öppnas av sig själv (knappen öppnar den direkt).
  */
 export function questionStep(v: HostView, autoIn?: number): { label: string; action: HostActionIn } {
   const no = v.questionNo ?? 1;
   const count = v.questionCount ?? 1;
   if (v.questionReveal) {
-    return no < count
-      ? { label: autoIn !== undefined ? `Nästa fråga om ${autoIn} s – tryck för direkt` : `Nästa fråga (${no + 1} av ${count})`, action: { type: 'nextQuestion' } }
-      : { label: 'Visa facit', action: { type: 'reveal' } };
+    return { label: autoIn !== undefined ? `Nästa fråga om ${autoIn} s – tryck för direkt` : `Nästa fråga (${no + 1} av ${count})`, action: { type: 'nextQuestion' } };
   }
   if (!v.answersOpened) return { label: `Öppna fråga ${no}`, action: { type: 'openAnswers' } };
-  return { label: `Visa svar (${v.answeredTeamIds.length} av ${v.teams.length} har svarat)`, action: { type: 'showAnswer' } };
+  return { label: `Visa svar${no === count ? ' och poäng' : ''} (${v.answeredTeamIds.length} av ${v.teams.length} har svarat)`, action: { type: 'showAnswer' } };
 }
 
-/** Finalens avslöjande i tre takter per lag: insatsen, svaret och sedan domen med de nya poängen. */
+/** Finalens avslöjande i tre takter per lag: insatsen, svaret och sedan domen med de nya poängen. Sista lagets dom kommer med vinnaren. */
 export function finalRevealStep(v: Pick<HostView, 'finalOrder' | 'finalShown' | 'finalWager' | 'teams'>): { label: string; action: HostActionIn } {
   const left = (v.finalOrder?.length ?? 0) - (v.finalShown ?? 0);
   const id = v.finalOrder?.[v.finalShown ?? 0];
   const name = v.teams.find(t => t.id === id)?.name ?? 'nästa lag';
   if (!v.finalWager) return { label: `Visa insatsen – ${name} (${left} kvar)`, action: { type: 'revealFinalTeam', only: 'wager' } };
   if (v.finalWager.answer === undefined) return { label: `Visa svaret – ${name}`, action: { type: 'revealFinalTeam', only: 'answer' } };
+  if (left === 1) return { label: 'Visa vinnaren', action: { type: 'next' } };
   return { label: `Visa rätt eller fel – ${name}`, action: { type: 'revealFinalTeam' } };
 }
 

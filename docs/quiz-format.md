@@ -46,13 +46,15 @@ Varje låt har `questions` med rätt svar och exakt tre felaktiga alternativ:
 
 `id` och `points` är frivilliga; `points` är 2 om inget anges. De fyra alternativen måste vara olika. De blandas i en fast ordning (samma i mobilen, på TV:n och hos dig, även efter omladdning) och visas som fyra färgknappar med ▲ ◆ ● ■. Svaren rättas automatiskt: rätt alternativ ger frågans poäng, inget dömande behövs.
 
+Frågorna handlar om historien bakom låten. Låten är därför känd från början: titel, artist och år står stort på TV:n i 4 sekunder och ligger sedan kvar som en skylt överst. Svaret på en fråga får alltså inte stå i titeln, artisten eller årtalet.
+
 Frågorna visas en i taget medan låten spelar vidare:
-1. Första frågan öppnas när låten börjar spela (`openOnPlay`, standard på; annars trycker du **Öppna fråga 1**). Frågan visas på TV:n och i mobilerna. Svarstid 20 s. Medan en fråga är öppen sänks musiken till 60 % så att lagen kan läsa och prata; vid svaret går den upp igen (enheter som inte låter Spotify ändra volymen spelar på som vanligt).
+1. Första frågan öppnas av sig själv efter presentationen (`openOnPlay`, standard på; annars står låten kvar tills du trycker **Öppna fråga 1**). Frågan visas på TV:n och i mobilerna. Svarstid 20 s. Medan en fråga är öppen sänks musiken till 60 % så att lagen kan läsa och prata; vid svaret går den upp igen (enheter som inte låter Spotify ändra volymen spelar på som vanligt).
 2. Lagets svar låses vid första trycket. När alla anslutna lag har svarat stängs frågan direkt.
 3. **Visa svar.** TV:n visar rätt alternativ och vilka lag som valde vad. Mobilen visar Rätt eller Fel.
-4. **Nästa fråga** öppnar nästa fråga direkt. Efter sista frågan visar **Visa facit** låtens titel, en sammanfattning av frågorna och poängen.
+4. **Nästa fråga** öppnar nästa fråga direkt. Efter sista frågan finns inget extra steg: **Visa svar och poäng** visar svaret, ✓ eller ✗ för varje fråga och poängen i samma bild.
 
-Poängen räknas vid låtens facit. Ett lag som har alla frågor rätt på en låt med minst två frågor får dessutom `fullHouseBonus` (1 p, 0 = av), och TV:n visar "Fullt hus". Jokern dubblar även bonusen.
+Poängen räknas när sista svaret visas. Ett lag som har alla frågor rätt på en låt med minst två frågor får dessutom `fullHouseBonus` (1 p, 0 = av), och TV:n visar "Fullt hus". Jokern dubblar även bonusen.
 
 ### `lyrics` – Fortsätt texten
 En fråga med fritt svar: `"questions": [{ "answer": "på jordens mörka rund", "wrong": "i stugan varm och god" }]` (frågetexten blir "Hur fortsätter texten?" om du inte anger `text`; `wrong` är alternativet som visas vid 50/50). `pauseMs` krävs: positionen i låten där musiken stannar, efter `startMs`. Frågan ger 4 p om inget annat anges (halvrätt ger hälften). Svarstid 40 s.
@@ -69,9 +71,9 @@ Svaren rättas automatiskt mot filmens namn (`title`) och titlarna i `accept` (t
 Medan bilden visas spelar quizets bakgrundsmusik (`backgroundMusic`) på sänkt volym, så att lagen kan diskutera utan att grannlaget hör. Har filmen en egen låt (`spotifyUri`, `startMs`, `song` som etikett i editorn) spelas den i stället, också sänkt. Musiken tystnar vid facit. Utan spellista och låt är det tyst.
 
 ### `timeline` – Tidslinje
-Minst 2 låtar. Den första är startkortet och dess år visas för alla. Varje följande låt placerar alla lag samtidigt på sin tidslinje, medan låten spelar: lagen kan välja plats när låten börjar (stängs av med `openOnPlay: false`, då trycker du **Öppna för svar**). Svarstid 45 s. Rätt placering ger kortet och `cardPoints` (3).
+Minst 2 låtar. Den första är startkortet och dess år visas för alla. Alla lag delar en tidslinje, en ljusslinga med årtal på TV:n. För varje följande låt väljer alla lag samtidigt en lucka (A, B, C …) på slingan: lagen kan välja när låten börjar (stängs av med `openOnPlay: false`, då trycker du **Öppna för svar**). Svarstid 45 s. Rätt lucka ger `cardPoints` (3).
 
-Vid facit glider det vunna kortet in på sin plats på TV:n och i mobilen. Hos lag som placerade fel ligger kortet överstruket där de lade det, så att alla ser hur nära de var.
+Under trumvirveln visar TV:n lagens figurer under luckorna de valde. Vid facit tänds låtens årtal på sin plats, och poängen kommer under figurerna. Årtalet läggs till för alla, även när ingen hade rätt. Nio låtar (startkortet och åtta till) är det mesta som syns bra på TV:n.
 
 ### `journey` – Vart är vi på väg?
 1–8 resmål. Varje resmål har `title` (svaret) och `steps`: 2–5 steg, det svåraste först. Varje steg har en ledtråd `clue` (högst 160 tecken) och kan ha en egen låt (`spotifyUri`, `startMs`) som spelas när steget visas. `song` är låtens namn och används bara som etikett i editorn – spelarna ser det aldrig. Ett steg kan också ha en bild (`image`, samma format som i Gissa filmen: `/media/…` eller en inbäddad data-URL) som visas på TV:n bredvid ledtråden. På TV:n kör en bil längs en påhittad karta: ett stopp per ledtråd med stegets poäng på skylten, och in i målet vid facit.
@@ -144,7 +146,7 @@ En Spotify-spellista som spelas blandat på sänkt volym (cirka 65 %) i pausen o
 - Fortsätt texten, Gissa filmen och finalen: svaren sparas medan lagen skriver, så där räknas bara knappen **Vi är klara!** i mobilen. När alla är klara blir det 5 sekunder kvar. Ett lag som ändrar sitt svar efteråt är inte klart längre.
 
 När svaren stängs (tiden ute, alla har svarat eller quizmastern stänger) går spelet vidare av sig självt:
-- Flerval: svaret och vilka lag som valde vad visas direkt. Quizmastern trycker sedan Nästa fråga eller Visa facit.
+- Flerval: svaret och vilka lag som valde vad visas direkt. Nästa fråga öppnas sedan av sig själv; efter sista frågan visas också poängen.
 - Tomtesäcken: facit direkt; lagen väljer sedan Stanna eller Fortsätt.
 - Närmast året och Tidslinjen: trumvirvel och facit direkt, med poängen utdelade. Ångra tar tillbaka facit.
 - Fritext och finalen: TV:n visar "Svaren är inne – quizmastern rättar" och quizmasterns knapp blir Visa facit (eller Avslöja i finalen). Svaren öppnas aldrig igen av misstag.
@@ -155,7 +157,7 @@ Vid facit visar TV:n varje lags poäng på låten som "+N" (🃏 med joker). Tot
 `"pauseBefore": true` på en runda ger en paus innan rundan börjar: när quizmastern trycker **Nästa runda** visar TV:n ställningen direkt, med bakgrundsmusik om quizet har en spellista. Gäller inte första rundan (då finns ingen ställning). I editorn är det rutan **Paus före rundan**. Quizmastern kan fortfarande ta en extra paus med **Paus – visa ställningen**, och **Ångra** tar bort en paus som kom för tidigt.
 
 ## Grinchen
-I varje paus väljs en Grinch, som gäller fram till nästa paus. **Första gången** blir laget som ligger sist Grinchen, öppet för alla (vid delad sistaplats laget som kommer först i namnordning). **Från andra pausen** är Grinchen **hemlig**: den väljs bland lagen i nedre halvan (de ⌈n/2⌉ lag som har minst poäng), och bara laget självt och quizmastern vet vem det är. Valet räknas fram ur spelläget, så samma läge ger samma Grinch (och Ångra ändrar den inte). Är nedre halvan bara ett lag (två lag spelar) är Grinchen öppen som första gången. Det blir ingen Grinch om alla har lika många poäng, om bara ett lag spelar eller inför finalen – efter första Grinchen säger TV:n då varför (”Grinchen sover” eller ”har gått hem”).
+I varje paus väljs en Grinch, som gäller fram till nästa paus. **Första gången** blir laget som ligger sist Grinchen, öppet för alla (vid delad sistaplats laget som kommer först i namnordning). **Från andra pausen** är Grinchen **hemlig**: den väljs bland lagen i nedre halvan, men alltid bland minst tre lag och aldrig ledaren (med fyra lag: alla utom ledaren), och bara laget självt och quizmastern vet vem det är. Valet räknas fram ur spelläget, så samma läge ger samma Grinch (och Ångra ändrar den inte). Med tre lag eller färre räcker det inte till en hemlighet, så då är Grinchen öppen som första gången. Det blir ingen Grinch om alla har lika många poäng, om bara ett lag spelar eller inför finalen – efter första Grinchen säger TV:n då varför (”Grinchen sover” eller ”har gått hem”).
 
 - **Förebud** – innan Grinchen har visat sig första gången händer det små saker på TV:n en stund efter facit, allt tydligare: vid andra facit fladdrar julslingan och rummet, vid tredje öppnas ett par gula ögon i ett hörn, och från femte facit (varannan gång) plockar en lurvig grön hand en lampa ur julslingan – högst fyra, och de kommer inte tillbaka. Ett svagt surr och ett tyst fniss hörs. Inga förebud i finalen, med bara ett lag eller med `prefers-reduced-motion`.
 - **Entrén** – när ställningen är klar trycker quizmastern **Släpp in Grinchen 😈**.

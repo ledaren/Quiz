@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { PublicView, TeamView } from '@julquiz/shared';
 import { pointsLabel } from '../taskText';
+import { useBefore } from '../shared-ui';
 
 /** Flervalets fyra symboler, i alternativens ordning. */
 export const CHOICE_SYMBOLS = ['▲', '◆', '●', '■'] as const;
@@ -12,6 +13,31 @@ type Act = (action: Record<string, unknown>) => Promise<unknown>;
 export const questionOf = (v: PublicView) => ((v.questionCount ?? 1) > 1 ? `Fråga ${v.questionNo} av ${v.questionCount}` : '');
 
 export const symbolFor = (q: Q, choice: string) => CHOICE_SYMBOLS[(q.choices ?? []).indexOf(choice)] ?? '';
+
+/**
+ * Presenteras låten just nu? Då visas bara låten, på TV:n och i mobilen, och frågan först efteråt.
+ * Öppnar quizmastern frågorna själv står låten kvar tills första frågan kommer.
+ */
+export function useSongIntro(v: PublicView | undefined): boolean {
+  const before = useBefore(v?.songIntroUntil);
+  if (!v?.song) return false;
+  return (v.phase === 'playing' && !v.answersOpened && !v.questionReveal) || (v.phase === 'answering' && before);
+}
+
+/** Mobilen: låten som frågorna handlar om, stort medan den presenteras och sedan som en rad. */
+export function SongPhone({ view, big }: { view: PublicView; big?: boolean }) {
+  const s = view.song;
+  if (!s) return null;
+  if (!big) return <p className="song-line">♪ <strong>{s.title}</strong> {s.artist}, {s.year}</p>;
+  return (
+    <section className="wait">
+      <p className="muted">Ni hör</p>
+      <h2>{s.title}</h2>
+      <p>{s.artist}, {s.year}</p>
+      <p className="muted">Strax kommer en fråga om låten.</p>
+    </section>
+  );
+}
 
 /** Mobilen: aktuell fråga med fyra stora färgknappar. Första trycket låser svaret. */
 export function ChoiceAnswers({ view, act }: { view: TeamView; act: Act }) {
@@ -68,7 +94,7 @@ export function ChoiceResult({ view }: { view: TeamView }) {
       {right && <p className="right-burst" aria-hidden>Rätt!</p>}
       {!right && <p className={`wrong-note${mine === undefined ? ' wrong-none' : ''}`}>{mine === undefined ? 'Inget svar' : 'Fel'}</p>}
       {!right && <p>Rätt svar: <strong>{symbolFor(q, r.answer)} {r.answer}</strong></p>}
-      <p className="muted">{(view.questionNo ?? 1) < (view.questionCount ?? 1) ? 'Nästa fråga kommer strax.' : 'Poängen räknas vid facit.'}</p>
+      <p className="muted">Nästa fråga kommer strax.</p>
     </section>
   );
 }

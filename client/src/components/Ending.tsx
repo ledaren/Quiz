@@ -45,7 +45,7 @@ function Duel({ view, left }: { view: PublicView; left: string[] }) {
 }
 
 /** Vinnaren i strålkastaren, eller alla vinnare vid delad seger. Står kvar tills quizmastern visar pallen. */
-function Winner({ winners, song }: { winners: StandingRow[]; song: boolean }) {
+function Winner({ winners, song, answer }: { winners: StandingRow[]; song: boolean; answer?: string }) {
   const names = winnersText(winners);
   const shared = winners.length > 1;
   return (
@@ -55,6 +55,7 @@ function Winner({ winners, song }: { winners: StandingRow[]; song: boolean }) {
       <p className="ending-name" style={{ fontSize: u(fitText(names, 10, 88, shared ? 3 : 2, DISPLAY, 2.4)) }}>{names}</p>
       {!shared && winners[0].motto && <p className="ending-motto">”{winners[0].motto}”</p>}
       <p className="ending-score">{fmtPts(winners[0].score, false)} poäng</p>
+      {answer && <p className="ending-answer">Rätt svar i finalen: <strong>{answer}</strong></p>}
       {song && <p className="ending-song">♪ We Are the Champions – Queen</p>}
       <Confetti count={110} />
     </div>
@@ -66,6 +67,6 @@ export function EndingScreen({ view }: { view: PublicView }) {
   const e = view.ending;
   if (e?.stage === 'place' && e.teams?.[0]) return <Placed key={e.teams[0].id} view={view} row={e.teams[0]} />;
   if (e?.stage === 'duel') return <Duel view={view} left={e.left ?? []} />;
-  if (e?.stage === 'winner' && e.teams?.length) return <Winner winners={e.teams} song={!!e.song} />;
+  if (e?.stage === 'winner' && e.teams?.length) return <Winner winners={e.teams} song={!!e.song} answer={e.answer} />;
   return null;
 }

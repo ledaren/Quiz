@@ -75,7 +75,7 @@ export function roundSay(r: Round): string {
       + ' Men buzzar ni fel får ni vänta ut låten.';
     case 'questions': {
       const full = s.fullHouseBonus > 0 && r.items.some(i => (i.questions?.length ?? 0) >= 2);
-      return `Nu spelar en låt, och frågorna om den dyker upp i mobilen en i taget. Välj ett av fyra svar.${full ? ' Alla rätt på en låt ger bonus.' : ''}`;
+      return `Historien bakom låten! Ni får se vilken låt som spelas, och sedan kommer frågor om den i mobilen, en i taget. Välj ett av fyra svar.${full ? ' Alla rätt på en låt ger bonus.' : ''}`;
     }
     case 'lyrics': return 'Sjung med! Musiken tystnar mitt i en rad – skriv hur den fortsätter. Halvrätt ger halva poängen.';
     case 'film': return 'Titta på TV:n – vilken film är bilden från? Skriv i mobilen, och viska, så att grannlaget inte hör!';
@@ -87,8 +87,8 @@ export function roundSay(r: Round): string {
       return `Ni hör ${secs} av en låt. Vet ni – skriv titeln direkt för ${pts(cluePointsAt(s.snippetPoints, 0))}. `
         + 'Annars väntar ni på längre klipp, men då blir det färre poäng. En gissning per låt!';
     }
-    case 'timeline': return 'Tidslinjen! Alla börjar med ett år. För varje låt trycker ni var den hör hemma – före, mellan eller efter åren ni har. '
-      + `Rätt plats ger ${pts(s.cardPoints)}, och året läggs till.`;
+    case 'timeline': return 'Tidslinjen! Alla lag delar en ljusslinga med årtal. För varje låt väljer ni luckan där den hör hemma – före, mellan eller efter lamporna. '
+      + `Rätt plats ger ${pts(s.cardPoints)}. Sedan tänds låtens årtal på slingan.`;
     case 'journey': {
       const n = Math.max(...r.items.map(i => i.steps?.length ?? 0), 1);
       const ledtradar = n === 1 ? 'En ledtråd' : `${word(n)[0].toUpperCase()}${word(n).slice(1)} ledtrådar, svåraste först`;

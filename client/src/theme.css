@@ -218,8 +218,6 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .buzz:disabled { background: var(--spruce-3); box-shadow: none; font-size: 1.5rem; color: var(--muted); cursor: default; }
 
 /* Tidslinje */
-.timeline { list-style: none; padding: 0; margin: .5rem 0; display: grid; gap: .35rem; }
-.card-year { font: 1.5rem var(--display); color: var(--spruce); background: var(--snow); border-radius: 10px; padding: .4rem .8rem; text-align: center; box-shadow: 0 3px 0 var(--saffron); }
 .slot-btn { width: 100%; min-height: 3rem; padding: .45rem; border-radius: 10px; border: 2px dashed rgba(255,253,247,.4); background: transparent; color: var(--snow); font: 600 .9375rem var(--body); cursor: pointer; }
 .slot-btn.picked { border-style: solid; border-color: var(--saffron); background: rgba(242,178,51,.18); color: var(--saffron); font-weight: 800; }
 
@@ -255,10 +253,6 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .screen-qa { margin-top: 1.5vw; }
 .screen-q { font-size: 1.25em; }
 .screen-q strong { color: var(--saffron); }
-.screen-timelines { display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 20rem)); gap: 1.2vw; justify-content: center; align-items: start; margin-top: 1vw; }
-.screen-timeline { min-width: 0; padding: .6em; border-radius: 12px; background: var(--spruce-2); border-top: .4em solid var(--team); }
-.screen-timeline .name { font-weight: 800; margin: 0 0 .3em; line-height: 1.2; text-wrap: balance; overflow-wrap: anywhere; }
-.screen-timeline .card-year { font-size: 1.25em; }
 
 /* ---------- Fas 3: power-ups och final ---------- */
 .powerups { margin: .75rem 0; }
@@ -514,6 +508,8 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .ending-name { font-family: var(--display); line-height: 1.1; max-width: 92vw; text-wrap: balance; text-shadow: 0 .05em 0 rgba(0,0,0,.45), 0 0 .25em rgba(0,0,0,.6); animation: ending-name .9s cubic-bezier(.2,.8,.3,1.3) .25s both; }
 .ending-score { font: calc(3.2 * var(--u))/1.2 var(--display); color: var(--saffron); text-shadow: 0 .06em .2em rgba(0,0,0,.6); animation: pop .5s ease-out .9s both; }
 .ending-motto { font-size: calc(2.2 * var(--u)); font-weight: 600; font-style: italic; text-shadow: 0 2px 12px rgba(0,0,0,.6); }
+.ending-answer { font-size: calc(2.2 * var(--u)); text-shadow: 0 2px 12px rgba(0,0,0,.6); animation: pop .5s ease-out 1.6s both; }
+.ending-answer strong { color: var(--saffron); }
 .ending-song { font-size: calc(1.9 * var(--u)); font-weight: 700; text-shadow: 0 2px 12px rgba(0,0,0,.6); }
 .ending-title { font: calc(5 * var(--u))/1.15 var(--display); }
 .ending-left { list-style: none; margin: calc(2 * var(--u)) 0 0; padding: 0; display: flex; justify-content: center; gap: 2vw; width: 92vw; }
@@ -812,11 +808,6 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .screen .chip-on.chip-brake::before { content: '🛑 '; }
 @keyframes brake-in { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes brake-jolt { 30% { translate: .4em 0; } 60% { translate: -.25em 0; } }
-.card-year.card-fresh { background: var(--saffron); box-shadow: 0 3px 0 var(--snow); animation: card-in .7s cubic-bezier(.2, 1.4, .4, 1) both; }
-.card-year.card-miss { background: transparent; color: #FFB3AA; box-shadow: none; border: 2px dashed #FFB3AA; animation: card-shake .5s .2s both; }
-.card-year.card-miss s { text-decoration-thickness: .12em; }
-@keyframes card-in { from { transform: translateX(-120%) rotate(-8deg); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes card-shake { 25% { transform: translateX(-.3em); } 75% { transform: translateX(.3em); } }
 /* Facit får plats under studioskylten även på 720p */
 .year-flip span { font-size: clamp(4rem, 10vw, 11rem); }
 .scoring-line { text-align: center; font-size: .875rem; margin-top: .5rem; }
@@ -839,9 +830,7 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .wager-quick .verdict { border: 2px solid var(--spruce-3); border-radius: 10px; padding: .55rem .25rem; }
 .wager-quick .verdict.on { background: var(--saffron); color: var(--stage); border-color: var(--saffron); font-weight: 800; }
 .task-phone { font: 1.35rem/1.2 var(--display); color: var(--snow); margin: .25rem 0 .75rem; }
-.phone-questions { text-align: left; display: grid; gap: .35rem; padding: 0; list-style: none; margin: 0 0 1rem; }
-.phone-questions li { padding: .5rem .75rem; border-radius: 10px; background: rgba(11, 2, 4, .5); font-weight: 600; }
-.phone-questions small, .q-pts-phone { color: var(--saffron); font-weight: 800; white-space: nowrap; }
+.q-pts-phone { color: var(--saffron); font-weight: 800; white-space: nowrap; }
 .facit-title { font: 2rem/1.15 var(--display); color: var(--saffron); margin: 0 0 .25rem; text-wrap: balance; }
 .rule-points-phone { margin-top: .75rem; }
 .rule-points-phone li { font-size: .9375rem; }
@@ -967,6 +956,7 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .final-verdict b { font-weight: 400; color: var(--snow); }
 .final-right { color: var(--saffron); }
 .final-wrong { color: #FF9AA2; }
+.final-decides { color: var(--saffron); }
 .final-facit { font-size: calc(2.2 * var(--u)); }
 .final-facit strong { color: var(--saffron); }
 .final-reveal .final-board { gap: calc(1 * var(--u)); }
@@ -1644,6 +1634,15 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 /* Rättningen i Fortsätt texten: ord som skiljer sig från facit. */
 .word-off { background: color-mix(in srgb, var(--saffron) 35%, transparent); color: var(--snow); border-radius: 4px; padding: 0 .15em; text-decoration: underline wavy var(--saffron); }
 
+/* Låt + följdfrågor: låten presenteras stort och ligger sedan kvar som en skylt överst. */
+.song-intro h1 { margin: 0; font-family: var(--display); font-weight: 400; line-height: 1.05; color: var(--saffron); text-wrap: balance; text-shadow: 0 0 .35em var(--gold-glow); animation: pop .5s ease-out both; }
+.song-intro-artist { margin: .3em 0 .8em; font-size: calc(var(--u) * 3.6); font-weight: 600; color: var(--snow); }
+.song-sign { justify-self: center; width: fit-content; max-width: 100%; box-sizing: border-box; margin: 0 auto calc(var(--u) * .9); padding: .3em 1.1em; border: 2px solid var(--saffron); border-radius: 99px; background: #0006; font-size: calc(var(--u) * 1.9); font-weight: 600; line-height: 1.25; color: #e6dcd8; text-wrap: balance; }
+.song-sign b { color: var(--snow); margin-right: .35em; }
+.song-sign span { color: var(--saffron); }
+.rb-tight .song-sign { margin-bottom: calc(var(--u) * .4); font-size: calc(var(--u) * 1.6); }
+.song-line { margin: 0 0 .5rem; font-size: .95rem; color: var(--muted, inherit); }
+
 /* Resultattavlan: TV:ns facit i alla rundor. --u är en hundradel av skärmens bredd i 16:9, och mindre om höjden är trängst. */
 .screen { --u: min(1vw, 1.78vh); }
 .rb-scene { width: 94vw; }
@@ -1665,7 +1664,12 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .rb-pill { min-width: calc(var(--u) * 9); padding: .25em .6em; border-radius: 99px; font: 400 calc(var(--u) * 2.6)/1.15 var(--display); text-align: center; white-space: nowrap; background: var(--saffron); color: #0E3A2C; animation: pts-up .5s ease-out both; }
 .rb-wrong .rb-pill, .rb-none .rb-pill { background: #ffffff1c; color: #d9c8c6; }
 .rb-pill s { opacity: .6; text-decoration-thickness: .12em; }
-/* Bredvid en bild eller ledtrådar: namnet ovanför svaret i stället för framför. */
+.rb-pill-wait { visibility: hidden; }
+/* Film och låttext: lagens svar står redan där när facit kommer. Domen, bockarna och pillret kommer efter --d. */
+.rb-late .rb-row { animation: rb-dom .35s ease-out both; }
+.rb-late .rb-answer, .rb-late .rb-part { font-weight: 800; animation: rb-ton .35s ease-out var(--d) both; }
+.rb-late .rb-part b, .rb-late .rb-sub { animation: rb-syns .35s ease-out var(--d) both; }
+/* Bredvid en bild: namnet ovanför svaret i stället för framför. */
 .rb-cols { display: grid; grid-template-columns: minmax(0, 36fr) minmax(0, 58fr); gap: calc(var(--u) * 2); align-items: center; margin-top: 1.5vh; }
 .rb-cols .rb { margin: 0; }
 .rb-narrow .rb-row { grid-template-columns: auto minmax(0, 1fr) auto; }
@@ -1675,9 +1679,7 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .rb-narrow .rb-pill { grid-area: 1 / 3 / 3 / 4; }
 .rb-aside .monitor { max-width: 100%; box-sizing: border-box; }
 .rb-aside .film-still-small { max-width: 100%; max-height: 48vh; margin: 0; }
-.rb-clues { margin: 0; padding: 0; list-style: none; display: grid; gap: 1vh; text-align: left; font-size: calc(var(--u) * 1.7); line-height: 1.25; }
-.rb-clues li { display: flex; align-items: center; gap: .6em; padding: .4em .7em; border-radius: .5em; background: #ffffff12; }
-.rb-clues img { height: 2.4em; border-radius: .25em; }
+.rb-last-clue { font-size: 1.25em; color: var(--snow); }
 .rb-scene .journey-map { max-height: 13vh; margin: .5vh auto 0; }
 .rb-qa { margin: .8vh 0 0; padding: 0; list-style: none; font-size: calc(var(--u) * 1.9); font-weight: 600; line-height: 1.3; }
 .rb-qa strong { color: var(--saffron); }
@@ -1697,8 +1699,6 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .rb-tight .yl-track { margin: .4em 3em; }
 .rb-tight .year-flip span { font-size: calc(var(--u) * 4); }
 .rb-scene .sack-ask { margin: .2em 0 0; font-size: calc(var(--u) * 1.9); }
-.rb-row .timeline { display: flex; margin: 0; gap: .35em; }
-.rb-row .card-year { font-size: 1em; padding: .3em .35em; white-space: nowrap; }
 /* Grinchens rad ligger lågt i lagets egen rad, så att fem lag ryms även då. */
 .rb-loot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: .5em; margin-top: .2vh; font-size: calc(var(--u) * 1.8); font-weight: 800; line-height: 1.15; color: #C8E88A; animation: grinch-in .5s ease-out .35s both; }
 .rb-loot .grinch-figure { height: calc(var(--u) * 2.8); width: auto; flex: none; }
@@ -1709,8 +1709,11 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .rb .rb-pill-loot { background: #A6D65A; color: #14230a; box-shadow: 0 0 calc(var(--u) * 1.6) rgba(166, 214, 90, .55); }
 .rb .rb-pill-struck { background: #4a1219; color: var(--snow); }
 .rb-narrow .rb-loot { grid-row: 3; font-size: calc(var(--u) * 1.5); }
+@keyframes rb-dom { from { background: #ffffff12; } }
+@keyframes rb-ton { from { color: var(--snow); } }
+@keyframes rb-syns { from { opacity: 0; } }
 @keyframes rb-in { from { transform: translateX(-2vw); opacity: 0; } to { transform: none; opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .rb-facit, .rb-row, .rb-pill, .rb-loot, .rb-loot .grinch-heart { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .rb-facit, .rb-row, .rb-late .rb-answer, .rb-late .rb-part, .rb-late .rb-part b, .rb-late .rb-sub, .rb-late .rb-row, .rb-pill, .rb-loot, .rb-loot .grinch-heart { animation: none; } }
 
 /* Lagpresentationen på TV:n: galan. Bara transform och opacity rör sig, och inga filter: TV:n ska orka.
    Lagfärgen läggs under mörka toningar i stället för color-mix, så att scenen har färg även i en gammal TV-webbläsare. */
@@ -1926,3 +1929,39 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .our-turn { padding: 1.5rem 1rem; border-radius: 18px; border: 4px solid var(--team); background: linear-gradient(rgba(18, 6, 10, .6), rgba(18, 6, 10, .75)), var(--team); animation: pop .5s cubic-bezier(.2, 1.4, .4, 1) both; }
 .our-turn-motto { font: 1.6rem/1.2 var(--display); text-transform: uppercase; overflow-wrap: break-word; }
 @media (prefers-reduced-motion: reduce) { .our-turn { animation: none; } }
+
+/* Tidslinjen: en ljusslinga med årtal som alla lag delar */
+.slots { list-style: none; padding: 0; margin: .5rem 0 0; display: grid; gap: .4rem; }
+.slots .slot-btn { display: flex; align-items: center; gap: .8rem; padding: .45rem .9rem; border-style: solid; text-align: left; font-size: 1.15rem; }
+.slots .slot-btn b { color: var(--saffron); font: 800 1.4rem var(--body); min-width: 1.1em; }
+.slots-now { margin: 0; font: 1.25rem/1.5 var(--display); color: var(--snow); }
+.lamp-scene { width: 94vw; }
+.lamps { --lu: calc(var(--u) * var(--k)); position: relative; display: grid; align-items: center; justify-content: center; margin: calc(var(--u) * 1) 0; }
+.lamps-wire { position: absolute; left: 0; right: 0; top: calc(var(--lu) * 3.2); height: calc(var(--u) * .5); margin-top: calc(var(--u) * -.25); border-radius: 9px; background: #3FA46A; }
+.lamp, .lamp-slot { position: relative; grid-row: 1; }
+.lamp-slot { display: grid; place-items: center; height: calc(var(--lu) * 6.4); }
+.lamp { display: grid; place-items: center; margin: 0 calc(var(--lu) * .35); height: calc(var(--lu) * 5.4); border-radius: calc(var(--lu) * 1.3); background: var(--bulb); color: #1a0609; font: 400 calc(var(--lu) * 2.25)/1 var(--display); box-shadow: 0 0 calc(var(--u) * 1.8) color-mix(in srgb, var(--bulb) 55%, transparent); }
+.lamp-gap { display: grid; place-items: center; width: calc(var(--lu) * 4); height: calc(var(--lu) * 4); border-radius: 50%; border: calc(var(--u) * .25) dashed var(--saffron); background: var(--stage); color: var(--snow); font: 800 calc(var(--lu) * 2.3)/1 var(--body); } /* brödtexten: C och G är för lika i rubriktypsnittet */
+.lamp-new { --bulb: #fff6e8; width: calc(var(--lu) * 9.6); margin: 0; box-sizing: border-box; border: calc(var(--u) * .4) solid var(--saffron); box-shadow: 0 0 calc(var(--u) * 4) #f2b233cc; animation: lamp-in .8s cubic-bezier(.3, 1.3, .5, 1) .4s both; }
+@keyframes lamp-in { from { opacity: 0; transform: translateY(calc(var(--u) * -12)) scale(1.5); } }
+.lamp-under { grid-row: 2; align-self: start; justify-self: center; width: 0; display: flex; justify-content: center; margin-top: calc(var(--u) * 1); }
+.lamp-under-first { justify-self: start; justify-content: flex-start; }
+.lamp-under-last { justify-self: end; justify-content: flex-end; }
+.lamp-teams { list-style: none; margin: 0; padding: 0; display: grid; gap: calc(var(--u) * .8); flex: none; }
+/* Samma höjd i alla tre bilderna, så att slingan står still när scenen byts. */
+.lamp-head { display: flex; flex-direction: column; justify-content: center; align-items: center; height: calc(var(--u) * 12.5); }
+.lamp-head .task-small { margin: 0 0 .25em; }
+.lamp-head .task-hint { margin: 0; font-size: calc(var(--u) * 2); }
+.lamp-head .equalizer { height: calc(var(--u) * 3.4) !important; margin: calc(var(--u) * 1) 0 0 !important; }
+.lamp-below { min-height: calc(var(--u) * 28); }
+.lamp-team { display: grid; justify-items: center; gap: calc(var(--u) * .3); animation: pop .4s ease-out both; }
+.lamp-team .dot { width: calc(var(--u) * 4.8); height: calc(var(--u) * 4.8); margin: 0; border-radius: calc(var(--u) * 1.2); display: grid; place-items: center; font-size: calc(var(--u) * 2.9); box-shadow: none; }
+.lamp-team.rb-right { background: none; }
+.lamp-team .rb-pill { min-width: calc(var(--u) * 4.8); box-sizing: border-box; padding: .15em .5em; font-size: calc(var(--u) * 1.9); }
+.lamp-team .rb-pill-loot { background: #A6D65A; color: #14230a; }
+.lamp-team .rb-pill-struck { background: #4a1219; color: var(--snow); }
+.lamp-none { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 1.5); margin-top: calc(var(--u) * 1.5); font-size: calc(var(--u) * 2); color: #c9b6b4; }
+.lamp-none .lamp-teams { grid-auto-flow: column; }
+.lamp-year { margin: 0; font: 400 calc(var(--u) * 7.4)/1.05 var(--display); color: var(--saffron); text-shadow: 0 0 .35em var(--gold-glow); animation: pop .5s ease-out both; }
+.lamp-song { margin: 0; font-size: calc(var(--u) * 2.6); font-weight: 700; text-wrap: balance; }
+@media (prefers-reduced-motion: reduce) { .lamp-new, .lamp-team, .lamp-year, .lamp-team .rb-pill { animation: none; } }
