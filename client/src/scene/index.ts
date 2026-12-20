@@ -1,0 +1,6 @@
+import type { ComponentType } from 'react';
+import type { PublicView } from '@julquiz/shared';
+import type { SceneProps } from './parts';
+
+/** Rundor som har en egen plats på TV:n. En runda som inte finns här ritas i Stage som tidigare. */
+export const SCENES: Partial<Record<NonNullable<PublicView['roundType']>, ComponentType<SceneProps>>> = {};

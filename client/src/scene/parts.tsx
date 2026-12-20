@@ -1,0 +1,100 @@
+import { createContext, useContext, type CSSProperties, type ReactNode } from 'react';
+import type { PublicView } from '@julquiz/shared';
+import { colorHex } from '../shared-ui';
+import { MascotFigure } from '../mascots/MascotFigure';
+import { fitText, type ResultRow } from '../resultRows';
+import { LootLine, ResultPill } from '../rounds/ResultBoard';
+import { boardDelay } from '../rounds/GrinchHeist';
+import type { At } from './motion';
+import { teamGap } from './place';
+
+export type Tone = 'ok' | 'wrong' | 'wait' | 'neutral';
+export type Mark = '✓' | '✗' | '½';
+export interface SceneProps { view: PublicView; hold?: boolean }
+
+export const u = (n: number) => `calc(var(--u) * ${Number(n.toFixed(3))})`;
+
+/** Hur brett ett lagnamn får vara: det ska aldrig nå grannens. */
+const NameWidth = createContext(18);
+
+/** Rundans plats: ett eget lager över hela TV:n, 100 × 56,25 u mot nederkanten. Det krymps aldrig. */
+export function SceneLayer({ view, children }: { view: PublicView; children: ReactNode }) {
+  return (
+    <div className={`rum rum-${view.roundType}`}>
+      <NameWidth.Provider value={teamGap(view.teams.length) - 1}>{children}</NameWidth.Provider>
+    </div>
+  );
+}
+
+/** Pratbubblan ovanför ett lag. */
+export function Bubble({ tone, mark, text, sub, width = 17 }: { tone: Tone; mark?: Mark; text: string; sub?: string; width?: number }) {
+  return (
+    <div className={`rum-bub rum-bub-${tone}`} style={{ maxWidth: u(width), fontSize: u(fitText(`${mark ?? ''} ${text}`, 1.9, width - 2)) }}>
+      {mark && <b className="rum-mark">{mark} </b>}{text}
+      {sub && <small>{sub}</small>}
+    </div>
+  );
+}
+
+/**
+ * Ett lag på scenen. Yttersta rutan står på slutplatsen; from låter den glida dit från förra platsen.
+ * base är det laget står bakom (till exempel ett podium) och barnen hamnar ovanför huvudet.
+ */
+export function SceneTeam({ team, at, from, mood, base, children }: {
+  team: PublicView['teams'][number]; at: At; from?: At; mood?: 'cheer' | 'dim' | 'fallen'; base?: ReactNode; children?: ReactNode;
+}) {
+  const width = useContext(NameWidth);
+  const style = {
+    left: u(at.x - at.size / 2), bottom: u(at.bottom), width: u(at.size), '--size': u(at.size), '--team': colorHex(team.color),
+    ...(from && { '--dx': u(from.x - at.x), '--dy': u(at.bottom - from.bottom), '--ds': Number((from.size / at.size).toFixed(3)) }),
+  } as CSSProperties;
+  return (
+    <div className={`rum-team${from ? ' rum-moves' : ''}${mood === 'dim' ? ' rum-dim' : mood === 'fallen' ? ' rum-fallen' : ''}`} style={style}>
+      <div className="rum-body">
+        <div className={`rum-fig${mood === 'cheer' ? ' gala-cheer' : ''}`} aria-hidden><MascotFigure id={team.mascot ?? ""} /></div>
+        {base}
+      </div>
+      <b className="rum-name" style={{ maxWidth: u(width), fontSize: u(fitText(team.name, 1.75, width - 1.2, 1, .62, 1.1)) }}>{team.name}</b>
+      {children && <div className="rum-over">{children}</div>}
+    </div>
+  );
+}
+
+/** Lagets poäng vid facit, med raden om Grinchen under. */
+export function ScenePill({ view, row }: { view: PublicView; row: ResultRow }) {
+  return (
+    <div className={`rum-pill rb-${row.verdict}`}>
+      <ResultPill view={view} row={row} delay={boardDelay(view.roundType)} />
+      <LootLine view={view} row={row} />
+    </div>
+  );
+}
+
+/** Lagets svar som bubbla. Tecknet säger samma sak som färgen. */
+export function verdictBubble(row: ResultRow): { tone: Tone; mark?: Mark; text: string; sub?: string } {
+  const [tone, mark] = ({ right: ['ok', '✓'], half: ['ok', '½'], wrong: ['wrong', '✗'], none: ['neutral'], open: ['neutral'] } as Record<ResultRow['verdict'], [Tone, Mark?]>)[row.verdict];
+  return { tone, ...(mark && { mark }), text: row.answer, ...(row.sub && { sub: row.sub }) };
+}
+
+/** Skylten med det rätta svaret. */
+export function Sign({ kicker, title, sub, small }: { kicker?: string; title: string; sub?: string; small?: boolean }) {
+  return (
+    <div className="rum-top">
+      {kicker && <p className="rum-kicker">{kicker}</p>}
+      <div className="rum-sign" style={{ fontSize: u(fitText(title, small ? 2.6 : 4, 76, 2, .68)) }}>
+        {title}
+        {sub && <small>{sub}</small>}
+      </div>
+    </div>
+  );
+}
+
+/** Trumvirveln före facit. */
+export function Roll({ text = 'Och svaret är…' }: { text?: string }) {
+  return (
+    <div className="rum-top rum-roll" role="status">
+      <h1 className="rum-title">{text}</h1>
+      <div className="drum" aria-hidden />
+    </div>
+  );
+}

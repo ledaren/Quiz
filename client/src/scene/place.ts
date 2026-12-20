@@ -1,0 +1,49 @@
+/** Placeringsregler för TV:ns platser. x är centrum i procent av scenens bredd, övriga mått räknas i --u. */
+
+const STEP: Record<number, number> = { 2: 34, 3: 26, 4: 22, 5: 19 };
+
+/** Avståndet mellan två lag som står jämnt fördelade. */
+export const teamGap = (n: number) => STEP[n] ?? (n < 2 ? 40 : 76 / (n - 1));
+
+/** Lagen på en rad, jämnt runt mitten. */
+export function teamXs(n: number): number[] {
+  return Array.from({ length: n }, (_, i) => 50 + (i - (n - 1) / 2) * teamGap(n));
+}
+
+/**
+ * Lagen där de vill stå, men aldrig närmare varandra än gap och aldrig utanför lo–hi.
+ * De som krockar delar lika på flytten. Svaren kommer i samma ordning som önskemålen.
+ */
+export function spaceOut(wanted: number[], gap: number, lo: number, hi: number): number[] {
+  const n = wanted.length;
+  if (!n) return [];
+  const step = n > 1 ? Math.min(gap, (hi - lo) / (n - 1)) : 0;
+  const order = wanted.map((w, i) => ({ w, i })).sort((a, b) => a.w - b.w || a.i - b.i);
+  // Utan sina avstånd ska platserna bara stiga: de som inte gör det slås ihop till en grupp på gruppens medelvärde.
+  const groups: { sum: number; count: number }[] = [];
+  order.forEach(({ w }, k) => {
+    groups.push({ sum: w - k * step, count: 1 });
+    while (groups.length > 1) {
+      const b = groups[groups.length - 1]!, a = groups[groups.length - 2]!;
+      if (a.sum / a.count <= b.sum / b.count) break;
+      groups.splice(-2, 2, { sum: a.sum + b.sum, count: a.count + b.count });
+    }
+  });
+  const base = groups.flatMap(g => Array<number>(g.count).fill(g.sum / g.count));
+  const out = Array<number>(n);
+  order.forEach(({ i }, k) => { out[i] = Math.min(Math.max(base[k]!, lo), hi - (n - 1) * step) + k * step; });
+  return out;
+}
+
+export interface Spot { x: number; rise: number; size: number }
+
+/** Flera lag på samma ställe: högst tre längst fram, resten i en rad bakom som syns ovanför. */
+export function groupSpots(x: number, count: number, span: number, max: number): Spot[] {
+  const front = Math.min(3, count);
+  const size = Math.min(max, span / Math.max(1, front));
+  return Array.from({ length: count }, (_, i) => {
+    const back = i >= front;
+    const [k, n] = back ? [i - front, count - front] : [i, front];
+    return { x: x + (k - (n - 1) / 2) * size, rise: back ? size * 1.3 : 0, size };
+  });
+}

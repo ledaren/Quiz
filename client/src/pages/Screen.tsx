@@ -21,6 +21,8 @@ import { itemLabel, jokerHint, taskText } from '../taskText';
 import { festive } from '../festive';
 import { fitZoom } from '../fitZoom';
 import { TeamPresentation } from '../components/TeamPresentation';
+import { SCENES } from '../scene';
+import { SceneLayer } from '../scene/parts';
 
 const IN_PLAY = new Set(['playing', 'buzzed', 'answering', 'revealed']);
 
@@ -344,20 +346,23 @@ export default function Screen() {
     : view.phase === 'revealed' && view.reveal ? ScreenReveal({ view })
     : ScreenPlaying({ view }));
   const task = taskText(view);
+  // Rundor med en egen plats ritas i ett eget lager utanför Stage: figurerna får komma in från sidan och bilden krymps aldrig.
+  const Scene = IN_PLAY.has(view.phase) && view.roundType ? SCENES[view.roundType] : undefined;
+  const place = view.roundType && SCENES[view.roundType] && view.phase !== 'lobby' && view.phase !== 'finished' ? ` screen-rum rum-bg-${view.roundType}` : '';
   // Tomtens säck spelas i tomtens verkstad: säckarna står i snön längst ner.
   const sackStage = view.roundType === 'sack' && (view.phase === 'answering' || view.phase === 'revealed');
   // Varje ny scen tonar in; en ny ledtråd i samma resmål är inte en ny scen.
   const scene = `${view.thread?.step === 'guess' ? 'thread' : view.phase}-${view.roundNo}-${view.itemNo}-${view.thread?.step ?? ''}-${hold ? 'hold' : songIntro ? 'song' : ''}`;
 
   return (
-    <main className={`screen${sackStage ? ' screen-sack' : ''}`}>
+    <main className={`screen${sackStage ? ' screen-sack' : ''}${place}`}>
       {beams}
       <Festive view={view} />
       {garland}
       {sackStage && <div className="sack-snow" aria-hidden />}
       {IN_PLAY.has(view.phase) && <StageHead view={view} secondsLeft={secondsLeft} />}
       <GrinchStageContext.Provider value={stage}>
-      <Stage key={scene}>
+      {Scene ? <SceneLayer key={`${view.roundNo}-${view.itemNo}`} view={view}><Scene view={view} hold={!!hold} /></SceneLayer> : <Stage key={scene}>
         {view.phase === 'lobby' && (
           <div className="screen-lobby">
             <div className="marquee"><h1 className="logo logo-huge">{view.quizTitle}</h1></div>
@@ -406,7 +411,7 @@ export default function Screen() {
             <p className="screen-sub">{view.answeredTeamIds.length} av {view.teams.length} lag {view.roundType === 'lyrics' || view.roundType === 'film' || view.roundType === 'final' ? 'är klara' : 'har svarat'}</p>
           </div>
         )}
-      </Stage>
+      </Stage>}
       </GrinchStageContext.Provider>
       {unveil && view.phase === 'revealed' && <GrinchUnveil view={view} />}
       {beat === 'heist' && view.phase === 'revealed' && <GrinchHeist view={view} />}
