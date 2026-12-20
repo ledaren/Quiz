@@ -13,13 +13,13 @@ import { endingStep, finalRevealStep, questionStep, useAutoNextQuestion } from '
 import { grinchScript, phoneSwapSay } from '../grinchScript';
 import { answersFirst, earlyCloseLabel, notWagered, notWageredLabel, skipLabel, stillWaiting, facitJustArrived } from '../earlyClose';
 import { netLine } from '../netPoints';
-import { sackWaitingFor } from '../rounds/Sack';
+import { listNames, sackWaitingFor } from '../rounds/Sack';
 import { MusicBar } from '../components/MusicBar';
 
 /** Vart är vi på väg: quizmastern är på resmålets sista ledtråd. */
 const onLastClue = (v: HostView) => (v.clueStep ?? 0) >= (v.clueCount ?? 1) - 1;
 
-type Step = { label: string; action: HostActionIn; disabled?: boolean } | undefined;
+type Step = { label: string; action: HostActionIn; disabled?: boolean; quiet?: boolean } | undefined;
 
 /** Svar som väntar på dom (fritext och resmål). Går att döma även efter facit, men det är lätt att glömma. */
 export function unjudged(v: HostView): number {
@@ -36,11 +36,10 @@ const withUnjudged = (label: string, v: HostView) => (unjudged(v) ? `${label} ($
 const FACIT_GUARD_MS = 1500;
 
 /**
- * Quizmasterns nästa steg. `sackLeft`: sekunder kvar av valet stanna eller fortsätta i Tomtesäcken
- * (knappen väntar på valen, annars blir "Nästa runda" fel när ett lag sedan trycker Fortsätt).
+ * Quizmasterns nästa steg. I Tomtesäcken är knappen dämpad tills alla har valt att stanna eller fortsätta.
  * `songIntro`: låten presenteras på TV:n, så svaret på frågan får inte visas före frågan.
  */
-export function primaryStep(v: HostView, sackLeft?: number, nextQuestionIn?: number, songIntro = false): Step {
+export function primaryStep(v: HostView, nextQuestionIn?: number, songIntro = false): Step {
   // Röda trådens sista steg: stäng gissningarna, döm dem och visa sedan tråden.
   if (v.thread?.step === 'guess') {
     if (v.phase === 'answering') return { label: 'Stäng gissningarna', action: { type: 'closeAnswers' } };
@@ -78,10 +77,9 @@ export function primaryStep(v: HostView, sackLeft?: number, nextQuestionIn?: num
     case 'revealed': {
       const left = (v.finalOrder?.length ?? 0) - (v.finalShown ?? 0);
       if (v.roundType === 'final' && left > 0) return finalRevealStep(v);
-      // Tomtesäcken: lagen har en stund på sig att välja; knappen väntar tills alla valt eller tiden är ute.
-      if (v.roundType === 'sack' && sackLeft) {
-        const waiting = sackWaitingFor(v);
-        if (waiting.length) return { label: `Väntar på val: ${waiting.join(', ')} (${sackLeft} s)`, action: { type: 'next' }, disabled: true };
+      // Tomtesäcken: valet har ingen klocka. Quizmastern kan gå vidare ändå, och då stannar lagen som inte valt.
+      if (v.roundType === 'sack' && v.sackChoosing) {
+        return { label: `Vänta inte, ${listNames(sackWaitingFor(v))} stannar`, action: { type: 'next' }, quiet: true };
       }
       // Tomtesäcken: när ingen har säcken kvar på spel är rundan slut.
       const lastItem = v.itemNo >= v.itemCount || (v.roundType === 'sack' && !Object.values(v.sack ?? {}).some(r => r.status === 'in'));
@@ -225,7 +223,6 @@ export default function Host() {
   };
 
   const secondsLeft = useSecondsLeft(view?.phase === 'answering' ? view.answersClosesAt : undefined);
-  const sackLeft = useSecondsLeft(view?.phase === 'revealed' ? view.sackChoiceUntil : undefined);
   // Följdfrågor: nästa fråga öppnas av sig själv när svaret har stått en stund (K9).
   const nextQuestionIn = useAutoNextQuestion(view, act);
   const songIntro = useBefore(view?.songIntroUntil);
@@ -247,7 +244,7 @@ export default function Host() {
   }
   if (!view) return <main className="page"><p className="muted">Laddar…</p></main>;
 
-  const step = primaryStep(view, sackLeft, nextQuestionIn, songIntro);
+  const step = primaryStep(view, nextQuestionIn, songIntro);
   const item = view.item;
   const sorted = [...view.teams].sort((a, b) => b.score - a.score);
   const canPause = !view.intermission && view.thread?.step !== 'guess' && (view.phase === 'roundIntro' || view.phase === 'playing' || view.phase === 'revealed');
@@ -455,7 +452,7 @@ export default function Host() {
             const early = stillWaiting(view).length > 0 || unchecked || unwagered;
             const asking = early && confirmEarly;
             return (
-              <button className={`btn btn-big${asking ? ' btn-wrong' : ''}`} disabled={step.disabled || facitGuard}
+              <button className={`btn btn-big${asking ? ' btn-wrong' : step.quiet ? ' btn-quiet' : ''}`} disabled={step.disabled || facitGuard}
                 onClick={() => { if (early && !confirmEarly) { setConfirmEarly(true); return; } setConfirmEarly(false); void act(step.action); }}>
                 {asking ? (unchecked ? 'Ljudkollen är inte godkänd – tryck igen för att starta ändå' : unwagered ? notWageredLabel(view) : earlyCloseLabel(view)) : step.label}
               </button>

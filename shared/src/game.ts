@@ -9,7 +9,7 @@ import { youtubeId } from './youtube';
 import { endingDone, lastFinalTeam, nextEnding } from './ending';
 import { grinchSteal, pickGrinch, settleGrinch, showGrinch } from './grinch';
 
-export { GameError, currentItem, MIN_YEAR, MAX_YEAR, cluePointsAt, snippetStepCount, stampSackChoice, SACK_CHOICE_MS, THREAD_MS } from './rounds';
+export { GameError, currentItem, MIN_YEAR, MAX_YEAR, cluePointsAt, snippetStepCount, THREAD_MS } from './rounds';
 export const MAX_TEAMS = 5;
 export { grinchCandidate } from './grinch';
 /** Det enda som går medan pausen pågår. */

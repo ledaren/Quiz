@@ -4,7 +4,7 @@ import { colorHex, fitName, TeamDot, teamLabel } from '../shared-ui';
 import { clueStepPoints } from './TeamRound';
 import { LampLine, TimelineFacit } from './Timeline';
 import { guessLine } from '../timeline';
-import { answerRows, fitText, questionRows, resultRows, sackSub } from '../resultRows';
+import { answerRows, fitText, questionRows, resultRows } from '../resultRows';
 import { lastClueWarning, pointsLabel, taskText } from '../taskText';
 import { BUZZ_ANSWER_S, buzzClockText, useBuzzClock, useFreshLockout, wrongFlashText } from '../buzzClock';
 import { YearLine } from '../components/YearLine';
@@ -12,7 +12,7 @@ import { ChoiceBoard, questionOf, symbolFor } from './choices';
 import { fmtPts } from './Powerups';
 import { JourneyMap } from './JourneyMap';
 import { RevealScene } from './ResultBoard';
-import { SackScreen, useSackChoiceLeft } from './Sack';
+import { SackFacit, SackScreen } from './SackStage';
 import { SnippetScreen } from './Snippet';
 import { ThreadSong, ThreadSongFacit } from './Thread';
 import { lastFinalAnswer } from '../sfx';
@@ -230,19 +230,6 @@ function QuestionFacit({ view }: { view: PublicView }) {
   const qr = view.questionReveal!;
   const q = view.questions?.find(x => x.id === qr.questionId);
   return <RevealScene view={view} top={<SongSign view={view} />} kicker={<>{questionOf(view) && `${questionOf(view)}: `}{q?.text}</>} answer={`${q ? symbolFor(q, qr.answer) : ''} ${qr.answer}`.trim()} rows={questionRows(view)} />;
-}
-
-/** Tomtesäcken vid svaret: lagens val, säckarna och valet att stanna eller fortsätta. */
-function SackFacit({ view }: { view: PublicView }) {
-  const left = useSackChoiceLeft(view);
-  const q = view.questions?.[0];
-  const a = q ? view.reveal?.questionAnswers?.[q.id] ?? '' : '';
-  const asking = view.itemNo < view.itemCount && Object.values(view.sack ?? {}).some(r => r.canChoose);
-  return (
-    <RevealScene view={view} kicker={q?.text} answer={q ? `${symbolFor(q, a)} ${a}` : undefined} rows={resultRows(view).map(r => ({ ...r, sub: sackSub(view, r.teamId, !!left) }))}>
-      {asking && <p className="sack-ask">Stanna eller fortsätta? Nästa fråga ger +{view.sackLadder?.[view.itemNo] ?? 0} p{left ? <span className="sack-clock" role="timer" aria-label={`${left} sekunder kvar att välja`}> · ⏱ {left} s</span> : null}</p>}
-    </RevealScene>
-  );
 }
 
 /** Lagen som chips; de i ids lyser (har svarat, gissat eller satsat). */

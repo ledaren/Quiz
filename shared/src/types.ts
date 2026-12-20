@@ -185,6 +185,8 @@ export interface SackTeam {
   banked?: number;
   /** säcken sprack: hur mycket som låg i den */
   lost?: number;
+  /** frågan (index) där säcken sprack */
+  bustAt?: number;
   /** frågan (itemIndex) där laget själv tryckte Stanna eller Fortsätt; annars gäller förvalet stanna */
   choseAt?: number;
   /** Frågan (itemIndex) där laget svarade för äran, utan säck på spel. */
@@ -248,8 +250,6 @@ export interface GameState {
   songIntroUntil?: number;
   /** sack: lever genom rundan, teamId -> säcken */
   sack?: Record<string, SackTeam>;
-  /** sack: valet stanna eller fortsätta efter svaret på en fråga pågår till `until` (serverns klocka) */
-  sackChoice?: { round: number; item: number; until: number };
   /** timeline: lever genom rundan, sorterade år. Alla lag har samma linje. */
   timelines: Record<string, number[]>;
   /** timeline: teamId -> vald lucka för aktuell låt */
@@ -328,7 +328,7 @@ export type Action =
   | { type: 'judgeBuzz'; correct: boolean; artist?: boolean }
   | { type: 'judgeText'; teamId: string; questionId: string; verdict: Verdict }
   | { type: 'nextClue' }
-  | { type: 'sackChoice'; teamId: string; stay: boolean; now?: number }
+  | { type: 'sackChoice'; teamId: string; stay: boolean }
   | { type: 'showAnswer' }
   | { type: 'nextQuestion'; now: number }
   /** only: första takten (insatsen) eller andra (svaret); utan den visas domen och de nya poängen. */

@@ -6,7 +6,8 @@ import { closestTeams } from './rounds/nearYear';
 import { fullHouseTeams } from './rounds/questions';
 import { maxWager } from './rounds/final';
 import { lineVerdict } from './titleMatch';
-import { sackChoiceUntil, sackGhosts, sackValueAt } from './rounds/sack';
+import { sackGhosts, sackPending, sackValueAt } from './rounds/sack';
+import { maskSack } from './sackMask';
 import { wrongBuzzCost } from './rounds/intro';
 import { fiftyBlocked, jokerBlocked } from './powerups';
 import { choicesFor } from './choices';
@@ -131,9 +132,9 @@ export interface PublicView {
   buzzArtist?: boolean;
   /** Tomtesäcken: varje lags säck; canChoose när laget just svarat rätt och får välja stanna eller fortsätta */
   /** ghost: laget svarade rätt för äran (utan säck på spel) – 0 p men ett 👻 på TV:n */
-  sack?: Record<string, { pot: number; status: 'in' | 'stayed' | 'bust'; lost?: number; canChoose?: true; chose?: true; ghost?: true; honor?: true }>;
-  /** sack: valet stanna eller fortsätta pågår till den här tiden (serverns klocka) */
-  sackChoiceUntil?: number;
+  sack?: Record<string, { pot: number; status: 'in' | 'stayed' | 'bust'; lost?: number; burst?: true; canChoose?: true; chose?: true; ghost?: true; honor?: true }>;
+  /** sack: något lag har inte valt stanna eller fortsätta än. Lagens val hålls hemliga så länge. */
+  sackChoosing?: true;
   /** Tomtesäcken: vad aktuell fråga lägger i säcken, och värdet för varje fråga i rundan */
   sackValue?: number;
   sackLadder?: number[];
@@ -425,7 +426,10 @@ function grinchInTheKnow(s: GameState): Pick<PublicView, 'grinch' | 'effect'> {
   };
 }
 
-export function publicView(s: GameState): PublicView {
+/** TV:ns bild. I säcken är lagens val hemliga tills alla har valt. */
+export const publicView = (s: GameState): PublicView => buildView(maskSack(s));
+
+function buildView(s: GameState): PublicView {
   const round = s.quiz.rounds[s.roundIndex];
   const item = currentItem(s);
   const type = round?.type ?? 'intro';
@@ -510,13 +514,13 @@ export function publicView(s: GameState): PublicView {
     v.sack = Object.fromEntries(Object.entries(s.sack ?? {}).map(([t, st]) => [t, {
       pot: st.pot, status: st.status,
       ...(st.lost !== undefined ? { lost: st.lost } : {}),
+      ...(s.phase === 'revealed' && st.bustAt === s.itemIndex ? { burst: true as const } : {}),
       ...(s.phase === 'revealed' && !last && st.status !== 'bust' && st.rightAt === s.itemIndex ? { canChoose: true as const } : {}),
       ...(s.phase === 'revealed' && st.choseAt === s.itemIndex ? { chose: true as const } : {}),
       ...(ghosts.includes(t) ? { ghost: true as const } : {}),
       ...(s.phase === 'revealed' && st.honorAt === s.itemIndex ? { honor: true as const } : {}),
     }]));
-    const until = sackChoiceUntil(s);
-    if (until !== undefined) v.sackChoiceUntil = until;
+    if (sackPending(s).length) v.sackChoosing = true;
   }
   if (type === 'intro' && round) v.introPoints = { artistBonus: round.settings.artistBonus, wrongPenalty: round.settings.wrongPenalty };
   if (type === 'nearYear' && round) v.yearRange = { min: round.settings.sliderMin, max: round.settings.sliderMax };
@@ -632,12 +636,13 @@ export function teamView(s: GameState, teamId: string): TeamView {
   const me = s.teams.find(t => t.id === teamId);
   if (!me) throw new Error('Okänt lag');
   const myClue = s.clueGuesses?.[teamId];
+  const seen = maskSack(s, teamId);
   const finalHidden = s.quiz.rounds[s.roundIndex]?.type === 'final' && !(s.finalOrder ?? []).slice(0, s.finalShown ?? 0).includes(teamId);
   const own = s.phase === 'finished' && s.ending?.stage === 'winner' ? standings(s).teams.find(t => t.id === teamId) : undefined;
   const award = s.phase !== 'revealed' || finalHidden ? undefined : s.lastAwards?.[teamId];
   return {
-    ...publicView(s),
-    ...(s.grinch?.teamId === teamId ? grinchInTheKnow(s) : {}),
+    ...buildView(seen),
+    ...(s.grinch?.teamId === teamId ? grinchInTheKnow(seen) : {}),
     me: { ...me, score: scoresVisible(s) ? shownScore(s, teamId) : 0 },
     ...(award !== undefined ? { myAward: award } : {}),
     ...(own ? { myResult: { place: own.place, score: own.score } } : {}),
@@ -679,7 +684,8 @@ function lyricSuggestions(s: GameState): Record<string, Record<string, Verdict>>
 export function hostView(s: GameState): HostView {
   const item = currentItem(s);
   return {
-    ...publicView(s),
+    // Quizmastern ser lagens val i säcken direkt.
+    ...buildView(s),
     ...grinchInTheKnow(s),
     ...(s.grinch?.pending ? { grinchNext: { teamId: s.grinch.teamId, ...(s.grinch.hidden ? { hidden: [...s.grinch.hidden] } : {}), ...(s.grinch.again ? { again: true as const } : {}) } } : {}),
     teams: s.teams.map(t => ({ ...t, score: shownScore(s, t.id) })),

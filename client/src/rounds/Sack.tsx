@@ -1,76 +1,44 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { HostView, PublicView, TeamView } from '@julquiz/shared';
-import { colorHex, useSecondsLeft } from '../shared-ui';
-import { ChoiceAnswers, ChoiceBoard } from './choices';
+import { ChoiceAnswers } from './choices';
+import { SackFigure, type SackState } from './SackFigure';
 
 type Act = (action: Record<string, unknown>) => Promise<unknown>;
 type SackRow = NonNullable<PublicView['sack']>[string];
 
 /** Vad aktuell fråga lägger i säcken och vad nästa skulle ge. */
-const valueNow = (v: PublicView) => v.sackValue ?? 0;
-const valueNext = (v: PublicView) => v.sackLadder?.[v.itemNo] ?? 0;
+export const valueNow = (v: PublicView) => v.sackValue ?? 0;
+export const valueNext = (v: PublicView) => v.sackLadder?.[v.itemNo] ?? 0;
 /** En frågas värde för laget: jokern dubblar den fråga den gäller, inte hela säcken. */
 const mine = (value: number, jokers: string[], teamId: string) => value * (jokers.includes(teamId) ? 2 : 1);
-const isLast = (v: PublicView) => v.itemNo >= v.itemCount;
 
 /**
- * Ett lags säck i ord, som TV:n och quizmastern visar den. Medan valet pågår och laget inte har tryckt
- * står det "Funderar…", så att förvalet (stanna) inte ser ut som ett beslut.
+ * Ett lags säck i ord, som quizmastern ser den. Medan valet pågår och laget inte har tryckt
+ * står det "Väljer …", så att förvalet (stanna) inte ser ut som ett beslut.
  */
 export function sackStatus(row: SackRow | undefined, phase: PublicView['phase'], choosing = false): string {
   if (!row) return '';
   if (row.status === 'bust') return row.lost ? `Sprack – ${row.lost} p förlorade` : 'Sprack';
-  if (row.canChoose && choosing && !row.chose) return 'Funderar…';
-  if (row.status === 'stayed') return row.canChoose ? `Stannar ✋ ${row.pot} p` : `Tog hem ${row.pot} p`;
-  return phase === 'revealed' && row.canChoose ? `Kör vidare 🛷 ${row.pot} p` : `${row.pot} p i säcken`;
+  if (row.canChoose && choosing && !row.chose) return 'Väljer …';
+  if (row.status === 'stayed') return row.canChoose ? `${choosing ? '✓ ' : ''}Stannar, ${row.pot} p` : `Tog hem ${row.pot} p`;
+  return phase === 'revealed' && row.canChoose ? `${choosing ? '✓ ' : ''}Fortsätter, ${row.pot} p` : `${row.pot} p i säcken`;
 }
 
-/** Sekunder kvar av valet stanna eller fortsätta; 0 när tiden är ute, undefined när inget val pågår. */
-export function useSackChoiceLeft(view: PublicView): number | undefined {
-  return useSecondsLeft(view.phase === 'revealed' ? view.sackChoiceUntil : undefined);
+/** Så länge står facit ensamt innan valet kommer fram, på TV:n och i mobilen. */
+export const SACK_FACIT_MS = 2600;
+
+/** "Nissarna", "Nissarna och Rävarna", "A, B och C". */
+export const listNames = (names: string[]) => names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} och ${names[names.length - 1]}`;
+
+/** Säckens bild. Innan alla har valt är den öppen, så att förvalet (stanna) inte ser ut som ett beslut. */
+export function sackFigureState(row: SackRow | undefined, chosen: boolean): SackState {
+  if (row?.status === 'bust') return 'burst';
+  return row?.status === 'stayed' && (!row.canChoose || chosen) ? 'tied' : 'open';
 }
 
 /** Lag som ska välja men inte har tryckt än. */
 export function sackWaitingFor(view: PublicView): string[] {
   return view.teams.filter(t => { const r = view.sack?.[t.id]; return r?.canChoose && !r.chose; }).map(t => t.name);
-}
-
-/** TV:n: varje lags säck som en bricka med potten. */
-export function SackRowBoard({ view }: { view: PublicView }) {
-  const left = useSackChoiceLeft(view);
-  const choosing = !!left;
-  return (
-    // En rad för alla lag: radbrytningen gjorde scenen så hög att TV:n krympte allt.
-    <div className="sack-row" style={{ ['--n' as string]: view.teams.length }}>
-      {view.teams.map(t => {
-        const row = view.sack?.[t.id];
-        const thinking = !!row?.canChoose && choosing && !row.chose;
-        const state = row?.status === 'bust' ? 'sack-bust' : thinking ? 'sack-think' : row?.status === 'stayed' && !row.canChoose ? 'sack-home' : row?.status === 'stayed' ? 'sack-stay' : 'sack-in';
-        return (
-          <div key={t.id} className={`sack ${state}`} style={{ ['--team' as string]: colorHex(t.color) }}>
-            <span className="sack-icon" aria-hidden>{row?.ghost ? '👻' : row?.status === 'bust' ? '💥' : '🎅'}</span>
-            <span className="sack-name">{t.name}</span>
-            <strong className="sack-pot">{row?.status === 'bust' ? 0 : row?.pot ?? 0} p</strong>
-            <span className="sack-state">{row?.ghost ? 'Rätt för äran 👻' : sackStatus(row, view.phase, choosing)}</span>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-/** TV:n: frågan, alternativen och säckarna medan lagen svarar. Svaret visas på resultattavlan (SackFacit). */
-export function SackScreen({ view }: { view: PublicView }) {
-  const q = view.questions?.[0];
-  return (
-    <div className="screen-center sack-screen">
-      {/* "Fråga N av M" står redan i studioskylten. */}
-      <p className="screen-kicker sack-value">+{valueNow(view)} p i säcken</p>
-      {q && <h1 className="task-title sack-q">{q.text}</h1>}
-      {q && <ChoiceBoard q={q} />}
-      <SackRowBoard view={view} />
-    </div>
-  );
 }
 
 /** Mobilen medan frågan är öppen: alternativen, eller varför laget inte svarar. */
@@ -98,40 +66,70 @@ export function SackAnswer({ view, act, head }: { view: TeamView; act: Act; head
   );
 }
 
-/** Mobilen vid svaret: rätt eller fel, och valet att stanna eller fortsätta. */
-export function SackReveal({ view, act }: { view: TeamView; act: Act }) {
+/** Mobilen vid svaret: rätt eller fel, och sedan valet att stanna eller fortsätta. `waiting`: Grinchen är på väg på TV:n. */
+export function SackReveal({ view, act, waiting = false }: { view: TeamView; act: Act; waiting?: boolean }) {
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
+  const [asked, setAsked] = useState(false);
+  const [changing, setChanging] = useState(false);
   const row = view.sack?.[view.me.id];
   const q = view.questions?.[0];
   const answer = q ? view.reveal?.questionAnswers?.[q.id] : undefined;
-  const left = useSackChoiceLeft(view);
+  const canChoose = !!row?.canChoose;
+  // Valet kommer efter facit och Grinchen, samtidigt som på TV:n. Mobilen vibrerar då, för alla tittar på TV:n.
+  useEffect(() => {
+    if (!canChoose || waiting) return;
+    const t = setTimeout(() => {
+      setAsked(true);
+      try { navigator.vibrate?.([120, 80, 120, 80, 240]); } catch { /* inte alla webbläsare */ }
+    }, SACK_FACIT_MS);
+    return () => clearTimeout(t);
+  }, [canChoose, waiting]);
   if (!row) return null;
+  const mascot = view.me.mascot;
+  // Grinchen tar det laget tar hem, så den som stannar är inte säker just nu.
+  const robbed = view.reveal?.grinch?.targetId === view.me.id;
   const choose = async (stay: boolean) => {
     setError(''); setSending(true);
-    try { await act({ type: 'sackChoice', stay }); } catch (e) { setError((e as Error).message); } finally { setSending(false); }
+    try { await act({ type: 'sackChoice', stay }); setChanging(false); } catch (e) { setError((e as Error).message); } finally { setSending(false); }
   };
+  if (row.canChoose && !asked && !row.chose) {
+    return (
+      <section className="sack-choice">
+        <h2>Rätt!</h2>
+        <div className="sack-phone-fig sack-phone-big"><SackFigure mascot={mascot} pot={row.pot} state="open" /></div>
+        <p>Ni har <strong>{row.pot} p</strong> i säcken.</p>
+        <p className="muted">Snart får ni välja: stanna eller fortsätta.</p>
+      </section>
+    );
+  }
+  if (row.canChoose && (!row.chose || changing)) {
+    const next = mine(valueNext(view), view.nextJokers, view.me.id);
+    return (
+      <section className="sack-choice">
+        <h2>Stanna eller fortsätta?</h2>
+        <div className="sack-phone-fig"><SackFigure mascot={mascot} pot={row.pot} state="open" /></div>
+        <button type="button" className="sack-btn sack-btn-stay" disabled={sending} onClick={() => void choose(true)}>
+          <strong>Stanna</strong><span>{robbed ? `Grinchen tar era ${row.pot} p` : `${row.pot} p är säkra`}</span>
+        </button>
+        <button type="button" className="sack-btn sack-btn-go" disabled={sending} onClick={() => void choose(false)}>
+          <strong>Fortsätt</strong><span>Rätt: {row.pot + next} p. Fel: 0 p.</span>
+        </button>
+        <p className="muted">Ta den tid ni behöver.</p>
+        {error && <p className="error" role="alert">{error}</p>}
+      </section>
+    );
+  }
   if (row.canChoose) {
     const staying = row.status === 'stayed';
-    // Tiden är ute: valet står, och knapparna låses (servern tar inte emot fler val).
-    const closed = left === 0;
-    const verdict = !row.chose ? 'Ni har inte valt än' : staying ? 'Ni stannar' : 'Ni kör vidare';
+    const others = sackWaitingFor(view);
     return (
-      <section className="answer sack-choice">
-        <p className="right-burst" aria-hidden>Rätt!</p>
-        <p>I er säck: <strong>{row.pot} p</strong></p>
-        <div className="sack-buttons">
-          <button type="button" className={`btn btn-big${row.chose && staying ? ' btn-right on' : ' btn-quiet'}`} aria-pressed={!!row.chose && staying} disabled={sending || closed} onClick={() => void choose(true)}>
-            {`Stanna – ta hem ${row.pot}\u00a0p`}
-          </button>
-          <button type="button" className={`btn btn-big${!staying ? ' btn-wrong on' : ' btn-quiet'}`} aria-pressed={!staying} disabled={sending || closed} onClick={() => void choose(false)}>
-            Fortsätt – nästa fråga ger +{mine(valueNext(view), view.nextJokers, view.me.id)}{'\u00a0'}p
-          </button>
-        </div>
-        {closed
-          ? <p className="sack-time">Tiden är ute – {staying ? `ni stannar och tar hem ${row.pot} p.` : 'ni kör vidare.'}</p>
-          : <p className="sack-time" role="timer">{verdict} · <strong>{left ?? ''} s</strong> kvar att välja</p>}
-        {!closed && <p className="muted">{staying ? 'Väljer ni inget stannar ni och tar hem potten.' : 'Svarar ni fel på nästa fråga tömmer säcken.'} Ni kan ändra er tills tiden är ute.</p>}
+      <section className="sack-choice">
+        <h2>{staying ? 'Ni stannar!' : 'Ni fortsätter!'}</h2>
+        <div className="sack-phone-fig sack-phone-big"><SackFigure mascot={mascot} pot={row.pot} state={staying ? 'tied' : 'open'} /></div>
+        <p>{staying ? (robbed ? `Grinchen tar era ${row.pot} p.` : `${row.pot} p är säkra.`) : `Rätt på nästa fråga ger ${row.pot + mine(valueNext(view), view.nextJokers, view.me.id)} p. Fel tömmer säcken.`}</p>
+        <p className="muted" role="status">{others.length ? `Väntar på ${listNames(others)}` : 'Alla har valt. Titta på TV:n!'}</p>
+        <button type="button" className="btn btn-quiet" onClick={() => setChanging(true)}>Ändra vårt val</button>
         {error && <p className="error" role="alert">{error}</p>}
       </section>
     );
@@ -140,8 +138,9 @@ export function SackReveal({ view, act }: { view: TeamView; act: Act }) {
     : row.status === 'bust' ? (row.lost === undefined ? 'Säcken sprack' : 'Fel – säcken sprack!')
     : row.status === 'stayed' ? `${row.pot} p i hamn` : 'Ni står över';
   return (
-    <section className="wait">
+    <section className="wait sack-choice">
       <h2>{title}</h2>
+      <div className="sack-phone-fig sack-phone-big"><SackFigure mascot={mascot} pot={row.pot} state={sackFigureState(row, true)} /></div>
       {answer && <p>Rätt svar: <strong>{answer}</strong></p>}
       {row.status === 'bust' && !!row.lost && <p className="muted">{row.lost} p gick förlorade.</p>}
     </section>
@@ -151,12 +150,11 @@ export function SackReveal({ view, act }: { view: TeamView; act: Act }) {
 /** Quizmastern: säckarna och vad lagen valt. */
 export function SackHost({ view }: { view: HostView }) {
   const q = view.item?.questions?.[0];
-  const left = useSackChoiceLeft(view);
   /** Medan frågan är öppen: vad säcken blir vid rätt svar. */
   const status = (id: string) => {
     const row = view.sack?.[id];
     if (row?.status === 'in' && view.phase !== 'revealed') return `Säcken: ${row.pot} → ${row.pot + mine(valueNow(view), view.jokers, id)} p`;
-    return sackStatus(row, view.phase, !!left);
+    return sackStatus(row, view.phase, view.sackChoosing);
   };
   return (
     <section className="panel">
@@ -171,7 +169,7 @@ export function SackHost({ view }: { view: HostView }) {
           </li>
         ))}
       </ul>
-      {view.phase === 'revealed' && !isLast(view) && view.sackChoiceUntil !== undefined && <p className="muted">Lagen väljer stanna eller fortsätta i mobilen{left ? ` – ${left} s kvar` : ''}. Den som inte väljer stannar.</p>}
+      {view.sackChoosing && <p className="muted">Lagen väljer stanna eller fortsätta i mobilen. Den som inte väljer stannar.</p>}
     </section>
   );
 }

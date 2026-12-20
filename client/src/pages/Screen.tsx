@@ -339,14 +339,17 @@ export default function Screen() {
     : view.phase === 'revealed' && view.reveal ? ScreenReveal({ view })
     : ScreenPlaying({ view }));
   const task = taskText(view);
+  // Tomtens säck spelas i tomtens verkstad: säckarna står i snön längst ner.
+  const sackStage = view.roundType === 'sack' && (view.phase === 'answering' || view.phase === 'revealed');
   // Varje ny scen tonar in; en ny ledtråd i samma resmål är inte en ny scen.
   const scene = `${view.thread?.step === 'guess' ? 'thread' : view.phase}-${view.roundNo}-${view.itemNo}-${view.thread?.step ?? ''}-${hold ? 'hold' : songIntro ? 'song' : ''}`;
 
   return (
-    <main className="screen">
+    <main className={`screen${sackStage ? ' screen-sack' : ''}`}>
       {beams}
       <Festive view={view} />
       {garland}
+      {sackStage && <div className="sack-snow" aria-hidden />}
       {IN_PLAY.has(view.phase) && <StageHead view={view} secondsLeft={secondsLeft} />}
       <GrinchStageContext.Provider value={stage}>
       <Stage key={scene}>

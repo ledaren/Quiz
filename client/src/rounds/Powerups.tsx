@@ -98,7 +98,7 @@ export function PowerupBar({ view, act }: { view: TeamView; act: Act }) {
       )}
       {/* Säcken: jokern går att ta först när laget valt att köra vidare. */}
       {!confirm && left.joker > 0 && view.sack?.[me]?.canChoose && view.sack[me].status === 'stayed' && (
-        <p className="powerup-help"><strong>Joker:</strong> kör ni vidare kan ni ta den på nästa fråga.</p>
+        <p className="powerup-help"><strong>Joker:</strong> fortsätter ni kan ni ta den på nästa fråga.</p>
       )}
       {confirm && (
         <div className="powerup-confirm" role="group" aria-label={`Bekräfta ${LABEL[confirm]}`}>

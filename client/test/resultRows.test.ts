@@ -66,8 +66,8 @@ describe('resultRows', () => {
     const rows = resultRows(view('sack', { questions: [q('1')], sack: { a: { pot: 3, status: 'in' }, b: { pot: 2, status: 'bust' } } }, {
       questionAnswers: { 1: 'Ja' }, texts: { a: { 1: 'Ja' }, b: { 1: 'Nej' } },
     }));
-    expect(rows[0].pill.text).toBe('🎅 3 p');
-    expect(rows[1].pill.text).toBe('💥 0 p');
+    expect(rows[0].pill.text).toBe('3 p');
+    expect(rows[1].pill.text).toBe('0 p');
   });
 });
 

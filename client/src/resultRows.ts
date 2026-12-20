@@ -1,7 +1,6 @@
 import { itemNet, type PublicView } from '@julquiz/shared';
 import { clueStepPoints } from './rounds/TeamRound';
 import { symbolFor } from './rounds/choices';
-import { sackStatus } from './rounds/Sack';
 import { fmtPts } from './rounds/Powerups';
 import { secs } from './rounds/Snippet';
 import { yearWinLabel } from './taskText';
@@ -140,7 +139,7 @@ export function resultRows(view: PublicView): ResultRow[] {
         // Har Grinchen rört poängen är det den uträkningen som gäller; säcken är då det som stod där innan.
         const touched = !!pillBefore(view, id, verdict);
         return row(verdict, pick ? `${symbolFor(q, pick)} ${pick}` : 'Inget svar', {
-          [touched ? 'before' : 'pill']: { text: `${s?.status === 'bust' ? '💥' : '🎅'} ${fmtPts(pot, false)} p`, label: `${WORD[verdict]}, ${fmtPts(pot, false)} poäng i säcken` },
+          [touched ? 'before' : 'pill']: { text: `${fmtPts(pot, false)} p`, label: `${WORD[verdict]}, ${fmtPts(pot, false)} poäng i säcken` },
         });
       }
       default: {
@@ -164,12 +163,6 @@ export function resultRows(view: PublicView): ResultRow[] {
       }
     }
   });
-}
-
-/** Säckens läge som liten rad. Skild från raderna ovan, för den ändras medan lagen väljer. */
-export function sackSub(view: PublicView, teamId: string, choosing: boolean): string {
-  const s = view.sack?.[teamId];
-  return s?.ghost ? 'Rätt för äran 👻' : sackStatus(s, view.phase, choosing);
 }
 
 /**

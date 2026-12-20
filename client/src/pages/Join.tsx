@@ -196,7 +196,7 @@ export default function Join() {
       {view.phase === 'roundIntro' && <RoundIntro view={view} />}
       <WagerForm view={view} act={act} />
       {view.phase === 'revealed' && view.roundType === 'final' ? <TeamFinalReveal view={view} />
-        : view.phase === 'revealed' && view.reveal && (holding ? <Wait title="Och svaret är…" text="Titta på TV:n!" /> : <TeamReveal view={grinchAway ? { ...view, reveal: { ...view.reveal, grinch: undefined } } : view} act={act} />)}
+        : view.phase === 'revealed' && view.reveal && (holding ? <Wait title="Och svaret är…" text="Titta på TV:n!" /> : <TeamReveal view={grinchAway ? { ...view, reveal: { ...view.reveal, grinch: undefined } } : view} act={act} waiting={grinchAway} />)}
       {!threadStep && (active ?? ((view.phase === 'playing' || view.phase === 'buzzed' || view.phase === 'answering') && (
         <Listening view={view} />
       )))}
@@ -206,7 +206,8 @@ export default function Join() {
       )}
       {!threadStep && <>
         <GrinchBar view={view} act={act} waiting={holding || grinchAway} />
-        <PowerupBar view={view} act={act} />
+        {/* Valet i Tomtens säck får vara ensamt på skärmen. */}
+        {!(view.sack?.[view.me.id]?.canChoose && !view.sack[view.me.id].chose) && <PowerupBar view={view} act={act} />}
       </>}
       {view.phase === 'finished' && <FinalStandings view={view} />}
       </>}

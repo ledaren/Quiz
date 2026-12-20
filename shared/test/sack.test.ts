@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { applyAction, GameError, SACK_CHOICE_MS, stampSackChoice } from '../src/game';
+import { applyAction, GameError } from '../src/game';
 import { choicesFor } from '../src/choices';
 import { validateQuiz } from '../src/quiz';
-import { publicView } from '../src/views';
+import { hostView, publicView, teamView } from '../src/views';
+import { sackPending } from '../src/rounds/sack';
 import type { Action, GameState } from '../src/types';
 import { gameWith, run, score } from './helpers';
 
@@ -135,37 +136,71 @@ describe('Tomtesäcken', () => {
     const s = run(sack(), play(), pick('a'), pick('b', false));
     const v = publicView(s);
     expect(v.questions?.[0].choices).toEqual(choicesFor('s1', s.quiz.rounds[0].items[0].questions![0]));
-    expect(v.sack).toEqual({ a: { pot: 1, status: 'stayed', canChoose: true }, b: { pot: 0, status: 'bust', lost: 0 } });
+    expect(v.sack).toEqual({ a: { pot: 1, status: 'stayed', canChoose: true }, b: { pot: 0, status: 'bust', lost: 0, burst: true } });
     expect(v.sackValue).toBe(1);
   });
 
-  describe('valet stanna eller fortsätta har en tidsgräns', () => {
-    const revealed = (now = 5000) => { const s = run(sack(), play(), pick('a'), pick('b')); stampSackChoice(s, now); return s; };
-    it('servern stämplar tiden en gång per fråga, och TV:n får den', () => {
-      const s = revealed();
-      expect(s.sackChoice).toEqual({ round: 0, item: 0, until: 5000 + SACK_CHOICE_MS });
-      stampSackChoice(s, 9000);
-      expect(s.sackChoice?.until).toBe(5000 + SACK_CHOICE_MS);
-      expect(publicView(s).sackChoiceUntil).toBe(5000 + SACK_CHOICE_MS);
+  describe('valet stanna eller fortsätta: ingen klocka, och hemligt tills alla har valt', () => {
+    const revealed = (n = 3) => run(sack(n, {}, ['a', 'b', 'c']), play(), pick('a'), pick('b'), pick('c', false));
+    it('valet pågår tills alla som kan välja har valt', () => {
+      let s = revealed();
+      expect(sackPending(s)).toEqual(['a', 'b']);
+      expect(publicView(s).sackChoosing).toBe(true);
+      s = run(s, choose('a', false));
+      expect(sackPending(s)).toEqual(['b']);
+      s = run(s, choose('b', true));
+      expect(publicView(s).sackChoosing).toBeUndefined();
     });
     it('förvalet stanna syns inte som ett val förrän laget tryckt', () => {
       let s = revealed();
       expect(publicView(s).sack?.a).toEqual({ pot: 1, status: 'stayed', canChoose: true });
-      s = run(s, { type: 'sackChoice', teamId: 'a', stay: true, now: 6000 });
+      s = run(s, choose('a', true));
       expect(publicView(s).sack?.a).toEqual({ pot: 1, status: 'stayed', canChoose: true, chose: true });
     });
-    it('ett val efter tiden tas inte emot', () => {
-      const s = revealed();
-      expect(() => applyAction(s, { type: 'sackChoice', teamId: 'a', stay: false, now: 5000 + SACK_CHOICE_MS + 2000 })).toThrow(/Tiden är ute – ni stannar/);
-      expect(sackOf(run(s, { type: 'sackChoice', teamId: 'a', stay: false, now: 5000 + SACK_CHOICE_MS + 100 }), 'a').status).toBe('in');
+    it('TV:n och de andra lagen kan inte se skillnad på stanna och fortsätt förrän alla har valt', () => {
+      const stay = run(revealed(), choose('a', true));
+      const go = run(revealed(), choose('a', false), joker());
+      for (const look of [publicView, (s: GameState) => teamView(s, 'b'), (s: GameState) => teamView(s, 'c')]) {
+        expect(JSON.parse(JSON.stringify({ ...look(go), undoCount: 0 }))).toEqual(JSON.parse(JSON.stringify({ ...look(stay), undoCount: 0 })));
+      }
+      const all = run(go, choose('b', true));
+      expect(publicView(all).sack?.a.status).toBe('in');
+      expect(publicView(all).sack?.b.status).toBe('stayed');
+      expect(publicView(all).nextJokers).toEqual(['a']);
     });
-    it('ingen tid när inget lag kan välja, och ingen på sista frågan', () => {
-      const none = run(sack(), play(), pick('a', false), pick('b', false));
-      stampSackChoice(none, 1);
-      expect(none.sackChoice).toBeUndefined();
+    it('laget själv och quizmastern ser valet direkt', () => {
+      const s = run(revealed(), choose('a', false), joker());
+      expect(teamView(s, 'a').sack?.a).toMatchObject({ status: 'in', chose: true });
+      expect(teamView(s, 'a').nextJokers).toEqual(['a']);
+      expect(hostView(s).sack?.a).toMatchObject({ status: 'in', chose: true });
+      expect(hostView(s).sackChoosing).toBe(true);
+    });
+    it('går quizmastern vidare stannar laget som inte valt', () => {
+      const s = run(revealed(), choose('a', false), next);
+      expect(sackOf(s, 'a').status).toBe('in');
+      expect(sackOf(s, 'b').status).toBe('stayed');
+      expect(score(s, 'b')).toBe(1);
+    });
+    it('Grinchens hjärta och stöld avslöjar inte valet', () => {
+      const withGrinch = (steal: boolean) => {
+        let s = run(sack(3, {}, ['a', 'b', 'c']), play());
+        s = { ...s, grinch: { teamId: 'a', ...(steal ? { steal: { targetId: 'b', round: 0, item: 0 } } : {}) } };
+        return run(s, pick('a', !steal), pick('b', steal), pick('c', steal));
+      };
+      const heart = withGrinch(false);
+      // Grinchen ensam rätt: bara den kan välja, så valet är klart direkt när den väljer.
+      expect(publicView(heart).reveal?.grinch?.heart).toBe(1);
+      const before = withGrinch(true);
+      expect(publicView(before).reveal?.grinch?.stolen).toBe(1);
+      const going = run(before, choose('b', false));
+      expect(publicView(going).reveal?.grinch).toEqual(publicView(before).reveal?.grinch);
+      expect(publicView(going).reveal?.points).toEqual(publicView(before).reveal?.points);
+      expect(publicView(run(going, choose('c', true))).reveal?.grinch?.stolen).toBe(0);
+    });
+    it('inget val när inget lag kan välja, och inget på sista frågan', () => {
+      expect(publicView(run(sack(), play(), pick('a', false), pick('b', false))).sackChoosing).toBeUndefined();
       const last = run(sack(2), play(), pick('a'), pick('b'), choose('a', false), next, pick('a'));
-      stampSackChoice(last, 1);
-      expect(publicView(last).sackChoiceUntil).toBeUndefined();
+      expect(publicView(last).sackChoosing).toBeUndefined();
     });
   });
 });

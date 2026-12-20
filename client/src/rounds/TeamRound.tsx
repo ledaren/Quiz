@@ -206,7 +206,7 @@ export function onlyHalf(verdicts: Record<string, string> | undefined): boolean 
 }
 
 /** Lagets resultat vid facit, per grentyp. */
-export function TeamReveal({ view, act }: { view: TeamView; act?: Act }) {
+export function TeamReveal({ view, act, waiting }: { view: TeamView; act?: Act; waiting?: boolean }) {
   const r = view.reveal!;
   const me = view.me.id;
   const award = view.myAward;
@@ -217,7 +217,7 @@ export function TeamReveal({ view, act }: { view: TeamView; act?: Act }) {
     try { navigator.vibrate?.([60, 40, 120]); } catch { /* inte alla webbläsare */ }
   }, [right, view.roundNo, view.itemNo]);
   const t = view.roundType;
-  if (t === 'sack' && act) return <SackReveal view={view} act={act} />;
+  if (t === 'sack' && act) return <SackReveal view={view} act={act} waiting={waiting} />;
   const winner = r.winners[0] ? view.teams.find(x => x.id === r.winners[0]) : undefined;
   const off = view.myAnswer !== undefined ? Math.abs(view.myAnswer - r.year) : undefined;
   let line: string;

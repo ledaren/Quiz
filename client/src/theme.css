@@ -1553,31 +1553,48 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .grinch-panel-title { font: 1.3rem/1.1 var(--display); color: #C9E39A; }
 .tree-pause { margin: .3rem 0 .2rem; padding: .15rem .5rem; border-radius: 6px; font-size: .8rem; font-weight: 600; color: #C9E39A; background: color-mix(in srgb, var(--grinch) 20%, transparent); }
 
-/* Tomtesäcken */
-.sack-screen .sack-q { font-size: clamp(1.8rem, 3.6vw, 3.4rem); max-width: 30ch; margin-inline: auto; }
-.sack-value { color: var(--saffron); }
-.sack-ask { font: clamp(1.3rem, 2.4vw, 2.2rem) var(--display); color: var(--saffron); margin: .4em 0 0; }
-.sack-row { display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); gap: .9rem; width: min(100rem, 100%); margin: .8rem auto 0; }
-.sack { display: grid; justify-items: center; align-content: start; gap: .1em; min-width: 0; padding: .5em .6em .6em; border-radius: 1rem; text-wrap: balance;
-  border: 3px solid var(--team); background: rgba(11, 2, 4, .55); transition: opacity .3s, transform .3s; }
-.sack-icon { font-size: 1.3em; line-height: 1; }
-.sack-name { font-weight: 800; }
-.sack-pot { font: 1.5em/1.2 var(--display); color: var(--saffron); }
-.sack-state { font-size: 1em; color: var(--muted); }
-.sack-stay { box-shadow: 0 0 0 3px var(--saffron); }
-.sack-home { opacity: .75; }
-.sack-think { box-shadow: 0 0 0 3px rgba(255,253,247,.35); }
-.sack-think .sack-state { font-style: italic; opacity: .85; }
-.sack-clock { color: var(--snow); }
-.sack-time { font-weight: 600; margin: .8em 0 .2em; }
-/* Sprack: tydligt utslagen men namnet ska gå att läsa från soffan (opacity .4 gjorde det mörkt mot mörkt). */
-.sack-bust { transform: scale(.94); filter: grayscale(.7); }
-.sack-bust .sack-pot { color: var(--muted); text-decoration: line-through; }
-.sack-choice { text-align: center; }
-.sack-buttons { display: grid; gap: .6rem; margin: 1rem 0; }
-.sack-buttons .btn { margin: 0; }
-.sack-buttons .btn.on { outline: 3px solid var(--saffron); outline-offset: 2px; }
+/* Tomtens säck. TV:n: lagens säckar står i snön, med maskoten i. Måtten räknas i --u. */
+.screen-sack { padding-bottom: calc(var(--u) * 1.2); background: radial-gradient(circle at 50% 108%, #8a4a1e 0, #4a2413 34%, #1d0f12 74%); }
+.sack-snow { position: absolute; z-index: 0; left: -5%; right: -5%; bottom: calc(var(--u) * -3); height: calc(var(--u) * 12); border-radius: 50% 50% 0 0; background: linear-gradient(#f4f9ff, #b9cfe0); }
+.sack-scene { align-self: stretch; display: flex; flex-direction: column; width: 94vw; --sw: calc(var(--u) * 14.5); }
+.sack-head { margin: auto 0; animation: sack-head .4s ease-out both; }
+@keyframes sack-head { from { opacity: 0; transform: translateY(calc(var(--u) * 1.5)); } to { opacity: 1; transform: none; } }
+.sack-kicker { margin: 0 0 .3em; font-size: calc(var(--u) * 2.1); font-weight: 800; color: #ffd98a; }
+.sack-q { margin: 0 0 .4em; line-height: 1.12; text-wrap: balance; }
+.sack-title { margin: 0 0 .15em; font-size: calc(var(--u) * 5); color: var(--snow); text-wrap: balance; }
+.sack-how { margin: 0 0 .3em; font-size: calc(var(--u) * 2.6); font-weight: 600; text-wrap: balance; }
+.sack-sign { display: inline-block; margin: 0; padding: .25em .8em; border-radius: calc(var(--u) * 1.2); background: #23784f; color: #fff; font-family: var(--display); line-height: 1.2; text-wrap: balance; }
+.sack-scene .choice-board .choice { font-size: calc(var(--u) * 2.1); }
+.sacks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); align-items: end; }
+.sack-team { display: grid; justify-items: center; min-width: 0; }
+.sack-top { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: .4vh; min-height: calc(var(--u) * 4.6); padding-bottom: calc(var(--u) * .6); }
+.sack-bubble { max-width: calc(var(--u) * 17); padding: .25em .8em; border-radius: 1.2em; font-weight: 800; line-height: 1.15; text-wrap: balance; background: #fffdf7; color: #17303a; animation: pop .35s ease-out both; }
+.sack-b-done, .sack-b-right { background: #23784f; color: #fff; }
+.sack-b-wait { background: var(--saffron); }
+.sack-b-wrong { background: #e7dcd6; color: #7d1620; }
+.sack-b-go { background: var(--lingon-dark); color: #fff; }
+.sack-body { display: block; width: var(--sw); transform: scale(var(--grow)); transform-origin: 50% 100%; transition: transform .6s cubic-bezier(.2, 1.8, .4, 1); }
+.sack-fig { display: block; width: 100%; height: auto; aspect-ratio: 328 / 420; overflow: visible; }
+.sack-at-facit .sack-body-open.sack-fresh { animation: sack-grow .6s cubic-bezier(.2, 1.8, .4, 1) .3s both; }
+.sack-at-facit .sack-body-burst.sack-fresh, .sack-at-chosen .sack-body-tied.sack-fresh { animation: sack-slam .55s cubic-bezier(.2, .9, .3, 1.2) both; }
+@keyframes sack-grow { from { transform: scale(.8); } to { transform: scale(var(--grow)); } }
+@keyframes sack-slam { from { transform: scale(1.5); opacity: 0; } to { transform: scale(var(--grow)); opacity: 1; } }
+.sack-label { position: relative; z-index: 1; min-height: 2.3em; display: grid; align-content: center; font-weight: 800; line-height: 1.12; color: #17303a; text-wrap: balance; }
+.sack-loot { margin: 0 0 calc(var(--u) * .8); text-align: center; }
+.sack-saved { font-size: calc(var(--u) * 1.8); font-weight: 700; color: #b9e27a; }
+@media (prefers-reduced-motion: reduce) { .sack-head, .sack-bubble, .sack-scene .sack-body { animation: none; transition: none; } }
+/* Mobilen: valet fyller skärmen */
 .sack-mine { text-align: center; }
+.sack-choice { display: flex; flex-direction: column; align-items: stretch; gap: .75rem; text-align: center; }
+.sack-choice > * { margin: 0; }
+.sack-phone-fig { width: 118px; align-self: center; }
+.sack-phone-big { width: 170px; }
+.sack-btn { display: grid; align-content: center; gap: .2rem; min-height: clamp(7rem, 23svh, 13rem); padding: 1rem; border: 0; border-radius: 20px; color: #fff; font: inherit; cursor: pointer; }
+.sack-btn strong { font: 400 1.6rem/1.1 var(--display); }
+.sack-btn span { font-size: 1.1rem; font-weight: 700; }
+.sack-btn-stay { background: #23784f; box-shadow: inset 0 0 0 3px #7fd3a8; }
+.sack-btn-go { background: var(--lingon-dark); }
+.sack-btn:disabled { opacity: .6; }
 
 /* Steg-intro: klippen som en stege, bredare ju längre klipp */
 .snippet-ladder { display: flex; gap: .6vw; list-style: none; padding: 0; margin: 2vw auto; width: min(70rem, 92vw); }
@@ -1698,7 +1715,6 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .rb-tight .yl { font-size: calc(var(--u) * 1.3); }
 .rb-tight .yl-track { margin: .4em 3em; }
 .rb-tight .year-flip span { font-size: calc(var(--u) * 4); }
-.rb-scene .sack-ask { margin: .2em 0 0; font-size: calc(var(--u) * 1.9); }
 /* Grinchens rad ligger lågt i lagets egen rad, så att fem lag ryms även då. */
 .rb-loot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: .5em; margin-top: .2vh; font-size: calc(var(--u) * 1.8); font-weight: 800; line-height: 1.15; color: #C8E88A; animation: grinch-in .5s ease-out .35s both; }
 .rb-loot .grinch-figure { height: calc(var(--u) * 2.8); width: auto; flex: none; }
