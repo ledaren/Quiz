@@ -695,3 +695,79 @@ describe('presentationen fungerar även utan låten', () => {
     expect(await g.status()).toMatchObject({ state: 'playing', what: 'playlist' });
   });
 });
+
+describe('flera rum på samma Spotify', () => {
+  const SONG = 'PUT /play {"uris":["spotify:track:l"],"position_ms":0}';
+  const LIST = 'PUT /play {"context_uri":"spotify:playlist:JUL123"}';
+  /** Rum som startas från editorn delar editorns Spotify-koppling. */
+  async function startShared(times: { introSongMs?: number } = {}) {
+    srv = await startServer({ port: 0, dataDir: mkdtempSync(join(tmpdir(), 'julquiz-')), fetchFn, musicDelayMs: 20, ...times });
+    const base = `http://127.0.0.1:${srv.port}`;
+    let token = '';
+    const post = async (url: string, body: unknown) => (await fetch(base + url, {
+      method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    })).json() as any;
+    token = (await post('/api/editor/setup', { password: 'tomtenisse' })).token;
+    await post('/api/editor/spotify', { tokens });
+    const rounds = [{ id: 'r', type: 'intro', title: 'Intro', items: [{ id: 'l', spotifyUri: 'spotify:track:l', title: 'Titel', artist: 'Artist', year: 1990 }] }];
+    const { id } = await post('/api/quizzes', { quiz: { title: 'T', rounds, backgroundMusic: 'spotify:playlist:JUL123' } });
+    return async () => {
+      const { code } = await post(`/api/quizzes/${id}/start`, { pin: '4321' });
+      const host = ioc(base, { transports: ['websocket'], forceNew: true });
+      socks.push(host);
+      await call(host, 'host:auth', { code, pin: '4321' });
+      srv!.rooms.dispatch(code, { type: 'join', teamId: 'a', name: 'a', color: 'a' });
+      return {
+        code,
+        act: async (action: object) => { expect(await call(host, 'host:action', { code, action })).toEqual({ ok: true }); await wait(); },
+        send: async (ev: string, p = {}) => { expect(await call(host, ev, { code, ...p })).toEqual({ ok: true }); await wait(); },
+        status: async () => (await call(host, 'host:musicStatus', { code })).music,
+      };
+    };
+  }
+
+  it('ett gammalt rum som står kvar i presentationen börjar inte om introlåten mitt i det nya rummets runda', async () => {
+    const room = await startShared({ introSongMs: 300 });
+    const old = await room();
+    await old.act({ type: 'present', show: 'host' });
+    const now = await room();
+    await now.act({ type: 'startRound' });
+    await now.act({ type: 'play' });
+    expect(count(SONG)).toBe(1);
+    urls = [];
+    await wait(500);
+    expect(urls).not.toContain(SIRIUS);
+    expect(urls).not.toContain(PAUSE);
+    expect(await old.status()).toMatchObject({ state: 'off' });
+    expect(await now.status()).toMatchObject({ state: 'playing', what: 'song' });
+  });
+
+  it('ett sent svar till det gamla rummet tystar inte det nya rummets låt', async () => {
+    const room = await startShared();
+    const old = await room();
+    const now = await room();
+    const late = gate();
+    hold = order => (order === SIRIUS ? late.shut : undefined);
+    await old.act({ type: 'present', show: 'host' });
+    await now.act({ type: 'startRound' });
+    await now.act({ type: 'play' });
+    urls = [];
+    late.open();
+    await wait();
+    expect(urls).not.toContain(PAUSE);
+  });
+
+  it('det nya rummet tar över den valda volymen, så att musiken inte sänks två gånger', async () => {
+    const room = await startShared();
+    const old = await room();
+    await old.send('host:music', { on: true });
+    expect(volume).toBe(52);
+    const now = await room();
+    await now.send('host:music', { on: true });
+    expect(count(LIST)).toBeGreaterThan(1);
+    expect(volume).toBe(52);
+    await now.act({ type: 'startRound' });
+    await now.act({ type: 'play' });
+    expect(volume).toBe(80);
+  });
+});

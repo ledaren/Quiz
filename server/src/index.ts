@@ -147,6 +147,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
   };
   const sendMusic = (code: string, state: GameState) => { io.to(`host:${code}`).emit('music', musicStatus(code, state)); };
   const setSound = (code: string, sound: Sound | undefined) => {
+    if (sound?.state === 'playing') takeOver(code);
     if (sound) sounds.set(code, sound); else sounds.delete(code);
     sendMusic(code, rooms.get(code).state);
   };
@@ -236,6 +237,27 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     clearTimeout(playChecks.get(code));
     playChecksOk.delete(code);
   };
+  /**
+   * Rummet börjar spela. Rum från editorn delar på en Spotify, så det som andra rum hade i gång där är slut:
+   * annars börjar ett gammalt rums introlåt om mitt i det här rummets runda, eller så pausar dess klipp musiken.
+   */
+  const takeOver = (code: string) => {
+    const sp = spotifyFor(code);
+    if (!sp) return;
+    for (const other of new Set([...sounds.keys(), ...musicTimers.keys()])) {
+      if (other === code || spotifyFor(other) !== sp) continue;
+      newOrder(other);
+      clearSound(other);
+      if (sounds.has(other)) setSound(other, undefined);
+      // Den valda volymen följer med, annars tas den sänkta för den valda och sänks en gång till.
+      const chosen = rooms.get(other).musicVolume;
+      if (chosen === undefined) continue;
+      rooms.update(other, r => { delete r.musicVolume; });
+      rooms.update(code, r => { r.musicVolume ??= chosen; });
+    }
+  };
+  /** Något rum spelar på den här kopplingen, så den får inte pausas av en gammal order. */
+  const inUse = (sp: SpotifyClient): boolean => [...sounds].some(([c, s]) => s.state === 'playing' && spotifyFor(c) === sp);
   /** Ger upp ett anrop till Spotify som inte svarar i tid, så att något som fastnar inte stoppar nästa låt. */
   const within = <T>(run: (signal: AbortSignal) => Promise<T>): Promise<T> => {
     const signal = AbortSignal.timeout(opts.volumeTimeoutMs ?? 3000);
@@ -425,7 +447,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
       notifyHost(code, 'error', `Vinnarlåten startade inte: ${errText(e)}`);
       return musicLater();
     }
-    if (!current()) { if (sounds.get(code)?.state !== 'playing') sp.pause().catch(fail); return; }
+    if (!current()) { if (!inUse(sp)) sp.pause().catch(fail); return; }
     checkPlaying(code, sp, { spotifyUri: WINNER_SONG.uri, artist: WINNER_SONG.artist, title: WINNER_SONG.title }, 'Starta den i Spotify, eller kör vidare utan.');
     startClip(code, ms, stop);
   };
@@ -476,7 +498,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     const current = newOrder(code);
     const from = INTRO_SONG.drop - PRESENT_SKIP_MS;
     await sp.play(INTRO_SONG.uri, from, deviceFor(code));
-    if (!current()) { if (sounds.get(code)?.state !== 'playing') await sp.pause(); return; }
+    if (!current()) { if (!inUse(sp)) await sp.pause(); return; }
     startClip(code, opts.introSongMs ?? INTRO_SONG.ms - from, introAgain(code));
     setDrop(code, Date.now() + PRESENT_SKIP_MS);
   };
@@ -507,7 +529,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
       notifyHost(code, 'error', `Introlåten startade inte: ${errText(e)}`);
       return restoreVolume(code, sp);
     }
-    if (!current()) { if (sounds.get(code)?.state !== 'playing') sp.pause().catch(fail); return; }
+    if (!current()) { if (!inUse(sp)) sp.pause().catch(fail); return; }
     checkPlaying(code, sp, { spotifyUri: INTRO_SONG.uri, artist: INTRO_SONG.artist, title: INTRO_SONG.title }, 'Starta den i Spotify, eller kör vidare utan.');
     startClip(code, ms, stop);
     if (!again) {
@@ -575,7 +597,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
         return playFailed(code, state, action, `Musiken startade inte: ${errText(e)}`);
       }
       // Pausad eller stoppad medan Spotify startade låten: se till att det blev tyst.
-      if (!current()) { if (sounds.get(code)?.state !== 'playing') sp.pause().catch(fail); return; }
+      if (!current()) { if (!inUse(sp)) sp.pause().catch(fail); return; }
       checkPlaying(code, sp, { ...item, spotifyUri: uri });
       if (stopAfter) startClip(code, stopAfter, stop);
       // Första frågan öppnades när låten startade.
