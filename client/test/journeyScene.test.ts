@@ -23,6 +23,13 @@ describe('Resan över byn', () => {
     expect(html).toContain('data:image/png;base64,AA');
     expect(html).not.toContain('rum-clue-text');
   });
+  it('var i resan vi är står i rubrikraden, även när ledtråden bara är en bild', () => {
+    for (const over of [{}, { clues: ['Första', ''], clueImages: [null, 'data:image/png;base64,AA'] }]) {
+      const html = draw(JourneyScene, spel(over));
+      expect(html).toContain('Ledtråd 2 av 5 · 8 p');
+      expect(html.indexOf('rum-clue-head')).toBeLessThan(html.indexOf('rum-clue-row'));
+    }
+  });
   it('före sista ledtråden varnar scenen', () => {
     const clues = ['1', '2', '3', '4', '5'];
     expect(draw(JourneyScene, spel({ clues, clueStep: 4, cluePointsNow: 2 }))).toContain('Bromsa nu eller aldrig');

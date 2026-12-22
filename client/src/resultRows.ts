@@ -164,3 +164,26 @@ export function fitText(text: string, max: number, width: number, lines = 2, em 
   const one = text.length * em * max <= width ? max : byLength;
   return Number(Math.max(min, Math.min(max, byWord, one)).toFixed(2));
 }
+
+/**
+ * Största teckenstorleken där hela stycket ryms på både bredden och höjden (i --u). Raderna bryts ord för ord,
+ * som på skärmen, så att en ruta aldrig växer ner över det som ligger under. Rammetto One är ungefär 0,7 em per tecken.
+ */
+export function fitBlock(text: string, max: number, width: number, height: number, em = .7, line = 1.15, min = 1.6): number {
+  const words = text.split(/\s+/).map(w => w.length);
+  const fits = (size: number) => {
+    const room = width / (size * em);
+    let rows = 1;
+    let row = 0;
+    for (const w of words) {
+      if (w > room) return false;
+      if (row && row + 1 + w > room) { rows++; row = w; } else row += (row ? 1 : 0) + w;
+    }
+    return rows * size * line <= height;
+  };
+  for (let size = max; size > min; size = Number((size - .05).toFixed(2))) if (fits(size)) return size;
+  return min;
+}
+
+/** Rundans namn i resans rubrikrad, i em: högst 18 tecken i full storlek ryms bredvid raden om ledtråden, längre namn krymper. */
+export const headTitleEm = (title: string): number => 1.35 * Math.min(1, 18 / Math.max(1, title.length));

@@ -21,6 +21,7 @@ import { fitZoom } from '../fitZoom';
 import { TeamPresentation } from '../components/TeamPresentation';
 import { PrizeCeremony } from '../components/PrizeCeremony';
 import type { GalaSound } from '../gala';
+import { headTitleEm } from '../resultRows';
 import { givingPrizes } from '../prizes';
 import { SCENES } from '../scene';
 import { Roll, SceneLayer } from '../scene/parts';
@@ -38,7 +39,7 @@ function StageHead({ view, secondsLeft }: { view: PublicView; secondsLeft?: numb
   return (
     <header className="stage-head">
       {/* Finalen heter oftast "Finalen": då räcker rubriken, utan "FINAL" framför. */}
-      <span className="stage-round">{view.final ? (/^final/i.test(view.roundTitle ?? '') ? '' : 'FINAL') : `Runda ${view.roundNo} av ${view.roundCount}`}<b>{view.roundTitle}</b></span>
+      <span className="stage-round">{view.final ? (/^final/i.test(view.roundTitle ?? '') ? '' : 'FINAL') : `Runda ${view.roundNo} av ${view.roundCount}`}<b style={view.roundType === 'journey' ? { fontSize: `${headTitleEm(view.roundTitle ?? '')}em` } : undefined}>{view.roundTitle}</b></span>
       <span className="stage-right">
         {view.phase === 'answering' && secondsLeft !== undefined && <span className={`stage-clock${secondsLeft <= 5 ? ' clock-hot' : ''}`} role="timer" aria-label={`${secondsLeft} sekunder kvar`}>⏱ {secondsLeft} s</span>}
         {view.roundType !== 'final' && <span className="stage-item">{view.thread?.step ? 'Bonus' : itemLabel(view)}</span>}

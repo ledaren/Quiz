@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PublicView } from '@julquiz/shared';
-import { fitText, grinchLine, questionRows, resultPill, resultRows } from '../src/resultRows';
+import { fitBlock, fitText, grinchLine, headTitleEm, questionRows, resultPill, resultRows } from '../src/resultRows';
 
 const teams = [{ id: 'a', name: 'Tomtarna' }, { id: 'b', name: 'Granbarren' }, { id: 'c', name: 'Pepparkakorna' }];
 const reveal = { title: 'Last Christmas', artist: 'Wham!', year: 1984, answers: {}, winners: [] as string[] };
@@ -129,5 +129,35 @@ describe('Grinchens poäng på tavlan', () => {
     const v = view('nearYear', {}, { answers: { a: 1950, b: 1984 }, points: { a: 0, b: 3 }, grinch: { teamId: 'b', targetId: 'a', stolen: 0 } });
     expect(resultPill(v, 'b', 'right').text).toBe('✓ +3');
     expect(resultRows(v).every(r => !r.before)).toBe(true);
+  });
+});
+
+describe('fitBlock', () => {
+  /** Så många rader blir det när orden bryts på bredden, och så högt blir stycket. */
+  const height = (text: string, size: number, width: number) => {
+    let rows = 1; let row = 0;
+    for (const w of text.split(' ')) { const next = row ? row + 1 + w.length : w.length; if (row && next * size * .7 > width) { rows++; row = w.length; } else row = next; }
+    return rows * size * 1.15;
+  };
+  it.each([20, 58, 82, 98, 130, 160])('en ledtråd på %i tecken ryms på höjden', n => {
+    const text = 'Lagom långa svenska ord som bara finns här för att mäta raderna '.repeat(4).slice(0, n).trim();
+    expect(height(text, fitBlock(text, 3.6, 84, 11), 84)).toBeLessThanOrEqual(11);
+  });
+  it('korta texter får full storlek och långa krymps inte mer än de måste', () => {
+    expect(fitBlock('En stad med ett torn', 3.6, 84, 11)).toBe(3.6);
+    expect(fitBlock('Lagom långa svenska ord som bara finns här för att mäta raderna och lite till för säkerhets skull', 3.6, 84, 11)).toBeGreaterThan(3);
+  });
+  it('det längsta ordet ryms alltid på en rad', () => {
+    const word = 'Pepparkakshusbyggarmästarnasförening';
+    expect(fitBlock(word, 3.6, 50, 11) * word.length * .7).toBeLessThanOrEqual(50.1);
+  });
+});
+
+describe('headTitleEm', () => {
+  it('ett långt rundnamn krymper så att det inte når raden bredvid, korta namn är oförändrade', () => {
+    expect(headTitleEm('Resan')).toBe(1.35);
+    expect(headTitleEm('Vart är vi på väg?')).toBe(1.35);
+    const long = 'Vart är vi på väg i Sverige?';
+    expect(headTitleEm(long) * long.length).toBeLessThanOrEqual(1.35 * 18.01);
   });
 });

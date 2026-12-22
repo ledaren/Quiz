@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { PublicView } from '@julquiz/shared';
 import { Sleigh } from '../components/Sleigh';
 import { colorHex } from '../shared-ui';
-import { fitText, resultRows, type ResultRow } from '../resultRows';
+import { fitBlock, fitText, resultRows, type ResultRow } from '../resultRows';
 import { clueStepPoints } from '../rounds/TeamRound';
 import { lastClueWarning } from '../taskText';
 import { Backdrop } from './Backdrop';
@@ -105,31 +105,33 @@ function Brakes({ view }: { view: PublicView }) {
   }, [banner]);
   const who = banner && view.teams.find(t => t.id === banner.id);
   if (!who) return null;
+  const text = `${who.name} drog i bromsen på ${clueStepPoints(view, steps[who.id]!)} p!`;
   return (
-    <p key={banner!.n} className="brake-banner rum-brake" role="status" style={{ ['--team' as string]: colorHex(who.color) }}>
-      {who.name} drog i bromsen på {clueStepPoints(view, steps[who.id]!)} p!
+    <p key={banner!.n} className="brake-banner rum-brake" role="status" style={{ ['--team' as string]: colorHex(who.color), fontSize: u(fitText(text, 2.2, 84, 1, .7)) }}>
+      {text}
     </p>
   );
 }
 
-/** Ledtråden, stor och ensam. Har den en bild står bilden bredvid, eller ensam om texten saknas. */
+/** Så högt får ledtrådens text bli: rutan ska sluta ovanför släden och lagen på kälken. */
+const CLUE_H = 10.9;
+
+/** Ledtråden, stor och ensam. Var i resan vi är står i rubrikraden, så att hela rutan är till för texten. Har den en bild står bilden bredvid, eller ensam om texten saknas. */
 function Clue({ view }: { view: PublicView }) {
   const step = view.clueStep ?? 0;
   const text = (view.clues ?? [])[step] ?? '';
   const image = view.clueImages?.[step] ?? undefined;
   const warning = lastClueWarning(view);
-  const width = image ? 58 : 76;
   return (
     <div className="rum-top rum-clue">
+      {warning ? <p className="rum-clue-head rum-clue-last" role="status">{warning}</p>
+        : <p className="rum-clue-head">Ledtråd {step + 1} av {view.clueCount} · {view.cluePointsNow} p</p>}
       <div className="rum-clue-row" key={`${view.itemNo}-${step}`}>
         {text && <div className="rum-clue-box">
-          {warning ? <p className="rum-clue-last" role="status">{warning}</p>
-            : <p className="rum-clue-step">Ledtråd {step + 1} av {view.clueCount} · {view.cluePointsNow} p</p>}
-          <p className="rum-clue-text" style={{ fontSize: u(fitText(text, 3.6, width, 3, .58, 1.6)) }}>{text}</p>
+          <p className="rum-clue-text" style={{ fontSize: u(fitBlock(text, 3.6, image ? 60 : 84, CLUE_H)) }}>{text}</p>
         </div>}
         {image && <img className="rum-clue-image" src={image} alt={`Bild till ledtråd ${step + 1}`} />}
       </div>
-      <Brakes view={view} />
     </div>
   );
 }
@@ -239,7 +241,7 @@ export function JourneyScene({ view, hold }: SceneProps) {
       {houses.map((x, i) => <House key={i} x={x} points={clueStepPoints(view, i)} color={FASADER[i % FASADER.length]!} />)}
       {reveal ? <Sign kicker="Vi är framme i" title={reveal.title} />
         : hold ? <Roll />
-        : <Clue view={view} />}
+        : <><Clue view={view} /><Brakes view={view} /></>}
       <Ride at={rideX} y={rideY} from={rideFrom} sled={sled} label={reveal && riders.length ? 'Inget svar' : undefined} />
       {view.teams.map((t, i) => {
         const p = places[i]!;
