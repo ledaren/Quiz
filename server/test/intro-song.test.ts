@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { io as ioc, type Socket } from 'socket.io-client';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -390,9 +390,11 @@ describe('sänkningen under följdfrågorna när Spotify krånglar', () => {
     g.answers();
     await g.action({ type: 'showAnswer' });
     hold = undefined;
-    await wait(250);
-    expect(volume).toBe(80);
-    expect(srv!.rooms.get(g.code).musicVolume).toBeUndefined();
+    // Hur lång tid återställningen tar beror på datorns belastning: vänta på den, inte en fast tid.
+    await vi.waitFor(() => {
+      expect(volume).toBe(80);
+      expect(srv!.rooms.get(g.code).musicVolume).toBeUndefined();
+    }, { timeout: 3000 });
   });
 
   it('den valda volymen är sparad tills den är tillbaka, om servern startas om', async () => {
