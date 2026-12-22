@@ -64,17 +64,17 @@ export interface GalaSounds { stop?: Cue; play?: Cue; loop?: boolean }
 
 /**
  * Ljuden när showen går från prev till next. late: TV:n laddades om mitt i, så det första steget
- * har redan hörts (eller missats) och ska vara tyst. drums: ingen introlåt, så TV:n slår trumvirveln själv.
+ * har redan hörts (eller missats) och ska vara tyst. drums: ingen introlåt, så TV:n slår trumvirveln och smällen själv.
  */
 export function galaSounds(prev: PresentationStep | undefined, next: PresentationStep, late = false, drums = false): GalaSounds {
   if (!prev && late) return {};
   switch (next.stage) {
-    // Bara introlåten hörs medan det laddas upp. Cymbalen är på droppet.
+    // Bara introlåten hörs, både medan det laddas upp och på droppet. Utan den slår TV:n själv.
     case 'search':
       if (drums && next.build?.part === 'crowd') return next.build.n ? { play: 'drumrollLoop', loop: true } : { stop: 'drumrollLoop', play: 'gong' };
       if (drums && next.build?.part === 'count') return { play: 'tick' };
       return { stop: 'drumrollLoop' };
-    case 'skate': return { stop: 'drumrollLoop', play: 'cymbal' };
+    case 'skate': return drums ? { stop: 'drumrollLoop', play: 'cymbal' } : { stop: 'drumrollLoop' };
     // Visas entrén färdig direkt (minskad rörelse) kan virveln från ett lag fortfarande rulla.
     case 'host': return { stop: 'drumrollLoop', play: 'applause' };
     case 'intro': return { stop: 'drumrollLoop', play: 'jingle' };
