@@ -11,5 +11,5 @@ import { ThreadScene } from './ThreadScene';
 import { TimelineScene } from './TimelineScene';
 import type { SceneProps } from './parts';
 
-/** Rundor som har en egen plats på TV:n. En runda som inte finns här ritas i Stage som tidigare. */
+/** Rundor som har en egen plats på TV:n. Tomtens säck och finalen ritas i Stage. */
 export const SCENES: Partial<Record<NonNullable<PublicView['roundType']>, ComponentType<SceneProps>>> = { intro: IntroScene, nearYear: NearYearScene, film: FilmScene, lyrics: LyricsScene, questions: QuestionsScene, snippet: SnippetScene, timeline: TimelineScene, thread: ThreadScene, journey: JourneyScene };

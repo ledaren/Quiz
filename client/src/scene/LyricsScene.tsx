@@ -41,10 +41,12 @@ export function LyricsScene({ view, hold }: SceneProps) {
       <div className="rum-bench" aria-hidden><i className="rum-candle" /><i className="rum-candle" /></div>
       {view.teams.map((t, i) => {
         const row = rows[i];
+        // Bakre raden når upp mot skylten: laget med raden om Grinchen blir mindre så att den syns.
+        const size = i % 2 && row?.grinch ? 12.5 : 16;
         const turned = !row && (!!hold || judging);
         return (
           <div key={t.id} className={i % 2 ? 'rum-row-back' : 'rum-row-front'}>
-            <SceneTeam team={t} at={{ x: xs[i]!, bottom: i % 2 ? 14 : 7, size: 16 }} mood={row?.verdict === 'right' ? 'cheer' : undefined}
+            <SceneTeam team={t} at={{ x: xs[i]!, bottom: i % 2 ? 14 : 7, size }} mood={row?.verdict === 'right' ? 'cheer' : undefined}
               front={<Slip row={row} turned={turned} note={!answering ? '♪ ♫ ♪' : view.answeredTeamIds.includes(t.id) ? 'Klara ✓' : 'Skriver …'} width={15.5} height={6.4} />}>
               {row && <ScenePill view={view} row={row} />}
             </SceneTeam>

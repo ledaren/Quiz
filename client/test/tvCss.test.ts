@@ -22,6 +22,11 @@ describe('TV-sidans ram', () => {
     const props = frames.flatMap(([, name, body]) => [...body!.matchAll(/([\w-]+):/g)].map(m => `${name}: ${m[1]}`));
     expect(props.filter(p => !/: (transform|opacity|animation-timing-function)$/.test(p))).toEqual([]);
   });
+  it('en rundas mått på raden om Grinchen gäller bara den rundan', () => {
+    const own = rules.map(r => r.sel).filter(s => s.endsWith('.rb-loot') && s.startsWith('.rum-') && s !== '.rum-pill .rb-loot');
+    expect(own.length).toBeGreaterThan(1);
+    expect(own.filter(s => !/^\.rum-(intro|nearYear|film|lyrics|questions|snippet|timeline|thread|journey) /.test(s))).toEqual([]);
+  });
   it('varje animation har sina keyframes', () => {
     const defined = new Set([...css.matchAll(/@keyframes ([\w-]+)/g)].map(m => m[1]));
     const used = rules.flatMap(r => [...r.body.matchAll(/animation(?:-name)?:([^;]*)/g)].flatMap(m => [...m[1]!.matchAll(/(?:mf|rum|gala|grinch|santa|deer|sleigh)-[\w-]+/g)].map(n => n[0])));

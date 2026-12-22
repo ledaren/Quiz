@@ -66,7 +66,7 @@ export function SnippetScene({ view, hold }: SceneProps) {
   const steps = stairs(lengths.length, crowd, reveal ? CELL_FACIT : CELL);
   const moment = reveal ? 100 : now;
   const taken = lengths.map(() => 0);
-  const spots = view.teams.map((t, i) => {
+  const spots = view.teams.map((_, i) => {
     const stair = steps[on[i]!];
     if (!stair) return { at: { x: 50, bottom: 0, size: 10 }, width: 10 };
     const cell = Math.min(stair.width / crowd[on[i]!]!, 16), width = Math.min(cell * share(i), 18) - .4;

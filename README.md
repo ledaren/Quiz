@@ -19,6 +19,26 @@ npm run dev
 
 Quizformatet finns beskrivet i [docs/quiz-format.md](docs/quiz-format.md).
 
+## Rundorna på TV:n
+
+Varje runda har en egen plats, och lagens maskoter är med hela vägen. Quizmastern rullar in på skateboard och berättar
+reglerna före varje runda.
+
+- **Introtävlingen:** en scen med ljusramp. Laget som buzzar kliver fram till Quizmasterns mick.
+- **Närmast året:** lagen står på isen. I facit glider de till sina år på en tidslinje.
+- **Film:** en biosalong med stillbilden på duken.
+- **Fortsätt texten:** en luciakör.
+- **Låt + följdfrågor:** paket under granen, ett per lag.
+- **Steg-intro:** en snötrappa med ett steg per klipp. Laget som gissar stannar på sitt steg, de andra går vidare ned.
+- **Tidslinjen:** låtarna hänger på en ljusslinga och lagen går till den lucka de tror på.
+- **Röda tråden:** en stickstuga där låtarna sitter på samma röda garn.
+- **Vart är vi på väg:** en by om natten med ett hus per ledtråd. Quizmastern kör släden, och ett lag som gissar kliver av
+  på husets tak och står kvar där till facit.
+- **Tomtens säck:** lagen står i varsin säck som växer för varje rätt svar.
+
+När svaren rättas för hand står Quizmastern med penna och papper på TV:n, och lagens svar är dolda tills facit visas.
+Har TV:n minskad rörelse påslagen hamnar allt direkt på sin plats, utan animationer.
+
 ## Quizeditorn
 
 Bygg quizet på datorn i **/editor** (länk längst ned på startsidan).

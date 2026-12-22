@@ -40,14 +40,14 @@ export function spaceOut(wanted: number[], gap: number, lo: number, hi: number):
 
 export interface Spot { x: number; rise: number; size: number }
 
-/** Flera lag på samma ställe: högst tre längst fram, resten i en rad bakom som syns ovanför. */
-export function groupSpots(x: number, count: number, span: number, max: number): Spot[] {
+/** Flera lag på samma ställe: högst tre längst fram, resten i en rad bakom som syns ovanför. lift är höjden som främre raden behöver för sina poäng. */
+export function groupSpots(x: number, count: number, span: number, max: number, lift?: number): Spot[] {
   const front = Math.min(3, count);
   const size = Math.min(max, span / Math.max(1, front));
   return Array.from({ length: count }, (_, i) => {
     const back = i >= front;
     const [k, n] = back ? [i - front, count - front] : [i, front];
-    return { x: x + (k - (n - 1) / 2) * size, rise: back ? size * 1.3 : 0, size };
+    return { x: x + (k - (n - 1) / 2) * size, rise: !back ? 0 : lift === undefined ? size * 1.3 : size + lift, size };
   });
 }
 

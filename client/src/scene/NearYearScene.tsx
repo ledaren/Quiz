@@ -65,11 +65,12 @@ export function NearYearScene({ view, hold }: SceneProps) {
   const end = yearLineEnd(guesses);
   const lamp = reveal && lineSpot(reveal.year, range, end);
   const row = teamXs(n);
+  // Raden om Grinchen är hög: laget blir mindre så att den ryms under låtens titel.
   const place = (i: number): { at: At; width: number } => {
     if (!line) return { at: { x: row[i]!, bottom: 5.5, size: 16 }, width: 17 };
     if (nobody) return { at: { x: row[i]!, bottom: FEET, size: SIZE }, width: 17 };
     if (guesses[i] === undefined) return { at: { x: silentX(silent.indexOf(view.teams[i]!), silent.length), bottom: FEET, size: 8.5 }, width: 9.6 };
-    return { at: { x: spots[i]!.x, bottom: FEET, size: SIZE }, width: 13.4 };
+    return { at: { x: spots[i]!.x, bottom: FEET, size: rows[i]?.grinch ? 10 : SIZE }, width: 13.4 };
   };
   const over = view.phase === 'playing' && view.answersOpened;
   const status = (t: Team) => (view.answeredTeamIds.includes(t.id) ? 'done' as const : view.phase === 'answering' ? 'wait' as const : over ? 'none' as const : undefined);

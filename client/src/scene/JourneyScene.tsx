@@ -7,9 +7,9 @@ import { clueStepPoints } from '../rounds/TeamRound';
 import { lastClueWarning } from '../taskText';
 import { Backdrop } from './Backdrop';
 import { useMoveFrom, type At } from './motion';
-import { Bubble, Roll, ScenePill, SceneTeam, Sign, spot, u, type SceneProps } from './parts';
+import { Bubble, Roll, ScenePill, SceneTeam, Sign, u, type SceneProps } from './parts';
 import { groupSpots } from './place';
-import { houseXs, landings } from './village';
+import { clearRide, houseXs, landings } from './village';
 
 type Team = PublicView['teams'][number];
 
@@ -17,13 +17,17 @@ const ROOF = 14.2;
 const HOUSE_W = 17;
 const SLEIGH_W = 30;
 const SLEIGH_Y = 26;
-/** Vid facit landar släden lite lägre, så att bubblorna på kälken går fria från resmålets skylt. */
-const SLEIGH_Y_FACIT = 23;
+/** Vid facit landar släden lite lägre, så att poängen på kälken går fri från resmålets skylt. */
+const SLEIGH_Y_FACIT = 22;
+/** Så högt upp på kälken sitter lagen när skylten ”Inget svar” ska synas under dem. */
+const SEAT_UP = 2.4;
 /** Lagen på taken är mindre än på kälken, så att deras bubblor går fria från släden ovanför. */
 const ROOF_MAX = 8.5;
+/** Plats för främre radens poäng när två rader lag jublar på samma tak. */
+const CROWD_LIFT = 2.9;
 const RIDER = 6.4;
 const SEAT = 4.6;
-/** Vid facit sitter de som aldrig gissade glesare, så att deras bubblor får plats. */
+/** Vid facit sitter de som aldrig gissade glesare, så att deras poäng får plats. */
 const SEAT_FACIT = 8.5;
 const ROPE = 1.5;
 /** Så långt utanför bilden renarna får nosa när släden är långt bort i byn. */
@@ -51,7 +55,7 @@ function House({ x, points, color }: { x: number; points: number; color: string 
 }
 
 /** Släden med kälken bakom. Kälken har en plats per lag, och laget som bromsar lämnar sin plats tom. */
-function Ride({ at, y, from, sled }: { at: number; y: number; from?: number; sled: number }) {
+function Ride({ at, y, from, sled, label }: { at: number; y: number; from?: number; sled: number; label?: string }) {
   const width = sled + ROPE + SLEIGH_W;
   const style = {
     left: u(at - sled / 2), width: u(width), bottom: u(y),
@@ -59,7 +63,7 @@ function Ride({ at, y, from, sled }: { at: number; y: number; from?: number; sle
   } as CSSProperties;
   return (
     <div className={`rum-ride${from !== undefined ? ' rum-moves' : ''}`} style={style} aria-hidden>
-      <i className="rum-sled" style={{ width: u(sled) }} />
+      <i className={`rum-sled${label ? ' rum-sled-sign' : ''}`} style={{ width: u(sled) }}>{label}</i>
       <i className="rum-rope" style={{ left: u(sled - .6), width: u(ROPE + 3) }} />
       <div className="rum-sleigh" style={{ width: u(SLEIGH_W) }}><Sleigh driver="quizmaster" /></div>
     </div>
@@ -67,14 +71,14 @@ function Ride({ at, y, from, sled }: { at: number; y: number; from?: number; sle
 }
 
 /** Kälkens mitt: över husen i tur och ordning, men aldrig så långt att släden försvinner ur bilden. */
-function rideAt(houses: number[], step: number, sled: number, facit: boolean) {
+function rideAt(houses: number[], step: number, sled: number, facit?: { riders: number; roofs: { x: number; half: number }[] }) {
   const lo = 1 + sled / 2;
   const hi = 100 + NOSE_OUT - SLEIGH_W - ROPE - sled / 2;
   const last = houses.length - 1;
   const first = Math.min(Math.max(houses[0] ?? 50, lo), hi);
   const end = Math.min(Math.max(houses[last] ?? 50, lo), hi);
   const x = last > 0 ? first + (end - first) * Math.min(step, last) / last : first;
-  return facit ? Math.min(Math.max(x, lo), hi) : x;
+  return facit ? clearRide(Math.min(Math.max(x, lo), hi), facit.riders, SEAT_FACIT, facit.roofs, lo, hi) : x;
 }
 
 /** Vart är vi på väg: vilka lag som drar i bromsen och på hur många poäng, men inte vad de gissade. */
@@ -132,7 +136,7 @@ function Clue({ view }: { view: PublicView }) {
 /** Ett lag i byn: på kälken, på taket eller i snön. */
 function Villager({ view, team, at, step, where, row, roofWidth, shared }: {
   view: PublicView; team: Team; at: At; step: number; where: 'sled' | 'roof' | 'snow'; row?: ResultRow; roofWidth: number;
-  /** Flera lag på taket: bubblan är gemensam och ritas av scenen. */
+  /** Flera lag på taket: bubblan är gemensam och ritas av scenen. Vid facit säger skylten redan svaret. */
   shared: boolean;
 }) {
   const from = useMoveFrom(`${view.roundNo}-${view.itemNo}-${team.id}`, step, at);
@@ -152,11 +156,10 @@ function Villager({ view, team, at, step, where, row, roofWidth, shared }: {
   }
   const marker = where === 'sled' ? 'rum-trailer-team' : 'rum-roof-team';
   return (
-    <div className={marker}>
+    <div className={`${marker}${row && shared ? ' rum-crowd' : ''}`}>
       <SceneTeam team={team} at={at} from={from} mood={row?.verdict === 'right' ? 'cheer' : undefined}>
         {row ? <>
-          {row.verdict === 'right' ? <Bubble tone="ok" mark="✓" text={row.answer} width={roofWidth} />
-            : <Bubble tone="neutral" text="Inget svar" width={SEAT_FACIT - .4} />}
+          {where === 'roof' && !shared && <Bubble tone="ok" mark="✓" text={row.answer} width={roofWidth} />}
           <ScenePill view={view} row={row} />
         </> : where === 'roof' && !shared && <Bubble tone="ok" text="Gissat ✓" width={roofWidth} />}
       </SceneTeam>
@@ -187,7 +190,10 @@ export function JourneyScene({ view, hold }: SceneProps) {
   const seats = reveal ? Math.max(riders.length, 1) : view.teams.length;
   const sled = (seats - 1) * seat + RIDER + 2;
   const rideY = reveal ? SLEIGH_Y_FACIT : SLEIGH_Y;
-  const rideX = rideAt(houses, clueStep, sled, !!reveal);
+  const cheering = houses.map((x, i) => ({ x, n: view.teams.filter(t => where(t) === 'roof' && Math.min(stepOf(t), count - 1) === i).length })).filter(h => h.n);
+  const rideX = rideAt(houses, clueStep, sled, reveal && {
+    riders: riders.length, roofs: cheering.map(h => ({ x: h.x, half: h.n > 1 ? Math.min(h.n, 3) * Math.min(ROOF_MAX, 19 / Math.min(h.n, 3)) / 2 : 5 })),
+  });
   const rideFrom = useMoveFrom(`${view.roundNo}-${view.itemNo}-sleigh`, reveal ? clueStep + .5 : clueStep, { x: rideX, bottom: rideY, size: sled });
 
   // Taken: alla lag som står på samma tak delar på det.
@@ -200,7 +206,7 @@ export function JourneyScene({ view, hold }: SceneProps) {
     const w = where(t);
     if (w === 'sled') {
       const k = reveal ? riders.indexOf(t) : i;
-      return { w, at: { x: rideX - sled / 2 + 1 + RIDER / 2 + k * seat, bottom: rideY + 1.2, size: RIDER }, step: reveal ? 20 : clueStep };
+      return { w, at: { x: rideX - sled / 2 + 1 + RIDER / 2 + k * seat, bottom: rideY + (reveal ? SEAT_UP : 1.2), size: RIDER }, step: reveal ? 20 : clueStep };
     }
     if (w === 'snow') return { w, at: { x: landed[fallen.indexOf(t)]!, bottom: -.9, size: 14 }, step: 20 };
     const s = Math.min(stepOf(t), count - 1);
@@ -212,8 +218,11 @@ export function JourneyScene({ view, hold }: SceneProps) {
   // Platserna på taken räknas när alla som står där är kända.
   const roofWidth = new Map<number, number>();
   const shared: { x: number; bottom: number }[] = [];
+  const robbed = reveal?.grinch?.targetId;
   for (const [s, on] of roofs) {
-    const spots = groupSpots(houses[s]!, on.length, 19, ROOF_MAX);
+    // Laget som Grinchen tog från står längst bak, där raden om stölden får plats ovanför.
+    if (on.length > 1) on.sort((a, b) => Number(a.id === robbed) - Number(b.id === robbed));
+    const spots = groupSpots(houses[s]!, on.length, 19, ROOF_MAX, reveal ? CROWD_LIFT : undefined);
     // Bubblorna får lika mycket plats som lagen bredvid varandra på taket.
     roofWidth.set(s, on.length > 1 ? Math.min(ROOF_MAX, 19 / Math.min(on.length, 3)) - .4 : 11);
     on.forEach((t, k) => {
@@ -230,7 +239,7 @@ export function JourneyScene({ view, hold }: SceneProps) {
       {reveal ? <Sign kicker="Vi är framme i" title={reveal.title} />
         : hold ? <Roll />
         : <Clue view={view} />}
-      <Ride at={rideX} y={rideY} from={rideFrom?.x} sled={sled} />
+      <Ride at={rideX} y={rideY} from={rideFrom?.x} sled={sled} label={reveal && riders.length ? 'Inget svar' : undefined} />
       {view.teams.map((t, i) => {
         const p = places[i]!;
         const roof = 'roof' in p ? p.roof : undefined;

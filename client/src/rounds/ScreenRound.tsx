@@ -1,17 +1,8 @@
 import type { PublicView } from '@julquiz/shared';
-import { colorHex, TeamDot, teamLabel } from '../shared-ui';
+import { colorHex, teamLabel } from '../shared-ui';
 import { useFreshLockout, wrongFlashText } from '../buzzClock';
-import { SackFacit, SackScreen } from './SackStage';
 
 const nameOf = (v: PublicView, id: string) => v.teams.find(t => t.id === id);
-
-/** TV-vyn medan en låt spelas, för grentyper utöver årtal. Returnerar null om standardvyn ska visas. */
-/** Nedräkningen visas inte här utan i studioskylten överst (StageHead i Screen.tsx). */
-export function ScreenPlaying({ view }: { view: PublicView }) {
-  const t = view.roundType;
-  if (t === 'sack' && view.phase === 'answering') return <SackScreen view={view} />;
-  return null;
-}
 
 /** TV:n: blixten efter en felbuzz, så att rummet ser vad som hände och vet att de andra får buzza. */
 export function WrongBuzzFlash({ view }: { view: PublicView }) {
@@ -19,13 +10,6 @@ export function WrongBuzzFlash({ view }: { view: PublicView }) {
   if (!fresh || view.roundType !== 'intro') return null;
   const team = nameOf(view, fresh);
   return <div className="wrong-flash" role="status" style={{ ['--team' as string]: colorHex(team?.color ?? '') }}><p>{wrongFlashText(team?.name ?? '?')}</p></div>;
-}
-
-/** TV-vyns facit, i alla rundor utom finalen: rätt svar överst och lagen på resultattavlan. */
-export function ScreenReveal({ view }: { view: PublicView }) {
-  const t = view.roundType;
-  if (t === 'sack') return <SackFacit view={view} />;
-  return null;
 }
 
 /** Lagen som chips; de i ids lyser (har svarat, gissat eller satsat). */

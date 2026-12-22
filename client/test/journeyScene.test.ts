@@ -49,8 +49,34 @@ describe('Resan över byn', () => {
     expect(html.match(/rum-fallen/g)).toHaveLength(1);
     expect(html).toContain('✗');
     expect(html).toContain('London');
-    expect(html.match(/Inget svar/g)).toHaveLength(3);
+    // De tre på kälken delar på en skylt på kälkens sida.
+    expect(html.match(/Inget svar/g)).toHaveLength(1);
     expect(pills(html)).toEqual(['a', 'b', 'c', 'd', 'e']);
+  });
+  it('fem rätt på samma tak: poängen på främre raden göms inte av raden bakom', () => {
+    const guess = { step: 1, text: 'Paris', verdict: 'right' };
+    const all = { ...facit, reveal: { ...facit.reveal!, winners: ['a', 'b', 'c', 'd', 'e'], points: { a: 8, b: 8, c: 8, d: 8, e: 8 }, clueGuesses: { a: guess, b: guess, c: guess, d: guess, e: guess }, grinch: { teamId: 'e', targetId: 'a', stolen: 8 } } } as typeof facit;
+    const html = draw(JourneyScene, all);
+    const at = [...html.matchAll(/class="rum-roof-team[^"]*"><div class="[^"]*" style="([^"]*)"/g)].map(m => ({
+      bottom: Number(/bottom:calc\(var\(--u\) \* ([\d.-]+)\)/.exec(m[1]!)![1]), size: Number(/--size:([\d.]+)|(?:width|height):calc\(var\(--u\) \* ([\d.]+)\)/.exec(m[1]!)!.slice(1).find(Boolean)),
+    }));
+    expect(at).toHaveLength(5);
+    const front = Math.min(...at.map(a => a.bottom)), back = Math.max(...at.map(a => a.bottom));
+    expect(back - front - at[0]!.size).toBeGreaterThanOrEqual(2.8);
+    // Skylten säger redan vad som är rätt, och laget som Grinchen tog från står längst bak där raden får plats.
+    expect(html).not.toContain('rum-bub');
+    expect(at[0]!.bottom).toBe(back);
+  });
+  it('facit med två ledtrådar: laget på kälken täcker inte svaret på sista taket', () => {
+    const right = { step: 1, text: 'Paris', verdict: 'right' }, wrong = { step: 0, text: 'London', verdict: 'wrong' };
+    const html = draw(JourneyScene, { ...facit, clues: ['Första', 'Andra'], clueStep: 1, clueCount: 2, reveal: { ...facit.reveal!, winners: ['a'], points: { a: 8 }, clueGuesses: { a: right, b: wrong, c: wrong, d: wrong } } } as typeof facit);
+    // Figurerna är olika stora: jämför mitten, inte vänsterkanten.
+    const centre = (marker: string) => {
+      const style = new RegExp(`class="${marker}[^"]*"><div class="[^"]*" style="([^"]*)"`).exec(html)![1]!;
+      const [left, width] = ['left', 'width'].map(k => Number(new RegExp(`(?:^|;)${k}:calc\\(var\\(--u\\) \\* ([\\d.-]+)\\)`).exec(style)![1]));
+      return left! + width! / 2;
+    };
+    expect(Math.abs(centre('rum-trailer-team') - centre('rum-roof-team'))).toBeGreaterThanOrEqual(9);
   });
   it('trumvirveln visar varken målet, gissningarna eller vem som ramlar', () => {
     const html = draw(JourneyScene, facit, true);

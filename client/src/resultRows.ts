@@ -11,8 +11,7 @@ type Mark = '✓' | '½' | '✗' | '';
 /** Ett lags rad på resultattavlan: vad laget svarade, om det var rätt och vad det gav. */
 export interface ResultRow {
   teamId: string;
-  /** 'open': svaret är inne men inte dömt än. */
-  verdict: Verdict | 'open';
+  verdict: Verdict;
   /** Lagets svar. Tomt svar skrivs ut ("Inget svar"), så att ingen tror att det försvann. */
   answer: string;
   /** Flera frågor i samma låt: ett svar per fråga, med bock eller kryss. */
@@ -84,18 +83,6 @@ export function questionRows(view: PublicView): ResultRow[] {
     const pick = qr.picks[t.id];
     const verdict: Verdict = pick === undefined ? 'none' : pick === qr.answer ? 'right' : 'wrong';
     return { teamId: t.id, verdict, answer: pick === undefined ? 'Inget svar' : `${q ? symbolFor(q, pick) : ''} ${pick}`.trim(), pill: { text: MARK[verdict] || '–', label: WORD[verdict] } };
-  });
-}
-
-/** Film och låttext innan facit: vad lagen skrev, utan dom och utan poäng. */
-export function answerRows(view: PublicView): ResultRow[] {
-  const qs = view.questions ?? [];
-  return view.teams.map(({ id }): ResultRow => {
-    const texts = qs.map(q => view.answerTexts?.[id]?.[q.id]?.trim() ?? '');
-    const row = { teamId: id, pill: { text: '', label: '' } };
-    if (texts.every(x => !x)) return { ...row, verdict: 'none', answer: 'Inget svar' };
-    if (texts.length === 1) return { ...row, verdict: 'open', answer: texts[0] };
-    return { ...row, verdict: 'open', answer: '', parts: texts.map(x => ({ mark: '', text: x || '–' })) };
   });
 }
 

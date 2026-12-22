@@ -8,12 +8,12 @@ type HostAct = (action: HostActionIn) => void;
 /** "1 s", "2,5 s". */
 export const secs = (ms: number) => `${(ms / 1000).toLocaleString('sv-SE')} s`;
 
-/** Stegen som en rad: klippets längd och poängen, där passerade steg är släckta och aktuellt steg lyser. */
-export function SnippetLadder({ view, small }: { view: PublicView; small?: boolean }) {
+/** Mobilen: stegen som en rad: klippets längd och poängen, där passerade steg är släckta och aktuellt steg lyser. */
+export function SnippetLadder({ view }: { view: PublicView }) {
   const steps = view.snippetSteps ?? [];
   const now = view.phase === 'revealed' ? -1 : view.clueStep ?? 0;
   return (
-    <ol className={`snippet-ladder${small ? ' snippet-ladder-small' : ''}`} aria-label="Stegen">
+    <ol className="snippet-ladder" aria-label="Stegen">
       {steps.map((ms, i) => (
         <li key={i} className={i === now ? 'now' : i < now ? 'past' : ''} aria-current={i === now ? 'step' : undefined} style={{ flexGrow: Math.max(ms, 800) }}>
           <span className="snippet-len">{secs(ms)}</span>
@@ -41,7 +41,7 @@ export function SnippetGuess({ view, act }: { view: TeamView; act: Act }) {
   return (
     <section className="answer">
       <p className="answer-head">Låt {view.itemNo} av {view.itemCount} <span className="countdown-small">{pts} p</span></p>
-      <SnippetLadder view={view} small />
+      <SnippetLadder view={view} />
       {mine ? <p className="sent">Ni gissade <strong>{mine.text}</strong> efter {secs(view.snippetSteps?.[mine.step] ?? 0)}. Låst på {clueStepPoints(view, mine.step)} poäng – vänta på facit.</p> : (
         <form className="stack" onSubmit={e => { e.preventDefault(); if (text.trim()) void submit(); }}>
           <p className="muted">{last ? `Sista chansen: gissa nu för ${pts} p.` : `Gissa nu för ${pts} p, eller vänta på ett längre klipp och färre poäng.`} Ni har bara en gissning.</p>

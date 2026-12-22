@@ -42,4 +42,8 @@ describe('Närmast året', () => {
     for (const s of ['1987', 'Testlåten', 'Inget svar', 'Närmast!']) expect(html).toContain(s);
     expect(pills(html)).toEqual(['a', 'b', 'c', 'd', 'e']);
   });
+  it('laget som Grinchen tog från blir mindre, så att raden om stölden ryms under låtens titel', () => {
+    const size = (over: object) => Number(/width:calc\(var\(--u\) \* ([\d.]+)\)/.exec(draw(NearYearScene, view({ phase: 'revealed', reveal: { ...reveal, ...over } })).split('rum-team').slice(1)[0]!)![1]);
+    expect(size({ grinch: { teamId: 'c', targetId: 'a', stolen: 4 } })).toBeLessThan(size({}) - 2);
+  });
 });

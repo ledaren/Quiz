@@ -4,7 +4,8 @@ import { call, socket, useOnConnect, useView } from '../socket';
 import { colorHex, Qr, reducedMotion, teamLabel, useJoinBase, useSecondsLeft } from '../shared-ui';
 import { useSongIntro } from '../rounds/choices';
 import { FinalIntro, FinalReveal } from '../components/Final';
-import { Answered, ScreenPlaying, ScreenReveal, WrongBuzzFlash } from '../rounds/ScreenRound';
+import { Answered, WrongBuzzFlash } from '../rounds/ScreenRound';
+import { SackFacit, SackScreen } from '../rounds/SackStage';
 import { ScreenEffect } from '../rounds/Powerups';
 import { GrinchHeist, GrinchStageContext, HEART_MS, HEIST_MS, grinchBeat, verdictDelay, type GrinchStage } from '../rounds/GrinchHeist';
 import { GrinchAway, GrinchEntrance, GrinchHeartScene, GrinchOmen, GrinchSteal, GrinchTraces, GrinchUnveil, facitWait, rollFor, useGrinchOmen } from '../rounds/Grinch';
@@ -322,8 +323,9 @@ export default function Screen() {
       <div className="drum" aria-hidden />
     </div>
   );
-  const special = hold || (view.phase === 'revealed' && view.reveal ? ScreenReveal({ view })
-    : ScreenPlaying({ view }));
+  // I Stage spelas bara säcken och finalen, och säcken har egna vyer medan lagen svarar och vid facit.
+  const sack = view.roundType === 'sack' && (view.phase === 'revealed' && view.reveal ? <SackFacit view={view} /> : view.phase === 'answering' && <SackScreen view={view} />);
+  const special = hold || sack;
   const task = taskText(view);
   // Rundor med en egen plats ritas i ett eget lager utanför Stage: figurerna får komma in från sidan och bilden krymps aldrig.
   const Scene = IN_PLAY.has(view.phase) && view.roundType ? SCENES[view.roundType] : undefined;
@@ -376,18 +378,14 @@ export default function Screen() {
           <div className="screen-center task">
             <h1 className="task-title">{task}</h1>
             <div className="equalizer" aria-hidden><span /><span /><span /><span /><span /></div>
-            {view.final ? <Wagered view={view} />
-              : view.roundType === 'lyrics' ? <p className="screen-sub">Ha mobilen redo – ni skriver fortsättningen när musiken tystnar.</p>
-              : <p className="task-hint">{view.scoring}</p>}
+            {view.final ? <Wagered view={view} /> : <p className="task-hint">{view.scoring}</p>}
           </div>
         )}
         {!special && view.phase === 'answering' && (
           <div className="screen-center">
-            <p className="task-small">{view.roundType === 'lyrics' ? 'Hur fortsätter texten?' : task}</p>
-            {/* Närmast året: poängskalan syns medan lagen svarar (svaren öppnas direkt när låten börjar). */}
-            {view.roundType === 'nearYear' && view.scoring && <p className="task-hint">{view.scoring}</p>}
+            <p className="task-small">{task}</p>
             <Answered view={view} />
-            <p className="screen-sub">{view.answeredTeamIds.length} av {view.teams.length} lag {view.roundType === 'lyrics' || view.roundType === 'film' || view.roundType === 'final' ? 'är klara' : 'har svarat'}</p>
+            <p className="screen-sub">{view.answeredTeamIds.length} av {view.teams.length} lag är klara</p>
           </div>
         )}
       </Stage>}

@@ -32,7 +32,7 @@ function Verdict({ row }: { row: ResultRow }) {
   return <Bubble tone={row.verdict === 'right' ? 'ok' : 'wrong'} text={row.answer} sub={[marks, row.sub].filter(Boolean).join(' ')} />;
 }
 
-const GIFT: Record<ResultRow['verdict'], GiftState> = { right: 'open', half: 'open', wrong: 'coal', none: 'closed', open: 'closed' };
+const GIFT: Record<ResultRow['verdict'], GiftState> = { right: 'open', half: 'open', wrong: 'coal', none: 'closed' };
 
 /** Låt + följdfrågor: varje lag har ett paket under granen. Vid frågans facit öppnas det, och till nästa fråga är det stängt igen. */
 export function QuestionsScene({ view, hold }: SceneProps) {
@@ -80,8 +80,10 @@ export function QuestionsScene({ view, hold }: SceneProps) {
       {view.teams.map((t, i) => {
         const row = rows[i];
         const state = gift(t.id, i);
+        // Raden om Grinchen är hög: laget blir mindre så att den och poängen ryms under skylten.
+        const size = reveal && row?.grinch ? 9 : 14;
         return (
-          <SceneTeam key={t.id} team={t} at={{ x: xs[i]! - 2.5, bottom: 6, size: 14 }} mood={row && state === 'open' ? 'cheer' : undefined} front={<Gift state={state} />}>
+          <SceneTeam key={t.id} team={t} at={{ x: xs[i]! - 2.5, bottom: 6, size }} mood={row && state === 'open' ? 'cheer' : undefined} front={<Gift state={state} />}>
             {asking && (view.answeredTeamIds.includes(t.id) ? <Bubble tone="ok" text="Har svarat ✓" /> : <Bubble tone="wait" text="Svarar …" />)}
             {reveal && row && <ScenePill view={view} row={row} />}
             {row && <Verdict row={row} />}
