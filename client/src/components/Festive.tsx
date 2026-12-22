@@ -1,7 +1,6 @@
 import type { PublicView } from '@julquiz/shared';
 import { festive } from '../festive';
 import { reducedMotion } from '../shared-ui';
-import { Santa } from './Santa';
 import { Sleigh } from './Sleigh';
 
 /** Fasta "slumpvärden", så att flingorna inte hoppar runt när TV:n ritas om. */
@@ -67,10 +66,10 @@ export function Garland({ flicker = false, plucked = 0, plucking = false }: { fl
   );
 }
 
-/** Jultemat bakom innehållet på TV:n: snö överallt (gles under frågorna), släden och tomten bara mellan frågorna. */
+/** Jultemat bakom innehållet på TV:n: snö överallt (gles under frågorna), släden bara mellan frågorna. */
 export function Festive({ view }: { view: PublicView }) {
   const f = festive(view);
-  if (reducedMotion() || (f.snow === 'none' && f.sleigh === 'none' && !f.gnome)) return null;
+  if (reducedMotion() || (f.snow === 'none' && f.sleigh === 'none')) return null;
   const flakes = f.snow === 'light' ? FLAKES.filter((_, i) => i % 3 === 0) : f.snow === 'full' ? FLAKES : [];
   return (<>
     <div className={`festive${f.snow === 'light' ? ' festive-light' : ''}`} aria-hidden>
@@ -81,7 +80,6 @@ export function Festive({ view }: { view: PublicView }) {
       {f.sleigh === 'loop' && DROPS.map((d, i) => (
         <svg key={i} className="parcel-drop" viewBox="-18 -26 36 42" style={{ left: `${d.left}%`, animationDelay: `${1 + d.at}s` }}><Parcel color={d.color} band={d.band} /></svg>
       ))}
-      {f.gnome && <div className={`gnome${view.phase === 'lobby' ? ' gnome-side' : ''}`}><Santa /></div>}
     </div>
     {/* Släden flyger framför allt annat, utom i lobbyn: där far den bakom skyltarna så att lagnamnen går att läsa. Tre lager: sidled, höjdled och sväng var för sig, så att varvet blir en mjuk båge. */}
     {f.sleigh !== 'none' && (

@@ -1,27 +1,35 @@
 import { describe, expect, it } from 'vitest';
-import { PRESENT_HOST_MS, presentationStep } from '@julquiz/shared';
-import { galaSounds } from '../src/gala';
+import { presentationStep } from '@julquiz/shared';
+import { galaSounds, settledStep } from '../src/gala';
+
+const IDS = ['a', 'b'];
+const step = (show: string, ms: number, opening?: boolean) => presentationStep({ show, at: 0, opening }, ms, IDS);
 
 describe('lagpresentationens ljud', () => {
-  it('quizmastern rullar in med ett svisch och landar i applåder', () => {
-    const skate = presentationStep(0, 2);
-    const host = presentationStep(3000, 2);
-    expect(galaSounds(undefined, skate).play).toBe('swoosh');
-    expect(galaSounds(skate, host).play).toBe('applause');
-  });
-
-  it('jingel, sedan virvel och cymbal för varje lag, och applåder till sist', () => {
-    const at = [0, 3000, 5000, 6400, 11000, 13000, 14400, 19000].map(t => presentationStep(PRESENT_HOST_MS + t, 2));
-    const sounds = at.map((s, i) => galaSounds(at[i - 1], s));
-    expect(sounds.map(s => s.play)).toEqual(['jingle', 'drumrollLoop', 'cymbal', undefined, 'drumrollLoop', 'cymbal', undefined, 'applause']);
+  it('spelar rätt ljud i varje steg', () => {
+    const steps = [step('host', 0), step('host', 2400), step('a', 0, true), step('a', 3000, true), step('a', 5000, true), step('a', 6400, true), step('b', 0), step('b', 2000), step('b', 3400), step('lineup', 0)];
+    const sounds = steps.map((s, i) => galaSounds(steps[i - 1], s));
+    expect(sounds.map(s => s.play)).toEqual(['swoosh', 'applause', 'jingle', 'drumrollLoop', 'cymbal', undefined, 'drumrollLoop', 'cymbal', undefined, 'applause']);
     // Virveln är en loop: allt som följer på den måste stoppa den.
     expect(sounds.filter(s => s.play === 'drumrollLoop').every(s => s.loop)).toBe(true);
-    expect(sounds.filter((_, i) => at[i]!.stage !== 'dark').every(s => s.stop === 'drumrollLoop')).toBe(true);
+    expect(sounds.filter((_, i) => steps[i]!.stage !== 'dark' && steps[i - 1]?.stage === 'dark').every(s => s.stop === 'drumrollLoop')).toBe(true);
   });
 
-  it('en TV som laddas om mitt i spelar inget i efterhand, men nästa steg hörs', () => {
-    const dark = presentationStep(PRESENT_HOST_MS + 3500, 2);
-    expect(galaSounds(undefined, dark, true)).toEqual({});
-    expect(galaSounds(dark, presentationStep(PRESENT_HOST_MS + 5000, 2)).play).toBe('cymbal');
+  it('minskad rörelse visar steget färdigt, och smällen hörs ändå', () => {
+    expect(settledStep({ show: 'host', at: 0 }, IDS)).toEqual({ stage: 'host', team: -1 });
+    expect(settledStep({ show: 'a', at: 0, opening: true }, IDS)).toEqual({ stage: 'motto', team: 0 });
+    expect(settledStep({ show: 'lineup', at: 0 }, IDS)).toEqual({ stage: 'lineup', team: 2 });
+    expect(galaSounds(step('host', 9000), settledStep({ show: 'a', at: 0 }, IDS))).toEqual({ stop: 'drumrollLoop', play: 'cymbal' });
+  });
+
+  it('omladdad TV är tyst i steget som redan har visats', () => {
+    expect(galaSounds(undefined, step('a', 9000), true)).toEqual({});
+    expect(galaSounds(step('a', 0), step('a', 2000)).play).toBe('cymbal');
+  });
+
+  it('ett nytt lag ändrar inte steget som visas', () => {
+    expect(presentationStep({ show: 'b', at: 0 }, 5000, [...IDS, 'c'])).toEqual(step('b', 5000));
+    // Alla lag visas redan: podierna blir fler, men applåden kommer inte en gång till.
+    expect(galaSounds(step('lineup', 0), { stage: 'lineup', team: 3 })).toEqual({});
   });
 });

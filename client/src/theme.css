@@ -405,8 +405,6 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .lobby-teams .tag { font-size: 1.4em; animation: pop .45s cubic-bezier(.2,.8,.3,1.4) both; }
 /* Lobbyn: lagfärgen fyller brickan, inte bara en tunn kant. Namn och maskot skiljer lagen åt även för färgblinda. */
 .lobby-teams .tag { background: color-mix(in srgb, var(--team, var(--saffron)) 38%, #12060a); border-width: 4px; }
-/* I lobbyn står lagnamnen där tomten brukar dyka upp: där kikar den in från vänsterkanten i stället, bredvid QR-koden. */
-.gnome.gnome-side { left: -3.2vw; bottom: 31vh; width: 17vw; min-width: 0; transform: rotate(62deg); }
 
 /* Uppspelning och nedräkning */
 .equalizer span { box-shadow: 0 0 2vw var(--gold-glow); background: linear-gradient(var(--saffron), var(--lingon)); }
@@ -534,7 +532,7 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .sfx-vol { display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap; }
 .video-probe { position: fixed; left: -10000px; top: 0; width: 320px; height: 180px; overflow: hidden; pointer-events: none; }
 
-/* ---- Jultema på TV:n: snö, släden och tomten (bara mellan frågorna) ---- */
+/* ---- Jultema på TV:n: snö och släden (bara mellan frågorna) ---- */
 .festive { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
 .festive-front { z-index: 3; } /* framför ljusslingan och skyltarna */
 .flake { position: absolute; top: -2vh; border-radius: 50%; background: #fff; animation: snow-fall linear infinite; }
@@ -603,89 +601,6 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
   1% { opacity: 1; }
   16% { transform: translateY(108vh) rotate(400deg); opacity: 1; }
   16.1%, 100% { transform: translateY(108vh); opacity: 0; }
-}
-/* Tomten i pausen mellan slädens varv (52–92 % av varvet): kikar upp, spanar, får syn på publiken, vinkar och dyker.
-   Delarna rör sig var för sig, så att luvan och skägget släpar efter huvudet. */
-.gnome { position: absolute; left: 2vw; bottom: -.5vw; width: 20vw; min-width: 160px; }
-.santa-svg { display: block; width: 100%; height: auto; overflow: visible; }
-.santa-body, .santa-head, .santa-beard, .santa-hat, .santa-eyes, .santa-lid, .santa-arm, .santa-cheek {
-  animation-duration: 24s; animation-delay: 1s; animation-iteration-count: infinite; animation-fill-mode: both;
-  animation-timing-function: cubic-bezier(.45, 0, .25, 1);
-}
-.santa-body { animation-name: santa-body; }
-.santa-head { animation-name: santa-head; }
-.santa-beard { animation-name: santa-beard; }
-.santa-hat { animation-name: santa-hat; }
-.santa-eyes { animation-name: santa-eyes; }
-.santa-arm { animation-name: santa-arm; }
-.santa-cheek { animation-name: santa-cheek; }
-.santa-lid { animation-name: santa-lid; animation-timing-function: linear; }
-@keyframes santa-body {
-  0%, 52% { transform: translateY(430px); }
-  55.6% { transform: translateY(205px); }
-  61.6% { transform: translateY(205px); }
-  65.2% { transform: translateY(-14px); }
-  67.2%, 85.6% { transform: translateY(0); }
-  86.8% { transform: translateY(-12px); }
-  90.4%, 92%, 100% { transform: translateY(430px); }
-}
-@keyframes santa-head {
-  0%, 52%, 64% { transform: rotate(0); }
-  66.4% { transform: rotate(5deg); }
-  69.6%, 72.8% { transform: rotate(-5deg); }
-  76.8% { transform: rotate(4deg); }
-  80.8% { transform: rotate(-4deg); }
-  85.6%, 92%, 100% { transform: rotate(0); }
-}
-@keyframes santa-beard {
-  0%, 52%, 64.4% { transform: rotate(0); }
-  67.2% { transform: rotate(-5deg); }
-  70.8% { transform: rotate(4deg); }
-  74.4% { transform: rotate(1deg); }
-  78% { transform: rotate(-4deg); }
-  82% { transform: rotate(4deg); }
-  87.2%, 92%, 100% { transform: rotate(0); }
-}
-@keyframes santa-hat {
-  0%, 52%, 55.6% { transform: rotate(10deg); }
-  57.6%, 63.2% { transform: rotate(0); }
-  65.6% { transform: rotate(16deg); }
-  68% { transform: rotate(-9deg); }
-  71.6% { transform: rotate(7deg); }
-  75.2% { transform: rotate(-2deg); }
-  78.8% { transform: rotate(-8deg); }
-  82.8% { transform: rotate(7deg); }
-  87.2%, 92%, 100% { transform: rotate(0); }
-}
-@keyframes santa-eyes {
-  0%, 52%, 56.4% { transform: translate(0, 0); }
-  57.6%, 58.8% { transform: translate(-8px, 0); }
-  60%, 61.6% { transform: translate(8px, 0); }
-  64%, 92%, 100% { transform: translate(0, 0); }
-}
-@keyframes santa-lid {
-  0%, 52%, 59% { transform: scaleY(0); }
-  59.4% { transform: scaleY(1); }
-  59.7%, 70% { transform: scaleY(0); }
-  70.4% { transform: scaleY(1); }
-  70.8%, 80% { transform: scaleY(0); }
-  80.4% { transform: scaleY(1); }
-  80.8%, 92%, 100% { transform: scaleY(0); }
-}
-@keyframes santa-arm {
-  0%, 52%, 66.4% { transform: rotate(95deg); }
-  69.2% { transform: rotate(-12deg); }
-  71.6% { transform: rotate(16deg); }
-  74% { transform: rotate(-12deg); }
-  76.4% { transform: rotate(16deg); }
-  78.8% { transform: rotate(-12deg); }
-  81.2% { transform: rotate(12deg); }
-  84.8%, 92%, 100% { transform: rotate(95deg); }
-}
-@keyframes santa-cheek {
-  0%, 52%, 64.8% { transform: translateY(6px); opacity: .4; }
-  68%, 84.8% { transform: translateY(-4px); opacity: .9; }
-  88%, 92%, 100% { transform: translateY(6px); opacity: .4; }
 }
 @media (prefers-reduced-motion: reduce) { .festive { display: none; } }
 
@@ -1776,7 +1691,12 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .mf-qbulb { animation: mf-qbulb .4s steps(1) infinite alternate; }
 .mf-qodd { animation-delay: -.4s; }
 @keyframes mf-qbulb { 0% { opacity: 1; } 50%, 100% { opacity: .3; } }
-@media (prefers-reduced-motion: reduce) { .gala, .gala * { animation: none !important; } }
+/* Utan rörelse visas steget färdigt: det som annars tonar in ska synas, och blixten får inte bli stående. */
+@media (prefers-reduced-motion: reduce) {
+  .gala, .gala * { animation: none !important; }
+  .gala-host.gala-cheer .gala-kicker, .gala-host.gala-cheer .gala-name { opacity: 1; }
+  .gala-flash { display: none; }
+}
 
 /* Mobilen när laget presenteras på TV:n. */
 .our-turn { padding: 1.5rem 1rem; border-radius: 18px; border: 4px solid var(--team); background: linear-gradient(rgba(18, 6, 10, .6), rgba(18, 6, 10, .75)), var(--team); animation: pop .5s cubic-bezier(.2, 1.4, .4, 1) both; }

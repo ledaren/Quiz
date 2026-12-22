@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { PRESENT_LAND_MS, type PresentationStep, type PublicView, type Team } from '@julquiz/shared';
-import { galaSounds, usePresentationStep } from '../gala';
+import { PRESENT_LAND_MS, type Presentation, type PresentationStep, type PublicView, type Team } from '@julquiz/shared';
+import { galaSounds, settledStep, usePresentationStep } from '../gala';
 import { MascotFigure } from '../mascots/MascotFigure';
 import { QuizmasterFigure } from '../mascots/Quizmaster';
 import { fitText } from '../resultRows';
@@ -20,24 +20,25 @@ interface Sound { play(c: Cue, loop?: boolean): void; stop(c: Cue): void }
 /**
  * TV:ns lagpresentation i lobbyn. Först rullar quizmastern in på skateboard. Varje lag står först som siluett i mörkret, sedan smäller ljuset på i lagfärgen,
  * figuren gör sin entré och stridsropet fyller scenen. Till sist står alla lag på varsitt podium.
- * Räknas från serverns presentAt, så att en omladdad TV hamnar rätt.
+ * Quizmastern väljer stegen, och varje steg står kvar tills han går vidare. Tiden räknas från serverns present.at, så att en omladdad TV hamnar rätt.
  */
-export function TeamPresentation({ view, presentAt, sound }: { view: PublicView; presentAt: number; sound: Sound }) {
+export function TeamPresentation({ view, present, sound }: { view: PublicView; present: Presentation; sound: Sound }) {
   const teams = view.teams;
-  const live = usePresentationStep(presentAt, teams.length)!;
-  const step: PresentationStep = reducedMotion() ? { stage: 'lineup', team: teams.length } : live;
+  const ids = teams.map(t => t.id);
+  const live = usePresentationStep(present, ids)!;
+  const step: PresentationStep = reducedMotion() ? settledStep(present, ids) : live;
 
   const out = useRef(sound);
   out.current = sound;
   const prev = useRef<PresentationStep>(undefined);
   useEffect(() => {
-    const late = Date.now() + clockOffset - presentAt > PRESENT_LAND_MS / 2;
+    const late = Date.now() + clockOffset - present.at > PRESENT_LAND_MS / 2;
     const s = galaSounds(prev.current, step, late);
     prev.current = step;
     if (s.stop) out.current.stop(s.stop);
     if (s.play) out.current.play(s.play, s.loop);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step.stage, step.team, presentAt]);
+  }, [step.stage, step.team]);
   // Quizmastern går vidare mitt i: virveln får inte rulla in i runda 1.
   useEffect(() => () => out.current.stop('drumrollLoop'), []);
 

@@ -1,24 +1,28 @@
 import { useEffect, useState } from 'react';
-import { presentationStep, type PresentationStep } from '@julquiz/shared';
+import { presentationStep, type Presentation, type PresentationStep } from '@julquiz/shared';
 import { clockOffset } from './socket';
 import type { Cue } from './sfx';
 
-/** Var lagpresentationen är just nu. lagMs: så långt efter TV:n, så att mobilen inte avslöjar laget först. */
-export function usePresentationStep(presentAt: number | undefined, teams: number, lagMs = 0): PresentationStep | undefined {
-  const now = () => (presentAt === undefined ? undefined : presentationStep(Date.now() + clockOffset - presentAt - lagMs, teams));
-  const [step, setStep] = useState(now);
+/**
+ * Var i det valda steget vi är just nu. lagMs: så långt efter TV:n, så att mobilen inte avslöjar laget först.
+ * Steget räknas vid varje ritning, så att ett nytt val aldrig visar det förra steget en bildruta.
+ */
+export function usePresentationStep(present: Presentation | undefined, teamIds: readonly string[], lagMs = 0): PresentationStep | undefined {
+  const now = () => present && presentationStep(present, Date.now() + clockOffset - lagMs, teamIds);
+  const [, redraw] = useState('');
+  // Ny vy med samma val och samma lag ska inte starta om klockan.
   useEffect(() => {
-    const tick = () => setStep(old => {
-      const next = now();
-      return old?.stage === next?.stage && old?.team === next?.team ? old : next;
-    });
+    if (!present) return;
+    const tick = () => { const s = now()!; redraw(`${s.stage} ${s.team}`); };
     tick();
-    if (presentAt === undefined) return;
     const t = setInterval(tick, 50);
     return () => clearInterval(t);
-  }, [presentAt, teams, lagMs]);
-  return step;
+  }, [present?.show, present?.at, present?.opening, teamIds.join(), lagMs]);
+  return now();
 }
+
+/** Steget färdigt, utan väntan: för minskad rörelse. */
+export const settledStep = (present: Presentation, teamIds: readonly string[]) => presentationStep(present, Infinity, teamIds);
 
 export interface GalaSounds { stop?: Cue; play?: Cue; loop?: boolean }
 
@@ -34,8 +38,9 @@ export function galaSounds(prev: PresentationStep | undefined, next: Presentatio
     case 'intro': return { stop: 'drumrollLoop', play: 'jingle' };
     case 'dark': return { play: 'drumrollLoop', loop: true };
     case 'hit': return { stop: 'drumrollLoop', play: 'cymbal' };
-    // Stridsropet är lagets eget ljud.
-    case 'motto': return { stop: 'drumrollLoop' };
-    case 'lineup': return { stop: 'drumrollLoop', play: 'applause' };
+    // Stridsropet är lagets eget ljud. Visas laget färdigt direkt (minskad rörelse) har smällen inte hörts än.
+    case 'motto': return prev?.team === next.team ? { stop: 'drumrollLoop' } : { stop: 'drumrollLoop', play: 'cymbal' };
+    // Ett lag som går med lägger till ett podium, men applåden har redan hörts.
+    case 'lineup': return prev?.stage === 'lineup' ? {} : { stop: 'drumrollLoop', play: 'applause' };
   }
 }

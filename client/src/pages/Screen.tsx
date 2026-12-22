@@ -264,10 +264,10 @@ export default function Screen() {
     );
   }
   // Lagpresentationen ritas utanför Stage: figurer som kommer in från sidan får inte räknas in i scenens bredd.
-  if (view.phase === 'lobby' && view.presentAt !== undefined) {
+  if (view.phase === 'lobby' && view.present) {
     return (
       <main className="screen screen-gala">
-        <TeamPresentation key={view.presentAt} view={view} presentAt={view.presentAt} sound={{
+        <TeamPresentation view={view} present={view.present} sound={{
           play: (c, loop) => { if (started) sfx.play(c, view.sfx, { loop }); },
           stop: c => sfx.stop(c),
         }} />
