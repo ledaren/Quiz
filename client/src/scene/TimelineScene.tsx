@@ -84,7 +84,7 @@ export function TimelineScene({ view, hold }: SceneProps) {
         </svg>
       )}
       <div className="rum-lamps"><LampLine years={years} fresh={fresh} year={reveal?.year} /></div>
-      <div className={reveal ? 'rum-lit' : undefined}>
+      <div className={reveal ? 'rum-landed' : undefined}>
         {/* Nytt steg, ny figur: annars börjar rörelsen inte om när lagen redan har gått en gång. */}
         {view.teams.map((t, i) => <LampTeam key={`${t.id}-${step}`} view={view} team={t} {...places[i]!} step={step} row={rows[i]} status={status(t, i)} />)}
       </div>
