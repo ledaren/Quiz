@@ -81,6 +81,16 @@ describe('torget i julbyn', () => {
   it('en rumskod med breda bokstäver ryms också på skylten', () => {
     expect(sizeOf(front(lobby(1, { code: 'MWMW' })), 'MWMW')).toBeLessThan(sizeOf(front(lobby(1, { code: 'GRAN' })), 'GRAN'));
   });
+  // Bredder i em för Rammetto One, mätta i webbläsaren. Skylten har 22,5 u för koden och bokstäverna har .04 em emellan.
+  it.each([
+    ['AAAA', 4 * 1.039], ['QAAA', .984 + 3 * 1.039], ['AAAK', 3 * 1.039 + .955], ['AKQA', 2 * 1.039 + .955 + .984],
+    ['MWMW', 2 * (1.104 + 1.301)], ['WWWW', 4 * 1.301],
+  ] as const)('den breda rumskoden %s slutar innanför skyltens marginal', (code, em) => {
+    expect(sizeOf(front(lobby(1, { code })), code) * (em + 4 * .04)).toBeLessThanOrEqual(22.5);
+  });
+  it('en vanlig rumskod behåller sin storlek', () => {
+    for (const code of ['GRAN', 'TEST', 'BDHP']) expect(sizeOf(front(lobby(1, { code })), code)).toBeGreaterThanOrEqual(5.7);
+  });
   it('ett långt lagnamn på flera ord får två rader i stället för pyttesmå bokstäver', () => {
     const view = lobby();
     const name = 'Farmors goda pepparkakor';

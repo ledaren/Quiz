@@ -48,8 +48,14 @@ export function SquareBack() {
   );
 }
 
-/** Rumskoden så stor den får plats: M och W är mycket bredare än de andra bokstäverna. */
-const codeSize = (code: string) => Math.floor(10 * Math.min(6, 22 / [...code].reduce((sum, c) => sum + (/[MW]/.test(c) ? 1.24 : .96), 0))) / 10;
+/** Bokstävernas bredd i em i Rammetto One, mätta i webbläsaren och avrundade uppåt. Koderna har varken I eller O. */
+const LETTER_EM: Record<string, number> = {
+  A: 1.04, B: .93, C: .75, D: .89, E: .7, F: .65, G: .85, H: .89, J: .78, K: .96, L: .65, M: 1.11,
+  N: .9, P: .86, Q: .99, R: .94, S: .71, T: .8, U: .86, V: .9, W: 1.31, X: .94, Y: .84, Z: .91,
+};
+
+/** Rumskoden så stor den får plats på skyltens 22,5 u. .04 är bokstavsmellanrummet i .rum-code. */
+const codeSize = (code: string) => Math.floor(10 * Math.min(5.7, 22.4 / [...code].reduce((sum, c) => sum + (LETTER_EM[c] ?? 1.31) + .04, 0))) / 10;
 
 /** Adressen på en rad så länge den går att läsa från soffan, annars med /join på nästa rad. */
 function addressSize(host: string): number {
