@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { PublicView, TeamView, ThreadView } from '@julquiz/shared';
-import { fitText } from '../resultRows';
+import { fitBlock, fitText } from '../resultRows';
 import { fmtPts } from './Powerups';
 
 const u = (n: number) => `calc(var(--u) * ${Number(n.toFixed(2))})`;
@@ -11,6 +11,8 @@ export const PIN_IN = 2, CARD_GAP = 0.35;
 const SAG = 2.4;
 
 export const cardWidth = (count: number) => Math.min(17, THREAD_WIDTH / count - 1.6);
+/** Titelns storlek på kortet: kortets höjd är fast, så en lång titel krymper i stället för att trycka ut artisten. */
+export const titleSize = (title: string, count: number) => fitBlock(title, 2.2, cardWidth(count) - 1.8, 4.85, 0.56, 1.1, 1.2);
 
 /** Trådens höjd i --u där `x` går från 0 till 1. Den är lägst på mitten. */
 export const yarnY = (x: number) => 0.7 + SAG * 4 * x * (1 - x);
@@ -70,7 +72,7 @@ export function ThreadLine({ thread, now, playing }: { thread: ThreadView; now?:
             <li key={i} className={`thread-card${c ? '' : ' thread-empty'}${here ? ' thread-now' : ''}`}
               style={{ left: `${x * 100}%`, top: u(yarnY(x) + CARD_GAP), width: u(w), ['--tilt' as string]: `${tilt.toFixed(2)}deg`, ['--pin' as string]: u(PIN_IN) }}>
               {c ? <>
-                <b style={{ fontSize: u(fitText(c.title, 2.2, w - 1.8, 3, 0.56, 1.2)) }}><Marked text={c.title} word={inTitle ? word : undefined} /></b>
+                <b style={{ fontSize: u(titleSize(c.title, n)) }}><Marked text={c.title} word={inTitle ? word : undefined} /></b>
                 <span style={{ fontSize: u(fitText(c.artist, 1.75, w - 1.8, 2, 0.54, 1.1)) }}><Marked text={c.artist} word={inTitle ? undefined : word} /></span>
               </> : <><strong>{i + 1}</strong>{here && playing && <span>spelas nu</span>}</>}
             </li>

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import type { HostView, PublicView } from '@julquiz/shared';
 import { hasWritten } from '../src/earlyClose';
 import { primaryStep, unjudged } from '../src/pages/Host';
-import { CARD_GAP, PIN_IN, THREAD_WIDTH, cardWidth, hangAt, splitWord, threadRows, yarnY } from '../src/rounds/Thread';
+import { CARD_GAP, PIN_IN, THREAD_WIDTH, cardWidth, hangAt, splitWord, titleSize, threadRows, yarnY } from '../src/rounds/Thread';
 import { sfxCues } from '../src/sfx';
 
 const team = (id: string) => ({ id, name: id, color: 'lingon', score: 0, connected: true });
@@ -34,6 +34,17 @@ describe('Röda trådens utseende', () => {
         expect(Math.abs(py - yarnY(px / THREAD_WIDTH))).toBeLessThan(0.12);
       }
     }
+  });
+  it('titeln får aldrig fler rader än att artisten också ryms på kortet', () => {
+    const rows = (text: string, size: number, width: number) => text.split(' ').reduce((r, w) => {
+      const next = r.at(-1) ? `${r.at(-1)} ${w}` : w;
+      return next.length * 0.56 * size <= width ? [...r.slice(0, -1), next] : [...r, w];
+    }, ['']).length;
+    for (const n of [4, 5, 6]) for (const title of ['Vi', 'Vi Ska Alltid Sjunga Så', 'Jag Vill Bara Dansa Hela Natten Lång']) {
+      // Kortet rymmer 9,3 inuti kanterna: artistens två rader och mellanrummet tar 4,4.
+      expect(rows(title, titleSize(title, n), cardWidth(n) - 1.8) * titleSize(title, n) * 1.1).toBeLessThanOrEqual(4.9);
+    }
+    expect(titleSize('Vi', 6)).toBe(2.2);
   });
   it('ordet som avslöjar tråden hittas oavsett stora bokstäver', () => {
     expect(splitWord('Purple Rain', 'purple')).toEqual(['', 'Purple', ' Rain']);
