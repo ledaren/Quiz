@@ -13,6 +13,7 @@ import { Store } from './store';
 import { RoomManager } from './rooms';
 import { PinGuard } from './pinGuard';
 import { SpotifyClient } from './spotify';
+import { TrackDeck } from './trackDeck';
 import { registerEditor, tokensFrom } from './editor';
 import { currentItem, playbackFor, playlistUri, youtubeErrorText, type Item } from '@julquiz/shared';
 import { join } from 'node:path';
@@ -194,6 +195,19 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
   // Bakgrundsmusik (quizets spellista) i lobbyn, pausen och efter slutet, på sänkt volym.
   const MUSIC_LEVEL = 0.65;
   const musicTimers = new Map<string, NodeJS.Timeout>();
+  // Listans låtar per rum, så att väntemusiken inte börjar med samma låt varje gång. Läses en gång per lista.
+  const decks = new Map<string, { uri: string; deck: Promise<TrackDeck> }>();
+  const nextTrack = async (code: string, sp: SpotifyClient, uri: string): Promise<string | undefined> => {
+    let known = decks.get(code);
+    if (known?.uri !== uri) {
+      const id = uri.split(':').pop()!;
+      known = { uri, deck: sp.playlistTracks(id).then(t => new TrackDeck(t.map(x => x.spotifyUri)), () => { decks.delete(code); return new TrackDeck([]); }) };
+      decks.set(code, known);
+    }
+    // En lista som är seg att läsa får inte hålla tyst i rummet: då används den nästa gång.
+    const { deck } = known;
+    return (await within(() => deck).catch(() => undefined))?.next();
+  };
   /** Startar bakgrundsmusiken. Returnerar false om quizet inte har någon (eller Spotify saknas). */
   const startMusic = async (code: string): Promise<boolean> => {
     const uri = rooms.get(code).state.quiz.backgroundMusic;
@@ -203,7 +217,11 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     clearSound(code);
     setSound(code, { what: 'playlist', state: 'playing' });
     try {
-      await sp.playContext(uri, deviceFor(code));
+      const track = await nextTrack(code, sp, uri);
+      if (!current()) return true;
+      // Går just den låten inte att spela (borttagen eller spärrad) startas listan som den är.
+      if (track) await sp.playContext(uri, deviceFor(code), track).catch(() => (current() ? sp.playContext(uri, deviceFor(code)) : undefined));
+      else await sp.playContext(uri, deviceFor(code));
       if (!current()) return true;
       await lower(code, sp, MUSIC_LEVEL, current);
     } catch (e) {

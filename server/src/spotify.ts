@@ -37,13 +37,17 @@ export class SpotifyClient {
     }
   }
 
-  /** Spelar en spellista blandat (bakgrundsmusiken). */
-  async playContext(contextUri: string, deviceId?: string): Promise<void> {
+  /**
+   * Spelar en spellista blandat (bakgrundsmusiken), från `track` om den är känd. Annars börjar Spotify alltid med
+   * listans första låt, så då hoppar den fram en låt när blandningen är på.
+   */
+  async playContext(contextUri: string, deviceId?: string, track?: string): Promise<void> {
     const q = deviceId ? `?device_id=${encodeURIComponent(deviceId)}` : '';
-    await this.call('PUT', `/me/player/play${q}`, { context_uri: contextUri });
+    await this.call('PUT', `/me/player/play${q}`, { context_uri: contextUri, ...(track ? { offset: { uri: track } } : {}) });
     const d = deviceId ? `&device_id=${encodeURIComponent(deviceId)}` : '';
     // Blandningen är trevlig men inte nödvändig: vissa enheter vägrar.
     await this.call('PUT', `/me/player/shuffle?state=true${d}`).catch(() => {});
+    if (!track) await this.call('POST', `/me/player/next${q}`).catch(() => {});
   }
 
   /** Enhetens volym i procent, eller undefined om den inte går att läsa. */
