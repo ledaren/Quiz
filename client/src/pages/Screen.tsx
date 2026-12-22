@@ -14,7 +14,7 @@ import { Standings } from '../components/Standings';
 import { YouTubeOverlay } from '../components/YouTubeOverlay';
 import { Festive, Garland } from '../components/Festive';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { AFTER_DRUMROLL, alreadyDecided, awaitingWinner, createSfx, duelStart, holdCancelled, sfxCues, someoneScored, standingsStart, tickCue } from '../sfx';
+import { AFTER_DRUMROLL, alreadyDecided, awaitingWinner, createSfx, duelStart, facitHit, holdCancelled, sfxCues, someoneScored, standingsStart, tickCue } from '../sfx';
 import { itemLabel } from '../taskText';
 import { festive } from '../festive';
 import { fitZoom } from '../fitZoom';
@@ -191,7 +191,7 @@ export default function Screen() {
         const cur = still();
         if (!cur) return;
         const then = (ms: number, f: () => void) => beatTimers.current.push(setTimeout(f, ms));
-        sfx.play('cymbal', cur.sfx);
+        if (facitHit(cur.roundType, wait)) sfx.play('cymbal', cur.sfx);
         const result = () => { const now = still(); if (now && now.roundType !== 'final') sfx.play(someoneScored(now) ? 'tada' : 'nobody', now.sfx); };
         if (judged) then(judged, result);
         else result();

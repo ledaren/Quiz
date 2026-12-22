@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { PublicView } from '@julquiz/shared';
 import { existsSync, statSync } from 'node:fs';
-import { CUES, createSfx, FILES, GAIN, holdCancelled, sfxCues, duelStart, standingsStart, tickCue, type AudioLike } from '../src/sfx';
+import { CUES, createSfx, facitHit, FILES, GAIN, holdCancelled, sfxCues, duelStart, standingsStart, tickCue, type AudioLike } from '../src/sfx';
 
 const team = (id: string) => ({ id, name: id.toUpperCase(), color: 'lingon', score: 0, connected: true });
 const view = (over: Partial<PublicView> = {}): PublicView => ({
@@ -82,6 +82,12 @@ describe('sfxCues', () => {
     const intro = { roundType: 'intro' as const, ...last };
     expect(sfxCues(view({ ...intro, phase: 'buzzed', buzzTeamId: 'a' }), view({ ...intro, ...won(['a']), buzzTeamId: 'a' }))).toEqual(['tada']);
     expect(sfxCues(view(intro), view({ ...intro, ...won(['b']) }))).toEqual(['drumroll', 'tada']);
+  });
+  it('Gissa filmen har inget ensamt slag vid facit, bara när något har byggt upp till det', () => {
+    expect(facitHit('film', { roll: 0, unveil: 0 })).toBe(false);
+    expect(facitHit('film', { roll: 1500, unveil: 0 })).toBe(true);
+    expect(facitHit('film', { roll: 0, unveil: 4000 })).toBe(true);
+    expect(facitHit('lyrics', { roll: 0, unveil: 0 })).toBe(true);
   });
   it('the questions round never has a drumroll: the facit is the answer to its last question', () => {
     const q = { roundType: 'questions' as const };

@@ -67,6 +67,12 @@ export const someoneScored = (v: PublicView) => !!(v.thread?.reveal ? v.thread.r
 /** En buzz som quizmastern dömt rätt är redan avgjord när facit kommer: då väntar inget, inte heller för ett förebud. */
 export const alreadyDecided = (prev: PublicView | undefined, next: PublicView) => next.roundType === 'intro' && prev?.phase === 'buzzed';
 
+/**
+ * Cymbalslaget när resultattavlan visas. I Gissa filmen hörs det bara när något har byggt upp till det (virvel eller
+ * Grinchens helskärm): annars kom det ensamt, en stund före domarna och jublet.
+ */
+export const facitHit = (roundType: PublicView['roundType'], wait: { roll: number; unveil: number }) => roundType !== 'film' || wait.roll + wait.unveil > 0;
+
 /** Ljuden som hör till övergången från prev till next. */
 export function sfxCues(prev: PublicView | undefined, next: PublicView): Cue[] {
   if (silent(prev, next)) return [];
