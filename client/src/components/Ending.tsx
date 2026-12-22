@@ -20,7 +20,7 @@ function Placed({ view, row }: { view: PublicView; row: StandingRow }) {
   return (
     <div className="ending ending-place" role="status" style={{ ['--team' as string]: colorHex(row.color) }}>
       <p className="ending-kicker">Plats {row.place}{view.teams.length > 2 ? ` av ${view.teams.length}` : ''}</p>
-      {row.mascot && <div className="ending-mascot"><MascotFigure id={row.mascot} /></div>}
+      {row.mascot && <div className="ending-mascot mf-live"><MascotFigure id={row.mascot} /></div>}
       <p className="ending-name" style={{ fontSize: u(fitText(row.name, 7, 86, 2, DISPLAY)) }}>{row.name}</p>
       <p className="ending-score"><CountUp to={row.score} /> poäng</p>
     </div>
@@ -37,7 +37,7 @@ function Duel({ view, left }: { view: PublicView; left: string[] }) {
       <ul className="ending-left">
         {teams.map(t => (
           <li key={t.id} style={{ ['--team' as string]: colorHex(t.color) }}>
-            {t.mascot && <span className="ending-mascot"><MascotFigure id={t.mascot} /></span>}
+            {t.mascot && <span className="ending-mascot mf-live"><MascotFigure id={t.mascot} /></span>}
             <span className="ending-left-name" style={{ fontSize: u(fitText(t.name, 4, width, 3, DISPLAY, 1)) }}>{t.name}</span>
           </li>
         ))}

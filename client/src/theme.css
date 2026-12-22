@@ -1614,6 +1614,94 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 @keyframes mf-lock { 0%, 12%, 100% { transform: none; } 26% { transform: translateY(-40px) rotate(46deg); } 42%, 62% { transform: translateY(-14px) rotate(34deg); } 82% { transform: none; } 90% { transform: translateY(-8px) rotate(4deg); } }
 .gala-cheer .mf-bits { animation: mf-bits 1.3s ease-out infinite; }
 @keyframes mf-bits { 0%, 14% { opacity: 0; transform: translateY(170px); } 24% { opacity: 1; } 55% { opacity: 1; transform: translateY(-60px); } 75%, 100% { opacity: 0; transform: translateY(-20px); } }
+/* Lagens figurer lever där de står (mf-live): alla blinkar, och var och en har sina egna småsaker för sig tills laget jublar.
+   Varje figur har egna periodtider, så att raden aldrig går i takt, och långa vilor, så att den inte stjäl blicken från frågan. */
+.mf-live .mf-lid { animation: mf-blink 4s linear infinite; }
+.mf-live .mf-tomte .mf-lid { animation-duration: 3.4s; }
+.mf-live .mf-ren .mf-lid { animation-duration: 4.2s; }
+.mf-live .mf-snogubbe .mf-lid { animation-duration: 5.2s; }
+.mf-live .mf-pepparkaka .mf-lid { animation-duration: 3.8s; }
+.mf-live .mf-nisse .mf-lid { animation-duration: 3.2s; }
+.mf-live .mf-pingvin .mf-lid { animation-duration: 4.6s; }
+.mf-live .mf-gran .mf-lid { animation-duration: 5.4s; }
+.mf-live .mf-stjarna .mf-lid { animation-duration: 3.6s; }
+.mf-live .mf-rav .mf-lid { animation-duration: 4s; }
+.mf-live .mf-uggla .mf-lid { animation-duration: 4.8s; }
+.mf-live .mf-klapp .mf-lid { animation-duration: 5s; }
+.mf-live .mf-bjallra .mf-lid { animation-duration: 4.4s; }
+/* Tomten nickar för sig själv och knyter näven i luften. */
+.mf-live:not(.gala-cheer) .mf-tomte .mf-body { animation: mf-breathe 3.7s ease-in-out infinite; }
+.mf-live:not(.gala-cheer) .mf-tomte .mf-head { animation: mf-look 5.3s ease-in-out infinite; }
+.mf-live:not(.gala-cheer) .mf-tomte .mf-fist { animation: mf-shake 7.1s ease-in-out infinite; }
+/* Renen spetsar öronen, nickar och skrapar med hoven; mulen glöder. */
+.mf-live:not(.gala-cheer) .mf-ren .mf-head { animation: mf-look 6.1s ease-in-out infinite; }
+.mf-live:not(.gala-cheer) .mf-ren .mf-ear-l { animation: mf-ear-l 4.7s ease-in-out infinite; }
+.mf-live:not(.gala-cheer) .mf-ren .mf-ear-r { animation: mf-ear-r 5.9s ease-in-out infinite; }
+.mf-live:not(.gala-cheer) .mf-ren .mf-hoof { animation: mf-paw 8.3s ease-in-out infinite; }
+.mf-live:not(.gala-cheer) .mf-ren .mf-glow { animation: mf-glow 2.9s ease-in-out infinite; }
+/* Snögubben gungar och lyfter på hatten. */
+.mf-live:not(.gala-cheer) .mf-snogubbe .mf-body { animation: mf-lean 4.3s ease-in-out infinite; }
+.mf-live:not(.gala-cheer) .mf-snogubbe .mf-tip { animation: mf-greet-arm 7.7s ease-in-out infinite; }
+.mf-live:not(.gala-cheer) .mf-snogubbe .mf-hat { animation: mf-greet-hat 7.7s ease-in-out infinite; }
+/* Pepparkakan vaggar och vinkar. */
+.mf-live:not(.gala-cheer) .mf-pepparkaka .mf-body { animation: mf-lean 3.1s ease-in-out infinite; }
+.mf-live:not(.gala-cheer) .mf-pepparkaka .mf-fore { animation: mf-wave 6.7s ease-in-out infinite; }
+/* Nissen vickar på luvan och slänger med armarna. */
+.mf-live:not(.gala-cheer) .mf-nisse .mf-body { animation: mf-lean 4.9s ease-in-out infinite; }
+.mf-live:not(.gala-cheer) .mf-nisse .mf-cap { animation: mf-nod 2.3s ease-in-out infinite alternate; }
+.mf-live:not(.gala-cheer) .mf-nisse .mf-arm-l { animation: mf-dangle 5.1s ease-in-out infinite; }
+.mf-live:not(.gala-cheer) .mf-nisse .mf-arm-r { animation: mf-dangle 5.1s ease-in-out -2.5s infinite; }
+/* Pingvinen vaggar från fot till fot och flaxar till. */
+.mf-live:not(.gala-cheer) .mf-pingvin .mf-body { animation: mf-waddle 2.7s ease-in-out infinite; }
+.mf-live:not(.gala-cheer) .mf-pingvin .mf-scarf { animation: mf-dangle 2.7s ease-in-out infinite; }
+.mf-live:not(.gala-cheer) .mf-pingvin .mf-wing-l { animation: mf-flick-l 5.7s ease-in-out infinite; }
+.mf-live:not(.gala-cheer) .mf-pingvin .mf-wing-r { animation: mf-flick-r 5.7s ease-in-out infinite; }
+/* Granen vajar, lamporna tänds en efter en och stjärnan vickar. */
+.mf-live:not(.gala-cheer) .mf-gran .mf-body { animation: mf-lean 6.3s ease-in-out infinite; }
+.mf-live:not(.gala-cheer) .mf-gran .mf-lamp { animation: mf-lamp 5.5s linear infinite both; }
+.mf-live:not(.gala-cheer) .mf-gran .mf-top { animation: mf-nod 1.9s ease-in-out infinite alternate; }
+/* Stjärnan vickar och glimmar till. */
+.mf-live:not(.gala-cheer) .mf-stjarna .mf-spin { animation: mf-tilt 4.1s ease-in-out infinite; }
+.mf-live:not(.gala-cheer) .mf-stjarna .mf-flash { animation: mf-glint 7.3s linear infinite; }
+/* Räven viftar på svansen, spetsar öronen och lägger huvudet på sned. */
+.mf-live:not(.gala-cheer) .mf-rav .mf-brush { animation: mf-swish 3.9s ease-in-out infinite; }
+.mf-live:not(.gala-cheer) .mf-rav .mf-head { animation: mf-look 6.9s ease-in-out infinite; }
+.mf-live:not(.gala-cheer) .mf-rav .mf-ear-l { animation: mf-ear-l 5s ease-in-out infinite; }
+.mf-live:not(.gala-cheer) .mf-rav .mf-ear-r { animation: mf-ear-r 6.4s ease-in-out infinite; }
+/* Ugglan vrider på huvudet och burrar upp sig. */
+.mf-live:not(.gala-cheer) .mf-uggla .mf-head { animation: mf-watch 7.9s ease-in-out infinite; }
+.mf-live:not(.gala-cheer) .mf-uggla .mf-owing { animation: mf-ruffle 6.5s ease-in-out infinite; }
+/* Klappen skuttar till så att locket lättar. */
+.mf-live:not(.gala-cheer) .mf-klapp .mf-body { animation: mf-jump 4.5s ease-in-out infinite; }
+.mf-live:not(.gala-cheer) .mf-klapp .mf-lock { animation: mf-ajar 4.5s ease-in-out infinite; }
+/* Bjällran svänger, och kläppen kommer efter. */
+.mf-live:not(.gala-cheer) .mf-bjallra .mf-body { animation: mf-swinging 3.5s ease-in-out infinite; }
+.mf-live:not(.gala-cheer) .mf-bjallra .mf-clapper { animation: mf-swinging 3.5s ease-in-out -2.9s infinite; }
+@keyframes mf-breathe { 0%, 100% { transform: none; } 50% { transform: scale(1.02, .975); } }
+@keyframes mf-look { 0%, 26%, 48%, 74%, 100% { transform: none; } 32%, 42% { transform: rotate(-8deg); } 55%, 68% { transform: rotate(7deg); } }
+@keyframes mf-shake { 0%, 60%, 100% { transform: none; } 66%, 78%, 90% { transform: rotate(-34deg); } 72%, 84% { transform: rotate(-14deg); } }
+@keyframes mf-ear-l { 0%, 58%, 70%, 82%, 100% { transform: none; } 64% { transform: rotate(18deg); } 76% { transform: rotate(-12deg); } }
+@keyframes mf-ear-r { 0%, 58%, 70%, 82%, 100% { transform: none; } 64% { transform: rotate(-18deg); } 76% { transform: rotate(12deg); } }
+@keyframes mf-paw { 0%, 70%, 82%, 100% { transform: none; } 75%, 88% { transform: translateY(-10px) rotate(22deg); } 79%, 93% { transform: rotate(-10deg); } }
+@keyframes mf-glow { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+@keyframes mf-lean { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+@keyframes mf-greet-arm { 0%, 58%, 88%, 100% { transform: none; } 66%, 80% { transform: translate(6px, -44px); } }
+@keyframes mf-greet-hat { 0%, 58%, 88%, 100% { transform: none; } 66%, 80% { transform: translate(6px, -44px) rotate(12deg); } }
+@keyframes mf-wave { 0%, 52%, 100% { transform: none; } 60%, 74%, 88% { transform: rotate(46deg); } 67%, 81% { transform: rotate(18deg); } }
+@keyframes mf-dangle { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(14deg); } }
+@keyframes mf-waddle { 0%, 100% { transform: rotate(-5deg); } 25%, 75% { transform: translateY(-6px); } 50% { transform: rotate(5deg); } }
+@keyframes mf-flick-l { 0%, 62%, 72%, 82%, 100% { transform: none; } 67%, 77% { transform: rotate(42deg); } }
+@keyframes mf-flick-r { 0%, 62%, 72%, 82%, 100% { transform: none; } 67%, 77% { transform: rotate(-42deg); } }
+@keyframes mf-tilt { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(9deg) scale(1.04); } }
+@keyframes mf-glint { 0%, 70%, 86%, 100% { opacity: 0; } 76%, 80% { opacity: .9; } }
+@keyframes mf-swish { 0%, 40%, 100% { transform: none; } 50%, 70%, 90% { transform: rotate(14deg); } 60%, 80% { transform: rotate(-8deg); } }
+@keyframes mf-watch { 0%, 22%, 50%, 78%, 100% { transform: none; } 28%, 44% { transform: rotate(-28deg); } 56%, 72% { transform: rotate(28deg); } }
+@keyframes mf-ruffle { 0%, 60%, 84%, 100% { transform: none; } 66%, 78% { transform: rotate(34deg); } 72% { transform: rotate(16deg); } }
+@keyframes mf-jump { 0%, 58%, 86%, 100% { transform: none; } 64% { transform: scale(1.06, .9); } 71% { transform: translateY(-24px) scale(.97, 1.05); } 79% { transform: scale(1.04, .95); } }
+@keyframes mf-ajar { 0%, 64%, 90%, 100% { transform: none; } 73% { transform: translateY(-16px) rotate(20deg); } 82% { transform: translateY(-4px) rotate(5deg); } }
+@keyframes mf-swinging { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
+@media (prefers-reduced-motion: reduce) { .mf-live * { animation: none !important; } }
+
 /* Quizmastern: rullar in på skateboard, gör en kickflip och landar lagom till namnet (PRESENT_LAND_MS). */
 /* Uppladdningen före smällen, i låtens takt (540 ms per slag). Ligger även över ljusslingan. */
 .gala-search { z-index: 3; background: #050203; }

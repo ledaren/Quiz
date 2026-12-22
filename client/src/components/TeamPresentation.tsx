@@ -97,7 +97,7 @@ function Lineup({ teams }: { teams: Team[] }) {
       <ul className="gala-row">
         {teams.map((t, i) => (
           <li key={t.id} style={{ ...teamColor(t), width: u(width), animationDelay: `${.15 + i * .18}s` }}>
-            {t.mascot && <div className="gala-figure" aria-hidden><MascotFigure id={t.mascot} /></div>}
+            {t.mascot && <div className="gala-figure mf-live" aria-hidden><MascotFigure id={t.mascot} /></div>}
             <div className="gala-podium"><span style={{ fontSize: u(fitText(t.name, 2.6, width - 2, 3, DISPLAY, .9)) }}>{t.name}</span></div>
           </li>
         ))}

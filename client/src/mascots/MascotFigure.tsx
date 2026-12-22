@@ -16,6 +16,7 @@ import { Tree } from './Tree';
 /**
  * De tecknade maskotarna. Alla ritas i rutan 0 0 400 400 med marken vid y = 380 och bär något i lagfärgen.
  * Rörelserna (mf-* i theme.css) styrs av galans klasser: gala-lit ger entrén och gala-cheer segergesten.
+ * mf-live på elementet runt om ger småliven medan laget väntar.
  */
 export const FIGURES: Record<MascotId, ComponentType> = {
   tomte: Tomte, ren: Reindeer, snogubbe: Snowman, pepparkaka: Gingerbread, nisse: Nisse, pingvin: Penguin,

@@ -89,7 +89,7 @@ function SquareTeam({ view, team, x, fresh }: { view: PublicView; team: PublicVi
     <li className={`rum-team${moves(from)}${walksIn ? ' rum-arrives' : ''}${team.connected ? '' : ' rum-dim'}`} style={{ ...spot(at, from), '--team': colorHex(team.color) } as CSSProperties}>
       <div className="rum-body">
         <i className="rum-shade" />
-        <div className="rum-fig" aria-hidden>{team.mascot ? <MascotFigure id={team.mascot} /> : <span className="rum-unknown">?</span>}</div>
+        <div className="rum-fig mf-live" aria-hidden>{team.mascot ? <MascotFigure id={team.mascot} /> : <span className="rum-unknown">?</span>}</div>
       </div>
       <b className="rum-name" style={{ maxWidth: u(width), fontSize: u(size) }}>{team.name}</b>
     </li>

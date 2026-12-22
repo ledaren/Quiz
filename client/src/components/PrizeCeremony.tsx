@@ -75,7 +75,7 @@ function Winners({ teams, given }: { teams: Team[]; given: TeamPrize[] }) {
           const title = given.find(p => p.teamId === t.id)?.title;
           return (
             <li key={t.id} style={{ ...teamColor(t), width: u(width), animationDelay: `${.15 + i * .18}s` }}>
-              <div className="gala-figure" aria-hidden>{t.mascot && <MascotFigure id={t.mascot} />}<PrizeMedal /></div>
+              <div className="gala-figure mf-live" aria-hidden>{t.mascot && <MascotFigure id={t.mascot} />}<PrizeMedal /></div>
               <div className="gala-podium">
                 {title && <strong style={{ fontSize: u(fitText(title, 2.1, width - 2, 3, DISPLAY, .9)) }}>{title}</strong>}
                 <span style={{ fontSize: u(fitText(t.name, 1.9, width - 1.6, 2, .6, 1)) }}>{t.name}</span>

@@ -74,7 +74,7 @@ export function SceneTeam({ team, at, from, mood, base, front, nameWidth, childr
   return (
     <div className={`rum-team${moves(from)}${mood === 'dim' ? ' rum-dim' : mood === 'fallen' ? ' rum-fallen' : ''}`} style={style}>
       <div className="rum-body">
-        <div className={`rum-fig${mood === 'cheer' ? ' gala-cheer' : ''}`} aria-hidden><MascotFigure id={team.mascot ?? ""} /></div>
+        <div className={`rum-fig mf-live${mood === 'cheer' ? ' gala-cheer' : ''}`} aria-hidden><MascotFigure id={team.mascot ?? ""} /></div>
         {base}
       </div>
       {front}

@@ -21,7 +21,7 @@ function Pall({ team, height, cls = '', above, mark, children }: {
   return (
     <li className={`fin-pall ${cls}`} data-team={team.id} style={{ ['--team' as string]: colorHex(team.color) }}>
       {above}
-      <div className="fin-figure">{team.mascot && <MascotFigure id={team.mascot} />}</div>
+      <div className="fin-figure mf-live">{team.mascot && <MascotFigure id={team.mascot} />}</div>
       <div className="fin-pod" style={{ height: u(height) }}>
         <span className="fin-name" style={{ fontSize: u(fitText(team.name, 1.75, 15, 2, DISPLAY, 1)) }}>{team.name}</span>
         <strong className="fin-score">{children}</strong>

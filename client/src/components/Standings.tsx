@@ -71,7 +71,7 @@ function Pall({ team, x, width, shown, final, cards }: { team: StandingRow; x: n
     <li className={`pall pall-${step}${shown ? ' pall-in' : ''}`} aria-hidden={!shown} style={{ left: u(x - width / 2), width: u(width) }}>
       {/* Grinchens entré kopierar den här rutan: allt inuti har egna klasser, så att kopian ser likadan ut. */}
       <div className="pall-team" data-team={team.id} style={{ '--team': colorHex(team.color), '--size': u(FIG) } as CSSProperties}>
-        <div className={`rum-fig pall-fig${step === 1 && shown ? ' gala-cheer' : ''}`} aria-hidden><MascotFigure id={team.mascot ?? ''} /></div>
+        <div className={`rum-fig mf-live pall-fig${step === 1 && shown ? ' gala-cheer' : ''}`} aria-hidden><MascotFigure id={team.mascot ?? ''} /></div>
         <PallCards left={cards} />
         <div className={`pall-block pall-block-${step}`} style={{ height: u(final ? PALL_FINAL[step] ?? 15.4 : PALL[step] ?? 12.6) }}>
           <b className="pall-name" style={{ fontSize: u(size) }}>{team.name}</b>

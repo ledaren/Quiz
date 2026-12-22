@@ -75,6 +75,32 @@ describe('maskotfigurerna', () => {
     for (const pose of ['skate', 'mic', 'pen'] as const) for (const part of ['mf-qowl', 'mf-qbrows', 'mf-qmouth']) expect(qm(pose)).toContain(part);
   });
 
+  const idle = 'mf-live:not(.gala-cheer)';
+  it.each(MASCOTS.map(m => m.id))('%s har egna småliv medan laget väntar, inte bara när det jublar', id => {
+    const svg = draw(id);
+    const parts = [...animated(`${idle} .mf-${id}`)];
+    expect(parts.length).toBeGreaterThanOrEqual(2);
+    for (const p of parts) expect(svg, p).toMatch(new RegExp(`class="[^"]*\\b${p}\\b`));
+  });
+
+  it('lagen rör sig i otakt: ingen figur delar periodtid med en annan', () => {
+    const beat = MASCOTS.map(m => css.match(new RegExp(`\\.mf-live \\.mf-${m.id} \\.mf-lid \\{ animation-duration: ([\\d.]+)s`))?.[1]);
+    expect(beat).not.toContain(undefined);
+    expect(new Set(beat).size).toBe(MASCOTS.length);
+    const body = [...css.matchAll(/\.mf-live:not\(\.gala-cheer\) \.mf-(\w+) [^{]*\{ animation: mf-\S+ ([\d.]+)s/g)];
+    const owner = new Map<string, string>();
+    for (const [, id, s] of body) { expect(owner.get(s!) ?? id, `${s} s`).toBe(id); owner.set(s!, id!); }
+  });
+
+  it('figurerna blinkar även när de jublar, och står stilla vid minskad rörelse', () => {
+    expect(css).toMatch(/\n\.mf-live \.mf-lid \{ animation: mf-blink /);
+    expect(css).toContain('@media (prefers-reduced-motion: reduce) { .mf-live * { animation: none !important; } }');
+  });
+
+  it.each(['scene/parts.tsx', 'scene/Square.tsx', 'components/Standings.tsx', 'components/Final.tsx', 'components/Ending.tsx', 'components/TeamPresentation.tsx', 'components/PrizeCeremony.tsx'])('figurerna lever i %s', file => {
+    expect(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8')).toMatch(/className=(\{`|")[^"`]*\bmf-live\b/);
+  });
+
   it('quizmastern kör släden i Resan, tomten på övriga ställen', () => {
     expect(renderToStaticMarkup(createElement(Sleigh))).not.toContain('mf-qrider');
     expect(renderToStaticMarkup(createElement(Sleigh))).toContain('sleigh-beard');

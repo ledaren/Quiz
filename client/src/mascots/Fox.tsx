@@ -24,9 +24,14 @@ export function Fox() {
         </g>
         <path d="M136 240C170 260 230 260 264 240" stroke="#000" strokeWidth="5" fill="none" opacity=".22" strokeLinecap="round" />
         <g className="mf-head" style={{ transformOrigin: '200px 214px' }}>
-          <path d="M96 116C84 70 84 34 96 10C128 22 156 46 172 78Z" fill="url(#ra-fur)" />
-          <path d="M304 116C316 70 316 34 304 10C272 22 244 46 228 78Z" fill="url(#ra-fur)" />
-          <path d="M108 88C102 64 102 48 106 34C124 44 138 58 148 76Z" fill="#5a2716" /><path d="M292 88C298 64 298 48 294 34C276 44 262 58 252 76Z" fill="#5a2716" />
+          <g className="mf-ear-l" style={{ transformOrigin: '130px 96px' }}>
+            <path d="M96 116C84 70 84 34 96 10C128 22 156 46 172 78Z" fill="url(#ra-fur)" />
+            <path d="M108 88C102 64 102 48 106 34C124 44 138 58 148 76Z" fill="#5a2716" />
+          </g>
+          <g className="mf-ear-r" style={{ transformOrigin: '270px 96px' }}>
+            <path d="M304 116C316 70 316 34 304 10C272 22 244 46 228 78Z" fill="url(#ra-fur)" />
+            <path d="M292 88C298 64 298 48 294 34C276 44 262 58 252 76Z" fill="#5a2716" />
+          </g>
           <path d="M200 62C262 62 306 92 316 148C292 152 280 170 260 188C240 206 218 222 200 222C182 222 160 206 140 188C120 170 108 152 84 148C94 92 138 62 200 62Z" fill="url(#ra-fur)" />
           <path d="M84 148C112 138 146 140 168 164C180 178 190 180 200 180C210 180 220 178 232 164C254 140 288 138 316 148C292 152 280 170 260 188C240 206 218 222 200 222C182 222 160 206 140 188C120 170 108 152 84 148Z" fill="url(#ra-white)" />
           <path d="M148 84C164 74 182 72 196 72" stroke="#ffd2a0" strokeWidth="7" fill="none" strokeLinecap="round" opacity=".7" />
