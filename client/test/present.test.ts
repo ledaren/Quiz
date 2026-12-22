@@ -1,10 +1,11 @@
+import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { HostView, PresentationStep, Team } from '@julquiz/shared';
-import { PresentPanel } from '../src/components/PresentPanel';
+import { PresentButtons, PresentPanel } from '../src/components/PresentPanel';
 import { isOurTurn } from '../src/gala';
-import { primaryStep } from '../src/pages/Host';
+import { primaryStep, startPress } from '../src/pages/Host';
 
 const TEAMS = [
   { id: 'a', name: 'Tomtarna', color: 'lingon', mascot: 'tomte' },
@@ -15,10 +16,11 @@ const TEAMS = [
 const lobby = (show?: string, teams = TEAMS) =>
   ({ phase: 'lobby', teams, ...(show ? { present: { show, at: 0 } } : {}) }) as unknown as HostView;
 
-const draw = (show: string, locked = false) =>
-  renderToStaticMarkup(createElement(PresentPanel, { teams: TEAMS, show, locked, onShow: () => {}, onSkip: () => {} }));
+const draw = (show: string) => renderToStaticMarkup(createElement(PresentPanel, { teams: TEAMS, show }));
+const drawButtons = (show: string, locked = false) =>
+  renderToStaticMarkup(createElement(PresentButtons, { teams: TEAMS, show, locked, onShow: () => {}, onSkip: () => {} }));
 const buttons = (html: string) => [...html.matchAll(/<button\b([^>]*)>(.*?)<\/button>/g)].map(m => ({ attrs: m[1]!, label: m[2]! }));
-const labels = (show: string) => buttons(draw(show)).map(b => b.label);
+const labels = (show: string) => buttons(drawButtons(show)).map(b => b.label);
 
 describe('quizmasterns presentation i mobilen', () => {
   it('stora knappen säger vad som händer', () => {
@@ -57,10 +59,29 @@ describe('quizmasterns presentation i mobilen', () => {
   });
 
   it('låsta knappar', () => {
-    const locked = buttons(draw('lineup', true));
+    const locked = buttons(drawButtons('lineup', true));
     expect(locked).toHaveLength(3);
     for (const b of locked) expect(b.attrs, b.label).toContain('disabled');
-    for (const b of buttons(draw('lineup'))) expect(b.attrs, b.label).not.toContain('disabled');
+    for (const b of buttons(drawButtons('lineup'))) expect(b.attrs, b.label).not.toContain('disabled');
+  });
+
+  it('småknapparna ritas i den fasta raden, ovanför musiken och stora knappen', () => {
+    expect(buttons(draw('lineup'))).toHaveLength(0);
+    const host = readFileSync(new URL('../src/pages/Host.tsx', import.meta.url), 'utf8');
+    const sticky = host.slice(host.lastIndexOf('className="sticky-action"'));
+    const at = sticky.indexOf('<PresentButtons');
+    expect(at).toBeGreaterThan(-1);
+    expect(at).toBeLessThan(sticky.indexOf('{music}'));
+    expect(host.match(/<PresentButtons/g)).toHaveLength(1);
+  });
+
+  it('startar runda 1, frågar om ljudkollen eller spärrar trycket', () => {
+    expect(startPress({ unchecked: false, asked: false, guarded: false })).toBe('start');
+    expect(startPress({ unchecked: true, asked: false, guarded: false })).toBe('ask');
+    expect(startPress({ unchecked: true, asked: true, guarded: true })).toBe('blocked');
+    expect(startPress({ unchecked: true, asked: true, guarded: false })).toBe('start');
+    // Hann ljudkollen bli godkänd medan frågan stod uppe finns det inget att svara på.
+    expect(startPress({ unchecked: false, asked: true, guarded: true })).toBe('start');
   });
 });
 

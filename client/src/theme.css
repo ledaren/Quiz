@@ -538,8 +538,8 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .present-order { margin: 0; padding-left: 1.6rem; color: var(--muted); overflow-wrap: anywhere; }
 .present-order li { padding: .15rem 0; }
 .present-order li[aria-current] { color: var(--snow); font-weight: 800; }
-.present-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; margin: 0 0 1rem; }
-.present-buttons .btn { min-height: 2.75rem; }
+.present-buttons { display: flex; gap: .5rem; max-width: 38rem; margin: 0 auto .5rem; }
+.sticky-action .present-buttons .btn { flex: auto; min-height: 2.75rem; margin: 0; padding: .4rem; font-size: .9375rem; line-height: 1.2; }
 .sticky-row { display: flex; gap: .5rem; justify-content: center; align-items: center; max-width: 38rem; margin: 0 auto .5rem; }
 .sticky-action .sticky-row .btn { margin: 0; display: inline-block; }
 .sticky-row p { margin: 0; }

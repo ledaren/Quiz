@@ -2,11 +2,9 @@ import { presentNeighbours, type Team } from '@julquiz/shared';
 import { MascotFigure } from '../mascots/MascotFigure';
 import { colorHex } from '../shared-ui';
 
-/** Quizmasterns mobil under presentationen: vad TV:n visar, ordningen och de små knapparna. Stora knappen ligger i Host. */
-export function PresentPanel({ teams, show, locked, onShow, onSkip }: { teams: Team[]; show: string; locked: boolean; onShow: (show: string) => void; onSkip: () => void }) {
+/** Quizmasterns mobil under presentationen: vad TV:n visar och ordningen. Stora knappen ligger i Host. */
+export function PresentPanel({ teams, show }: { teams: Team[]; show: string }) {
   const team = teams.find(t => t.id === show);
-  const { prev } = presentNeighbours(show, teams.map(t => t.id));
-  const small = (label: string, onClick: () => void) => <button className="btn btn-quiet" disabled={locked} onClick={onClick}>{label}</button>;
   return (
     <section className="present" aria-label="Presentationen">
       <div className="panel present-now" aria-live="polite">
@@ -28,11 +26,19 @@ export function PresentPanel({ teams, show, locked, onShow, onSkip }: { teams: T
         </ol>
       </div>
       {show === 'host' && <p className="muted">Du står kvar på TV:n tills du trycker.</p>}
-      <div className="present-buttons">
-        {prev && small('Tillbaka', () => onShow(prev))}
-        {show === 'lineup' && small('Visa presentationen igen', () => onShow('host'))}
-        {small('Hoppa över', onSkip)}
-      </div>
     </section>
+  );
+}
+
+/** De små knapparna. De ritas i den fasta raden ovanför stora knappen, så att Tillbaka alltid går att nå. */
+export function PresentButtons({ teams, show, locked, onShow, onSkip }: { teams: Team[]; show: string; locked: boolean; onShow: (show: string) => void; onSkip: () => void }) {
+  const { prev } = presentNeighbours(show, teams.map(t => t.id));
+  const small = (label: string, onClick: () => void) => <button className="btn btn-quiet" disabled={locked} onClick={onClick}>{label}</button>;
+  return (
+    <div className="present-buttons">
+      {prev && small('Tillbaka', () => onShow(prev))}
+      {show === 'lineup' && small('Visa presentationen igen', () => onShow('host'))}
+      {small('Hoppa över', onSkip)}
+    </div>
   );
 }

@@ -15,7 +15,7 @@ import { answersFirst, earlyCloseLabel, notWagered, notWageredLabel, skipLabel, 
 import { netLine } from '../netPoints';
 import { listNames, sackWaitingFor } from '../rounds/Sack';
 import { MusicBar } from '../components/MusicBar';
-import { PresentPanel } from '../components/PresentPanel';
+import { PresentButtons, PresentPanel } from '../components/PresentPanel';
 
 /** Vart är vi på väg: quizmastern är på resmålets sista ledtråd. */
 const onLastClue = (v: HostView) => (v.clueStep ?? 0) >= (v.clueCount ?? 1) - 1;
@@ -44,8 +44,15 @@ function lobbyStep(v: HostView): Step {
   return { label: name ? `Nästa: ${name}` : 'Visa alla lag', action: { type: 'present', show: next } };
 }
 
-/** Så länge är Visa facit spärrad när den ersätter Nästa klipp eller Nästa ledtråd, och presentationens knappar efter varje steg. */
+/** Så länge är Visa facit spärrad när den ersätter Nästa klipp eller Nästa ledtråd, presentationens knappar efter varje steg och svaret på ljudkollsfrågan. */
 const FACIT_GUARD_MS = 1500;
+
+/** Ett tryck som vill starta runda 1: startar det, ställer det frågan om ljudkollen eller är svaret spärrat än? */
+export function startPress({ unchecked, asked, guarded }: { unchecked: boolean; asked: boolean; guarded: boolean }): 'start' | 'ask' | 'blocked' {
+  if (!unchecked) return 'start';
+  if (!asked) return 'ask';
+  return guarded ? 'blocked' : 'start';
+}
 
 /**
  * Quizmasterns nästa steg. I Tomtesäcken är knappen dämpad tills alla har valt att stanna eller fortsätta.
@@ -201,6 +208,16 @@ export default function Host() {
   }, [presentKey]);
   const presentGuard = presentKey !== '' && readyShow !== presentKey;
 
+  // Frågan om ljudkollen ska hinna läsas: ett dubbeltryck får inte svara ja på den.
+  const soundAsked = view?.phase === 'lobby' && confirmEarly;
+  const [answerReady, setAnswerReady] = useState(false);
+  useEffect(() => {
+    if (!soundAsked) return;
+    const t = setTimeout(() => setAnswerReady(true), FACIT_GUARD_MS);
+    return () => { clearTimeout(t); setAnswerReady(false); };
+  }, [soundAsked]);
+  const answerGuard = soundAsked && !answerReady;
+
   const refreshDevices = useCallback(async () => {
     try {
       const r = await call<{ devices: SpotifyDevice[]; deviceId?: string }>('host:devices', { code });
@@ -272,7 +289,9 @@ export default function Host() {
   // Runda 1 startas av stora knappen, Hoppa över och väntrummets länk. Utan godkänd ljudkoll frågar stora knappen först.
   const unchecked = !(check?.spotify.ok && check?.tv.ok);
   const startRoundOne = () => {
-    if (unchecked && !confirmEarly) { setConfirmEarly(true); return; }
+    const press = startPress({ unchecked, asked: confirmEarly, guarded: answerGuard });
+    if (press === 'ask') setConfirmEarly(true);
+    if (press !== 'start') return;
     setConfirmEarly(false); void act({ type: 'startRound' });
   };
 
@@ -319,7 +338,7 @@ export default function Host() {
       </section>
       ))}
 
-      {view.present && <PresentPanel teams={view.teams} show={view.present.show} locked={presentGuard} onShow={show => act({ type: 'present', show })} onSkip={startRoundOne} />}
+      {view.present && <PresentPanel teams={view.teams} show={view.present.show} />}
 
       {view.phase === 'lobby' && !view.present && (
         <section className="panel lobby-qr">
@@ -472,6 +491,7 @@ export default function Host() {
               {canPause && <button className="btn btn-quiet" onClick={() => act({ type: 'startIntermission' })}>Paus – visa ställningen</button>}
             </div>
           )}
+          {view.present && <PresentButtons teams={view.teams} show={view.present.show} locked={presentGuard} onShow={show => act({ type: 'present', show })} onSkip={startRoundOne} />}
           {music}
           {step && (() => {
             // Har Hoppa över ställt frågan om ljudkollen, så startar nästa tryck här runda 1.
@@ -481,7 +501,7 @@ export default function Host() {
             const early = stillWaiting(view).length > 0 || unwagered;
             const asking = (early || (starts && unchecked)) && confirmEarly;
             return (
-              <button className={`btn btn-big${asking ? ' btn-wrong' : step.quiet ? ' btn-quiet' : ''}`} disabled={step.disabled || facitGuard || presentGuard}
+              <button className={`btn btn-big${asking ? ' btn-wrong' : step.quiet ? ' btn-quiet' : ''}`} disabled={step.disabled || facitGuard || presentGuard || (starts && unchecked && answerGuard)}
                 onClick={() => { if (starts) { startRoundOne(); return; } if (early && !confirmEarly) { setConfirmEarly(true); return; } setConfirmEarly(false); void act(step.action); }}>
                 {asking ? (starts ? 'Ljudkollen är inte godkänd – tryck igen för att starta ändå' : unwagered ? notWageredLabel(view) : earlyCloseLabel(view)) : step.label}
               </button>
