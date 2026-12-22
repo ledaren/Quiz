@@ -13,7 +13,8 @@ describe('estimateRound', () => {
   it('uses the defaults for a half-written round', () => {
     // 6 låtar i Närmast året: (30 s svar + 35 s) per låt, max 5 + 1 (närmast) per låt.
     expect(estimateRound({ type: 'nearYear', items: songs(6) })).toEqual({ seconds: 6 * 65 + ROUND_OVERHEAD_S, maxPoints: 36, typicalPoints: 16.2 });
-    expect(estimateRound({ type: 'snippet', items: songs(4) }).maxPoints).toBe(12);
+    // Uppmätt i genrepen: ungefär en minut per låt.
+    expect(estimateRound({ type: 'snippet', items: songs(4) })).toMatchObject({ seconds: 4 * 60 + ROUND_OVERHEAD_S, maxPoints: 16 });
     expect(estimateRound({ type: 'timeline', items: songs(5) }).maxPoints).toBe(12); // startkortet ger inget
     expect(estimateRound({ type: 'film', items: [{ questions: [{}] }, { questions: [{ points: 5 }] }] }).maxPoints).toBe(8);
     expect(estimateRound({ type: 'sack', items: songs(5) }).maxPoints).toBe(15);

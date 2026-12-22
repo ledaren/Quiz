@@ -109,7 +109,7 @@ Låtar som i introt (`spotifyUri`, `startMs`, `title`, `artist`, `year`). `accep
 { "id": "s1", "spotifyUri": "spotify:track:…", "startMs": 0, "title": "Last Christmas", "artist": "Wham!", "year": 1984, "accept": ["Sista julen"] }
 ```
 
-Låten spelas i allt längre klipp från `startMs`: `snippetSteps` (standard `[1000, 3000, 6000, 12000]` ms). Quizmastern trycker **Nästa klipp** för nästa steg, och **Spela igen** spelar om det aktuella klippet. Varje lag har **en** gissning per låt och skriver titeln i mobilen. Gissningen låses vid stegets poäng: `snippetPoints` (standard `[3, 2, 1, 1]`; steg bortom listan får det sista värdet).
+Låten spelas i allt längre klipp från `startMs`: `snippetSteps` (standard `[1000, 3000, 6000, 12000]` ms). Quizmastern trycker **Nästa klipp** för nästa steg, och **Spela igen** spelar om det aktuella klippet. Varje lag har **en** gissning per låt och skriver titeln i mobilen. Gissningen låses vid stegets poäng: `snippetPoints` (standard `[4, 3, 2, 1]`; steg bortom listan får det sista värdet).
 
 Gissningen rättas direkt mot `title` och `accept`. Stora och små bokstäver, accenter, skiljetecken, "the" i början, parenteser och tillägg efter " - " (t.ex. "Remastered") spelar ingen roll. Små stavfel godtas: 1 fel i titlar upp till 7 tecken, 2 upp till 13 och 3 i längre. Hela titeln inbäddad i en längre gissning ("Last Christmas med Wham") räknas också. Quizmastern ser domen direkt och kan ändra den, före och efter facit; lagen ser den först vid facit. Facit kommer alltid när quizmastern trycker **Visa facit**, även om alla lag har gissat. Vid facit spelas låten från `startMs` utan stopp.
 
@@ -208,7 +208,7 @@ Antal av varje per lag, standard 1: `"powerups": { "joker": 1, "fifty": 1 }`. S�
 | `cluePoints` | `[10, 8, 6, 4, 2]` | journey: 1–6 positiva heltal, poäng per ledtrådssteg |
 | `sackPoints` | `[1, 2, 3, 4, 5]` | sack: 1–10 positiva heltal, vad varje fråga lägger i säcken |
 | `snippetSteps` | `[1000, 3000, 6000, 12000]` | snippet: 2–6 allt längre klipplängder i ms, 500–60000 |
-| `snippetPoints` | `[3, 2, 1, 1]` | snippet: 1–6 positiva heltal, poäng per steg |
+| `snippetPoints` | `[4, 3, 2, 1]` | snippet: 1–6 positiva heltal, poäng per steg |
 | `closestBonus` | 1 | nearYear: extra till laget som kom närmast (0 = av) |
 | `openOnPlay` | true | nearYear, timeline, questions, film och thread: svaren (första frågan) öppnas när låten börjar spela eller bilden visas |
 | `fullHouseBonus` | 1 | questions: extra för alla rätt på en låt med minst två frågor (0 = av) |

@@ -6,8 +6,8 @@ const CATEGORY_MAX_LEN = 80;
 export const DEFAULT_CLUE_POINTS = [10, 8, 6, 4, 2];
 export const DEFAULT_SACK_POINTS = [1, 2, 3, 4, 5];
 export const DEFAULT_SNIPPET_STEPS = [1000, 3000, 6000, 12000];
-// Snabb runda: lite lägre poäng per låt, så att den inte ger mer per minut än de andra.
-export const DEFAULT_SNIPPET_POINTS = [3, 2, 1, 1];
+// Varje klipp till kostar ett poäng, så att det alltid lönar sig att våga gissa ett steg tidigare.
+export const DEFAULT_SNIPPET_POINTS = [4, 3, 2, 1];
 const CLUE_MAX_LEN = 160;
 export const DEFAULT_NEAR_SCALE: NearStep[] = [{ within: 0, points: 5 }, { within: 2, points: 3 }, { within: 5, points: 1 }];
 const YEAR_MIN = 1900, YEAR_MAX = 2030;
@@ -274,7 +274,7 @@ function validateSnippetSteps(v: unknown, where: string): number[] {
 function validateSnippetPoints(v: unknown, where: string): number[] {
   if (v === undefined) return [...DEFAULT_SNIPPET_POINTS];
   const ok = Array.isArray(v) && v.length >= 1 && v.length <= 6 && v.every(p => typeof p === 'number' && Number.isInteger(p) && p > 0);
-  if (!ok) throw new Error(`${where}: stegens poäng (snippetPoints) ska vara 1–6 positiva heltal, t.ex. 3, 2, 1, 1`);
+  if (!ok) throw new Error(`${where}: stegens poäng (snippetPoints) ska vara 1–6 positiva heltal, t.ex. 4, 3, 2, 1`);
   return [...(v as number[])];
 }
 

@@ -75,7 +75,8 @@ export function estimateRound(r: RoundLike): RoundEstimate {
       maxPoints = r.items.reduce((t, _, i) => t + sackValueAt(list(s.sackPoints, DEFAULT_SACK_POINTS), i), 0);
       break;
     case 'snippet':
-      seconds = n * 45;
+      // Uppmätt i genrepen (36–111 s per låt).
+      seconds = n * 60;
       maxPoints = n * list(s.snippetPoints, DEFAULT_SNIPPET_POINTS)[0];
       break;
     case 'questions': {
