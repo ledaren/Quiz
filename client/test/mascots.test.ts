@@ -60,6 +60,21 @@ describe('maskotfigurerna', () => {
     expect(qm('pen')).toContain('mf-qpen'); expect(qm('pen')).not.toContain('mf-qmic'); expect(qm('pen')).not.toContain('mf-qboard');
   });
 
+  it('quizmastern lever i varje scen där han syns, inte bara i entrén', () => {
+    const moves: Record<string, string[]> = {
+      'rum-host': ['mf-body', 'mf-qrider', 'mf-qboard', 'mf-qwheel', 'mf-qmic', 'mf-qarm', 'mf-qmouth'],
+      'rum-mic': ['mf-qrider', 'mf-qmic', 'mf-head', 'mf-qmouth'],
+      'rum-judge': ['mf-head', 'mf-qarm', 'mf-qpen'],
+      'rum-knitter': ['mf-head', 'mf-qarm', 'mf-qpen'],
+      'rum-sleigh': ['mf-qrider', 'mf-qarm', 'mf-qmic'],
+      'gala-cheer': ['mf-qrider', 'mf-qboard', 'mf-qarm', 'mf-qmouth'],
+    };
+    for (const [stage, parts] of Object.entries(moves)) expect([...animated(stage)], stage).toEqual(expect.arrayContaining(parts));
+    // Blinkar och minspel följer med överallt, även i släden.
+    expect([...animated('mf-qrider')]).toEqual(expect.arrayContaining(['mf-lid', 'mf-head', 'mf-qbrows', 'mf-qowl']));
+    for (const pose of ['skate', 'mic', 'pen'] as const) for (const part of ['mf-qowl', 'mf-qbrows', 'mf-qmouth']) expect(qm(pose)).toContain(part);
+  });
+
   it('quizmastern kör släden i Resan, tomten på övriga ställen', () => {
     expect(renderToStaticMarkup(createElement(Sleigh))).not.toContain('mf-qrider');
     expect(renderToStaticMarkup(createElement(Sleigh))).toContain('sleigh-beard');

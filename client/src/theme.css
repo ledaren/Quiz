@@ -1688,6 +1688,72 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .mf-qbulb { animation: mf-qbulb .4s steps(1) infinite alternate; }
 .mf-qodd { animation-delay: -.4s; }
 @keyframes mf-qbulb { 0% { opacity: 1; } 50%, 100% { opacity: .3; } }
+/* Quizmasterns småliv, i alla scener: han blinkar, lyfter på ögonbrynen och lutar på huvudet, och ugglan blinkar tillbaka. */
+.mf-qrider .mf-lid { animation: mf-blink 3.1s linear infinite; }
+.mf-qrider .mf-qowl { animation: mf-qowl 5.3s linear infinite; }
+@keyframes mf-qowl { 0%, 90%, 94%, 98%, 100% { transform: none; } 92%, 96% { transform: scaleY(.1); } }
+.mf-qrider .mf-qbrows { animation: mf-qbrows 4.1s ease-in-out infinite; }
+@keyframes mf-qbrows { 0%, 58%, 66%, 74%, 100% { transform: none; } 62%, 70% { transform: translateY(-7px); } }
+.mf-qrider .mf-head { animation: mf-qtilt 5.2s ease-in-out infinite; }
+@keyframes mf-qtilt { 0%, 18%, 100% { transform: none; } 28%, 46% { transform: rotate(-6deg); } 60%, 84% { transform: rotate(5deg); } }
+/* Pratet: tre meningar med andhämtning emellan, sedan ler han tyst. */
+@keyframes mf-qtalk {
+  0%, 4%, 8%, 12%, 16%, 24%, 28%, 32%, 36%, 48%, 52%, 56%, 60%, 100% { transform: none; }
+  2%, 10%, 26%, 34%, 50%, 58% { transform: scale(.94, 1.5); }
+  6%, 14%, 30%, 54% { transform: scale(1.05, .55); }
+}
+/* Tricket är 16 slag i introlåtens takt (.54 s): gung i tolv, kickflip i tre och landning i det sista. */
+@keyframes mf-qtrick {
+  0%, 12.5%, 25%, 37.5%, 50%, 62.5%, 75% { transform: none; }
+  6.25%, 18.75%, 31.25%, 43.75%, 56.25%, 68.75% { transform: scale(1.03, .95); }
+  78% { transform: scale(1.06, .88); } 84.5% { transform: translateY(-66px) scale(.97, 1.04); }
+  89% { transform: none; } 91% { transform: scale(1.07, .87); } 95%, 100% { transform: none; }
+}
+@keyframes mf-qflip {
+  0%, 78% { transform: none; } 81.5% { transform: translateY(-24px) rotate(-8deg) scaleY(.1); } 84.5% { transform: translateY(-38px) scaleY(-1); }
+  87% { transform: translateY(-24px) rotate(4deg) scaleY(.1); } 88.5% { transform: translateY(-10px) scaleY(1); } 90%, 100% { transform: none; }
+}
+/* Entrén: han gungar i takt, pumpar med näven och gör en kickflip till medan lagen jublar. */
+.gala-cheer .mf-qrider { animation: mf-qtrick 8.64s ease-in-out -3.24s infinite; }
+.gala-cheer .mf-qboard { animation: mf-qflip 8.64s linear -3.24s infinite; }
+.gala-cheer .mf-qarm { animation: mf-qpump .54s ease-in-out infinite alternate; }
+@keyframes mf-qpump { from { transform: none; } to { transform: rotate(24deg); } }
+.gala-cheer .mf-qmouth { animation: mf-qtalk 4.32s linear infinite; }
+/* Rundskylten: han rullar in, gör ett trick, rullar lite fram och tillbaka, presenterar rundan och visar mot skylten. */
+.rum-host .mf-qrider { animation: mf-qtrick 8.64s ease-in-out -5.4s infinite; }
+.rum-host .mf-qboard { animation: mf-qflip 8.64s linear -5.4s infinite; }
+.rum-host .mf-body { animation: mf-qroll 4.32s ease-in-out 1.6s infinite; }
+@keyframes mf-qroll { 0%, 100% { transform: none; } 25% { transform: translateX(14px); } 75% { transform: translateX(-14px); } }
+.rum-host .mf-qwheel { animation: mf-qwheel .3s linear 3, mf-qwheels 4.32s ease-in-out 1.6s infinite; }
+@keyframes mf-qwheels { 0%, 100% { transform: none; } 25% { transform: rotate(62deg); } 75% { transform: rotate(-62deg); } }
+.rum-host .mf-qarm { animation: mf-qbalance .38s ease-in-out 4 alternate, mf-qsway 4.32s ease-in-out 1.52s infinite; }
+@keyframes mf-qsway { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(12deg); } }
+.rum-host .mf-qmic { animation: mf-qpresent 8.64s ease-in-out -5.4s infinite; }
+@keyframes mf-qpresent { 0%, 38% { transform: rotate(-20deg); } 19% { transform: rotate(-15deg); } 46%, 58% { transform: rotate(16deg); } 52% { transform: rotate(8deg); } 66%, 90% { transform: none; } 100% { transform: rotate(-20deg); } }
+.rum-host .mf-qmouth { animation: mf-qtalk 5.76s linear 1.2s infinite; }
+/* Introtävlingen: han lutar sig fram, frågar, sträcker mikrofonen mot laget och nickar åt svaret. */
+.rum-mic .mf-qrider { animation: mf-qlean 4.32s ease-in-out infinite; }
+@keyframes mf-qlean { 0%, 30%, 100% { transform: none; } 42%, 88% { transform: rotate(5deg); } }
+.rum-mic .mf-qmic { animation: mf-qreach 4.32s ease-in-out infinite; }
+@keyframes mf-qreach { 0%, 30%, 100% { transform: rotate(-22deg); } 42%, 88% { transform: rotate(14deg); } 65% { transform: rotate(9deg); } }
+.rum-mic .mf-head { animation: mf-qlisten 4.32s ease-in-out infinite; }
+@keyframes mf-qlisten { 0%, 34%, 100% { transform: none; } 44%, 56%, 68%, 80% { transform: rotate(6deg); } 50%, 62%, 74% { transform: rotate(-2deg); } }
+.rum-mic .mf-qmouth { animation: mf-qask 4.32s linear infinite; }
+@keyframes mf-qask { 0%, 6%, 12%, 18%, 24%, 30%, 100% { transform: none; } 3%, 15%, 27% { transform: scale(.94, 1.5); } 9%, 21% { transform: scale(1.05, .55); } }
+/* Rättningen: han läser på skrivplattan, bockar av tre svar och tittar upp igen. */
+.rum-judge .mf-head, .rum-knitter .mf-head { animation: mf-qread 5.4s ease-in-out infinite; }
+@keyframes mf-qread { 0%, 64%, 94%, 100% { transform: translateX(-4px) rotate(-10deg); } 72%, 86% { transform: rotate(6deg); } }
+.rum-judge .mf-qarm, .rum-knitter .mf-qarm { animation: mf-qplate 5.4s ease-in-out infinite; }
+@keyframes mf-qplate { 0%, 64%, 94%, 100% { transform: rotate(7deg); } 72%, 86% { transform: rotate(-5deg); } }
+.rum-judge .mf-qpen, .rum-knitter .mf-qpen { animation: mf-qtick 5.4s ease-in-out infinite; }
+@keyframes mf-qtick { 0%, 10%, 24%, 38%, 60%, 100% { transform: rotate(-5deg); } 14%, 28%, 42% { transform: rotate(9deg); } 18%, 32%, 46% { transform: rotate(-14deg); } 74%, 84% { transform: rotate(-9deg); } 79% { transform: rotate(5deg); } }
+/* Släden: han gungar med, ropar och vinkar till lagen. */
+.rum-sleigh .mf-qrider { animation: mf-qride 2.16s ease-in-out infinite; }
+@keyframes mf-qride { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(3deg); } }
+.rum-sleigh .mf-qarm { animation: mf-qwave 6.48s ease-in-out infinite; }
+@keyframes mf-qwave { 0%, 50%, 100% { transform: none; } 58%, 72%, 86% { transform: rotate(38deg); } 65%, 79% { transform: rotate(18deg); } }
+.rum-sleigh .mf-qmic { animation: mf-qmic 1.08s ease-in-out infinite alternate; }
+.rum-sleigh .mf-qmouth { animation: mf-qtalk 6.48s linear infinite; }
 /* Utan rörelse visas steget färdigt: det som annars tonar in ska synas, och blixten får inte bli stående. */
 @media (prefers-reduced-motion: reduce) {
   .gala, .gala * { animation: none !important; }

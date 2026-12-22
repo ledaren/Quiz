@@ -99,8 +99,10 @@ function Rider({ id, pose, legs = true }: { id: string; pose: QuizmasterPose; le
       {/* Ugglan från tröjan på fotot, nu med tomteluva. */}
       <path d="M168 190C164 180 172 176 186 186C196 183 204 183 214 186C228 176 236 180 232 190C236 198 238 210 237 222C236 238 226 246 200 246C174 246 164 238 163 222C162 210 164 198 168 190Z" fill="#17213f" stroke="#fff" strokeWidth="4.5" strokeLinejoin="round" />
       <path d="M173 202L200 218L227 202C235 220 226 234 216 232C208 230 204 222 200 218C196 222 192 230 184 232C174 234 165 220 173 202Z" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinejoin="round" />
-      <circle cx="183" cy="217" r="8" fill="#fff" /><circle cx="217" cy="217" r="8" fill="#fff" />
-      <path d="M178 213l10 8M178 220l9 -8M212 213l10 8M212 220l9 -8" stroke="#17213f" strokeWidth="1.8" />
+      <g className="mf-qowl" style={{ transformOrigin: '200px 217px' }}>
+        <circle cx="183" cy="217" r="8" fill="#fff" /><circle cx="217" cy="217" r="8" fill="#fff" />
+        <path d="M178 213l10 8M178 220l9 -8M212 213l10 8M212 220l9 -8" stroke="#17213f" strokeWidth="1.8" />
+      </g>
       <path d="M196 224H204L200 235Z" fill="#ffb638" />
       <path d="M180 187C184 168 204 162 224 172C218 174 218 180 219 187Z" fill="#ff5a5f" />
       <path d="M178 187H221" stroke="#fff" strokeWidth="8" strokeLinecap="round" />
@@ -117,11 +119,13 @@ function Rider({ id, pose, legs = true }: { id: string; pose: QuizmasterPose; le
         {/* Skägget: polisonger, mustasch och rundad haka. */}
         <path d="M147 78C144 118 148 146 174 160C190 168 210 168 226 160C252 146 256 118 253 78C249 100 245 112 234 119C222 110 210 109 200 113C190 109 178 110 166 119C155 112 151 100 147 78Z" fill={`url(#${id}-beard)`} />
         <path d="M166 140C170 148 176 153 182 156M234 140C230 148 224 153 218 156M200 150V160" stroke="#a5653c" strokeWidth="3" fill="none" strokeLinecap="round" opacity=".7" />
-        <Smile x={200} y={124} s={.5} dark="#5a1a14" />
-        <path d="M184 125C194 129 206 129 216 125L213 130C205 133 195 133 187 130Z" fill="#fff" />
+        <g className="mf-qmouth" style={{ transformOrigin: '200px 124px' }}>
+          <Smile x={200} y={124} s={.5} dark="#5a1a14" />
+          <path d="M184 125C194 129 206 129 216 125L213 130C205 133 195 133 187 130Z" fill="#fff" />
+        </g>
         <path d="M200 92C196 102 192 107 196 110C199 112 204 112 207 109" stroke="#cf8a68" strokeWidth="4" fill="none" strokeLinecap="round" />
         <Eyes x1={179} x2={221} y={88} r={10} lid="#f3bd9c" />
-        <path d="M164 73C171 66 183 66 191 71M209 71C217 66 229 66 236 73" stroke="#38200f" strokeWidth="7" fill="none" strokeLinecap="round" />
+        <path className="mf-qbrows" d="M164 73C171 66 183 66 191 71M209 71C217 66 229 66 236 73" stroke="#38200f" strokeWidth="7" fill="none" strokeLinecap="round" />
         {/* Håret: kort på sidorna, volym uppåt och åt sidan. */}
         <path d="M147 84C138 56 146 34 166 27C176 12 206 8 226 17C248 20 262 42 254 84C250 76 248 64 242 55C226 58 206 54 192 44C184 54 160 52 147 84Z" fill={`url(#${id}-hair)`} />
         <path d="M168 36C180 22 202 18 220 25M192 34C208 28 226 32 240 43" stroke="#8a5b3b" strokeWidth="4" fill="none" strokeLinecap="round" opacity=".75" />
@@ -135,7 +139,8 @@ const useGradients = () => `mq-${useId().replace(/\W/g, '')}`;
 /**
  * Quizmastern: Johan i ful jultröja, på skateboard, med bara mikrofonen eller med rödpenna och skrivplatta.
  * Ritad i samma ruta som maskotarna (0 0 400 400, marken vid y = 380), men ingen maskot som lagen kan välja.
- * mf-body rullar in, mf-qrider hoppar och mf-qboard gör kickflippen.
+ * mf-body rullar in, mf-qrider hoppar och mf-qboard gör kickflippen. Minspelet (mf-qbrows, mf-qmouth) och
+ * ugglans blinkningar (mf-qowl) går överallt; vad han gör i varje scen står i theme.css.
  */
 export function QuizmasterFigure({ pose = 'skate' }: { pose?: QuizmasterPose }) {
   const id = useGradients();
