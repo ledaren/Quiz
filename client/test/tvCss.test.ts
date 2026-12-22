@@ -22,6 +22,14 @@ describe('TV-sidans ram', () => {
     const props = frames.flatMap(([, name, body]) => [...body!.matchAll(/([\w-]+):/g)].map(m => `${name}: ${m[1]}`));
     expect(props.filter(p => !/: (transform|opacity|animation-timing-function)$/.test(p))).toEqual([]);
   });
+  it('minskad rörelse visar lagpresentationens steg färdigt: inget blir kvar osynligt och blixten ligger inte kvar', () => {
+    const block = [...css.matchAll(/@media \(prefers-reduced-motion: reduce\)\s*\{((?:[^{}]*\{[^{}]*\})*)\s*\}/g)].find(m => m[1]!.includes('.gala, .gala *'))!;
+    const calm = (sel: string) => [...block[1]!.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(m => m[1]!.split(',').some(s => s.trim() === sel)).map(m => m[2]).join(';');
+    for (const sel of ['.gala-host.gala-cheer .gala-kicker', '.gala-host.gala-cheer .gala-name', '.gala-cheer .gala-motto']) expect(calm(sel), sel).toMatch(/opacity:\s*1/);
+    expect(calm('.gala-flash')).toMatch(/display:\s*none/);
+    // Lika hög specificitet som grundreglerna: blocket måste komma efter dem.
+    expect(block.index).toBeGreaterThan(css.indexOf('.gala .gala-motto'));
+  });
   it('en rundas mått på raden om Grinchen gäller bara den rundan', () => {
     const own = rules.map(r => r.sel).filter(s => s.endsWith('.rb-loot') && s.startsWith('.rum-') && s !== '.rum-pill .rb-loot');
     expect(own.length).toBeGreaterThan(1);

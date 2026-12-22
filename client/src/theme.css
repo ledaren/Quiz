@@ -1694,7 +1694,7 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 /* Utan rörelse visas steget färdigt: det som annars tonar in ska synas, och blixten får inte bli stående. */
 @media (prefers-reduced-motion: reduce) {
   .gala, .gala * { animation: none !important; }
-  .gala-host.gala-cheer .gala-kicker, .gala-host.gala-cheer .gala-name { opacity: 1; }
+  .gala-host.gala-cheer .gala-kicker, .gala-host.gala-cheer .gala-name, .gala-cheer .gala-motto { opacity: 1; }
   .gala-flash { display: none; }
 }
 
