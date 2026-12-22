@@ -40,6 +40,12 @@ describe('TV-sidans ram', () => {
     expect(frame('rum-move-again')).toBe(frame('rum-move'));
     expect(rules.find(r => r.sel === '.rum .rum-moves.rum-again')?.body).toContain('animation-name: rum-move-again');
   });
+  it('i väntrummet far snön och släden framför byn men bakom skylten och lagen', () => {
+    const z = (sel: string) => Number(/z-index:\s*(\d+)/.exec(rules.filter(r => r.sel === sel).map(r => r.body).join(';'))![1]);
+    // Lika z-index avgörs av ordningen i sidan: byn, snön, ljusslingan, skylten.
+    expect(z('.rum.rum-square-back')).toBeLessThanOrEqual(z('.festive'));
+    expect(z('.rum.rum-square-front')).toBeGreaterThanOrEqual(z('.garland'));
+  });
   it('varje animation har sina keyframes', () => {
     const defined = new Set([...css.matchAll(/@keyframes ([\w-]+)/g)].map(m => m[1]));
     const used = rules.flatMap(r => [...r.body.matchAll(/animation(?:-name)?:([^;]*)/g)].flatMap(m => [...m[1]!.matchAll(/(?:mf|rum|gala|grinch|santa|deer|sleigh)-[\w-]+/g)].map(n => n[0])));

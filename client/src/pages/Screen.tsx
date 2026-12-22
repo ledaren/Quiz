@@ -1,7 +1,7 @@
 import { useParams } from 'react-router-dom';
 import type { PublicView } from '@julquiz/shared';
 import { call, socket, useOnConnect, useView } from '../socket';
-import { colorHex, Qr, reducedMotion, teamLabel, useJoinBase, useSecondsLeft } from '../shared-ui';
+import { reducedMotion, useJoinBase, useSecondsLeft } from '../shared-ui';
 import { useSongIntro } from '../rounds/choices';
 import { FinalIntro, FinalReveal } from '../components/Final';
 import { Answered, WrongBuzzFlash } from '../rounds/ScreenRound';
@@ -22,6 +22,7 @@ import { TeamPresentation } from '../components/TeamPresentation';
 import { SCENES } from '../scene';
 import { SceneLayer } from '../scene/parts';
 import { RoundSign } from '../scene/RoundSign';
+import { SquareBack, SquareFront } from '../scene/Square';
 
 const IN_PLAY = new Set(['playing', 'buzzed', 'answering', 'revealed']);
 
@@ -278,6 +279,19 @@ export default function Screen() {
       </main>
     );
   }
+  // Väntrummet: snön och släden far mellan byn och skylten, så att inget rör sig framför QR-koden.
+  if (view.phase === 'lobby') {
+    return (
+      <main className="screen screen-square">
+        <SquareBack />
+        <Festive view={view} />
+        {garland}
+        <SquareFront view={view} joinBase={joinBase} />
+        {video}
+        {gate}
+      </main>
+    );
+  }
   // Finalen visar sin egen ställning (poängen syns hela rundan); den stora ställningen hör till pausen och slutet.
   if (view.standings && (view.roundType !== 'final' || view.intermission || view.phase === 'finished')) {
     // Virveln startade när ställningen kom; när ledaren visas blir det cymbal och applåd.
@@ -345,25 +359,6 @@ export default function Screen() {
       {IN_PLAY.has(view.phase) && <StageHead view={view} secondsLeft={secondsLeft} />}
       <GrinchStageContext.Provider value={stage}>
       {presents ? <RoundSign key={view.roundNo} view={view} /> : Scene ? <SceneLayer key={`${view.roundNo}-${view.itemNo}`} view={view}><Scene view={view} hold={!!hold} /></SceneLayer> : <Stage key={scene}>
-        {view.phase === 'lobby' && (
-          <div className="screen-lobby">
-            <div className="marquee"><h1 className="logo logo-huge">{view.quizTitle}</h1></div>
-            <div className="join-box">
-              <Qr text={`${joinBase}/join/${code}`} size={300} />
-              <div>
-                <p>Scanna koden eller gå till</p>
-                <p className="join-url">{joinBase.replace(/^https?:\/\//, '')}/join</p>
-                <p>och skriv</p>
-                <p className="room-code room-code-huge">{code}</p>
-              </div>
-            </div>
-            {view.teams.length > 0 ? (
-              <ul className="lobby-teams">
-                {view.teams.map(t => <li key={t.id} className="tag" style={{ ['--team' as string]: colorHex(t.color) }}>{teamLabel(t)}</li>)}
-              </ul>
-            ) : <p className="screen-sub">Väntar på lagen… (högst 5 lag)</p>}
-          </div>
-        )}
         {special}
         {!special && view.phase === 'playing' && view.answersOpened && (
           // Svaren är stängda (fritext, finalen): quizmastern dömer innan facit.
