@@ -153,7 +153,7 @@ Inga power-ups i finalen.
 Tips: flaggemoji (🇸🇪) visas som bokstäver i Windows, så undvik dem om TV-vyn körs på en Windows-dator.
 
 ## Bakgrundsmusik (`backgroundMusic`, frivilligt)
-En Spotify-spellista som spelas blandat på sänkt volym (cirka 65 %) i pausen och när vinnarlåten har spelat klart. I lobbyn startar och tystar quizmastern den med **Spela** och **Tysta**. Musiken börjar med en ny låt varje gång, och ingen låt kommer igen förrän hela listan har spelats. Listor som inte går att läsa (Spotifys egna) blandas av Spotify. Volymen återställs innan nästa quizlåt startar, och en paus mitt i en runda tystnar när quizmastern trycker Fortsätt. I editorn klistrar du in länken (`https://open.spotify.com/playlist/…`); i JSON sparas den som `"backgroundMusic": "spotify:playlist:…"`.
+En Spotify-spellista som spelas blandat på sänkt volym (cirka 65 %) i pausen och när vinnarlåten har spelat klart. I lobbyn startar och tystar quizmastern den med **Spela** och **Tysta**. Musiken börjar med en ny låt varje gång, och ingen låt kommer igen förrän hela listan har spelats. Spotifys egna listor får servern inte läsa; då börjar musiken på en ny, slumpad plats bland de 50 första låtarna varje gång. Vill du vara helt säker på att ingen låt kommer igen: kopiera låtarna till en egen spellista och använd den. Volymen återställs innan nästa quizlåt startar, och en paus mitt i en runda tystnar när quizmastern trycker Fortsätt. I editorn klistrar du in länken (`https://open.spotify.com/playlist/…`); i JSON sparas den som `"backgroundMusic": "spotify:playlist:…"`.
 
 ## När alla har svarat
 - Flerval och Tomtesäcken: frågan stängs direkt (svaren är låsta). I Tomtesäcken räknas bara lagen som är kvar i säcken.

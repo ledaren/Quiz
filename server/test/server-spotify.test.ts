@@ -474,7 +474,8 @@ describe('background music', () => {
   const recorder = (volume = 80) => {
     const urls: string[] = [];
     const fetchFn = (async (url: string, init: RequestInit = {}) => {
-      urls.push(`${init.method} ${url} ${init.body ?? ''}`.trim());
+      // Listan börjar på en slumpad plats (se waiting-music.test.ts); här räcker det att den startar.
+      urls.push(`${init.method} ${url} ${init.body ?? ''}`.trim().replace(/,"offset":\{"position":\d+\}/, ''));
       if (init.method === 'GET' && url.endsWith('/me/player')) return new Response(JSON.stringify({ device: { volume_percent: volume } }));
       return new Response(null, { status: 204 });
     }) as unknown as typeof fetch;

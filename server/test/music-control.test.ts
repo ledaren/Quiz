@@ -15,7 +15,8 @@ afterEach(async () => { socks.splice(0).forEach(s => s.disconnect()); await srv?
 
 const call = (s: Socket, ev: string, p: unknown) => new Promise<any>(r => s.emit(ev, p, r));
 const fetchFn = (async (url: string, init: RequestInit = {}) => {
-  urls.push(`${init.method} ${url.replace('https://api.spotify.com/v1/me/player', '')} ${init.body ?? ''}`.trim());
+  // Listan börjar på en slumpad plats (se waiting-music.test.ts); här räcker det att den startar.
+  urls.push(`${init.method} ${url.replace('https://api.spotify.com/v1/me/player', '')} ${init.body ?? ''}`.trim().replace(/,"offset":\{"position":\d+\}/, ''));
   if (fail?.(url)) return new Response('{}', { status: 404 });
   if (init.method === 'GET' && url.endsWith('/me/player')) return new Response(JSON.stringify({ device: { volume_percent: 80 } }));
   return new Response(null, { status: 204 });

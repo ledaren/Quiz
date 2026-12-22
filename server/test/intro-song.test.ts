@@ -23,7 +23,8 @@ const fetchFn = (async (url: string, init: RequestInit = {}) => {
   const order = `${init.method} ${url.replace('https://api.spotify.com/v1/me/player', '')} ${init.body ?? ''}`.trim();
   await hold?.(order);
   init.signal?.throwIfAborted(); // en avbruten order kommer aldrig fram
-  urls.push(order);
+  // Listan börjar på en slumpad plats (se waiting-music.test.ts); här räcker det att den startar.
+  urls.push(order.replace(/,"offset":\{"position":\d+\}/, ''));
   if (fail?.(url)) return new Response('{}', { status: 404 });
   if (player && url.includes('/me/player?market')) return new Response(JSON.stringify(player()));
   if (init.method === 'GET' && url.endsWith('/me/player')) return new Response(JSON.stringify({ device: { volume_percent: volume } }));

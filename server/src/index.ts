@@ -29,6 +29,8 @@ export interface ServerOptions {
   soundcheckGapMs?: number;
   /** Väntan innan bakgrundsmusiken startar när quizet är slut, efter fanfar och applåd (standard 7000 ms). */
   musicDelayMs?: number;
+  /** Rader till serverns fönster om vad väntemusiken gör (standard tyst). */
+  log?: (line: string) => void;
   /** vinnarlåtens längd (tester kortar den) */
   winnerSongMs?: number;
   /** introlåtens längd (tester kortar den) */
@@ -200,12 +202,43 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     let known = decks.get(code);
     if (known?.uri !== uri) {
       const id = uri.split(':').pop()!;
-      known = { uri, deck: sp.playlistTracks(id).then(t => new TrackDeck(t.map(x => x.spotifyUri)), () => { decks.delete(code); return new TrackDeck([]); }) };
+      known = { uri, deck: sp.playlistTracks(id).then(t => new TrackDeck(t.map(x => x.spotifyUri)), e => { opts.log?.(`Väntemusiken: listan går inte att läsa (${errText(e)}), börjar på en slumpad plats`); decks.delete(code); return new TrackDeck([]); }) };
       decks.set(code, known);
     }
     // En lista som är seg att läsa får inte hålla tyst i rummet: då används den nästa gång.
     const { deck } = known;
     return (await within(() => deck).catch(() => undefined))?.next();
+  };
+  /**
+   * Listor som inte går att läsa (Spotifys egna, eller någon annans): servern vet inte vilka låtar som finns, men kan
+   * börja på en ny plats varje gång. Delas av alla rum, så att nästa spelomgång inte börjar om. Spotifys egna listor
+   * har minst 50 låtar; är listan kortare provas en plats bland de första.
+   */
+  const BLIND_PLACES = 50;
+  const BLIND_FIRST = 10;
+  const places = new Map<string, TrackDeck>();
+  const playBlind = async (code: string, sp: SpotifyClient, uri: string, current: () => boolean): Promise<void> => {
+    if (!places.has(uri)) places.set(uri, new TrackDeck(Array.from({ length: BLIND_PLACES }, (_, i) => String(i))));
+    for (const place of [Number(places.get(uri)!.next()), Math.floor(Math.random() * BLIND_FIRST)]) {
+      try {
+        await sp.playContext(uri, deviceFor(code), place);
+      } catch (e) {
+        opts.log?.(`Väntemusiken: plats ${place + 1} gick inte att spela (${errText(e)})`);
+        if (!current()) return;
+        continue;
+      }
+      if (!current()) return;
+      // Spotify kan svara OK och ändå vara tyst. Då startas listan som den är.
+      playChecks.set(code, setTimeout(async () => {
+        playChecks.delete(code);
+        const st = await sp.playerState().catch(() => undefined);
+        if (!current() || closing || st === undefined) return;
+        opts.log?.(`Väntemusiken: plats ${place + 1}, ${st?.isPlaying ? `spelar ${st.uri}` : 'men det är tyst, startar listan från början'}`);
+        if (!st?.isPlaying) await sp.playContext(uri, deviceFor(code)).catch(e => notifyHost(code, 'error', errText(e)));
+      }, opts.playCheckMs ?? 2500));
+      return;
+    }
+    await sp.playContext(uri, deviceFor(code));
   };
   /** Startar bakgrundsmusiken. Returnerar false om quizet inte har någon (eller Spotify saknas). */
   const startMusic = async (code: string): Promise<boolean> => {
@@ -220,7 +253,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
       if (!current()) return true;
       // Går just den låten inte att spela (borttagen eller spärrad) startas listan som den är.
       if (track) await sp.playContext(uri, deviceFor(code), track).catch(() => (current() ? sp.playContext(uri, deviceFor(code)) : undefined));
-      else await sp.playContext(uri, deviceFor(code));
+      else await playBlind(code, sp, uri, current);
       if (!current()) return true;
       await lower(code, sp, MUSIC_LEVEL, current);
     } catch (e) {
@@ -932,6 +965,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   startServer({
     port, dataDir, clientDist, host: process.env.HOST ?? '0.0.0.0',
     trustProxy: process.env.FLY_APP_NAME ? 1 : undefined, editorPassword: process.env.EDITOR_PASSWORD || undefined,
+    log: line => console.log(`${new Date().toLocaleTimeString('sv')} ${line}`),
   }).then(s =>
     console.log(`Julquiz-servern kör på http://localhost:${s.port}`));
 }
