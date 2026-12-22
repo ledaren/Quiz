@@ -40,11 +40,11 @@ const volumes = () => urls.filter(u => u.startsWith('PUT /volume'));
 /** En spärr som testet öppnar själv. */
 const gate = () => { let open!: () => void; const shut = new Promise<void>(r => { open = r; }); return { shut, open }; };
 
-async function start({ spotify = true, ...times }: { spotify?: boolean; introSongMs?: number; volumeTimeoutMs?: number } = {}) {
+async function start({ spotify = true, round, ...times }: { spotify?: boolean; round?: object; introSongMs?: number; volumeTimeoutMs?: number } = {}) {
   srv = await startServer({ port: 0, dataDir: mkdtempSync(join(tmpdir(), 'julquiz-')), fetchFn, musicDelayMs: 20, ...times });
   const host = ioc(`http://127.0.0.1:${srv.port}`, { transports: ['websocket'], forceNew: true });
   socks.push(host);
-  const rounds = [{ id: 'r', type: 'intro', title: 'Intro', items: [{ id: 'l', spotifyUri: 'spotify:track:l', title: 'Titel', artist: 'Artist', year: 1990 }] }];
+  const rounds = [round ?? { id: 'r', type: 'intro', title: 'Intro', items: [{ id: 'l', spotifyUri: 'spotify:track:l', title: 'Titel', artist: 'Artist', year: 1990 }] }];
   const made = await call(host, 'host:create', { quiz: { id: 'q', title: 'T', rounds, backgroundMusic: 'spotify:playlist:JUL123' }, pin: '1234' });
   expect(made.error).toBeUndefined();
   const code = made.code as string;
@@ -296,6 +296,71 @@ describe('när en volymorder misslyckas', () => {
     hold = undefined;
     await g.act({ type: 'play' });
     expect(urls.slice(-2)).toEqual([VOLUME(80), SONG]);
+  });
+});
+
+describe('sänkningen under följdfrågorna när Spotify krånglar', () => {
+  const wrongs = ['y', 'z', 'w'];
+  const round = { id: 'r', type: 'questions', title: 'Frågor', items: [{ id: 'l', spotifyUri: 'spotify:track:l', title: 'Titel', artist: 'Artist', year: 1990,
+    questions: [{ id: 'q1', text: 'Vem?', answer: 'x', wrongs }, { id: 'q2', text: 'Var?', answer: 'x', wrongs }] }] };
+  /** Runda 1 står klar; fyra av fem lag kan svara utan att frågan stängs. */
+  const questions = async (times = {}) => {
+    const g = await start({ round, ...times });
+    for (const id of ['c', 'd', 'e']) srv!.rooms.dispatch(g.code, { type: 'join', teamId: id, name: id, color: id });
+    const answers = () => { for (const teamId of ['a', 'b', 'c', 'd']) srv!.rooms.dispatch(g.code, { type: 'submitTexts', teamId, texts: { q2: 'y' }, now: Date.now() }); };
+    await g.act({ type: 'startRound' });
+    return { ...g, answers };
+  };
+
+  it('den sänkta volymen sparas aldrig som den valda', async () => {
+    const g = await questions({ volumeTimeoutMs: 100 });
+    await g.act({ type: 'play' });
+    expect(volume).toBe(48);
+    hold = order => (order.startsWith('PUT /volume') ? new Promise(() => {}) : undefined);
+    await g.act({ type: 'showAnswer' });
+    await wait(100);
+    await g.act({ type: 'nextQuestion' });
+    g.answers();
+    await g.action({ type: 'showAnswer' });
+    hold = undefined;
+    await wait(250);
+    expect(volume).toBe(80);
+    expect(srv!.rooms.get(g.code).musicVolume).toBeUndefined();
+  });
+
+  it('den valda volymen är sparad tills den är tillbaka, om servern startas om', async () => {
+    const g = await questions();
+    await g.act({ type: 'play' });
+    const slow = gate();
+    hold = order => (order === VOLUME(80) ? slow.shut : undefined);
+    await g.act({ type: 'showAnswer' });
+    expect(srv!.rooms.get(g.code).musicVolume).toBe(80);
+    slow.open();
+    await wait();
+    expect(srv!.rooms.get(g.code).musicVolume).toBeUndefined();
+  });
+
+  it('lagens svar skickar inga nya order när Spotify nekar', async () => {
+    const g = await questions();
+    await g.act({ type: 'play' });
+    fail = url => url.includes('/volume');
+    await g.act({ type: 'showAnswer' });
+    urls = [];
+    await g.act({ type: 'nextQuestion' });
+    expect(volumes()).toEqual([VOLUME(48)]);
+    g.answers();
+    await wait();
+    expect(volumes()).toEqual([VOLUME(48)]);
+  });
+
+  it('en låt väntar aldrig längre än gränsen, även när flera order fastnar', async () => {
+    const g = await questions({ volumeTimeoutMs: 300 });
+    hold = order => (order.startsWith('PUT /volume') ? new Promise(() => {}) : undefined);
+    void call(g.host, 'host:music', { code: g.code, on: true });
+    await wait();
+    await g.act({ type: 'play' });
+    await wait(330);
+    expect(urls.some(u => u.includes('spotify:track:l'))).toBe(true);
   });
 });
 

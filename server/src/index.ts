@@ -32,7 +32,7 @@ export interface ServerOptions {
   winnerSongMs?: number;
   /** introlåtens längd (tester kortar den) */
   introSongMs?: number;
-  /** Så länge en volymorder får hänga innan nästa order och nästa låt går före (standard 3000 ms). */
+  /** Så länge en volymorder får hänga, och så länge en låt väntar på volymen (standard 3000 ms). */
   volumeTimeoutMs?: number;
   /** Backa Spela/Nästa låt en gång när musiken inte startar (standard på; tester av spelflödet utan Spotify stänger av det). */
   backOnSilence?: boolean;
@@ -211,38 +211,63 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     clearTimeout(playChecks.get(code));
     playChecksOk.delete(code);
   };
-  /** Volymordrarna går en i taget: skickas två samtidigt kan den äldsta komma fram sist och bli den som gäller. */
-  const volumeOrders = new Map<string, Promise<void>>();
-  /** Rum där den senaste volymordern misslyckades, så att högtalaren kan ha fel volym. */
-  const volumeFailed = new Set<string>();
-  /** Avbryter ordern om Spotify inte svarar i tid: en order som fastnar får inte stoppa nästa låt. */
-  const sendVolume = (code: string, sp: SpotifyClient, percent: number): Promise<void> => {
+  /** Ger upp ett anrop till Spotify som inte svarar i tid, så att något som fastnar inte stoppar nästa låt. */
+  const within = <T>(run: (signal: AbortSignal) => Promise<T>): Promise<T> => {
     const signal = AbortSignal.timeout(opts.volumeTimeoutMs ?? 3000);
     const late = new Promise<never>((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }));
-    return Promise.race([sp.setVolume(percent, deviceFor(code), signal), late]);
+    return Promise.race([run(signal), late]);
   };
-  /** `onFail` körs innan nästa order i kön. */
-  const setVolume = (code: string, sp: SpotifyClient, percent: number, onFail: () => void = () => {}): Promise<void> => {
-    const order = (volumeOrders.get(code) ?? Promise.resolve()).then(() => sendVolume(code, sp, percent)).then(
-      () => { volumeFailed.delete(code); },
-      () => { if (closing) return; volumeFailed.add(code); onFail(); },
-    );
-    volumeOrders.set(code, order);
-    return order;
+  /**
+   * Volymen ett rum ska ha: `level` av den valda, där 1 är den valda själv. Den valda ligger i `musicVolume` från det
+   * att den sänks tills en order tillbaka har lyckats. Den läses från Spotify bara när den inte finns där, så en sänkt
+   * volym kan aldrig sparas som den valda. `sent`: sänkningen är skickad (även om Spotify nekade) och görs inte om.
+   */
+  interface VolumeWant { sp: SpotifyClient; level: number; current: () => boolean; sent?: boolean }
+  const volumeWants = new Map<string, VolumeWant>();
+  const volumeWorkers = new Map<string, Promise<void>>();
+  /** Skickar en order i taget tills Spotify har fått det som önskades sist; önskemål däremellan hoppas över. */
+  const followVolume = async (code: string): Promise<void> => {
+    const send = (sp: SpotifyClient, percent: number) => within(signal => sp.setVolume(percent, deviceFor(code), signal)).then(() => true, () => false);
+    try {
+      let done: VolumeWant | undefined;
+      for (let want = volumeWants.get(code)!; want !== done && !closing; want = volumeWants.get(code)!) {
+        const chosen = rooms.get(code).musicVolume;
+        if (want.level === 1) {
+          done = want;
+          const back = chosen !== undefined && await send(want.sp, chosen);
+          if (back && !closing && volumeWants.get(code)!.level === 1) rooms.update(code, r => { delete r.musicVolume; });
+          continue;
+        }
+        const v = chosen ?? await within(() => want.sp.volume()).catch(() => undefined);
+        if (closing || volumeWants.get(code) !== want) continue;
+        if (v === undefined || v <= 0 || !want.current()) {
+          volumeWants.set(code, { ...want, level: 1 });
+          continue;
+        }
+        done = want;
+        want.sent = true;
+        if (chosen === undefined) rooms.update(code, r => { r.musicVolume = v; });
+        await send(want.sp, v * want.level);
+      }
+    } finally {
+      volumeWorkers.delete(code);
+    }
   };
-  /** Sänker volymen. Är den redan sänkt händer inget, så att den sänkta aldrig sparas som den riktiga. */
+  const wantVolume = (code: string, want: VolumeWant): Promise<void> => {
+    volumeWants.set(code, want);
+    let worker = volumeWorkers.get(code);
+    if (!worker) {
+      worker = Promise.resolve().then(() => followVolume(code));
+      volumeWorkers.set(code, worker);
+    }
+    return worker;
+  };
+  /** Sänker volymen. Är den redan sänkt händer inget. */
   const lower = async (code: string, sp: SpotifyClient, level: number, current: () => boolean = () => true) => {
-    const chosen = () => rooms.get(code).musicVolume;
-    const lowered = () => chosen() !== undefined && !volumeFailed.has(code);
-    if (lowered()) return;
-    // Är volymen på väg tillbaka läses den först när den är framme, annars sparas den sänkta som den riktiga.
-    await volumeOrders.get(code);
-    const read = chosen() === undefined ? await sp.volume().catch(() => undefined) : undefined;
-    // Kom den riktiga volymen aldrig fram finns den kvar i minnet, och Spotify svarar med den sänkta.
-    const v = chosen() ?? read;
-    if (v === undefined || v <= 0 || !current() || lowered()) return;
-    rooms.update(code, r => { r.musicVolume = v; });
-    await setVolume(code, sp, v * level);
+    const want = volumeWants.get(code);
+    // Utan önskemål har servern startat om: finns den valda volymen sparad är musiken redan sänkt.
+    if (want ? want.sent : rooms.get(code).musicVolume !== undefined) return;
+    await wantVolume(code, { sp, level, current });
   };
   /** Pausar så att musiken kan fortsätta där den stannade. Ett klipp kommer ihåg hur mycket som är kvar. */
   const pauseSound = async (code: string, held = false) => {
@@ -295,12 +320,13 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
       if (sounds.get(code)?.what !== 'playlist') await restoreVolume(code, sp);
     }
   };
-  /** Återställer volymen som bakgrundsmusiken sänkte. Misslyckas det finns den kvar till nästa försök. */
+  /** Återställer volymen som bakgrundsmusiken sänkte. Misslyckas det görs det om vid nästa försök. */
   const restoreVolume = async (code: string, sp: SpotifyClient) => {
-    const v = rooms.get(code).musicVolume;
-    if (v === undefined) return;
-    rooms.update(code, r => { delete r.musicVolume; });
-    await setVolume(code, sp, v, () => rooms.update(code, r => { r.musicVolume = v; }));
+    const want: VolumeWant = { sp, level: 1, current: () => true };
+    // Inget är sänkt, men en sänkning som just läser av volymen ska inte bli av.
+    if (rooms.get(code).musicVolume === undefined) { volumeWants.set(code, want); return; }
+    // Nästa låt väntar på volymen, men bara en stund.
+    await within(() => wantVolume(code, want)).catch(() => {});
   };
 
   // Låt + följdfrågor: musiken sänks medan en fråga är öppen, så att lagen kan läsa och prata.
