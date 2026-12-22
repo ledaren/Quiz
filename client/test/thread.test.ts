@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import type { HostView, PublicView } from '@julquiz/shared';
 import { hasWritten } from '../src/earlyClose';
 import { primaryStep, unjudged } from '../src/pages/Host';
-import { hangAt, splitWord, threadRows } from '../src/rounds/Thread';
+import { CARD_GAP, PIN_IN, THREAD_WIDTH, cardWidth, hangAt, splitWord, threadRows, yarnY } from '../src/rounds/Thread';
 import { sfxCues } from '../src/sfx';
 
 const team = (id: string) => ({ id, name: id, color: 'lingon', score: 0, connected: true });
@@ -18,8 +18,22 @@ describe('Röda trådens utseende', () => {
   it('korten hänger jämnt fördelade, lägst på mitten', () => {
     const xs = [0, 1, 2, 3, 4].map(i => hangAt(i, 5));
     expect(xs.map(p => Number(p.x.toFixed(1)))).toEqual([0.1, 0.3, 0.5, 0.7, 0.9]);
-    expect(xs[2].y).toBe(1);
-    expect(xs[0].y).toBeCloseTo(xs[4].y);
+    expect(yarnY(0.5)).toBeGreaterThan(yarnY(0.3));
+    expect(yarnY(xs[0].x)).toBeCloseTo(yarnY(xs[4].x));
+    expect(xs[2].tilt).toBeCloseTo(0);
+  });
+  it('båda klämmorna sitter på tråden och kortet följer den, hur många låtar det än är', () => {
+    for (const n of [1, 2, 3, 4, 5, 6, 8]) for (let i = 0; i < n; i++) {
+      const { x, tilt } = hangAt(i, n);
+      const mid = x * THREAD_WIDTH, rad = tilt * Math.PI / 180;
+      for (const side of [-1, 1]) {
+        // Klämmans punkt på tråden: kortets överkant, inflyttad från hörnet och upp till garnets mitt.
+        const along = side * (cardWidth(n) / 2 - PIN_IN);
+        const px = mid + along * Math.cos(rad) + CARD_GAP * Math.sin(rad);
+        const py = yarnY(x) + CARD_GAP + along * Math.sin(rad) - CARD_GAP * Math.cos(rad);
+        expect(Math.abs(py - yarnY(px / THREAD_WIDTH))).toBeLessThan(0.12);
+      }
+    }
   });
   it('ordet som avslöjar tråden hittas oavsett stora bokstäver', () => {
     expect(splitWord('Purple Rain', 'purple')).toEqual(['', 'Purple', ' Rain']);

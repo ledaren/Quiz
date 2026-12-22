@@ -5,13 +5,37 @@ import { fmtPts } from './Powerups';
 
 const u = (n: number) => `calc(var(--u) * ${Number(n.toFixed(2))})`;
 /** Trådens bredd i --u. Korten delar på den, så att även sex låtar får plats. */
-const WIDTH = 94;
+export const THREAD_WIDTH = 94;
+/** Så långt från kortets kant klämmorna sitter, och avståndet från garnets mitt till kortets överkant. I --u. */
+export const PIN_IN = 2, CARD_GAP = 0.35;
+const SAG = 2.4;
 
-/** Var kortet hänger: tråden är lägst på mitten. `x` och `y` går från 0 till 1, `tilt` är i grader. */
-export function hangAt(i: number, count: number): { x: number; y: number; tilt: number } {
+export const cardWidth = (count: number) => Math.min(17, THREAD_WIDTH / count - 1.6);
+
+/** Trådens höjd i --u där `x` går från 0 till 1. Den är lägst på mitten. */
+export const yarnY = (x: number) => 0.7 + SAG * 4 * x * (1 - x);
+
+/** Var kortet hänger på tråden. Det lutar som tråden gör just där, så att båda klämmorna sitter på den. */
+export function hangAt(i: number, count: number): { x: number; tilt: number } {
   const x = (i + 0.5) / count;
-  return { x, y: 4 * x * (1 - x), tilt: [-2, 1.4, -0.8, 1.6, -1.6, 1.2][i % 6] };
+  return { x, tilt: Math.atan(SAG * 4 * (1 - 2 * x) / THREAD_WIDTH) * 180 / Math.PI };
 }
+
+/** Garnet: en mjuk kurva, och trådarna som är tvinnade runt den. Det går ut ur bild på båda sidor. */
+function yarnPaths(): { core: string; twist: string; fuzz: string } {
+  const at = (x: number) => yarnY(x / THREAD_WIDTH);
+  const p = (x: number, y: number) => `${x.toFixed(2)} ${y.toFixed(2)}`;
+  let core = '', twist = '', fuzz = '';
+  for (let x = -5; x <= THREAD_WIDTH + 5; x += 1) core += `${core ? 'L' : 'M'}${p(x, at(x))}`;
+  for (let x = -5; x <= THREAD_WIDTH + 5; x += 0.62) twist += `M${p(x - 0.36, at(x) + 0.36)}Q${p(x - 0.02, at(x) + 0.2)} ${p(x, at(x))}T${p(x + 0.36, at(x) - 0.36)}`;
+  // Små fibrer som sticker ut, åt varsitt håll och olika långa.
+  for (let x = -4, k = 0; x <= THREAD_WIDTH + 4; x += 1.7, k++) {
+    const up = k % 2 ? 1 : -1, len = 0.6 + (k * 7 % 5) * 0.07, lean = (k * 3 % 7 - 3) * 0.16;
+    fuzz += `M${p(x, at(x) + up * 0.3)}Q${p(x + lean, at(x) + up * len * 0.8)} ${p(x + lean * 2.2, at(x) + up * len)}`;
+  }
+  return { core, twist, fuzz };
+}
+const YARN = yarnPaths();
 
 /** Titeln delad runt ordet som avslöjar tråden, oavsett stora och små bokstäver. */
 export function splitWord(text: string, word?: string): [string, string, string] {
@@ -27,20 +51,24 @@ function Marked({ text, word }: { text: string; word?: string }) {
 /** Den röda tråden med ett kort per låt. `now` är låten som spelas eller just fick facit. */
 export function ThreadLine({ thread, now, playing }: { thread: ThreadView; now?: number; playing?: boolean }) {
   const n = thread.cards.length;
-  const w = Math.min(17, WIDTH / n - 1.6);
+  const w = cardWidth(n);
   const lit = !!thread.reveal;
   return (
-    <div className={`thread-line${lit ? ' thread-lit' : ''}`} style={{ width: u(WIDTH) }}>
-      <svg viewBox="0 0 1208 100" preserveAspectRatio="none" aria-hidden><path d="M-10 4 Q604 92 1218 4" /></svg>
+    <div className={`thread-line${lit ? ' thread-lit' : ''}`} style={{ width: u(THREAD_WIDTH) }}>
+      <svg viewBox={`0 0 ${THREAD_WIDTH} 7.8`} aria-hidden>
+        <path className="yarn-fuzz" d={YARN.fuzz} />
+        <path className="yarn-core" d={YARN.core} />
+        <path className="yarn-twist" d={YARN.twist} />
+      </svg>
       <ol>
         {thread.cards.map((c, i) => {
-          const { x, y, tilt } = hangAt(i, n);
+          const { x, tilt } = hangAt(i, n);
           const here = now === i + 1;
           const word = c?.word;
           const inTitle = !!c && !!splitWord(c.title, word)[1];
           return (
             <li key={i} className={`thread-card${c ? '' : ' thread-empty'}${here ? ' thread-now' : ''}`}
-              style={{ left: `${x * 100}%`, top: u(0.3 + y * 3.3), width: u(w), ['--tilt' as string]: `${tilt}deg` }}>
+              style={{ left: `${x * 100}%`, top: u(yarnY(x) + CARD_GAP), width: u(w), ['--tilt' as string]: `${tilt.toFixed(2)}deg`, ['--pin' as string]: u(PIN_IN) }}>
               {c ? <>
                 <b style={{ fontSize: u(fitText(c.title, 2.2, w - 1.8, 3, 0.56, 1.2)) }}><Marked text={c.title} word={inTitle ? word : undefined} /></b>
                 <span style={{ fontSize: u(fitText(c.artist, 1.75, w - 1.8, 2, 0.54, 1.1)) }}><Marked text={c.artist} word={inTitle ? undefined : word} /></span>

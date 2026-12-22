@@ -1801,20 +1801,27 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 
 /* Röda tråden: låtarna hänger på en tråd tvärs över TV:n. Måtten är i --u som resten av facit. */
 .thread-line { position: relative; height: calc(var(--u) * 17); max-width: 100%; }
-.thread-line svg { position: absolute; inset: 0; width: 100%; height: calc(var(--u) * 7.8); overflow: visible; filter: drop-shadow(0 0 calc(var(--u) * .6) #E8323Faa); }
-.thread-line path { fill: none; stroke: #E8323F; stroke-width: calc(var(--u) * .6); stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.thread-line svg { position: absolute; inset: 0; width: 100%; height: calc(var(--u) * 7.8); overflow: visible; filter: drop-shadow(0 calc(var(--u) * .3) calc(var(--u) * .25) #0009); }
+/* Garnet mäts i --u, eftersom viewBox är lika bred som tråden. */
+.thread-line path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.yarn-core { stroke: #D9293A; stroke-width: .84; }
+.yarn-twist { stroke: #8E1220; stroke-width: .13; }
+.yarn-fuzz { stroke: #F0606C; stroke-width: .06; opacity: .8; }
 .thread-line ol { list-style: none; margin: 0; padding: 0; }
 .thread-card { position: absolute; height: calc(var(--u) * 11.4); box-sizing: border-box; padding: calc(var(--u) * 1.5) calc(var(--u) * .8) calc(var(--u) * .6); transform: translateX(-50%) rotate(var(--tilt)); transform-origin: 50% 0; border-radius: calc(var(--u) * .6); background: #FFFDF7; color: #2a0a10; box-shadow: 0 calc(var(--u) * .6) calc(var(--u) * 1.4) #0008; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * .5); text-align: center; line-height: 1.12; }
-.thread-card::before { content: ''; position: absolute; top: calc(var(--u) * -1.2); left: 50%; width: calc(var(--u) * 1.2); height: calc(var(--u) * 2.8); margin-left: calc(var(--u) * -.6); border-radius: calc(var(--u) * .3); background: var(--saffron); }
+/* En klämma i varje hörn, mitt över garnet. */
+.thread-card::before, .thread-card::after { content: ''; position: absolute; top: calc(var(--u) * -1.45); left: var(--pin); width: calc(var(--u) * .95); height: calc(var(--u) * 2.5); margin-left: calc(var(--u) * -.475); box-sizing: border-box; border-radius: calc(var(--u) * .25); background: linear-gradient(#0000 40%, #7a4a0a66 40% 48%, #0000 48%), linear-gradient(90deg, #ffd06a, var(--saffron) 45%, #c98a1c); box-shadow: 0 calc(var(--u) * .12) calc(var(--u) * .25) #0007; }
+.thread-card::after { left: auto; right: var(--pin); margin: 0 calc(var(--u) * -.475) 0 0; }
 .thread-card b { font-weight: 800; line-height: 1.1; }
 .thread-card mark { background: none; color: #C81F2E; text-decoration: underline; text-decoration-thickness: .13em; text-underline-offset: .12em; }
 .thread-empty { background: #2a1014; border: calc(var(--u) * .25) dashed #8a5a5f; color: #d9bcb8; box-shadow: none; font-size: calc(var(--u) * 1.8); }
 .thread-empty strong { font: calc(var(--u) * 4.2)/1 var(--display); }
-.thread-now { outline: calc(var(--u) * .4) solid var(--saffron); }
+/* Ramen ligger innanför kanten, annars täcker den garnet. */
+.thread-now { outline: calc(var(--u) * .4) solid var(--saffron); outline-offset: calc(var(--u) * -.4); }
 .thread-now:not(.thread-empty) { animation: thread-hang .7s ease-out both; }
 .thread-lit .thread-card { box-shadow: 0 0 calc(var(--u) * 2.4) #E8323Fcc; }
 .thread-lit svg { filter: drop-shadow(0 0 calc(var(--u) * 1.4) #ff5a66); }
-@keyframes thread-hang { 0% { transform: translate(-50%, -20%) rotate(0); opacity: 0; } 60% { transform: translateX(-50%) rotate(calc(var(--tilt) * -2)); opacity: 1; } 100% { transform: translateX(-50%) rotate(var(--tilt)); } }
+@keyframes thread-hang { 0% { transform: translate(-50%, -20%) rotate(0); opacity: 0; } 60% { transform: translateX(-50%) rotate(calc(var(--tilt) + 1.2deg)); opacity: 1; } 100% { transform: translateX(-50%) rotate(var(--tilt)); } }
 @media (prefers-reduced-motion: reduce) { .thread-now:not(.thread-empty) { animation: none; } }
 
 /* Röda tråden i mobilen: rutan ligger kvar under svaret hela rundan. */
