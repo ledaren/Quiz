@@ -4,7 +4,7 @@ import { call, socket, useOnConnect, useView } from '../socket';
 import { colorHex, Qr, reducedMotion, teamLabel, useJoinBase, useSecondsLeft } from '../shared-ui';
 import { useSongIntro } from '../rounds/choices';
 import { FinalIntro, FinalReveal } from '../components/Final';
-import { Answered, ScreenPlaying, ScreenReveal, SongIntro, WrongBuzzFlash } from '../rounds/ScreenRound';
+import { Answered, ScreenPlaying, ScreenReveal, WrongBuzzFlash } from '../rounds/ScreenRound';
 import { ThreadFinal } from '../rounds/Thread';
 import { ScreenEffect } from '../rounds/Powerups';
 import { GrinchHeist, GrinchStageContext, HEART_MS, HEIST_MS, grinchBeat, verdictDelay, type GrinchStage } from '../rounds/GrinchHeist';
@@ -323,7 +323,7 @@ export default function Screen() {
       <div className="drum" aria-hidden />
     </div>
   );
-  const special = hold || (view.thread?.step ? <ThreadFinal view={view} answered={<Answered view={view} />} /> : songIntro ? <SongIntro view={view} />
+  const special = hold || (view.thread?.step ? <ThreadFinal view={view} answered={<Answered view={view} />} />
     : view.phase === 'revealed' && view.reveal ? ScreenReveal({ view })
     : ScreenPlaying({ view }));
   const task = taskText(view);

@@ -1566,13 +1566,6 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 /* Rättningen i Fortsätt texten: ord som skiljer sig från facit. */
 .word-off { background: color-mix(in srgb, var(--saffron) 35%, transparent); color: var(--snow); border-radius: 4px; padding: 0 .15em; text-decoration: underline wavy var(--saffron); }
 
-/* Låt + följdfrågor: låten presenteras stort och ligger sedan kvar som en skylt överst. */
-.song-intro h1 { margin: 0; font-family: var(--display); font-weight: 400; line-height: 1.05; color: var(--saffron); text-wrap: balance; text-shadow: 0 0 .35em var(--gold-glow); animation: pop .5s ease-out both; }
-.song-intro-artist { margin: .3em 0 .8em; font-size: calc(var(--u) * 3.6); font-weight: 600; color: var(--snow); }
-.song-sign { justify-self: center; width: fit-content; max-width: 100%; box-sizing: border-box; margin: 0 auto calc(var(--u) * .9); padding: .3em 1.1em; border: 2px solid var(--saffron); border-radius: 99px; background: #0006; font-size: calc(var(--u) * 1.9); font-weight: 600; line-height: 1.25; color: #e6dcd8; text-wrap: balance; }
-.song-sign b { color: var(--snow); margin-right: .35em; }
-.song-sign span { color: var(--saffron); }
-.rb-tight .song-sign { margin-bottom: calc(var(--u) * .4); font-size: calc(var(--u) * 1.6); }
 .song-line { margin: 0 0 .5rem; font-size: .95rem; color: var(--muted, inherit); }
 
 /* Resultattavlan: TV:ns facit i alla rundor. --u är en hundradel av skärmens bredd i 16:9, och mindre om höjden är trängst. */
@@ -2121,5 +2114,22 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .rum-timeline .rum-eq { height: calc(var(--u) * 3); margin-top: calc(var(--u) * .9); }
 .rum-timeline .rum-pill .rb-loot { width: calc(var(--u) * 15); box-sizing: border-box; padding: .3em .5em; border-radius: calc(var(--u) * .8); font-size: calc(var(--u) * 1.3); background: rgba(20, 35, 10, .88); }
 @keyframes rum-full { from { opacity: 1; } }
+
+/* Låt + följdfrågor: granarna, paketen och de fyra svarsbrickorna i mobilens färger */
+.rum-tree { position: absolute; bottom: calc(var(--u) * 4); width: calc(var(--u) * 15); height: calc(var(--u) * 20); }
+.rum-gift { position: absolute; z-index: 1; left: calc(50% + var(--u) * 2.6); bottom: calc(var(--u) * -.4); width: calc(var(--u) * 8.5); height: calc(var(--u) * 8.5); overflow: visible; }
+.rum-gift .rum-paper { fill: var(--team); stroke: rgba(0, 0, 0, .35); stroke-width: 2; }
+.rum-lid { transform-origin: 50px 34px; }
+.rum-gift-open .rum-lid { transform: translate(26px, -52px) rotate(28deg); }
+.rum-gift-coal .rum-lid { transform: translate(3px, -9px) rotate(-9deg); }
+.rum-unwrap .rum-lid { animation: rum-unwrap .5s cubic-bezier(.2, .8, .3, 1.2) both; }
+.rum-unwrap .rum-inside { animation: rum-fade .4s ease-out .1s both; }
+@keyframes rum-unwrap { from { transform: none; } }
+.rum-songline { display: flex; justify-content: center; align-items: center; gap: calc(var(--u) * 1.6); margin: 0 0 calc(var(--u) * .5); font-size: calc(var(--u) * 1.8); font-weight: 800; color: #ffd98a; }
+.rum-songsign { max-width: calc(var(--u) * 66); box-sizing: border-box; padding: .2em 1em; border-radius: 99px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: #fffdf7; color: #17303a; font-weight: 600; }
+.rum-ask { margin: 0 0 .25em; font-family: var(--display); line-height: 1.15; color: var(--snow); text-wrap: balance; }
+.rum-choices { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * .8); margin: calc(var(--u) * .8) calc(var(--u) * 10) 0; }
+.rum-choice { display: flex; align-items: center; gap: .5em; height: calc(var(--u) * 4.2); padding: 0 calc(var(--u) * 1.4); border-radius: calc(var(--u) * .9); font-weight: 800; line-height: 1.1; text-align: left; overflow-wrap: anywhere; color: #fff; }
+.rum-choice.choice-2 { color: #1B0A0D; }
 
 @media (prefers-reduced-motion: reduce) { .rum *, .rum-moves { animation: none !important; } }

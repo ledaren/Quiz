@@ -94,13 +94,14 @@ export function verdictBubble(row: ResultRow): { tone: Tone; mark?: Mark; text: 
   return { tone, ...(mark && { mark }), text: row.answer, ...(row.sub && { sub: row.sub }) };
 }
 
-/** Skylten med det rätta svaret. */
-export function Sign({ kicker, title, sub, small }: { kicker?: string; title: string; sub?: string; small?: boolean }) {
+/** Skylten med det rätta svaret. head är en egen rad ovanför. */
+export function Sign({ head, kicker, title, sub, small }: { head?: ReactNode; kicker?: string; title: string; sub?: string; small?: boolean }) {
   // Två rader får vara lägre, så att skylten inte når ner till lagen.
   const one = fitText(title, small ? 2.6 : 4, 76, 1, .68);
   const size = Math.max(one, fitText(title, small ? 2.6 : 3.2, 76, 2, .68));
   return (
     <div className="rum-top">
+      {head}
       {kicker && <p className="rum-kicker">{kicker}</p>}
       <div className="rum-sign" style={{ fontSize: u(size) }}>
         {title}
