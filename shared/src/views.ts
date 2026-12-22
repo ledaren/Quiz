@@ -1,6 +1,7 @@
 import type { ClueGuess, Ending, FinalStep, GameState, Item, NearStep, Phase, Powerups, Presentation, Round, RoundType, Team, ThreadGuess, Verdict } from './types';
 import { cluePointsAt, currentItem } from './game';
 import { places } from './places';
+import { prizeView, type PrizeView } from './prizes';
 import { roundSay, scoringText } from './rules';
 import { closestTeams } from './rounds/nearYear';
 import { fullHouseTeams } from './rounds/questions';
@@ -133,6 +134,8 @@ export interface PublicView {
   teams: Team[];
   /** Lagpresentationen (lobbyn): steget quizmastern har valt. */
   present?: Presentation;
+  /** Prisutdelningen (finalens rundintro): steget, och priserna som har delats ut. */
+  prizes?: PrizeView;
   answeredTeamIds: string[];
   /** fritext: lag som tryckt "Vi är klara" */
   readyTeamIds?: string[];
@@ -462,6 +465,7 @@ function buildView(s: GameState): PublicView {
     answeredTeamIds: answered(s),
     readyTeamIds: [...(s.ready ?? [])],
     ...(s.phase === 'lobby' && s.present ? { present: s.present } : {}),
+    ...prizeView(s),
     answersClosesAt: s.answersClosesAt,
     buzzTeamId: s.buzz.teamId,
     buzzArtist: s.buzz.artist || undefined,
@@ -697,6 +701,7 @@ export function hostView(s: GameState): HostView {
   return {
     // Quizmastern ser lagens val i säcken direkt.
     ...buildView(s),
+    ...prizeView(s, true),
     ...grinchInTheKnow(s),
     ...(s.grinch?.pending ? { grinchNext: { teamId: s.grinch.teamId, ...(s.grinch.hidden ? { hidden: [...s.grinch.hidden] } : {}), ...(s.grinch.again ? { again: true as const } : {}) } } : {}),
     teams: s.teams.map(t => ({ ...t, score: shownScore(s, t.id) })),

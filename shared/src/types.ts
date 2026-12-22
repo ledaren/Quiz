@@ -1,3 +1,4 @@
+import type { Diary, PrizeShow } from './prizes';
 export type RoundType = 'intro' | 'questions' | 'lyrics' | 'timeline' | 'film' | 'nearYear' | 'journey' | 'final' | 'sack' | 'snippet' | 'thread';
 
 export interface Question {
@@ -284,6 +285,10 @@ export interface GameState {
   roundSeconds?: (number | null | undefined)[];
   /** Lagpresentationens steg på TV:n; bara i lobbyn. */
   present?: Presentation;
+  /** Kvällens dagbok, som priserna före finalen räknas ur. Går aldrig ut i vyerna. */
+  diary?: Diary;
+  /** Prisutdelningens steg; bara i finalens rundintro. */
+  prizes?: PrizeShow;
   /** placeringar vid förra pausen (för pilarna) */
   lastPausePlaces?: Record<string, number>;
   /** poängen vid förra pausen (Grinchens stöldval visar dem: de är redan kända för alla) */
@@ -321,6 +326,8 @@ export interface Presentation {
 }
 
 export type Action =
+  /** Priserna före finalen. */
+  | { type: 'prizes'; show: string; now: number }
   | { type: 'join'; teamId: string; name: string; color: string; mascot?: string; motto?: string }
   | { type: 'present'; show: string; now: number }
   | { type: 'presentDrop'; dropAt: number; now: number }

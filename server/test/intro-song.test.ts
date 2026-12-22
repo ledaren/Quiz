@@ -76,6 +76,8 @@ describe('steget från quizmastern', () => {
     const before = g.shown();
     expect((await g.action({ type: 'present' })).error).toBe('Okänt steg');
     expect((await g.action({ type: 'present', show: 7 })).error).toBe('Okänt steg');
+    expect((await g.action({ type: 'prizes', show: 7 })).error).toBe('Okänt steg');
+    expect((await g.action({ type: 'prizes', show: 'title' })).error).toBe('Priserna delas ut före finalen');
     expect(g.shown()).toEqual(before);
   });
 

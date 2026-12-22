@@ -49,6 +49,8 @@ export function presentationStep(present: Presentation, now: number, teamIds: re
     const since = now - presentDropAt(present);
     return { stage: since < 0 ? 'search' : since < PRESENT_LAND_MS ? 'skate' : 'host', team: -1 };
   }
+  // Prisutdelningen går i samma steg, efter en egen titel.
+  if (present.show === 'title') return { stage: 'intro', team: -1 };
   if (present.show === 'lineup') return { stage: 'lineup', team: teamIds.length };
   if (present.opening) {
     if (elapsed < PRESENT_INTRO_MS) return { stage: 'intro', team: -1 };

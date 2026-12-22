@@ -686,8 +686,9 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     s.on('host:action', safe(({ code, action }) => {
       const c = requireHost(s, code);
       if (!action || !HOST_ACTIONS.includes(action.type as any)) throw new Error('Okänd action');
-      if (action.type === 'present' && typeof action.show !== 'string') throw new Error('Okänt steg');
-      const a = (action.type === 'present' ? { type: action.type, show: action.show, now: Date.now() }
+      const stepped = action.type === 'present' || action.type === 'prizes';
+      if (stepped && typeof action.show !== 'string') throw new Error('Okänt steg');
+      const a = (stepped ? { type: action.type, show: action.show, now: Date.now() }
         : SERVER_CLOCK.includes(action.type) ? { type: action.type, now: Date.now() } : action) as Action;
       // TV:n skriver vinnarlåtens namn bara om den går att spela.
       rooms.dispatch(c, a.type === 'nextEnding' || a.type === 'next' ? { ...a, song: !!spotifyFor(c) } : a);

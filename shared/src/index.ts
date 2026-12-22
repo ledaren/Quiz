@@ -8,5 +8,6 @@ export * from './youtube';
 export * from './rules';
 export * from './choices';
 export * from './mascots';
+export { eveningPrizes, prizeNeighbours, type PrizeView, type TeamPrize } from './prizes';
 export * from './estimate';
 export { itemNet, type ItemNet, type GrinchOutcome } from './grinch';

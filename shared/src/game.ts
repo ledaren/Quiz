@@ -8,6 +8,7 @@ import { places } from './places';
 import { youtubeId } from './youtube';
 import { endingDone, nextEnding, nextFinal } from './ending';
 import { presentDropAt } from './mascots';
+import { logItem, logPause, prizesReady } from './prizes';
 import { grinchSteal, pickGrinch, settleGrinch, showGrinch } from './grinch';
 
 export { GameError, currentItem, MIN_YEAR, MAX_YEAR, cluePointsAt, snippetStepCount, THREAD_MS } from './rounds';
@@ -95,6 +96,7 @@ function beginRound(s: GameState) {
   s.itemIndex = 0;
   s.timelines = {};
   s.jokers = [];
+  delete s.prizes;
   endThread(s);
   resetItemState(s);
   rulesFor(s).onRoundStart?.(s);
@@ -314,6 +316,11 @@ function reduce(prev: GameState, a: Action): GameState {
       s.present = { show: a.show, at: a.now, ...(isTeam && s.present?.show === 'host' ? { opening: true } : {}) };
       return s;
     }
+    case 'prizes':
+      if (!prizesReady(s)) throw new GameError('Priserna delas ut före finalen');
+      if (!['title', 'lineup', 'done'].includes(a.show)) requireTeam(s, a.show);
+      if (s.prizes?.show !== a.show) s.prizes = { show: a.show, at: a.now };
+      return s;
     case 'presentDrop':
       // Servern har hört var i låten Spotify är. Är quizmastern redan inne ändras inget.
       if (s.present?.show === 'host' && a.now < presentDropAt(s.present)) s.present.dropAt = Math.max(a.dropAt, a.now);
@@ -342,6 +349,7 @@ function reduce(prev: GameState, a: Action): GameState {
     case 'endIntermission':
       if (!s.intermission) throw new GameError('Ingen paus pågår');
       s.lastPausePlaces = places(s.teams);
+      logPause(s);
       s.lastPauseScores = Object.fromEntries(s.teams.map(t => [t.id, t.score]));
       delete s.intermission;
       if (s.roundClock?.pausedAt !== undefined && a.now !== undefined) {
@@ -427,6 +435,7 @@ function reduce(prev: GameState, a: Action): GameState {
       const final = currentRound(s)?.type === 'final';
       if (final && nextFinal(s)) throw new GameError('Avslöja alla lag först');
       const over = rules.roundOver?.(s) ?? false;
+      logItem(s);
       resetItemState(s);
       const round = currentRound(s)!;
       const goesOn = s.itemIndex + 1 < round.items.length && !over;
