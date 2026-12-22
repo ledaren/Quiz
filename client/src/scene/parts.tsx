@@ -26,10 +26,22 @@ export function SceneLayer({ view, children }: { view: PublicView; children: Rea
   );
 }
 
+/**
+ * Bubblans teckenstorlek. Luften på sidorna (.9em) räknas med: korta svar står på en rad,
+ * och ett ord delas bara om det är längre än bubblan rymmer i den minsta storleken.
+ */
+function bubbleSize(text: string, width: number): number {
+  const fits = (chars: number) => width / (chars * .6 + 1.8);
+  const one = fits(text.length);
+  const word = fits(Math.max(1, ...text.split(/[\s–-]+/).map(w => w.length)));
+  const size = one >= 1.4 ? one : Math.max(1.3, fits(text.length / 1.7));
+  return Math.max(1.05, Math.floor(Math.min(1.9, word, size) * 100) / 100);
+}
+
 /** Pratbubblan ovanför ett lag. */
 export function Bubble({ tone, mark, text, sub, width = 17 }: { tone: Tone; mark?: Mark; text: string; sub?: string; width?: number }) {
   return (
-    <div className={`rum-bub rum-bub-${tone}`} style={{ maxWidth: u(width), fontSize: u(fitText(`${mark ?? ''} ${text}`, 1.9, width - 2)) }}>
+    <div className={`rum-bub rum-bub-${tone}`} style={{ maxWidth: u(width), fontSize: u(bubbleSize(mark ? `${mark} ${text}` : text, width)) }}>
       {mark && <b className="rum-mark">{mark} </b>}{text}
       {sub && <small>{sub}</small>}
     </div>

@@ -2097,6 +2097,7 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 @keyframes rum-flip { from { transform: none; } to { transform: rotate(180deg); } }
 .rum-journey .rum-fallen .rum-body { transform-origin: 50% 100%; animation: rum-kick .5s ease-in-out .8s infinite alternate; }
 @keyframes rum-kick { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
-.rum-drift { position: absolute; z-index: 1; left: 50%; bottom: calc(var(--u) * -.4); width: calc(var(--u) * 11.5); height: calc(var(--u) * 4.2); margin-left: calc(var(--u) * -5.75); border-radius: 50% 50% 0 0; background: radial-gradient(ellipse at 50% 30%, #fff, #d4e3ee); }
+.rum-drift { position: absolute; z-index: 1; left: 50%; bottom: calc(var(--u) * -.4); width: calc(var(--u) * 11.5); height: calc(var(--u) * 6.4); margin-left: calc(var(--u) * -5.75); border-radius: 50% 50% 0 0; background: radial-gradient(ellipse at 50% 30%, #fff, #d4e3ee); }
+.rum-shared { position: absolute; z-index: 3; width: max-content; transform: translateX(-50%); }
 .rum-snow-sign { position: absolute; z-index: 2; left: 50%; bottom: calc(var(--u) * 1.5); transform: translateX(-50%); width: max-content; max-width: calc(var(--u) * 14); box-sizing: border-box; padding: .15em .5em; border-radius: .5em; background: #e7dcd6; color: #7d1620; line-height: 1.15; overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) { .rum *, .rum-moves { animation: none !important; } }

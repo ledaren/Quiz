@@ -130,8 +130,10 @@ function Clue({ view }: { view: PublicView }) {
 }
 
 /** Ett lag i byn: på kälken, på taket eller i snön. */
-function Villager({ view, team, at, step, where, row, roofWidth }: {
+function Villager({ view, team, at, step, where, row, roofWidth, shared }: {
   view: PublicView; team: Team; at: At; step: number; where: 'sled' | 'roof' | 'snow'; row?: ResultRow; roofWidth: number;
+  /** Flera lag på taket: bubblan är gemensam och ritas av scenen. */
+  shared: boolean;
 }) {
   const from = useMoveFrom(`${view.roundNo}-${view.itemNo}-${team.id}`, step, at);
   if (where === 'snow' && row) {
@@ -156,7 +158,7 @@ function Villager({ view, team, at, step, where, row, roofWidth }: {
           {row.verdict === 'right' ? <Bubble tone="ok" mark="✓" text={row.answer} width={roofWidth} />
             : <Bubble tone="neutral" text="Inget svar" width={SEAT_FACIT - .4} />}
           <ScenePill view={view} row={row} />
-        </> : where === 'roof' && <Bubble tone="ok" text="Gissat ✓" width={roofWidth} />}
+        </> : where === 'roof' && !shared && <Bubble tone="ok" text="Gissat ✓" width={roofWidth} />}
       </SceneTeam>
     </div>
   );
@@ -209,14 +211,16 @@ export function JourneyScene({ view, hold }: SceneProps) {
   });
   // Platserna på taken räknas när alla som står där är kända.
   const roofWidth = new Map<number, number>();
+  const shared: { x: number; bottom: number }[] = [];
   for (const [s, on] of roofs) {
     const spots = groupSpots(houses[s]!, on.length, 19, ROOF_MAX);
     // Bubblorna får lika mycket plats som lagen bredvid varandra på taket.
-    roofWidth.set(s, Math.min(11, 19 / Math.min(on.length, 3) - .4));
+    roofWidth.set(s, on.length > 1 ? Math.min(ROOF_MAX, 19 / Math.min(on.length, 3)) - .4 : 11);
     on.forEach((t, k) => {
       const p = places[view.teams.indexOf(t)]!;
       p.at = { x: spots[k]!.x, bottom: ROOF + spots[k]!.rise, size: spots[k]!.size };
     });
+    if (on.length > 1) shared.push({ x: houses[s]!, bottom: ROOF + Math.max(...spots.map(p => p.rise + p.size)) + .4 });
   }
 
   return (
@@ -229,9 +233,13 @@ export function JourneyScene({ view, hold }: SceneProps) {
       <Ride at={rideX} y={rideY} from={rideFrom?.x} sled={sled} />
       {view.teams.map((t, i) => {
         const p = places[i]!;
+        const roof = 'roof' in p ? p.roof : undefined;
         return <Villager key={t.id} view={view} team={t} at={p.at} step={p.step} where={p.w} row={rows[i]}
-          roofWidth={'roof' in p && p.roof !== undefined ? (roofWidth.get(p.roof) ?? 10) : 10} />;
+          roofWidth={roof !== undefined ? roofWidth.get(roof)! : 10} shared={roof !== undefined && roofs.get(roof)!.length > 1} />;
       })}
+      {!reveal && shared.map(b => (
+        <div key={b.x} className="rum-shared" style={{ left: u(b.x), bottom: u(b.bottom) }}><Bubble tone="ok" text="Gissat ✓" width={11} /></div>
+      ))}
     </>
   );
 }

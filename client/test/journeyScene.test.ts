@@ -37,6 +37,11 @@ describe('Resan över byn', () => {
     const html = draw(JourneyScene, spel({ clueGuessSteps: { a: 0, b: 0, c: 0, d: 0, e: 0 }, clueGuessedTeamIds: ['a', 'b', 'c', 'd', 'e'] }));
     expect(html.match(/rum-roof-team/g)).toHaveLength(5);
   });
+  it('lag på samma tak delar på en bubbla, så att bubblorna inte krockar', () => {
+    const html = draw(JourneyScene, spel({ clueGuessSteps: { a: 0, b: 0, c: 1 }, clueGuessedTeamIds: ['a', 'b', 'c'] }));
+    expect(html.match(/rum-roof-team/g)).toHaveLength(3);
+    expect(html.match(/Gissat/g)).toHaveLength(2);
+  });
   it('facit: rätt jublar på taket, fel ligger i snön med sin gissning, aldrig gissat sitter kvar', () => {
     const html = draw(JourneyScene, facit);
     expect(html).toContain('Paris');
