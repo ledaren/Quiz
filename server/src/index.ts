@@ -30,6 +30,8 @@ export interface ServerOptions {
   musicDelayMs?: number;
   /** vinnarlåtens längd (tester kortar den) */
   winnerSongMs?: number;
+  /** introlåtens längd (tester kortar den) */
+  introSongMs?: number;
   /** Backa Spela/Nästa låt en gång när musiken inte startar (standard på; tester av spelflödet utan Spotify stänger av det). */
   backOnSilence?: boolean;
   /** Så länge en mobil får vara borta innan laget räknas som frånkopplat (standard 10 000 ms). */
@@ -52,6 +54,8 @@ const SOUNDCHECK_GAP_MS = 2500;
 const SOUNDCHECK_PLAY_MS = 5000;
 /** Låten när vinnaren visas. Speltiden är 2:59; strax före slutet tar bakgrundsmusiken över. */
 const WINNER_SONG = { uri: 'spotify:track:7ccI9cStQbQdystvc6TvxD', artist: 'Queen', title: 'We Are the Champions', label: 'Queen – We Are the Champions', ms: 178_000 };
+/** Låten under lagpresentationen. Den börjar om tills runda 1 startar. */
+const INTRO_SONG = { uri: 'spotify:track:7cElPn4sE6NmVvkA4R67TP', artist: 'The Alan Parsons Project', title: 'Sirius', label: 'The Alan Parsons Project – Sirius', ms: 106_945 };
 
 /** Quizets första låt (även ett resmåls steg), för ljudkollen. */
 function firstSong(quiz: GameState['quiz']): { uri: string; startMs: number; label: string } | undefined {
@@ -205,13 +209,22 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     clearTimeout(playChecks.get(code));
     playChecksOk.delete(code);
   };
+  /** Volymordrarna går en i taget: skickas två samtidigt kan den äldsta komma fram sist och bli den som gäller. */
+  const volumeOrders = new Map<string, Promise<void>>();
+  const setVolume = (code: string, sp: SpotifyClient, percent: number): Promise<void> => {
+    const order = (volumeOrders.get(code) ?? Promise.resolve()).then(() => sp.setVolume(percent, deviceFor(code))).catch(() => {});
+    volumeOrders.set(code, order);
+    return order;
+  };
   /** Sänker volymen. Är den redan sänkt händer inget, så att den sänkta aldrig sparas som den riktiga. */
   const lower = async (code: string, sp: SpotifyClient, level: number, current: () => boolean = () => true) => {
     if (rooms.get(code).musicVolume !== undefined) return;
+    // Är volymen på väg tillbaka läses den först när den är framme, annars sparas den sänkta som den riktiga.
+    await volumeOrders.get(code);
     const v = await sp.volume().catch(() => undefined);
     if (v === undefined || v <= 0 || !current() || rooms.get(code).musicVolume !== undefined) return;
     rooms.update(code, r => { r.musicVolume = v; });
-    await sp.setVolume(v * level, deviceFor(code)).catch(() => {});
+    await setVolume(code, sp, v * level);
   };
   /** Pausar så att musiken kan fortsätta där den stannade. Ett klipp kommer ihåg hur mycket som är kvar. */
   const pauseSound = async (code: string, held = false) => {
@@ -247,6 +260,8 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     if (!current()) return;
     if (clip?.left) startClip(code, clip.left, clip.stop);
     if (s.what === 'playlist') await lower(code, sp, MUSIC_LEVEL, current);
+    // Steget kan ha bytts medan introlåten var pausad.
+    if (introOn(code)) await introLevel(code, current);
   };
   /** Tystnad: inget finns kvar att fortsätta, och volymen är tillbaka. */
   const stopSound = async (code: string) => {
@@ -255,16 +270,19 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     setSound(code, undefined);
     const sp = spotifyFor(code);
     if (!sp) return;
-    await sp.pause();
-    // Hann väntemusiken starta under tiden ska den ligga kvar på sin låga volym.
-    if (sounds.get(code)?.what !== 'playlist') await restoreVolume(code, sp);
+    try {
+      await sp.pause();
+    } finally {
+      // Hann väntemusiken starta under tiden ska den ligga kvar på sin låga volym.
+      if (sounds.get(code)?.what !== 'playlist') await restoreVolume(code, sp);
+    }
   };
   /** Återställer volymen som bakgrundsmusiken sänkte. */
   const restoreVolume = async (code: string, sp: SpotifyClient) => {
     const v = rooms.get(code).musicVolume;
     if (v === undefined) return;
     rooms.update(code, r => { delete r.musicVolume; });
-    await sp.setVolume(v, deviceFor(code)).catch(() => {});
+    await setVolume(code, sp, v);
   };
 
   // Låt + följdfrågor: musiken sänks medan en fråga är öppen, så att lagen kan läsa och prata.
@@ -278,6 +296,8 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
   /** Rummets fas före senaste ändringen (för att skilja Spela första låten från Spela igen). */
   const phaseBefore = new Map<string, GameState['phase']>();
   const phaseNow = new Map<string, GameState['phase']>();
+  /** Lagpresentationens steg efter senaste ändringen, så att ett dubbeltryck inte startar om introlåten. */
+  const shownNow = new Map<string, string | undefined>();
   /**
    * Musiken startade inte på ett steg som startar en låt: backa steget, så att lagen inte svarar i tystnad.
    * Bara om inget annat har hänt sedan, och bara en gång per låt: trycker quizmastern igen körs den utan musik.
@@ -332,6 +352,51 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     if (!current()) { if (sounds.get(code)?.state !== 'playing') sp.pause().catch(fail); return; }
     checkPlaying(code, sp, { spotifyUri: WINNER_SONG.uri, artist: WINNER_SONG.artist, title: WINNER_SONG.title }, 'Starta den i Spotify, eller kör vidare utan.');
     startClip(code, ms, stop);
+  };
+
+  // Introlåten: vald volym vid entrén och uppställningen, sänkt medan quizmastern presenterar ett lag.
+  const INTRO_LEVEL = 0.5;
+  const introOn = (code: string): boolean => sounds.get(code)?.label === INTRO_SONG.label;
+  const introPlaying = (code: string): boolean => introOn(code) && sounds.get(code)?.state === 'playing';
+  /** Ger introlåten volymen som hör till steget som visas nu. */
+  const introLevel = async (code: string, current: () => boolean = () => true): Promise<void> => {
+    const sp = spotifyFor(code);
+    if (!sp) return;
+    const teamShown = () => {
+      const show = rooms.get(code).state.present?.show;
+      return introPlaying(code) && show !== undefined && show !== 'host' && show !== 'lineup';
+    };
+    // Steget kan bytas medan Spotify läser av volymen, så det kollas en gång till innan den sänks.
+    if (teamShown()) await lower(code, sp, INTRO_LEVEL, () => current() && teamShown());
+    else await restoreVolume(code, sp);
+  };
+  /** Introlåten från början. `again`: den tog slut och börjar om på den volym den har. */
+  const playIntroSong = async (code: string, again = false): Promise<void> => {
+    const fail = (e: unknown) => notifyHost(code, 'error', errText(e));
+    const sp = spotifyFor(code);
+    if (!sp) { notifyHost(code, 'error', 'Spotify är inte kopplat, så introlåten spelas inte. Allt annat fungerar.'); return; }
+    const current = newOrder(code);
+    clearSound(code);
+    const ms = opts.introSongMs ?? INTRO_SONG.ms;
+    const stop = () => { if (!closing && introOn(code) && rooms.get(code).state.present) playIntroSong(code, true).catch(fail); };
+    clips.set(code, { stop, endsAt: 0, left: ms });
+    setSound(code, { what: 'song', state: 'playing', label: INTRO_SONG.label });
+    try {
+      if (!again) await restoreVolume(code, sp);
+      if (!current()) return;
+      await sp.play(INTRO_SONG.uri, 0, deviceFor(code));
+    } catch (e) {
+      if (!current()) return;
+      clips.delete(code);
+      setSound(code, undefined);
+      notifyHost(code, 'error', `Introlåten startade inte: ${errText(e)}`);
+      return restoreVolume(code, sp);
+    }
+    if (!current()) { if (sounds.get(code)?.state !== 'playing') sp.pause().catch(fail); return; }
+    checkPlaying(code, sp, { spotifyUri: INTRO_SONG.uri, artist: INTRO_SONG.artist, title: INTRO_SONG.title }, 'Starta den i Spotify, eller kör vidare utan.');
+    startClip(code, ms, stop);
+    // Steget kan ha bytts medan låten startade.
+    await introLevel(code, current);
   };
   const onPlay = async (code: string, state: GameState, action?: Action) => {
     const fail = (e: unknown) => notifyHost(code, 'error', errText(e));
@@ -405,6 +470,8 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     const was = phaseNow.get(code);
     if (was !== undefined) phaseBefore.set(code, was); else phaseBefore.delete(code);
     phaseNow.set(code, state.phase);
+    const shownBefore = shownNow.get(code);
+    shownNow.set(code, state.present?.show);
     if (action?.type === 'play') void onPlay(code, state, action);
     // Vart är vi på väg: nästa ledtråd byter till stegets låt.
     if (action?.type === 'nextClue') void onPlay(code, state, action);
@@ -413,6 +480,13 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     // Steg-intro: vid facit spelas låten från början, utan stopp.
     if (state.quiz.rounds[state.roundIndex]?.type === 'snippet' && state.phase === 'revealed' && action?.type === 'reveal') void onPlay(code, state);
     const fail = (e: unknown) => notifyHost(code, 'error', errText(e));
+    // Lagpresentationen: entrén startar introlåten och de andra stegen ändrar bara volymen.
+    if (action?.type === 'present' && state.present && state.present.show !== shownBefore) {
+      if (state.present.show !== 'host') { if (introPlaying(code)) introLevel(code).catch(fail); }
+      // Har quizmastern pausat låten förblir den tyst, utom när presentationen visas en gång till.
+      else if (!introOn(code) || introPlaying(code) || shownBefore === 'lineup') playIntroSong(code).catch(fail);
+    }
+    if (action?.type === 'startRound' && introOn(code)) stopSound(code).catch(fail);
     const playlistOn = sounds.get(code)?.what === 'playlist';
     // Finalen: väntemusiken tystnar när svaren stängs (av tiden eller quizmastern), så att trumvirveln får ta plats.
     // Bara just då: startar quizmastern den igen under rättningen får den spela.
@@ -503,7 +577,9 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     s.on('host:action', safe(({ code, action }) => {
       const c = requireHost(s, code);
       if (!action || !HOST_ACTIONS.includes(action.type as any)) throw new Error('Okänd action');
-      const a = (SERVER_CLOCK.includes(action.type) ? { type: action.type, now: Date.now() } : action) as Action;
+      if (action.type === 'present' && typeof action.show !== 'string') throw new Error('Okänt steg');
+      const a = (action.type === 'present' ? { type: action.type, show: action.show, now: Date.now() }
+        : SERVER_CLOCK.includes(action.type) ? { type: action.type, now: Date.now() } : action) as Action;
       // TV:n skriver vinnarlåtens namn bara om den går att spela.
       rooms.dispatch(c, a.type === 'nextEnding' || a.type === 'next' ? { ...a, song: !!spotifyFor(c) } : a);
       return {};
