@@ -1,3 +1,5 @@
+import { linePos, type YearRange } from '../yearSlider';
+
 /** Placeringsregler för TV:ns platser. x är centrum i procent av scenens bredd, övriga mått räknas i --u. */
 
 const STEP: Record<number, number> = { 2: 34, 3: 26, 4: 22, 5: 19 };
@@ -46,4 +48,22 @@ export function groupSpots(x: number, count: number, span: number, max: number):
     const [k, n] = back ? [i - front, count - front] : [i, front];
     return { x: x + (k - (n - 1) / 2) * size, rise: back ? size * 1.3 : 0, size };
   });
+}
+
+/** Årslinjen går från 6 till hit. Varje lag utan svar får en egen kolumn på 10 u till höger om den. */
+export function yearLineEnd(years: (number | undefined)[]): number {
+  const silent = years.filter(y => y === undefined).length;
+  return silent && silent < years.length ? 92 - silent * 10 : 94;
+}
+
+/** Var ett år ligger på årslinjen. */
+export const lineSpot = (year: number, range: YearRange, end: number) => 6 + (linePos(year, range) / 100) * (end - 6);
+
+/** Lagens punkter på årslinjen och var figurerna står: i årsordning, bredvid varandra när de annars krockar. */
+export function yearSpots(years: (number | undefined)[], range: YearRange): { point: number; x: number }[] {
+  const end = yearLineEnd(years);
+  const points = years.flatMap(y => (y === undefined ? [] : [lineSpot(y, range, end)]));
+  const xs = spaceOut(points, 14, 7.5, end - 1.5);
+  let k = 0;
+  return years.map(y => (y === undefined ? { point: NaN, x: NaN } : { point: points[k]!, x: xs[k++]! }));
 }

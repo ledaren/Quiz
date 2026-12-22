@@ -168,31 +168,6 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .equalizer span:nth-child(5) { animation-delay: -.45s; }
 @keyframes eq { from { transform: scaleY(.15); } to { transform: none; } }
 
-.year-flip { display: flex; gap: 1vw; justify-content: center; margin: 0 0 1vw; perspective: 600px; }
-.year-flip span {
-  font: clamp(5rem, 14vw, 14rem)/1 var(--display); color: var(--spruce); background: var(--snow);
-  padding: .1em .15em; border-radius: .12em; box-shadow: 0 .08em 0 var(--saffron);
-  animation: flip .5s cubic-bezier(.2,.8,.3,1.2) both;
-}
-@keyframes flip { from { transform: rotateX(-90deg); opacity: 0; } to { transform: none; opacity: 1; } }
-/* Närmast året: tidslinjen vid facit */
-.yl { width: min(88vw, 110rem); text-align: center; }
-/* Banans höjd och linjens läge (--up) sätts av YearLine efter hur många etikettrader som behövs. */
-.yl-track { position: relative; margin: 1em 3em; }
-.yl-line { position: absolute; left: 0; right: 0; top: var(--up); height: 4px; margin-top: -2px; border-radius: 2px; background: rgba(255,253,247,.35); }
-.yl-tick { position: absolute; top: calc(var(--up) + .6em); transform: translateX(-50%); color: var(--muted); font-size: .8em; }
-.yl-tick::before { content: ''; position: absolute; left: 50%; top: -.6em; width: 2px; height: .5em; background: rgba(255,253,247,.35); }
-.yl-correct { position: absolute; top: .3em; height: calc(var(--up) - .3em); z-index: 1; width: 6px; margin-left: -3px; border-radius: 3px; background: var(--saffron); box-shadow: 0 0 1.2em var(--saffron); animation: yl-drop .5s cubic-bezier(.3,1.4,.6,1) .6s both; }
-.yl-dot { z-index: 3; position: absolute; top: var(--up); width: 1.3em; height: 1.3em; margin: -.65em 0 0 -.65em; border-radius: 50%; background: var(--team); border: 3px solid var(--snow); animation: yl-pop .35s ease-out both; }
-.yl-stem { position: absolute; z-index: 1; width: 2px; margin-left: -1px; background: color-mix(in srgb, var(--team) 70%, var(--snow)); opacity: .8; animation: yl-fade .35s ease-out both; }
-.yl-spot { position: absolute; z-index: 2; height: 1.5em; display: flex; align-items: center; transform: translateX(-50%); white-space: nowrap; animation: yl-fade .35s ease-out both; }
-.yl-label { font-size: .9em; background: rgba(11, 2, 4, .85); padding: .1em .5em; border-radius: 99px; border: 2px solid color-mix(in srgb, var(--team) 80%, transparent); }
-.yl-dot.yl-hit { animation: yl-pop .35s ease-out both, yl-glow 1s ease-in-out 1.4s 2 both; }
-@keyframes yl-drop { from { transform: translateY(-60vh); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes yl-pop { from { transform: scale(0); } to { transform: scale(1); } }
-@keyframes yl-glow { 50% { box-shadow: 0 0 0 .6em color-mix(in srgb, var(--team) 45%, transparent); } }
-@keyframes yl-fade { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .yl-correct, .yl-dot, .yl-stem, .yl-spot, .yl-hit, .yl-year span { animation: none !important; } }
 
 
 @media (max-width: 800px) {
@@ -460,7 +435,6 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 /* Facit */
 .reveal-hold .drum { width: 9vw; height: 9vw; margin: 2vw auto 0; border-radius: 50%; background: radial-gradient(circle at 40% 35%, var(--snow), #d9d4c7 60%, #8d8778); box-shadow: 0 0 0 .8vw var(--lingon), 0 0 4vw var(--gold-glow); animation: drum .09s linear infinite alternate; }
 @keyframes drum { from { transform: translateY(-.25vw) rotate(-2deg); } to { transform: translateY(.25vw) rotate(2deg); } }
-.year-flip span { box-shadow: 0 0 2vw var(--gold-glow); }
 @keyframes pts-up { 0% { transform: translateY(.8em) scale(.3); opacity: 0; } 60% { transform: translateY(-.25em) scale(1.25); opacity: 1; } 100% { transform: none; opacity: 1; } }
 
 /* Monitorram för filmbilden */
@@ -802,7 +776,6 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 @keyframes brake-in { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes brake-jolt { 30% { translate: .4em 0; } 60% { translate: -.25em 0; } }
 /* Facit får plats under studioskylten även på 720p */
-.year-flip span { font-size: clamp(4rem, 10vw, 11rem); }
 .scoring-line { text-align: center; font-size: .875rem; margin-top: .5rem; }
 .ys-send.btn-quiet:disabled { opacity: 1; color: var(--saffron); cursor: default; }
 
@@ -1641,8 +1614,6 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .rb-qa { margin: .8vh 0 0; padding: 0; list-style: none; font-size: calc(var(--u) * 1.9); font-weight: 600; line-height: 1.3; }
 .rb-qa strong { color: var(--saffron); }
 .rb-scene .yl { margin: 0 auto; font-size: calc(var(--u) * 1.6); }
-.rb-scene .year-flip { margin: 0; }
-.rb-scene .year-flip span { font-size: calc(var(--u) * 5.5); }
 .rb-tight .rb { margin-top: 1.4vh; gap: .8vh; }
 .rb-tight .rb-row { min-height: 8vh; padding-block: .4vh; }
 .rb-tight .rb-kicker { font-size: calc(var(--u) * 1.9); margin: 0; }
@@ -1651,9 +1622,6 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .rb-tight .rb-cols { margin-top: .8vh; }
 .rb-tight .rb-cols .rb { margin: 0; }
 .rb-tight .rb-qa { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.6em; font-size: calc(var(--u) * 1.7); margin-top: .4vh; }
-.rb-tight .yl { font-size: calc(var(--u) * 1.3); }
-.rb-tight .yl-track { margin: .4em 3em; }
-.rb-tight .year-flip span { font-size: calc(var(--u) * 4); }
 /* Grinchens rad ligger lågt i lagets egen rad, så att fem lag ryms även då. */
 .rb-loot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: .5em; margin-top: .2vh; font-size: calc(var(--u) * 1.8); font-weight: 800; line-height: 1.15; color: #C8E88A; animation: grinch-in .5s ease-out .35s both; }
 .rb-loot .grinch-figure { height: calc(var(--u) * 2.8); width: auto; flex: none; }
@@ -2135,4 +2103,33 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .rum-lyrics .rum-name { margin-top: calc(var(--u) * .4); padding: 0; background: none; color: #fff; }
 .rum-row-back .rum-slip { transform: rotate(1.5deg); }
 .rum-lyrics .rum-judge { bottom: calc(var(--u) * 22); width: calc(var(--u) * 19); height: calc(var(--u) * 19); left: calc(var(--u) * 40.5); }
+/* Närmast året: en frusen sjö med årslinjen */
+.rum-floor.rum-ice { height: calc(var(--u) * 20); background: linear-gradient(#f4f8fb, #bcd2e3); }
+.rum-nearYear .rum-top.rum-late { top: calc(var(--u) * 9.8); }
+.rum-nearYear .rum-bub small { font-size: calc(var(--u) * 1.1); white-space: nowrap; }
+.rum-year { margin: 0; font: calc(var(--u) * 5.2)/1 var(--display); color: var(--snow); }
+.rum-song { margin: .2em 0 0; font-size: calc(var(--u) * 2.3); line-height: 1.15; font-weight: 800; color: var(--snow); text-wrap: balance; overflow-wrap: anywhere; }
+.rum-scale { margin: .5em 0 0; }
+.rum-years-line { position: absolute; left: calc(var(--u) * 6); bottom: calc(var(--u) * 11.75); height: calc(var(--u) * .5); border-radius: 99px; background: #1c4f80; }
+.rum-years span { position: absolute; bottom: calc(var(--u) * 8.4); transform: translateX(-50%); font: calc(var(--u) * 1.9)/1.1 var(--display); color: #17303a; }
+.rum-strokes { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.rum-stroke { stroke: var(--team); animation: rum-fade .3s ease-out .8s both; }
+.rum-stroke line { stroke-width: .7; stroke-linecap: round; }
+.rum-stroke circle { fill: var(--team); stroke: #17303a; stroke-width: .35; }
+.rum-on-line .rum-name { margin-top: calc(var(--u) * 7.7); }
+.rum-late { animation: rum-pop .4s ease-out .9s both; }
+.rum-year-lamp { position: absolute; z-index: 3; bottom: calc(var(--u) * 8.4); transform: translateX(-50%); }
+.rum-year-lamp b { display: block; padding: .15em .45em; border: calc(var(--u) * .4) solid #F2B233; border-radius: calc(var(--u) * 1.1); background: #fff6df; box-shadow: 0 0 calc(var(--u) * 3) calc(var(--u) * .6) rgba(242, 178, 51, .75); color: #2a1400; font: calc(var(--u) * 3)/1.1 var(--display); }
+/* Gissningen ligger kvar i bubblan tills domen vänds upp samtidigt som poängen. */
+.rum-turn { position: relative; }
+.rum-before { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: max-content; opacity: 0; animation: rum-linger 1.3s linear; }
+.rum-before .rum-bub, .rum-late .rum-bub { animation: none; }
+.rum-turn .rum-late { animation-delay: 1.3s; }
+.rum-won .rum-body { transform: scale(1.15); transform-origin: 50% 100%; animation: rum-grow .4s ease-out 1.3s both; }
+.rum-won .rum-over { margin-bottom: calc(var(--u) * 2); animation: rum-lift .4s ease-out 1.3s both; }
+.rum-shine { position: absolute; z-index: -1; left: -45%; bottom: -30%; width: 190%; height: 190%; background: radial-gradient(circle, rgba(255, 214, 120, .6), transparent 68%); animation: rum-fade .4s ease-out 1.3s both; }
+@keyframes rum-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rum-linger { from { opacity: 1; } to { opacity: 1; } }
+@keyframes rum-grow { from { transform: none; } to { transform: scale(1.15); } }
+@keyframes rum-lift { from { transform: translate(-50%, calc(var(--u) * 2)); } to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) { .rum *, .rum-moves { animation: none !important; } }

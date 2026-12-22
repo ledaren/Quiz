@@ -5,7 +5,6 @@ import { guessLine } from '../timeline';
 import { answerRows, fitText, questionRows, resultRows } from '../resultRows';
 import { pointsLabel, taskText } from '../taskText';
 import { useFreshLockout, wrongFlashText } from '../buzzClock';
-import { YearLine } from '../components/YearLine';
 import { ChoiceBoard, questionOf, symbolFor } from './choices';
 import { RevealScene } from './ResultBoard';
 import { SackFacit, SackScreen } from './SackStage';
@@ -119,7 +118,6 @@ export function ScreenReveal({ view }: { view: PublicView }) {
   const song = `${r.title} – ${r.artist} (${r.year})`;
   const artist = `${r.artist} (${r.year})`;
   if (t === 'sack') return <SackFacit view={view} />;
-  if (t === 'nearYear') return <RevealScene view={view}><YearLine view={view} /></RevealScene>;
   if (t === 'timeline') return <TimelineFacit view={view} />;
   if (t === 'thread' && view.thread) return <ThreadSongFacit view={view} />;
   if (t === 'film') {
