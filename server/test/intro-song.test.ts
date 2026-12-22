@@ -20,6 +20,7 @@ const call = (s: Socket, ev: string, p: unknown) => new Promise<any>(r => s.emit
 const fetchFn = (async (url: string, init: RequestInit = {}) => {
   const order = `${init.method} ${url.replace('https://api.spotify.com/v1/me/player', '')} ${init.body ?? ''}`.trim();
   await hold?.(order);
+  init.signal?.throwIfAborted(); // en avbruten order kommer aldrig fram
   urls.push(order);
   if (fail?.(url)) return new Response('{}', { status: 404 });
   if (init.method === 'GET' && url.endsWith('/me/player')) return new Response(JSON.stringify({ device: { volume_percent: volume } }));
@@ -39,8 +40,8 @@ const volumes = () => urls.filter(u => u.startsWith('PUT /volume'));
 /** En spärr som testet öppnar själv. */
 const gate = () => { let open!: () => void; const shut = new Promise<void>(r => { open = r; }); return { shut, open }; };
 
-async function start({ spotify = true, introSongMs }: { spotify?: boolean; introSongMs?: number } = {}) {
-  srv = await startServer({ port: 0, dataDir: mkdtempSync(join(tmpdir(), 'julquiz-')), fetchFn, musicDelayMs: 20, introSongMs });
+async function start({ spotify = true, ...times }: { spotify?: boolean; introSongMs?: number; volumeTimeoutMs?: number } = {}) {
+  srv = await startServer({ port: 0, dataDir: mkdtempSync(join(tmpdir(), 'julquiz-')), fetchFn, musicDelayMs: 20, ...times });
   const host = ioc(`http://127.0.0.1:${srv.port}`, { transports: ['websocket'], forceNew: true });
   socks.push(host);
   const rounds = [{ id: 'r', type: 'intro', title: 'Intro', items: [{ id: 'l', spotifyUri: 'spotify:track:l', title: 'Titel', artist: 'Artist', year: 1990 }] }];
@@ -55,7 +56,7 @@ async function start({ spotify = true, introSongMs }: { spotify?: boolean; intro
   const action = (a: object) => call(host, 'host:action', { code, action: a });
   const act = async (a: object) => { expect(await action(a)).toEqual({ ok: true }); await wait(); };
   return {
-    code, notices, action, act,
+    host, code, notices, action, act,
     present: (show: string) => act({ type: 'present', show }),
     send: async (ev: string, p = {}) => { expect(await call(host, ev, { code, ...p })).toEqual({ ok: true }); await wait(); },
     status: async () => (await call(host, 'host:musicStatus', { code })).music,
@@ -208,6 +209,93 @@ describe('snabba steg medan Spotify svarar', () => {
     slow.open();
     await wait();
     expect(volume).toBe(80);
+  });
+});
+
+describe('när en volymorder misslyckas', () => {
+  const SONG = 'PUT /play {"uris":["spotify:track:l"],"position_ms":0}';
+  const noVolume = (url: string) => url.includes('/volume');
+
+  it('runda 1 får den valda volymen när Spotify är tillbaka', async () => {
+    const g = await start();
+    await g.present('host');
+    await g.present('a');
+    fail = url => noVolume(url) || url.endsWith('/pause');
+    await g.act({ type: 'startRound' });
+    fail = undefined;
+    urls = [];
+    await g.act({ type: 'play' });
+    expect(urls.slice(0, 2)).toEqual([VOLUME(80), SONG]);
+  });
+
+  it('nästa lag sparar inte den sänkta volymen som den valda', async () => {
+    const g = await start();
+    await g.present('host');
+    await g.present('a');
+    fail = noVolume;
+    await g.present('lineup');
+    fail = undefined;
+    await g.present('b');
+    expect(volume).toBe(40);
+    await g.present('lineup');
+    expect(volume).toBe(80);
+  });
+
+  it('nästa lag minns den valda volymen även när höjningen misslyckas först efteråt', async () => {
+    const g = await start();
+    await g.present('host');
+    await g.present('a');
+    const slow = gate();
+    hold = order => (order === VOLUME(80) ? slow.shut : undefined);
+    fail = url => url.includes('volume_percent=80');
+    await g.present('lineup');
+    await g.present('b');
+    slow.open();
+    await wait();
+    expect(volume).toBe(40);
+    fail = undefined;
+    await g.present('lineup');
+    expect(volume).toBe(80);
+  });
+
+  it('väntemusiken får sin egen volym efteråt, och den valda kommer tillbaka', async () => {
+    const g = await start();
+    await g.present('host');
+    await g.present('a');
+    fail = noVolume;
+    await g.present('lineup');
+    fail = undefined;
+    await g.send('host:music', { on: true });
+    expect(volume).toBe(52);
+    await g.send('host:music', { on: false });
+    expect(volume).toBe(80);
+  });
+
+  it('en order som fastnar hindrar inte nästa låt, och kommer inte fram i efterhand', async () => {
+    const g = await start({ volumeTimeoutMs: 100 });
+    const stuck = gate();
+    hold = order => (order === VOLUME(52) ? stuck.shut : undefined);
+    void call(g.host, 'host:music', { code: g.code, on: true });
+    await wait();
+    await g.act({ type: 'startRound' });
+    await g.act({ type: 'play' });
+    await wait(100);
+    expect(urls.slice(-2)).toEqual([VOLUME(80), SONG]);
+    stuck.open();
+    await wait();
+    expect(volumes()).toEqual([VOLUME(80)]);
+  });
+
+  it('en återställning som fastnar görs om vid nästa låt', async () => {
+    const g = await start({ volumeTimeoutMs: 100 });
+    await g.present('host');
+    await g.present('a');
+    hold = order => (order === VOLUME(80) ? new Promise(() => {}) : undefined);
+    await g.act({ type: 'startRound' });
+    await wait(100);
+    hold = undefined;
+    await g.act({ type: 'play' });
+    expect(urls.slice(-2)).toEqual([VOLUME(80), SONG]);
   });
 });
 

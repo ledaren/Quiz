@@ -32,6 +32,8 @@ export interface ServerOptions {
   winnerSongMs?: number;
   /** introlåtens längd (tester kortar den) */
   introSongMs?: number;
+  /** Så länge en volymorder får hänga innan nästa order och nästa låt går före (standard 3000 ms). */
+  volumeTimeoutMs?: number;
   /** Backa Spela/Nästa låt en gång när musiken inte startar (standard på; tester av spelflödet utan Spotify stänger av det). */
   backOnSilence?: boolean;
   /** Så länge en mobil får vara borta innan laget räknas som frånkopplat (standard 10 000 ms). */
@@ -211,18 +213,34 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
   };
   /** Volymordrarna går en i taget: skickas två samtidigt kan den äldsta komma fram sist och bli den som gäller. */
   const volumeOrders = new Map<string, Promise<void>>();
-  const setVolume = (code: string, sp: SpotifyClient, percent: number): Promise<void> => {
-    const order = (volumeOrders.get(code) ?? Promise.resolve()).then(() => sp.setVolume(percent, deviceFor(code))).catch(() => {});
+  /** Rum där den senaste volymordern misslyckades, så att högtalaren kan ha fel volym. */
+  const volumeFailed = new Set<string>();
+  /** Avbryter ordern om Spotify inte svarar i tid: en order som fastnar får inte stoppa nästa låt. */
+  const sendVolume = (code: string, sp: SpotifyClient, percent: number): Promise<void> => {
+    const signal = AbortSignal.timeout(opts.volumeTimeoutMs ?? 3000);
+    const late = new Promise<never>((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }));
+    return Promise.race([sp.setVolume(percent, deviceFor(code), signal), late]);
+  };
+  /** `onFail` körs innan nästa order i kön. */
+  const setVolume = (code: string, sp: SpotifyClient, percent: number, onFail: () => void = () => {}): Promise<void> => {
+    const order = (volumeOrders.get(code) ?? Promise.resolve()).then(() => sendVolume(code, sp, percent)).then(
+      () => { volumeFailed.delete(code); },
+      () => { if (closing) return; volumeFailed.add(code); onFail(); },
+    );
     volumeOrders.set(code, order);
     return order;
   };
   /** Sänker volymen. Är den redan sänkt händer inget, så att den sänkta aldrig sparas som den riktiga. */
   const lower = async (code: string, sp: SpotifyClient, level: number, current: () => boolean = () => true) => {
-    if (rooms.get(code).musicVolume !== undefined) return;
+    const chosen = () => rooms.get(code).musicVolume;
+    const lowered = () => chosen() !== undefined && !volumeFailed.has(code);
+    if (lowered()) return;
     // Är volymen på väg tillbaka läses den först när den är framme, annars sparas den sänkta som den riktiga.
     await volumeOrders.get(code);
-    const v = await sp.volume().catch(() => undefined);
-    if (v === undefined || v <= 0 || !current() || rooms.get(code).musicVolume !== undefined) return;
+    const read = chosen() === undefined ? await sp.volume().catch(() => undefined) : undefined;
+    // Kom den riktiga volymen aldrig fram finns den kvar i minnet, och Spotify svarar med den sänkta.
+    const v = chosen() ?? read;
+    if (v === undefined || v <= 0 || !current() || lowered()) return;
     rooms.update(code, r => { r.musicVolume = v; });
     await setVolume(code, sp, v * level);
   };
@@ -277,12 +295,12 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
       if (sounds.get(code)?.what !== 'playlist') await restoreVolume(code, sp);
     }
   };
-  /** Återställer volymen som bakgrundsmusiken sänkte. */
+  /** Återställer volymen som bakgrundsmusiken sänkte. Misslyckas det finns den kvar till nästa försök. */
   const restoreVolume = async (code: string, sp: SpotifyClient) => {
     const v = rooms.get(code).musicVolume;
     if (v === undefined) return;
     rooms.update(code, r => { delete r.musicVolume; });
-    await setVolume(code, sp, v);
+    await setVolume(code, sp, v, () => rooms.update(code, r => { r.musicVolume = v; }));
   };
 
   // Låt + följdfrågor: musiken sänks medan en fråga är öppen, så att lagen kan läsa och prata.

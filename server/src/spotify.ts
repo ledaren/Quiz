@@ -53,9 +53,9 @@ export class SpotifyClient {
     return typeof v === 'number' ? v : undefined;
   }
 
-  async setVolume(percent: number, deviceId?: string): Promise<void> {
+  async setVolume(percent: number, deviceId?: string, signal?: AbortSignal): Promise<void> {
     const d = deviceId ? `&device_id=${encodeURIComponent(deviceId)}` : '';
-    await this.call('PUT', `/me/player/volume?volume_percent=${Math.max(0, Math.min(100, Math.round(percent)))}${d}`);
+    await this.call('PUT', `/me/player/volume?volume_percent=${Math.max(0, Math.min(100, Math.round(percent)))}${d}`, undefined, signal);
   }
 
   /** Fortsätter där musiken pausades. */
@@ -137,13 +137,14 @@ export class SpotifyClient {
     this.onTokens?.(this.tokens);
   }
 
-  private async call(method: string, path: string, body?: unknown): Promise<unknown> {
+  private async call(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<unknown> {
     await this.refreshIfNeeded();
     const url = path.startsWith(API + '/') ? path : API + path; // next-länkar från Spotify är redan fullständiga
     const send = () => this.fetchFn(url, {
       method,
       headers: { Authorization: `Bearer ${this.tokens.accessToken}`, 'content-type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
+      signal,
     });
     let r = await send();
     if (r.status === 401) {
