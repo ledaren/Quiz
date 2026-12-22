@@ -116,9 +116,9 @@ describe('uppladdningen på TV:n', () => {
 });
 
 describe('lagets mobil i presentationen', () => {
-  it('blinkar och ropar med TV:n från stampet till smällen', () => {
+  it('blinkar och ropar med TV:n från frågan till smällen', () => {
     const text = (left: number) => stompText(presentationStep({ show: 'host', at: 0, dropAt: 30_000 }, 30_000 - left, []));
-    expect([15_000, 12_000, 8000, 3000, 2000, 1000, 100, 0].map(text)).toEqual([undefined, 'Stampa i golvet!', 'Högre!', '3', '2', '1', '', undefined]);
+    expect([15_000, 12_000, 8000, 3000, 2000, 1000, 100, 0].map(text)).toEqual([undefined, 'Vem vinner ikväll?', 'Nu kööör vi!', '3', '2', '1', '', undefined]);
     expect(stompText(undefined)).toBeUndefined();
   });
 

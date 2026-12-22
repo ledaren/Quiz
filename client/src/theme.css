@@ -1696,7 +1696,7 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
   .gala-night { transition: none; }
 }
 
-/* Mobilen när rummet stampar och räknar ned: hela skärmen i lagets färg. */
+/* Mobilen när rummet laddar upp och räknar ned: hela skärmen i lagets färg. */
 .stomp { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 50; overflow: hidden; display: grid; place-items: center; padding: 1rem; text-align: center; background: #0b0306; }
 .stomp i { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: var(--team); animation: stomp-blink .54s ease-in-out infinite alternate; }
 @keyframes stomp-blink { from { opacity: 1; } to { opacity: .35; } }

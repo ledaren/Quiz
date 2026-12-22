@@ -4,7 +4,7 @@ import { fitText } from '../resultRows';
 import { SquareBack } from '../scene/Square';
 import { Spotlights, teamColor, u } from './galaParts';
 
-const crowdText = (n: number) => (n ? 'Högre!' : 'Stampa i golvet!');
+const crowdText = (n: number) => (n ? 'Nu kööör vi!' : 'Vem vinner ikväll?');
 
 /** Versalerna i ropen är ungefär 0,66 em breda. Lite marginal, för orden växer medan de står. */
 const CAPS = 0.7;
@@ -15,7 +15,7 @@ const words = (view: PublicView, year: number) => [
 ];
 
 /**
- * Uppladdningen före quizmasterns entré, i takt med introlåten: julbyn släcks, orden slår in, alla stampar,
+ * Uppladdningen före quizmasterns entré, i takt med introlåten: julbyn släcks, orden slår in, lagens ljus sveper,
  * quizmastern räknas in som siluett och till sist är det svart ett ögonblick före smällen.
  */
 export function BuildUpScene({ build: { part, n }, view, year }: { build: BuildUp; view: PublicView; year: number }) {
@@ -51,7 +51,7 @@ const Slam = ({ text, max }: { text: string; max: number }) => (
   </>
 );
 
-/** Det mobilerna visar medan rummet stampar och räknar ned. Tomt i mörkret, undefined när mobilen är som vanligt. */
+/** Det mobilerna visar medan rummet laddar upp och räknar ned. Tomt i mörkret, undefined när mobilen är som vanligt. */
 export function stompText(step: PresentationStep | undefined): string | undefined {
   switch (step?.build?.part) {
     case 'crowd': return crowdText(step.build.n);

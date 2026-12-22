@@ -15,7 +15,7 @@ npm run dev
 2. Öppna TV-vyn via länken längst upp och visa den på TV:n.
 3. Lagen scannar QR-koden eller går till `/join` och skriver rumskoden.
 4. Varje lag väljer namn, färg och en maskot (🎅 🦌 ⛄ …; två lag kan inte ha samma). Laget kan också skriva ett stridsrop på högst 60 tecken.
-5. När alla är med trycker quizmastern **Presentera lagen**. En introlåt från Spotify laddar upp i en halvminut: julbyn släcks, stora ord slår in, lagen stampar i golvet med blinkande mobiler och TV:n räknar ned. När låten smäller på rullar quizmastern in på skateboard. **Hoppa till smällen** kortar uppladdningen, och utan Spotify körs en kort version till TV:ns egna ljud. Sedan visar quizmastern ett lag i taget med maskot och stridsrop: **Nästa: lagets namn**, **Visa alla lag** och till sist **Starta runda 1**. **Tillbaka** går ett steg bakåt, och **Hoppa över** startar runda 1 utan presentation (saknas en godkänd ljudkoll frågar stora knappen först).
+5. När alla är med trycker quizmastern **Presentera lagen**. En introlåt från Spotify laddar upp i en halvminut: julbyn släcks, stora ord slår in, mobilerna blinkar i lagens färger till "Vem vinner ikväll?" och "Nu kööör vi!", och TV:n räknar ned. När låten smäller på rullar quizmastern in på skateboard. **Hoppa till smällen** kortar uppladdningen, och utan Spotify körs en kort version till TV:ns egna ljud. Sedan visar quizmastern ett lag i taget med maskot och stridsrop: **Nästa: lagets namn**, **Visa alla lag** och till sist **Starta runda 1**. **Tillbaka** går ett steg bakåt, och **Hoppa över** startar runda 1 utan presentation (saknas en godkänd ljudkoll frågar stora knappen först).
 
 Quizformatet finns beskrivet i [docs/quiz-format.md](docs/quiz-format.md).
 
