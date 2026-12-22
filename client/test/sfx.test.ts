@@ -83,11 +83,12 @@ describe('sfxCues', () => {
     expect(sfxCues(view({ ...intro, phase: 'buzzed', buzzTeamId: 'a' }), view({ ...intro, ...won(['a']), buzzTeamId: 'a' }))).toEqual(['tada']);
     expect(sfxCues(view(intro), view({ ...intro, ...won(['b']) }))).toEqual(['drumroll', 'tada']);
   });
-  it('Gissa filmen har inget ensamt slag vid facit, bara när något har byggt upp till det', () => {
+  it('Gissa filmen och Fortsätt texten har inget ensamt slag vid facit, bara när något har byggt upp till det', () => {
     expect(facitHit('film', { roll: 0, unveil: 0 })).toBe(false);
     expect(facitHit('film', { roll: 1500, unveil: 0 })).toBe(true);
     expect(facitHit('film', { roll: 0, unveil: 4000 })).toBe(true);
-    expect(facitHit('lyrics', { roll: 0, unveil: 0 })).toBe(true);
+    expect(facitHit('lyrics', { roll: 0, unveil: 0 })).toBe(false);
+    expect(facitHit('lyrics', { roll: 1500, unveil: 0 })).toBe(true);
   });
   it('the questions round never has a drumroll: the facit is the answer to its last question', () => {
     const q = { roundType: 'questions' as const };

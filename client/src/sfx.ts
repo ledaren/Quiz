@@ -68,10 +68,10 @@ export const someoneScored = (v: PublicView) => !!(v.thread?.reveal ? v.thread.r
 export const alreadyDecided = (prev: PublicView | undefined, next: PublicView) => next.roundType === 'intro' && prev?.phase === 'buzzed';
 
 /**
- * Cymbalslaget när resultattavlan visas. I Gissa filmen hörs det bara när något har byggt upp till det (virvel eller
+ * Cymbalslaget när resultattavlan visas. I Gissa filmen och Fortsätt texten hörs det bara när något har byggt upp till det (virvel eller
  * Grinchens helskärm): annars kom det ensamt, en stund före domarna och jublet.
  */
-export const facitHit = (roundType: PublicView['roundType'], wait: { roll: number; unveil: number }) => roundType !== 'film' || wait.roll + wait.unveil > 0;
+export const facitHit = (roundType: PublicView['roundType'], wait: { roll: number; unveil: number }) => (roundType !== 'film' && roundType !== 'lyrics') || wait.roll + wait.unveil > 0;
 
 /** Ljuden som hör till övergången från prev till next. */
 export function sfxCues(prev: PublicView | undefined, next: PublicView): Cue[] {
