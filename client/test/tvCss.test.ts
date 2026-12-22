@@ -44,6 +44,11 @@ describe('TV-sidans ram', () => {
     // break-word räcker inte: det minskar inte ordets minsta bredd, så rutnätet blir ändå lika brett som ordet.
     expect(rules.find(r => r.sel === '.team-list .team-name')?.body).toMatch(/overflow-wrap:\s*anywhere/);
   });
+  it('ett långt ord i lagnamnet trycker inte ut sidhuvudet på lagets mobil', () => {
+    const body = rules.filter(r => r.sel === '.team-bar .team-name').map(r => r.body).join(';');
+    expect(body).toMatch(/overflow-wrap:\s*anywhere/);
+    expect(body).toMatch(/min-width:\s*0/);
+  });
   it('i väntrummet far snön och släden framför byn men bakom skylten och lagen', () => {
     const z = (sel: string) => Number(/z-index:\s*(\d+)/.exec(rules.filter(r => r.sel === sel).map(r => r.body).join(';'))![1]);
     // Lika z-index avgörs av ordningen i sidan: byn, snön, ljusslingan, skylten.
