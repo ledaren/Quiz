@@ -798,9 +798,7 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .wager-outcome .ok { color: #9BE39B; }
 .wager-outcome .nok { color: #FFB3AA; }
 /* Vart är vi på väg: skylten när ett lag drar i nödbromsen. */
-.screen-journey { position: relative; }
 .brake-banner { position: absolute; z-index: 5; top: 22%; left: 0; right: 0; margin: 0 auto; box-shadow: 0 .4em 2em rgba(0,0,0,.6); padding: .3em .9em; border-radius: 999px; font: 1.6em var(--display); color: var(--spruce); background: var(--saffron); border: .15em solid var(--team); width: fit-content; animation: brake-in .5s cubic-bezier(.2, 1.4, .4, 1) both, brake-jolt .35s .05s; }
-.screen .chip-on.chip-brake::before { content: '🛑 '; }
 @keyframes brake-in { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes brake-jolt { 30% { translate: .4em 0; } 60% { translate: -.25em 0; } }
 /* Facit får plats under studioskylten även på 720p */
@@ -871,63 +869,6 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .choice-board .choice { position: relative; }
 
 /* Vart är vi på väg: aktuell ledtråd stort, tidigare mindre ovanför. */
-/* Lagen behöver läsa alla ledtrådar för att gissa. Tidigare ledtrådar hade 70 % opacitet och blev runt 23 px på TV:n
-   (scenen krymps när listan växer). Nu är listan bredare, så raderna bryts mindre, och storleken är jämnare fördelad:
-   den nya ledtråden är fortfarande störst och har guldram, de gamla är fullt läsbara. */
-.clue-lines-journey { width: min(92rem, 94vw); min-height: calc((var(--n, 1) - 1) * 2.4em + 3.4em); align-content: start; }
-.clue-lines-journey li.clue-old { font-size: clamp(1.3rem, 2.5vw, 2.4rem); color: rgba(255, 253, 247, .9); }
-.clue-lines-journey li.clue-new { font-size: clamp(2rem, 4vw, 4rem); }
-
-/* Vart är vi på väg: kartan med släden */
-.journey-map { display: block; width: min(80rem, 94vw); height: auto; max-height: 24vh; margin: 0 auto 1.2vw; overflow: hidden; -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); }
-.jm-hills ellipse { fill: var(--spruce-2); }
-.jm-tree path { fill: var(--spruce-3); stroke: var(--snow); stroke-width: 1.5; stroke-opacity: .35; }
-.jm-trunk { fill: #6b4a2b; }
-.jm-house rect { fill: var(--snow); }
-.jm-house .jm-roof { fill: var(--lingon); }
-.jm-house .jm-window { fill: var(--saffron); }
-.jm-road-edge { fill: none; stroke: rgba(0, 0, 0, .35); stroke-width: 30; stroke-linecap: round; }
-.jm-road { fill: none; stroke: #4a5b55; stroke-width: 24; stroke-linecap: round; }
-.jm-road-line { fill: none; stroke: var(--snow); stroke-width: 2.5; stroke-dasharray: 14 14; stroke-opacity: .8; }
-.jm-stop circle { fill: var(--spruce); stroke: var(--snow); stroke-width: 3; }
-.jm-sign { fill: var(--spruce); stroke: var(--muted); stroke-width: 2; }
-.jm-sign-text { font: 18px var(--display); fill: var(--snow); }
-.jm-stop-passed { opacity: .4; }
-.jm-stop-now circle { fill: var(--saffron); stroke: var(--saffron); }
-.jm-stop-now .jm-sign { fill: var(--saffron); stroke: var(--saffron); }
-.jm-stop-now .jm-sign-text { fill: var(--spruce); }
-.jm-stop-now .jm-sign-g { animation: jm-sign-pop .5s cubic-bezier(.2, .9, .3, 1.4) both; transform-box: fill-box; transform-origin: 50% 100%; }
-.jm-pole { fill: var(--snow); }
-.jm-flag { fill: var(--lingon); transform-box: fill-box; transform-origin: 0 50%; animation: jm-flutter 1.6s ease-in-out infinite; }
-.jm-goal-text { font: 40px var(--display); fill: var(--saffron); }
-.jm-goal-arrived .jm-goal-text { font-size: 34px; animation: jm-sign-pop .6s .2s cubic-bezier(.2, .9, .3, 1.4) both; transform-box: fill-box; transform-origin: 100% 100%; }
-.jm-paint { fill: var(--lingon); stroke: var(--lingon-dark); stroke-width: 1; }
-.jm-runner { fill: none; stroke: var(--saffron); stroke-width: 2.4; stroke-linecap: round; }
-.jm-sack { fill: #8a6238; }
-.jm-coat { fill: #e23b48; }
-.jm-white { fill: var(--snow); }
-.jm-skin { fill: #f3c9a5; }
-.jm-fur { fill: #a8693f; }
-.jm-fur-line { fill: none; stroke: #a8693f; stroke-width: 2.6; stroke-linecap: round; }
-.jm-antler { fill: none; stroke: #e6c48f; stroke-width: 1.7; stroke-linecap: round; }
-.jm-nose { fill: #ff3b3b; }
-.jm-rein { fill: none; stroke: var(--saffron); stroke-width: 1; }
-.jm-sleigh-body { transform: scale(1.15); }
-.jm-deer { transform-box: fill-box; transform-origin: 20% 100%; }
-.jm-driving .jm-deer { animation: jm-gallop .22s ease-in-out infinite alternate; }
-@keyframes jm-gallop { from { transform: none; } to { transform: translateY(-2.5px) rotate(-5deg); } }
-@keyframes jm-flutter { 50% { transform: scaleX(.82) skewY(4deg); } }
-@keyframes jm-sign-pop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .jm-flag, .jm-driving .jm-deer, .jm-stop-now .jm-sign-g, .jm-goal-arrived .jm-goal-text { animation: none; } }
-
-/* Vart är vi på väg: ledtråd med bild */
-.journey-body-image { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2vw; align-items: center; width: min(80rem, 94vw); margin: 0 auto; }
-.journey-body-image .clue-lines { width: 100%; }
-.journey-body-image .clue-lines-journey li.clue-new { font-size: clamp(2rem, 4.2vw, 4rem); }
-.journey-still { animation: clue-in .55s cubic-bezier(.2, .9, .3, 1.2) both; }
-.journey-still .film-still { max-height: 40vh; max-width: 38vw; }
-.clue-thumb { height: 1.6em; width: auto; vertical-align: middle; border-radius: 6px; margin-right: .5em; }
-@media (prefers-reduced-motion: reduce) { .journey-still { animation: none; } }
 
 /* Finalen */
 .final-category { font-size: 1.2rem; }
@@ -1697,8 +1638,6 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .rb-narrow .rb-pill { grid-area: 1 / 3 / 3 / 4; }
 .rb-aside .monitor { max-width: 100%; box-sizing: border-box; }
 .rb-aside .film-still-small { max-width: 100%; max-height: 48vh; margin: 0; }
-.rb-last-clue { font-size: 1.25em; color: var(--snow); }
-.rb-scene .journey-map { max-height: 13vh; margin: .5vh auto 0; }
 .rb-qa { margin: .8vh 0 0; padding: 0; list-style: none; font-size: calc(var(--u) * 1.9); font-weight: 600; line-height: 1.3; }
 .rb-qa strong { color: var(--saffron); }
 .rb-scene .yl { margin: 0 auto; font-size: calc(var(--u) * 1.6); }
@@ -1711,7 +1650,6 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .rb-tight .rb-pill { font-size: calc(var(--u) * 2.2); }
 .rb-tight .rb-cols { margin-top: .8vh; }
 .rb-tight .rb-cols .rb { margin: 0; }
-.rb-tight .journey-map { max-height: 9vh; }
 .rb-tight .rb-qa { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.6em; font-size: calc(var(--u) * 1.7); margin-top: .4vh; }
 .rb-tight .yl { font-size: calc(var(--u) * 1.3); }
 .rb-tight .yl-track { margin: .4em 3em; }
@@ -2128,4 +2066,37 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .rum-hit .rum-body { animation: rum-go-out .2s ease-out 1.85s both; }
 .rum-hit .rum-splat, .rum-hit .rum-bub { animation: rum-pop .25s ease-out 1.85s both; }
 @keyframes rum-go-out { from { opacity: 1; } to { opacity: .45; } }
+/* Resan: byn om natten. Quizmastern kör släden över husen, ett hus per ledtråd, med lagen på kälken bakom. */
+.rum-aurora { position: absolute; left: -10%; top: 4%; width: 120%; height: 38%; background: radial-gradient(ellipse 30% 45% at 30% 60%, rgba(90, 230, 170, .22), transparent 70%), radial-gradient(ellipse 26% 40% at 68% 45%, rgba(120, 190, 255, .2), transparent 70%); }
+.rum-hills { position: absolute; left: calc(50% - 56vw); width: 112vw; bottom: calc(var(--u) * 5); height: calc(var(--u) * 16); background: radial-gradient(ellipse 34% 100% at 18% 100%, #13294a 98%, transparent 100%), radial-gradient(ellipse 40% 90% at 72% 100%, #102340 98%, transparent 100%); }
+.rum-floor.rum-snow { height: calc(var(--u) * 7); background: linear-gradient(#f4f8fb, #c9dbe8); }
+.rum-house { position: absolute; z-index: 1; bottom: calc(var(--u) * 4); height: auto; }
+.rum-house-points { font: 24px var(--display); fill: #fff; }
+.rum-journey .rum-name { display: none; }
+.rum-journey .rum-moves { animation-duration: .9s; }
+.rum-ride { position: absolute; z-index: 2; height: calc(var(--u) * 8); }
+.rum-ride.rum-moves { animation: rum-move .9s cubic-bezier(.3, .7, .3, 1) both; }
+.rum-sled { position: absolute; left: 0; bottom: 0; height: calc(var(--u) * 1.8); box-sizing: border-box; border-radius: calc(var(--u) * .5) calc(var(--u) * .5) calc(var(--u) * 1.4) calc(var(--u) * 1.4); border-bottom: calc(var(--u) * .45) solid #f2c14e; background: linear-gradient(#d23a46, #8d0f1e); }
+.rum-rope { position: absolute; bottom: calc(var(--u) * 1.1); height: calc(var(--u) * .3); background: #6b4a2b; }
+.rum-sleigh { position: absolute; right: 0; bottom: calc(var(--u) * -1); }
+.rum-sleigh .sleigh-svg { display: block; width: 100%; height: auto; transform: scaleX(-1); }
+.rum-trailer-team .rum-team { z-index: 3; }
+.rum-clue { top: calc(var(--u) * 9.5); left: calc(var(--u) * 6); right: calc(var(--u) * 6); }
+.rum-clue-row { display: flex; justify-content: center; align-items: center; gap: calc(var(--u) * 1.6); animation: rum-pop .5s ease-out both; }
+.rum-clue-box { box-sizing: border-box; max-width: calc(var(--u) * 80); padding: calc(var(--u) * .7) calc(var(--u) * 2) calc(var(--u) * .9); border-radius: calc(var(--u) * 1.2); background: #fffdf7; color: #17303a; }
+.rum-clue-step, .rum-clue-last { display: inline-block; margin: 0 0 calc(var(--u) * .4); font-size: calc(var(--u) * 1.8); font-weight: 800; color: #23784f; }
+.rum-clue-text { margin: 0; font-family: var(--display); line-height: 1.15; text-wrap: balance; overflow-wrap: anywhere; }
+.rum-clue-image { max-height: calc(var(--u) * 11.5); max-width: calc(var(--u) * 22); border: calc(var(--u) * .4) solid #fffdf7; border-radius: calc(var(--u) * .8); }
+.rum-clue-last { padding: .1em .7em; border-radius: 99px; background: #F2B233; color: #2a1400; }
+/* Bromsskylten hänger under ledtråden, så att texten går att läsa hela tiden. */
+.rum-brake { top: 100%; margin-top: calc(var(--u) * .5); z-index: 6; font-size: calc(var(--u) * 2.2); }
+/* Fel lag ramlar från taket och hamnar med huvudet i snön. Benen sprattlar. */
+.rum-falling > .rum-team.rum-moves { animation: rum-fall .8s cubic-bezier(.5, 0, .8, .6) both; }
+.rum-falling .rum-fig { animation: rum-flip .8s ease-in both; }
+@keyframes rum-fall { from { transform: translate(var(--dx), var(--dy)) scale(var(--ds)); } to { transform: none; } }
+@keyframes rum-flip { from { transform: none; } to { transform: rotate(180deg); } }
+.rum-journey .rum-fallen .rum-body { transform-origin: 50% 100%; animation: rum-kick .5s ease-in-out .8s infinite alternate; }
+@keyframes rum-kick { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+.rum-drift { position: absolute; z-index: 1; left: 50%; bottom: calc(var(--u) * -.4); width: calc(var(--u) * 11.5); height: calc(var(--u) * 4.2); margin-left: calc(var(--u) * -5.75); border-radius: 50% 50% 0 0; background: radial-gradient(ellipse at 50% 30%, #fff, #d4e3ee); }
+.rum-snow-sign { position: absolute; z-index: 2; left: 50%; bottom: calc(var(--u) * 1.5); transform: translateX(-50%); width: max-content; max-width: calc(var(--u) * 14); box-sizing: border-box; padding: .15em .5em; border-radius: .5em; background: #e7dcd6; color: #7d1620; line-height: 1.15; overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) { .rum *, .rum-moves { animation: none !important; } }

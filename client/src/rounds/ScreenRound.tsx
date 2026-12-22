@@ -1,15 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
 import type { PublicView } from '@julquiz/shared';
 import { colorHex, TeamDot, teamLabel } from '../shared-ui';
-import { clueStepPoints } from './TeamRound';
 import { LampLine, TimelineFacit } from './Timeline';
 import { guessLine } from '../timeline';
 import { answerRows, fitText, questionRows, resultRows } from '../resultRows';
-import { lastClueWarning, pointsLabel, taskText } from '../taskText';
+import { pointsLabel, taskText } from '../taskText';
 import { useFreshLockout, wrongFlashText } from '../buzzClock';
 import { YearLine } from '../components/YearLine';
 import { ChoiceBoard, questionOf, symbolFor } from './choices';
-import { JourneyMap } from './JourneyMap';
 import { RevealScene } from './ResultBoard';
 import { SackFacit, SackScreen } from './SackStage';
 import { SnippetScreen } from './Snippet';
@@ -103,28 +100,6 @@ export function ScreenPlaying({ view }: { view: PublicView }) {
   }
   if (t === 'thread' && (view.phase === 'playing' || view.phase === 'answering') && view.thread) return <ThreadSong view={view} eq={<Eq small />} answered={<Answered view={view} />} />;
   if (t === 'snippet' && view.phase === 'playing') return <SnippetScreen view={view} eq={<Eq small />} answered={<Answered view={view} ids={view.clueGuessedTeamIds} />} />;
-  if (t === 'journey' && view.phase === 'playing') {
-    const lines = view.clues ?? [];
-    const image = view.clueImages?.[lines.length - 1] ?? undefined;
-    return (
-      <div className="screen-center screen-clues screen-journey">
-        <div className="clue-head">
-          <p className="screen-kicker">Ledtråd {(view.clueStep ?? 0) + 1} av {view.clueCount}</p>
-          <p className="clue-points" key={view.clueStep}>★ {view.cluePointsNow} p</p>
-        </div>
-        {lastClueWarning(view) && <p className="clue-last" role="status">{lastClueWarning(view)}</p>}
-        <JourneyMap key={`${view.roundNo}-${view.itemNo}`} step={view.clueStep ?? 0} count={view.clueCount ?? lines.length} points={view.cluePoints ?? []} arrived={false} itemKey={`${view.roundNo}-${view.itemNo}`} />
-        <div className={`journey-body${image ? ' journey-body-image' : ''}`}>
-          {/* Plats för alla ledtrådar från början, så att scenen inte krymper ett snäpp för varje ny. */}
-          <ol className="clue-lines clue-lines-journey" style={{ ['--n' as string]: view.clueCount ?? lines.length }}>
-            {lines.map((c, i) => <li key={`${view.itemNo}-${i}`} className={i === lines.length - 1 ? 'clue-new' : 'clue-old'}>{c}</li>)}
-          </ol>
-          {image && <div className="monitor journey-still" key={`${view.itemNo}-${view.clueStep}`}><img className="film-still" src={image} alt={`Bild till ledtråd ${(view.clueStep ?? 0) + 1}`} /></div>}
-        </div>
-        <Brakes view={view} />
-      </div>
-    );
-  }
   return null;
 }
 
@@ -147,16 +122,6 @@ export function ScreenReveal({ view }: { view: PublicView }) {
   if (t === 'nearYear') return <RevealScene view={view}><YearLine view={view} /></RevealScene>;
   if (t === 'timeline') return <TimelineFacit view={view} />;
   if (t === 'thread' && view.thread) return <ThreadSongFacit view={view} />;
-  if (t === 'journey') {
-    // Bara sista ledtråden: alla fem på en gång hann ingen läsa, och de gjorde lagens svar små.
-    const clues = view.clues ?? [];
-    const last = clues[clues.length - 1];
-    return (
-      <RevealScene view={view} answer={r.title} song={last && <span className="rb-last-clue">{last}</span>}>
-        <JourneyMap key={`${view.roundNo}-${view.itemNo}`} step={view.clueStep ?? 0} count={view.clueCount ?? clues.length} points={view.cluePoints ?? []} arrived destination={r.title} itemKey={`${view.roundNo}-${view.itemNo}`} />
-      </RevealScene>
-    );
-  }
   if (t === 'film') {
     const still = view.image && <div className="monitor"><img className="film-still film-still-small" src={view.image} alt="Bild från filmen" /></div>;
     // Filmtiteln är oftast själva svaret. Frågar man om något annat står frågan och svaret under titeln.
@@ -205,46 +170,5 @@ export function Answered({ view, ids = view.answeredTeamIds }: { view: PublicVie
         <span key={t.id} className={`chip${ids.includes(t.id) ? ' chip-on' : ''}`} style={{ ['--team' as string]: colorHex(t.color) }}>{teamLabel(t)}</span>
       ))}
     </div>
-  );
-}
-
-/** Vart är vi på väg: vilka lag som har dragit i bromsen och på hur många poäng – men inte vad de gissade. */
-function Brakes({ view }: { view: PublicView }) {
-  const steps = view.clueGuessSteps ?? {};
-  const seen = useRef<Set<string> | null>(null);
-  const [banner, setBanner] = useState<{ id: string; n: number } | null>(null);
-  const key = `${view.roundNo}-${view.itemNo}`;
-  const lastKey = useRef(key);
-  useEffect(() => {
-    const ids = Object.keys(steps);
-    // Första visningen (eller nytt resmål): ingen skylt för lag som redan har bromsat.
-    if (!seen.current || lastKey.current !== key) { seen.current = new Set(ids); lastKey.current = key; return; }
-    const fresh = ids.filter(id => !seen.current!.has(id));
-    fresh.forEach(id => seen.current!.add(id));
-    if (!fresh.length) return;
-    setBanner(b => ({ id: fresh[fresh.length - 1], n: (b?.n ?? 0) + 1 }));
-  }, [steps, key]);
-  useEffect(() => {
-    if (!banner) return;
-    const t = setTimeout(() => setBanner(null), 3000);
-    return () => clearTimeout(t);
-  }, [banner]);
-  const who = banner && view.teams.find(t => t.id === banner.id);
-  return (
-    <>
-      {who && <p key={banner!.n} className="brake-banner" role="status" style={{ ['--team' as string]: colorHex(who.color) }}>
-        {who.name} drog i bromsen på {clueStepPoints(view, steps[who.id])} p!
-      </p>}
-      <div className="answered">
-        {view.teams.map(t => {
-          const step = steps[t.id];
-          return (
-            <span key={t.id} className={`chip${step !== undefined ? ' chip-on chip-brake' : ''}`} style={{ ['--team' as string]: colorHex(t.color) }}>
-              {teamLabel(t)}{step !== undefined && <> · {clueStepPoints(view, step)} p</>}
-            </span>
-          );
-        })}
-      </div>
-    </>
   );
 }
