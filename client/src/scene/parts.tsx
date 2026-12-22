@@ -38,6 +38,12 @@ function bubbleSize(text: string, width: number): number {
   return Math.max(1.05, Math.floor(Math.min(1.9, word, size) * 100) / 100);
 }
 
+/** En gissning får högst tre rader i bubblan. Mobilen tillåter 120 tecken. */
+export const shorten = (text: string, width: number) => {
+  const max = Math.floor((width / .63 - 3) * 1.7);
+  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
+};
+
 /** Pratbubblan ovanför ett lag. */
 export function Bubble({ tone, mark, text, sub, width = 17 }: { tone: Tone; mark?: Mark; text: string; sub?: string; width?: number }) {
   return (

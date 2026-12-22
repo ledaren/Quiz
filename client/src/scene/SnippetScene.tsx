@@ -6,7 +6,7 @@ import { clueStepPoints } from '../rounds/TeamRound';
 import { taskText } from '../taskText';
 import { Backdrop } from './Backdrop';
 import { useMoveFrom, type At } from './motion';
-import { Bubble, Roll, ScenePill, SceneTeam, u, verdictBubble, type SceneProps } from './parts';
+import { Bubble, Roll, ScenePill, SceneTeam, shorten, u, verdictBubble, type SceneProps } from './parts';
 import { stairs, type Stair } from './place';
 
 type Team = PublicView['teams'][number];
@@ -17,12 +17,6 @@ const CEILING = 37;
 
 /** "1 sekund", "2,5 sekunder". */
 const seconds = (ms: number) => (ms === 1000 ? '1 sekund' : `${(ms / 1000).toLocaleString('sv-SE')} sekunder`);
-
-/** En gissning får högst tre rader i bubblan. Mobilen tillåter 120 tecken. */
-const shorten = (text: string, width: number) => {
-  const max = Math.floor((width / .63 - 3) * 1.7);
-  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
-};
 
 /** Ett trappsteg med poäng och klippets längd. Blir det bredare glider det dit från sin förra bredd. */
 function Step({ id, stair, step, points, ms, state }: { id: string; stair: Stair; step: number; points: number; ms: number; state: 'now' | 'past' | 'next' }) {

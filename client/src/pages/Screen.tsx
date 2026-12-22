@@ -5,7 +5,6 @@ import { colorHex, Qr, reducedMotion, teamLabel, useJoinBase, useSecondsLeft } f
 import { useSongIntro } from '../rounds/choices';
 import { FinalIntro, FinalReveal } from '../components/Final';
 import { Answered, ScreenPlaying, ScreenReveal, WrongBuzzFlash } from '../rounds/ScreenRound';
-import { ThreadFinal } from '../rounds/Thread';
 import { ScreenEffect } from '../rounds/Powerups';
 import { GrinchHeist, GrinchStageContext, HEART_MS, HEIST_MS, grinchBeat, verdictDelay, type GrinchStage } from '../rounds/GrinchHeist';
 import { GrinchAway, GrinchEntrance, GrinchHeartScene, GrinchOmen, GrinchSteal, GrinchTraces, GrinchUnveil, facitWait, rollFor, useGrinchOmen } from '../rounds/Grinch';
@@ -319,12 +318,11 @@ export default function Screen() {
   }
   const hold = holding && view.phase === 'revealed' && (
     <div className="screen-center reveal-hold" role="status">
-      <p className="screen-kicker">{view.roundType === 'final' ? 'Nu avgörs finalen…' : view.thread?.step ? 'Den röda tråden är…' : 'Och svaret är…'}</p>
+      <p className="screen-kicker">{view.roundType === 'final' ? 'Nu avgörs finalen…' : 'Och svaret är…'}</p>
       <div className="drum" aria-hidden />
     </div>
   );
-  const special = hold || (view.thread?.step ? <ThreadFinal view={view} answered={<Answered view={view} />} />
-    : view.phase === 'revealed' && view.reveal ? ScreenReveal({ view })
+  const special = hold || (view.phase === 'revealed' && view.reveal ? ScreenReveal({ view })
     : ScreenPlaying({ view }));
   const task = taskText(view);
   // Rundor med en egen plats ritas i ett eget lager utanför Stage: figurerna får komma in från sidan och bilden krymps aldrig.
@@ -334,7 +332,7 @@ export default function Screen() {
   // Tomtens säck spelas i tomtens verkstad: säckarna står i snön längst ner.
   const sackStage = view.roundType === 'sack' && (presents || view.phase === 'answering' || view.phase === 'revealed');
   // Varje ny scen tonar in; en ny ledtråd i samma resmål är inte en ny scen.
-  const scene = `${view.thread?.step === 'guess' ? 'thread' : view.phase}-${view.roundNo}-${view.itemNo}-${view.thread?.step ?? ''}-${hold ? 'hold' : songIntro ? 'song' : ''}`;
+  const scene = `${view.phase}-${view.roundNo}-${view.itemNo}-${hold ? 'hold' : songIntro ? 'song' : ''}`;
 
   return (
     <main className={`screen${sackStage ? ' screen-sack' : ''}${place}`}>

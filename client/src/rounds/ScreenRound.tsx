@@ -2,17 +2,14 @@ import type { PublicView } from '@julquiz/shared';
 import { colorHex, TeamDot, teamLabel } from '../shared-ui';
 import { useFreshLockout, wrongFlashText } from '../buzzClock';
 import { SackFacit, SackScreen } from './SackStage';
-import { ThreadSong, ThreadSongFacit } from './Thread';
 
 const nameOf = (v: PublicView, id: string) => v.teams.find(t => t.id === id);
-const Eq = ({ small }: { small?: boolean }) => <div className={`equalizer${small ? ' equalizer-small' : ''}`} aria-hidden><span /><span /><span /><span /><span /></div>;
 
 /** TV-vyn medan en låt spelas, för grentyper utöver årtal. Returnerar null om standardvyn ska visas. */
 /** Nedräkningen visas inte här utan i studioskylten överst (StageHead i Screen.tsx). */
 export function ScreenPlaying({ view }: { view: PublicView }) {
   const t = view.roundType;
   if (t === 'sack' && view.phase === 'answering') return <SackScreen view={view} />;
-  if (t === 'thread' && (view.phase === 'playing' || view.phase === 'answering') && view.thread) return <ThreadSong view={view} eq={<Eq small />} answered={<Answered view={view} />} />;
   return null;
 }
 
@@ -28,7 +25,6 @@ export function WrongBuzzFlash({ view }: { view: PublicView }) {
 export function ScreenReveal({ view }: { view: PublicView }) {
   const t = view.roundType;
   if (t === 'sack') return <SackFacit view={view} />;
-  if (t === 'thread' && view.thread) return <ThreadSongFacit view={view} />;
   return null;
 }
 

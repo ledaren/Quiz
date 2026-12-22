@@ -1888,12 +1888,6 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 @media (prefers-reduced-motion: reduce) { .lamp-new { animation: none; } }
 
 /* Röda tråden: låtarna hänger på en tråd tvärs över TV:n. Måtten är i --u som resten av facit. */
-.thread-scene { width: 94vw; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 1.2); }
-.thread-title { font: calc(var(--u) * 4)/1.15 var(--display); color: var(--snow); margin: 0; }
-.thread-lead { font-size: calc(var(--u) * 2.4); font-weight: 600; margin: 0; color: #f0dcd8; }
-.thread-scene .rb-facit, .thread-scene .rb-song { margin: 0; }
-.thread-scene .equalizer { height: calc(var(--u) * 3.4) !important; margin: 0 !important; }
-.thread-scene .answered { margin: 0; }
 .thread-line { position: relative; height: calc(var(--u) * 17); max-width: 100%; }
 .thread-line svg { position: absolute; inset: 0; width: 100%; height: calc(var(--u) * 7.8); overflow: visible; filter: drop-shadow(0 0 calc(var(--u) * .6) #E8323Faa); }
 .thread-line path { fill: none; stroke: #E8323F; stroke-width: calc(var(--u) * .6); stroke-linecap: round; vector-effect: non-scaling-stroke; }
@@ -1909,16 +1903,7 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .thread-lit .thread-card { box-shadow: 0 0 calc(var(--u) * 2.4) #E8323Fcc; }
 .thread-lit svg { filter: drop-shadow(0 0 calc(var(--u) * 1.4) #ff5a66); }
 @keyframes thread-hang { 0% { transform: translate(-50%, -20%) rotate(0); opacity: 0; } 60% { transform: translateX(-50%) rotate(calc(var(--tilt) * -2)); opacity: 1; } 100% { transform: translateX(-50%) rotate(var(--tilt)); } }
-.thread-teams { list-style: none; margin: 0; padding: 0; display: flex; justify-content: center; gap: calc(var(--u) * 2); }
-.thread-team { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * .35); min-width: 0; animation: pop .4s ease-out both; }
-.thread-team.rb-right, .thread-team.rb-half { background: none; }
-.thread-team .dot { width: calc(var(--u) * 4.4); height: calc(var(--u) * 4.4); margin: 0; border-radius: calc(var(--u) * 1.2); display: grid; place-items: center; font-size: calc(var(--u) * 2.7); box-shadow: none; }
-.thread-team-name { font-size: calc(var(--u) * 1.5); font-weight: 700; color: #f0dcd8; }
-.thread-answer { font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
-.thread-team.rb-none .thread-answer { color: #c9b6b4; }
-.thread-team .rb-pill { min-width: calc(var(--u) * 6.4); box-sizing: border-box; padding: .15em .5em; font-size: calc(var(--u) * 2); }
-.thread-team .rb-loot { font-size: calc(var(--u) * 1.4); }
-@media (prefers-reduced-motion: reduce) { .thread-now:not(.thread-empty), .thread-team { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .thread-now:not(.thread-empty) { animation: none; } }
 
 /* Röda tråden i mobilen: rutan ligger kvar under svaret hela rundan. */
 .thread-box { border: 3px solid #E8323F; background: #2a0a10; border-radius: 14px; padding: 14px; margin-top: 1rem; display: grid; gap: .6rem; }
@@ -2147,4 +2132,16 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 @keyframes rum-follow { from { transform: translateX(var(--dx)); } to { transform: none; } }
 .rum-hop .rum-moves .rum-body { animation: rum-hop .8s ease-in-out both; }
 @keyframes rum-hop { 0%, 100% { transform: none; } 40% { transform: translateY(calc(var(--u) * -3)); } }
+/* Röda tråden: stickstugan med timmervägg och trasmatta. */
+.rum-logs { position: absolute; left: calc(50% - 56vw); width: 112vw; bottom: calc(var(--u) * 6); height: 110vh; background: repeating-linear-gradient(0deg, rgba(20, 6, 4, .62) 0 calc(var(--u) * .5), rgba(120, 66, 34, .34) calc(var(--u) * .9), rgba(150, 88, 48, .38) calc(var(--u) * 3), rgba(70, 34, 18, .4) calc(var(--u) * 6)); }
+.rum-rug { position: absolute; left: calc(var(--u) * 3); width: calc(var(--u) * 94); bottom: calc(var(--u) * .3); height: calc(var(--u) * 9.4); border-radius: 50%; background: repeating-radial-gradient(closest-side ellipse, #b3202f 0 9%, #f3dfc1 9% 12%, #7d1620 12% 21%, #f3dfc1 21% 23%, #c8453f 23% 30%); box-shadow: 0 calc(var(--u) * .3) calc(var(--u) * 1) rgba(0, 0, 0, .5); }
+.rum-yarn { position: absolute; z-index: 1; left: calc(var(--u) * 3); top: calc(var(--u) * 15.5); }
+.rum-thread-answer { top: calc(var(--u) * 8.4); }
+.rum-thread-answer .rum-title { font-size: calc(var(--u) * 3.8); }
+.rum-by { margin: 0; font-weight: 700; color: #f0dcd8; }
+.rum-knitter { position: absolute; z-index: 2; left: calc(var(--u) * 2); bottom: calc(var(--u) * 3); width: calc(var(--u) * 20); height: calc(var(--u) * 20); }
+/* Tråden hänger kvar under trumvirveln, så trumman står bredvid texten. */
+.rum-thread .rum-roll { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 2); }
+.rum-thread .rum-roll .drum { width: calc(var(--u) * 3); height: calc(var(--u) * 3); margin: 0; box-shadow: 0 0 0 calc(var(--u) * .4) var(--lingon); }
+
 @media (prefers-reduced-motion: reduce) { .rum *, .rum-moves { animation: none !important; } }

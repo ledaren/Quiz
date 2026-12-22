@@ -1,8 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { PublicView, TeamView, ThreadView } from '@julquiz/shared';
-import { colorHex, TeamDot } from '../shared-ui';
-import { fitText, resultRows, type ResultRow } from '../resultRows';
-import { LootLine, ResultPill } from './ResultBoard';
+import { fitText } from '../resultRows';
 import { fmtPts } from './Powerups';
 
 const u = (n: number) => `calc(var(--u) * ${Number(n.toFixed(2))})`;
@@ -55,53 +53,6 @@ export function ThreadLine({ thread, now, playing }: { thread: ThreadView; now?:
   );
 }
 
-/** Lagens svar i en kolumn per lag, under tråden. */
-function TeamAnswers({ view, rows, pill, extra }: { view: PublicView; rows: Pick<ResultRow, 'teamId' | 'answer' | 'verdict'>[]; pill: (row: never, i: number) => ReactNode; extra?: (row: never) => ReactNode }) {
-  const col = WIDTH / Math.max(rows.length, 3) - 2;
-  return (
-    <ol className="thread-teams">
-      {rows.map((row, i) => {
-        const team = view.teams.find(t => t.id === row.teamId);
-        if (!team) return null;
-        return (
-          <li key={row.teamId} className={`thread-team rb-${row.verdict}`} style={{ width: u(col), ['--team' as string]: colorHex(team.color), animationDelay: `${i * 120}ms` }}>
-            <TeamDot team={team} />
-            <span className="thread-team-name">{team.name}</span>
-            <span className="thread-answer" style={{ fontSize: u(fitText(row.answer, 2, col, 3, 0.56, 1.2)) }}>{row.answer}</span>
-            {pill(row as never, i)}
-            {extra?.(row as never)}
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
-/** TV:n medan låten spelar. */
-export function ThreadSong({ view, eq, answered }: { view: PublicView; eq: ReactNode; answered: ReactNode }) {
-  return (
-    <div className="screen-center thread-scene">
-      <h1 className="thread-title">Vilken låt är det?</h1>
-      {eq}
-      <ThreadLine thread={view.thread!} now={view.itemNo} playing />
-      {answered}
-    </div>
-  );
-}
-
-/** Låtens facit: kortet hängs på tråden och lagens svar visas under. */
-export function ThreadSongFacit({ view }: { view: PublicView }) {
-  const r = view.reveal!;
-  return (
-    <div className="screen-center thread-scene">
-      <h1 className="rb-facit" style={{ fontSize: u(fitText(r.title, 5.6, 90, 1, 0.8, 2.2)) }}>{r.title}</h1>
-      <p className="rb-song">{r.artist} ({r.year})</p>
-      <ThreadLine thread={view.thread!} now={view.itemNo} />
-      <TeamAnswers view={view} rows={resultRows(view)} pill={(row: ResultRow, i) => <ResultPill view={view} row={row} delay={300 + i * 120} />} extra={(row: ResultRow) => <LootLine view={view} row={row} />} />
-    </div>
-  );
-}
-
 /** Rader för trådens facit: lagets gissning och bonusen. */
 export function threadRows(view: Pick<PublicView, 'teams' | 'thread'>) {
   const r = view.thread!.reveal!;
@@ -110,30 +61,6 @@ export function threadRows(view: Pick<PublicView, 'teams' | 'thread'>) {
     const right = r.right.includes(t.id);
     return { teamId: t.id, answer: guess || 'Ingen gissning', verdict: !guess ? 'none' as const : right ? 'right' as const : 'wrong' as const, pill: right ? `✓ ${fmtPts(view.thread!.points)}` : guess ? '✗ 0' : '0' };
   });
-}
-
-/** Rundans sista steg på TV:n: sista chansen att gissa, och sedan den röda tråden. */
-export function ThreadFinal({ view, answered }: { view: PublicView; answered: ReactNode }) {
-  const thread = view.thread!;
-  if (thread.reveal) {
-    return (
-      <div className="screen-center thread-scene">
-        <p className="thread-lead">Den röda tråden är</p>
-        <h1 className="rb-facit" style={{ fontSize: u(fitText(thread.reveal.answer, 5.8, 90, 2, 0.8, 2.2)) }}>{thread.reveal.answer}</h1>
-        <ThreadLine thread={thread} />
-        <TeamAnswers view={view} rows={threadRows(view)} pill={(row: { pill: string; teamId: string }, i) => <em className="rb-pill" style={{ animationDelay: `${300 + i * 120}ms` }}>{row.pill}</em>} />
-      </div>
-    );
-  }
-  const open = view.phase === 'answering';
-  return (
-    <div className="screen-center thread-scene">
-      <h1 className="thread-title">Vad är den röda tråden?</h1>
-      <p className="thread-lead">{open ? 'Sista chansen att skriva eller ändra' : 'Svaren är inne – quizmastern rättar'}</p>
-      <ThreadLine thread={thread} />
-      {answered}
-    </div>
-  );
 }
 
 type Act = (action: Record<string, unknown>) => Promise<unknown>;
