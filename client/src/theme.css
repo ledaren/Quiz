@@ -92,7 +92,7 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .team-list li:first-child { border-top: 0; }
 /* min-width: 0 och anywhere: ett långt ord i lagnamnet bryts i stället för att trycka knapparna utanför skärmen. */
 .team-list .team-main { flex: 1; min-width: 0; display: grid; }
-.team-list .team-name { overflow-wrap: break-word; font-weight: 600; }
+.team-list .team-name { overflow-wrap: anywhere; font-weight: 600; }
 .team-list .team-answer { min-width: 0; text-align: left; font-size: .95rem; }
 .team-answer { font-family: var(--display); color: var(--muted); min-width: 3.5rem; text-align: right; }
 /* Inget svar än: ge platsen till lagnamnet i stället för en tom kolumn. */
