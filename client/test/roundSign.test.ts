@@ -18,6 +18,8 @@ it('sista chansen visas när jokern inte går att ta i någon senare runda, och 
   expect(last({ a: { joker: 1 }, b: { joker: 0 } })).toContain('Sista chansen för jokern! Tomtarna har den kvar.');
   expect(last({ a: { joker: 1 }, b: { joker: 1 } })).toContain('Sista chansen för jokern! 2 lag har den kvar.');
   expect(last({ a: { joker: 0 }, b: { joker: 0 } })).not.toContain('Sista chansen');
+  expect(last({ a: { joker: 1 } })).toContain('rum-joker-last');
+  expect(last({ a: { joker: 1 } }, 2)).not.toContain('rum-joker-last');
   expect(last({ a: { joker: 1 } }, 2)).not.toContain('Sista chansen');
 });
 

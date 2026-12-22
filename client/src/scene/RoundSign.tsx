@@ -13,6 +13,7 @@ export function RoundSign({ view }: { view: PublicView }) {
   const holders = view.teams.filter(t => jokersOf(t.id) > 0).map(t => t.name);
   const rule = RULE_TEXT[view.roundType ?? ''] ?? '';
   const title = view.roundTitle ?? '';
+  const lastChance = view.cardRoundsLeft === 1 && view.roundNo !== 1 && holders.length > 0;
   return (
     <SceneLayer view={view}>
       {/* Säckens presentation har säckens egen snö som golv. */}
@@ -24,7 +25,7 @@ export function RoundSign({ view }: { view: PublicView }) {
         <p className="rum-rule" style={{ fontSize: u(fitText(rule, 2.4, 45, 5)) }}>{rule}</p>
         {view.roundType === 'timeline' && view.startYear && <p className="rum-rule">Första lampan: <strong>{view.startYear}</strong>.</p>}
         {view.scoring && <ul>{view.scoring.split(' · ').map(p => <li key={p}>{p}</li>)}</ul>}
-        {jokers > 0 && <p className="rum-joker">{jokerHint(view, jokers, holders)}</p>}
+        {jokers > 0 && <p className={`rum-joker${lastChance ? ' rum-joker-last' : ''}`}>{jokerHint(view, jokers, holders)}</p>}
       </div>
     </SceneLayer>
   );

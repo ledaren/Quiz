@@ -6,7 +6,6 @@ import type { Action, GameState, PowerupKind } from '../src/types';
 import { hostView, publicView, teamView } from '../src/views';
 import { item, run } from './helpers';
 
-const IMG = `/media/${'a'.repeat(64)}.png`;
 const final = { type: 'final', category: 'Jul', items: [item('f1', 1990, { questions: [{ id: 'fq', text: 'Vad?', answer: 'Det' }] })] };
 const years = (n = 2, extra: Record<string, unknown> = {}) =>
   ({ type: 'nearYear', settings: { closestBonus: 0 }, items: Array.from({ length: n }, (_, i) => item(`y${i}`, 1990)), ...extra });
@@ -62,6 +61,40 @@ describe('dagboken', () => {
   it('placeringen vid varje paus sparas', () => {
     const s = run(multi([years(2), final]), { type: 'play' }, ...yearSong({ a: 1990 }), ...pause);
     expect(s.diary!.pauses).toEqual([{ a: 1, b: 2 }]);
+  });
+
+  it('trådens bonus räknas en gång: inte som en låt i sviten, och låten innan räknas inte igen', () => {
+    const song = (id: string, title: string, threadWord: string) => item(id, 1980, { title, threadWord });
+    const thread = { type: 'thread', thread: 'Väder', items: [song('t1', 'Purple Rain', 'Rain'), song('t2', 'Here Comes the Sun', 'Sun'), song('t3', 'Riders on the Storm', 'Storm')] };
+    let s = run(multi([thread, final]), { type: 'play', now: 0 });
+    for (const text of ['Purple Rain', 'Here Comes the Sun', 'Riders on the Storm'])
+      s = run(s, { type: 'submitTexts', teamId: 'a', texts: { titel: text }, now: 1 }, { type: 'reveal' }, { type: 'next', now: 100 });
+    const songs = s.teams[0].score;
+    s = run(s, { type: 'guessThread', teamId: 'a', text: 'Väder', now: 101 }, { type: 'closeAnswers', now: 200 }, { type: 'reveal' });
+    expect(s.teams[0].score).toBeGreaterThan(songs);
+    s = applyAction(s, { type: 'next', now: 300 });
+    expect(s.phase).toBe('roundIntro');
+    expect(s.diary!.rounds[0]!.points).toEqual({ a: s.teams[0].score, b: 0 });
+    expect(s.diary!.tally.a.streak).toBe(3);
+  });
+
+  it('säcken bryter sviten och är aldrig en fullträff, men poängen räknas i rundan', () => {
+    const sack = { type: 'sack', items: ['s1', 's2'].map(id => ({ id, questions: [{ id: 'q', text: 'Vad?', answer: 'Rätt', wrongs: ['Fel 1', 'Fel 2', 'Fel 3'] }] })) };
+    let s = run(multi([years(2), sack, final]), { type: 'play' }, ...yearSong({ a: 1990 }), { type: 'next' }, ...yearSong({ a: 1990 }), { type: 'next' });
+    const best = s.diary!.tally.a.best;
+    const before = s.teams[0].score;
+    s = run(s, { type: 'play', now: 0 });
+    for (let i = 0; i < 2; i++) {
+      s = run(s, { type: 'submitTexts', teamId: 'a', texts: { q: 'Rätt' }, now: 1 });
+      if (s.phase === 'answering') s = applyAction(s, { type: 'closeAnswers', now: 2 });
+      if (s.phase !== 'revealed') s = applyAction(s, { type: 'reveal' });
+      if (!i) s = applyAction(s, { type: 'sackChoice', teamId: 'a', stay: false });
+      s = applyAction(s, { type: 'next', now: 3 });
+    }
+    expect(s.phase).toBe('roundIntro');
+    expect(s.teams[0].score).toBeGreaterThan(before);
+    expect(s.diary!.rounds[1]!.points.a).toBe(s.teams[0].score - before);
+    expect(s.diary!.tally.a).toMatchObject({ streak: 2, run: 0, best });
   });
 
   it('finalens poäng räknas inte', () => {

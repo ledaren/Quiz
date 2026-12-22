@@ -19,6 +19,9 @@ import { itemLabel } from '../taskText';
 import { festive } from '../festive';
 import { fitZoom } from '../fitZoom';
 import { TeamPresentation } from '../components/TeamPresentation';
+import { PrizeCeremony } from '../components/PrizeCeremony';
+import type { GalaSound } from '../gala';
+import { givingPrizes } from '../prizes';
 import { SCENES } from '../scene';
 import { Roll, SceneLayer } from '../scene/parts';
 import { RoundSign } from '../scene/RoundSign';
@@ -254,14 +257,15 @@ export default function Screen() {
       </main>
     );
   }
+  const galaSound: GalaSound = {
+    play: (c, loop) => { if (started) sfx.play(c, view.sfx, { loop }); },
+    stop: c => sfx.stop(c),
+  };
   // Lagpresentationen ritas utanför Stage: figurer som kommer in från sidan får inte räknas in i scenens bredd.
   if (view.phase === 'lobby' && view.present) {
     return (
       <main className="screen screen-gala">
-        <TeamPresentation view={view} present={view.present} sound={{
-          play: (c, loop) => { if (started) sfx.play(c, view.sfx, { loop }); },
-          stop: c => sfx.stop(c),
-        }} />
+        <TeamPresentation view={view} present={view.present} sound={galaSound} />
         <Festive view={view} />
         {garland}
         {video}
@@ -302,6 +306,19 @@ export default function Screen() {
         <GrinchAway view={view} />
         <GrinchEntrance view={view} onArrive={() => { if (started && prevView.current) sfx.play('grinch', prevView.current.sfx); }}
           onDismiss={() => { sfx.stop('grinchLurk'); sfx.stop('grinch'); }} />
+        {gate}
+      </main>
+    );
+  }
+  // Kvällens priser delas ut precis före finalen, på samma scen som lagpresentationen.
+  const prizes = givingPrizes(view);
+  if (prizes) {
+    return (
+      <main className="screen screen-gala">
+        <PrizeCeremony view={view} prizes={prizes} sound={galaSound} />
+        <Festive view={view} />
+        {garland}
+        {video}
         {gate}
       </main>
     );

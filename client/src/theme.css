@@ -1451,6 +1451,21 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .gala-podium { width: 100%; height: calc(14 * var(--u)); display: grid; place-items: center; padding: calc(.8 * var(--u)); border-top: calc(.8 * var(--u)) solid var(--team); border-radius: calc(1 * var(--u)) calc(1 * var(--u)) 0 0; background: linear-gradient(rgba(18, 6, 10, .5), #12060a), var(--team); font-family: var(--display); line-height: 1.12; text-wrap: balance; overflow-wrap: anywhere; box-sizing: border-box; }
 @keyframes gala-rise { from { transform: translateY(60vh); } to { transform: none; } }
 
+/* Kvällens priser: samma scen. Priset ropas ut i mörkret, motiveringen kommer med jublet. */
+.gala-soon .gala-title { font-size: calc(6 * var(--u)); }
+.gala-award { position: relative; font-family: var(--display); line-height: 1.1; color: #ffe08a; text-shadow: 0 .06em 0 rgba(0,0,0,.55), 0 0 .3em rgba(0,0,0,.6); }
+.gala-dark .gala-award { animation: gala-slam .6s cubic-bezier(.2, .9, .3, 1.2) both; }
+.gala-goes { position: relative; font: calc(2.2 * var(--u))/1.3 var(--display); text-shadow: 0 .06em .2em rgba(0,0,0,.6); }
+.gala-why { position: relative; margin-top: calc(.6 * var(--u)); font-family: var(--display); line-height: 1.2; max-width: 88vw; text-wrap: balance; text-shadow: 0 .06em 0 rgba(0,0,0,.5), 0 0 .3em rgba(0,0,0,.55); opacity: 0; }
+.gala-cheer .gala-why { animation: gala-slam .45s cubic-bezier(.2, .9, .3, 1.2) forwards; }
+.gala-medal { position: absolute; right: -22%; bottom: 0; width: 38%; height: auto; }
+.gala-lit .gala-medal { animation: gala-slam .5s cubic-bezier(.2, .9, .3, 1.2) 1.1s both; }
+.gala-winners .gala-title { font-size: calc(6 * var(--u)); }
+.gala-winners .gala-medal { right: -2%; width: 32%; }
+.gala-winners .gala-podium { height: calc(17 * var(--u)); align-content: center; row-gap: calc(.8 * var(--u)); }
+.gala-winners .gala-podium span { font: 800 1em/1.15 var(--body); }
+.gala-winners .gala-podium strong { font-weight: 400; color: #ffe08a; }
+
 /* Figurerna. Entrén hör till gala-lit, segergesten till gala-cheer. Måtten är i figurens egen ruta (400 × 400). */
 .mf-lid { transform: scaleY(0); }
 .gala-lit .mf-lid, .gala-lineup .mf-lid { animation: mf-blink 2.6s linear 1.2s infinite; }
@@ -1630,7 +1645,7 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 /* Utan rörelse visas steget färdigt: det som annars tonar in ska synas, och blixten får inte bli stående. */
 @media (prefers-reduced-motion: reduce) {
   .gala, .gala * { animation: none !important; }
-  .gala-host.gala-cheer .gala-kicker, .gala-host.gala-cheer .gala-name, .gala-cheer .gala-motto { opacity: 1; }
+  .gala-host.gala-cheer .gala-kicker, .gala-host.gala-cheer .gala-name, .gala-cheer .gala-motto, .gala-cheer .gala-why { opacity: 1; }
   .gala-flash { display: none; }
 }
 
@@ -1750,6 +1765,7 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .rum-rules ul { list-style: none; display: flex; flex-wrap: wrap; gap: calc(var(--u) * .8); margin: 0; padding: 0; }
 .rum-rules li { padding: .3em .9em; border-radius: 99px; background: #23784f; color: #fff; font-size: calc(var(--u) * 2); font-weight: 800; }
 .rum-joker { margin: .8em 0 0; font-size: calc(var(--u) * 1.55); font-weight: 800; color: #7d1620; }
+.rum-joker-last { font-size: calc(var(--u) * 2); }
 /* Introtävlingen: podierna med knappen, mikrofonen och snöbollen */
 .rum-buzzed .rum-team { z-index: 3; }
 .rum-pod { position: absolute; left: 50%; transform: translateX(-50%); box-sizing: border-box; border-top: calc(var(--u) * .7) solid #fff0c9; border-radius: calc(var(--u) * 1.2) calc(var(--u) * 1.2) calc(var(--u) * .5) calc(var(--u) * .5); background: linear-gradient(rgba(255, 255, 255, .2), rgba(0, 0, 0, .3)), var(--team); }

@@ -16,10 +16,10 @@ import { CardFace } from '../components/CardFace';
 import { roomCodeError, roomCodeInput } from '../roomCode';
 import { taskText } from '../taskText';
 import { alreadyDecided, sfxCues } from '../sfx';
-import { isOurTurn, usePresentationStep } from '../gala';
+import { HOLD_MARGIN_MS, isOurTurn, useBuzzOn, usePresentationStep } from '../gala';
+import { PrizePhone } from '../components/PrizePhone';
+import { givingPrizes } from '../prizes';
 import { useWakeLock } from '../wakeLock';
-
-const HOLD_MARGIN_MS = 200;
 
 interface Saved { token: string; name: string; color: string; mascot?: string; motto?: string }
 const key = (code: string) => `julquiz:${code}`;
@@ -197,8 +197,10 @@ export default function Join() {
       <PowerupStatus view={view} />
       {showCards && <PowerupHand view={view} act={act} />}
       {view.phase === 'lobby' && <Lobby view={view} />}
-      {view.phase === 'roundIntro' && <RoundIntro view={view} />}
-      <WagerForm view={view} act={act} />
+      {givingPrizes(view) ? <PrizePhone view={view} prizes={givingPrizes(view)!} /> : <>
+        {view.phase === 'roundIntro' && <RoundIntro view={view} />}
+        <WagerForm view={view} act={act} />
+      </>}
       {view.phase === 'revealed' && view.roundType === 'final' ? <TeamFinalReveal view={view} />
         : view.phase === 'revealed' && view.reveal && (holding ? <Wait title="Och svaret är…" text="Titta på TV:n!" /> : <TeamReveal view={grinchAway ? { ...view, reveal: { ...view.reveal, grinch: undefined } } : view} act={act} waiting={grinchAway} />)}
       {!threadStep && (active ?? ((view.phase === 'playing' || view.phase === 'buzzed' || view.phase === 'answering') && (
@@ -222,11 +224,7 @@ export default function Join() {
 function useOurTurn(view: TeamView): boolean {
   const step = usePresentationStep(view.present, view.teams.map(t => t.id), HOLD_MARGIN_MS);
   const turn = isOurTurn(step, view.teams, view.me.id);
-  const before = useRef(turn);
-  useEffect(() => {
-    if (turn && !before.current) { try { navigator.vibrate?.([80, 60, 200]); } catch { /* inte alla webbläsare */ } }
-    before.current = turn;
-  }, [turn]);
+  useBuzzOn(turn);
   return turn;
 }
 

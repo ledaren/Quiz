@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { cluePointsAt, itemNet, presentNeighbours, type HostActionIn, type HostView, type SoundCheck, type SpotifyDevice } from '@julquiz/shared';
+import { cluePointsAt, itemNet, presentNeighbours, prizeNeighbours, type HostActionIn, type HostView, type SoundCheck, type SpotifyDevice } from '@julquiz/shared';
 import { call, socket, useConnected, useOnConnect, useView } from '../socket';
 import { getClientId, startSpotifyLogin, takePendingTokens } from '../spotifyAuth';
 import { Qr, TeamDot, useBefore, useJoinBase, useSecondsLeft } from '../shared-ui';
@@ -16,6 +16,8 @@ import { netLine } from '../netPoints';
 import { listNames, sackWaitingFor } from '../rounds/Sack';
 import { MusicBar } from '../components/MusicBar';
 import { PresentButtons, PresentPanel } from '../components/PresentPanel';
+import { PrizeButtons, PrizePanel } from '../components/PrizePanel';
+import { givingPrizes } from '../prizes';
 
 /** Vart är vi på väg: quizmastern är på resmålets sista ledtråd. */
 const onLastClue = (v: HostView) => (v.clueStep ?? 0) >= (v.clueCount ?? 1) - 1;
@@ -44,6 +46,14 @@ function lobbyStep(v: HostView): Step {
   return { label: name ? `Nästa: ${name}` : 'Visa alla lag', action: { type: 'present', show: next } };
 }
 
+/** Före finalen: kvällens priser delas ut ett i taget. Efter dem är det finalens vanliga rundintro. */
+function prizeStep(v: HostView, show: string): Step {
+  const next = prizeNeighbours(show, v.teams.map(t => t.id)).next!;
+  const name = v.teams.find(t => t.id === next)?.name;
+  const label = name ? `Nästa: ${name}` : next === 'title' ? 'Dela ut kvällens priser' : next === 'lineup' ? 'Visa alla priser' : 'Till finalen';
+  return { label, action: { type: 'prizes', show: next } };
+}
+
 /** Så länge är Visa facit spärrad när den ersätter Nästa klipp eller Nästa ledtråd, presentationens knappar efter varje steg och svaret på ljudkollsfrågan. */
 const FACIT_GUARD_MS = 1500;
 
@@ -64,6 +74,8 @@ export function primaryStep(v: HostView, nextQuestionIn?: number, songIntro = fa
     if (v.phase === 'answering') return { label: 'Stäng gissningarna', action: { type: 'closeAnswers' } };
     return unjudged(v) ? { label: 'Döm alla gissningar först', action: { type: 'reveal' }, disabled: true } : { label: 'Visa röda tråden', action: { type: 'reveal' } };
   }
+  const prizes = v.phase === 'roundIntro' && givingPrizes(v);
+  if (prizes) return prizeStep(v, prizes.show);
   switch (v.phase) {
     case 'lobby': return lobbyStep(v);
     case 'roundIntro': return { label: v.roundType === 'film' ? 'Visa första bilden' : v.roundType === 'journey' ? 'Visa första ledtråden' : v.roundType === 'final' ? 'Visa frågan (låser insatserna)' : v.roundType === 'sack' ? 'Visa första frågan' : v.roundType === 'snippet' ? 'Spela första klippet' : 'Spela första låten', action: { type: 'play' } };
@@ -181,7 +193,7 @@ export default function Host() {
     setChecking(true); setNotice('');
     try { setCheck(await call<SoundCheck>('host:soundcheck', { code }, 15000)); } catch (e) { setNotice((e as Error).message); } finally { setChecking(false); }
   };
-  useEffect(() => { setConfirmEarly(false); }, [view?.phase, view?.itemNo, view?.questionNo, view?.roundNo, view?.present?.show]);
+  useEffect(() => { setConfirmEarly(false); }, [view?.phase, view?.itemNo, view?.questionNo, view?.roundNo, view?.present?.show, view?.prizes?.show]);
   useEffect(() => {
     if (!confirmEarly) return;
     const t = setTimeout(() => setConfirmEarly(false), 4000);
@@ -198,8 +210,8 @@ export default function Host() {
   }, [facitKey]);
   const facitGuard = facitKey !== '' && readyKey !== facitKey;
 
-  // Samma spärr efter varje steg i presentationen, även bakåt, så att ett dubbeltryck aldrig hoppar över ett lag.
-  const presentKey = view?.present?.show ?? '';
+  // Samma spärr efter varje steg i presentationen och prisutdelningen, även bakåt, så att ett dubbeltryck aldrig hoppar över ett lag.
+  const presentKey = view?.present?.show ?? (view?.prizes ? `pris-${view.prizes.show}` : '');
   const [readyShow, setReadyShow] = useState('');
   useEffect(() => {
     if (!presentKey) return;
@@ -284,6 +296,7 @@ export default function Host() {
   const step = primaryStep(view, nextQuestionIn, songIntro);
   const item = view.item;
   const sorted = [...view.teams].sort((a, b) => b.score - a.score);
+  const awarding = givingPrizes(view);
   const canPause = !view.intermission && view.thread?.step !== 'guess' && (view.phase === 'roundIntro' || view.phase === 'playing' || view.phase === 'revealed');
 
   // Runda 1 startas av stora knappen, Hoppa över och väntrummets länk. Utan godkänd ljudkoll frågar stora knappen först.
@@ -339,6 +352,7 @@ export default function Host() {
       ))}
 
       {view.present && <PresentPanel teams={view.teams} show={view.present.show} />}
+      {awarding && <PrizePanel teams={view.teams} show={awarding.show} prizes={awarding.given} />}
 
       {view.phase === 'lobby' && !view.present && (
         <section className="panel lobby-qr">
@@ -358,7 +372,7 @@ export default function Host() {
         </section>
       )}
 
-      {item && view.phase !== 'lobby' && view.phase !== 'finished' && (
+      {item && !awarding && view.phase !== 'lobby' && view.phase !== 'finished' && (
         <section className="panel facit">
           <p className="muted">{view.roundTitle}</p>
           {view.thread?.step ? <>
@@ -438,7 +452,7 @@ export default function Host() {
               <TeamDot team={t} />
               <span className="team-main">
                 <span className="team-name">{t.name}{view.nextJokers.includes(t.id) ? ' 🃏 nästa' : view.jokers.includes(t.id) && !view.final ? ' 🃏' : ''}{grinchMark(view, t.id)}</span>
-                <span className="team-answer">{teamAnswerText(view, t.id)}{view.final && view.phase !== 'revealed' && view.phase !== 'finished' ? (view.wagers[t.id] === undefined ? ' har inte satsat' : ` satsar ${view.wagers[t.id]}`) : ''}</span>
+                <span className="team-answer">{teamAnswerText(view, t.id)}{view.final && !awarding && view.phase !== 'revealed' && view.phase !== 'finished' ? (view.wagers[t.id] === undefined ? ' har inte satsat' : ` satsar ${view.wagers[t.id]}`) : ''}</span>
               </span>
               {view.phase === 'revealed' && netLine(itemNet(view.reveal?.grinch, t.id, view.awards[t.id] ?? 0)) ? <span className="award">{netLine(itemNet(view.reveal?.grinch, t.id, view.awards[t.id] ?? 0))}</span> : null}
               <span className="team-score">{fmtPts(t.score, false)}</span>
@@ -484,7 +498,7 @@ export default function Host() {
       ) : (
         <div className="sticky-action">
           {/* Rundintrot: reglerna att säga högt – den som inte läser TV:n förstår ändå. */}
-          {view.say && <div className="host-script"><p className="host-script-say"><span>Säg:</span> ”{view.say}”</p></div>}
+          {view.say && !awarding && <div className="host-script"><p className="host-script-say"><span>Säg:</span> ”{view.say}”</p></div>}
           {(view.canUndo || canPause) && (
             <div className="sticky-row">
               {view.canUndo && <button className="btn btn-quiet" onClick={() => act({ type: 'undo' })}>Ångra</button>}
@@ -492,6 +506,7 @@ export default function Host() {
             </div>
           )}
           {view.present && <PresentButtons teams={view.teams} show={view.present.show} locked={presentGuard} onShow={show => act({ type: 'present', show })} onSkip={startRoundOne} />}
+          {view.prizes && <PrizeButtons teams={view.teams} show={view.prizes.show} locked={presentGuard} onShow={show => act({ type: 'prizes', show })} />}
           {music}
           {step && (() => {
             // Har Hoppa över ställt frågan om ljudkollen, så startar nästa tryck här runda 1.

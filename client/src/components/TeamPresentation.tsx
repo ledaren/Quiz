@@ -1,48 +1,30 @@
-import { useEffect, useRef } from 'react';
-import { PRESENT_LAND_MS, presentDropAt, type Presentation, type PresentationStep, type PublicView, type Team } from '@julquiz/shared';
-import { galaSounds, settledStep, usePresentationStep } from '../gala';
+import { presentDropAt, type Presentation, type PresentationStep, type PublicView, type Team } from '@julquiz/shared';
+import { settledStep, useGalaSound, usePresentationStep, type GalaSound } from '../gala';
 import { MascotFigure } from '../mascots/MascotFigure';
 import { QuizmasterFigure } from '../mascots/Quizmaster';
 import { fitText } from '../resultRows';
 import { colorHex, reducedMotion } from '../shared-ui';
-import { clockOffset } from '../socket';
-import type { Cue } from '../sfx';
 import { Confetti } from './Standings';
 
 /** Quizmasterns namn på TV:n. Figuren är ritad efter Johan. */
 const QUIZMASTER = 'Johan';
 /** Display-typsnittet är brett: ungefär 0,8 em per tecken. */
-const DISPLAY = 0.8;
-const u = (n: number) => `calc(${n} * var(--u))`;
-const teamColor = (t: Team) => ({ ['--team' as string]: colorHex(t.color) });
-
-interface Sound { play(c: Cue, loop?: boolean): void; stop(c: Cue): void }
+export const DISPLAY = 0.8;
+export const u = (n: number) => `calc(${n} * var(--u))`;
+export const teamColor = (t: Team) => ({ ['--team' as string]: colorHex(t.color) });
 
 /**
  * TV:ns lagpresentation i lobbyn. Först söker strålkastarna i mörkret till introlåten, och på droppet rullar
  * quizmastern in på skateboard. Varje lag står först som siluett i mörkret, sedan smäller ljuset på i lagfärgen, figuren gör sin entré och stridsropet fyller scenen. Till sist står alla lag på varsitt podium.
  * Quizmastern väljer stegen, och varje steg står kvar tills han går vidare. Tiden räknas från serverns present.at, så att en omladdad TV hamnar rätt.
  */
-export function TeamPresentation({ view, present, sound }: { view: PublicView; present: Presentation; sound: Sound }) {
+export function TeamPresentation({ view, present, sound }: { view: PublicView; present: Presentation; sound: GalaSound }) {
   const teams = view.teams;
   const ids = teams.map(t => t.id);
   const live = usePresentationStep(present, ids)!;
   const step: PresentationStep = reducedMotion() && live.stage !== 'search' ? settledStep(present, ids) : live;
 
-  const out = useRef(sound);
-  out.current = sound;
-  const prev = useRef<PresentationStep>(undefined);
-  useEffect(() => {
-    const began = step.stage === 'skate' || step.stage === 'host' ? presentDropAt(present) : present.at;
-    const late = Date.now() + clockOffset - began > PRESENT_LAND_MS / 2;
-    const s = galaSounds(prev.current, step, late);
-    prev.current = step;
-    if (s.stop) out.current.stop(s.stop);
-    if (s.play) out.current.play(s.play, s.loop);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step.stage, step.team]);
-  // Quizmastern går vidare mitt i: virveln får inte rulla in i runda 1.
-  useEffect(() => () => out.current.stop('drumrollLoop'), []);
+  useGalaSound(step, step.stage === 'skate' || step.stage === 'host' ? presentDropAt(present) : present.at, sound);
 
   if (step.stage === 'search') return <div className="gala gala-search"><Spotlights /></div>;
   if (step.stage === 'skate' || step.stage === 'host') return <Host landed={step.stage === 'host'} />;
@@ -59,7 +41,7 @@ export function TeamPresentation({ view, present, sound }: { view: PublicView; p
   return team ? <Entrance key={team.id} team={team} stage={step.stage} no={step.team + 1} of={teams.length} /> : <Lineup teams={teams} />;
 }
 
-const Spotlights = () => <div className="gala-spots" aria-hidden><i /><i /></div>;
+export const Spotlights = () => <div className="gala-spots" aria-hidden><i /><i /></div>;
 
 /** Quizmasterns entré. Figuren byggs inte om när den landar: åkturen går över i segergesten. */
 function Host({ landed }: { landed: boolean }) {
