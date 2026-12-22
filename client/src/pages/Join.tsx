@@ -15,7 +15,7 @@ import { fmtPts, POWERUP_INTRO, PowerupBar, PowerupStatus, WagerForm } from '../
 import { roomCodeError, roomCodeInput } from '../roomCode';
 import { taskText } from '../taskText';
 import { alreadyDecided, sfxCues } from '../sfx';
-import { usePresentationStep } from '../gala';
+import { isOurTurn, usePresentationStep } from '../gala';
 import { useWakeLock } from '../wakeLock';
 
 const HOLD_MARGIN_MS = 200;
@@ -215,10 +215,10 @@ export default function Join() {
   );
 }
 
-/** Lagpresentationen: sant från att TV:n har visat laget tills nästa lag börjar. Mobilen surrar till när det blir deras tur. */
+/** Lagpresentationen: sant från att TV:n har visat laget tills quizmastern går vidare. Mobilen surrar till när det blir deras tur. */
 function useOurTurn(view: TeamView): boolean {
-  const step = usePresentationStep(view.presentAt, view.teams.length, HOLD_MARGIN_MS);
-  const turn = !!step && (step.stage === 'hit' || step.stage === 'motto') && view.teams[step.team]?.id === view.me.id;
+  const step = usePresentationStep(view.present, view.teams.map(t => t.id), HOLD_MARGIN_MS);
+  const turn = isOurTurn(step, view.teams, view.me.id);
   const before = useRef(turn);
   useEffect(() => {
     if (turn && !before.current) { try { navigator.vibrate?.([80, 60, 200]); } catch { /* inte alla webbläsare */ } }

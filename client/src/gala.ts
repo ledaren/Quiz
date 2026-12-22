@@ -21,6 +21,10 @@ export function usePresentationStep(present: Presentation | undefined, teamIds: 
   return now();
 }
 
+/** Lagets mobil: det egna laget är framme på TV:n, från och med smällen. */
+export const isOurTurn = (step: PresentationStep | undefined, teams: readonly { id: string }[], me: string) =>
+  !!step && (step.stage === 'hit' || step.stage === 'motto') && teams[step.team]?.id === me;
+
 /** Steget färdigt, utan väntan: för minskad rörelse. */
 export const settledStep = (present: Presentation, teamIds: readonly string[]) => presentationStep(present, Infinity, teamIds);
 

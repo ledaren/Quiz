@@ -526,6 +526,20 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .music-link input { flex: 1; min-width: 0; }
 .sticky-action .music-link .btn { margin: 0; }
 .btn-mini-on { background: var(--saffron); color: var(--spruce); font-weight: 800; }
+/* Ett lagnamn på 24 tecken i stora knappen får bryta raden, också mitt i ett ord. */
+.sticky-action .btn-big { line-height: 1.2; overflow-wrap: anywhere; }
+/* Presentationen i quizmasterns mobil. */
+.present-name { margin: 0; font: 1.75rem/1.15 var(--display); overflow-wrap: anywhere; }
+.present-team { display: flex; align-items: center; gap: .9rem; margin-top: .25rem; }
+.present-figure { flex: none; width: 4rem; height: 4rem; display: grid; place-items: center; border-radius: 14px; background: color-mix(in srgb, var(--team) 45%, var(--spruce)); font-size: 2.25rem; }
+.present-figure .mf { width: 100%; height: 100%; }
+.present-text { min-width: 0; }
+.present-motto { margin: 0; overflow-wrap: anywhere; }
+.present-order { margin: 0; padding-left: 1.6rem; color: var(--muted); overflow-wrap: anywhere; }
+.present-order li { padding: .15rem 0; }
+.present-order li[aria-current] { color: var(--snow); font-weight: 800; }
+.present-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; margin: 0 0 1rem; }
+.present-buttons .btn { min-height: 2.75rem; }
 .sticky-row { display: flex; gap: .5rem; justify-content: center; align-items: center; max-width: 38rem; margin: 0 auto .5rem; }
 .sticky-action .sticky-row .btn { margin: 0; display: inline-block; }
 .sticky-row p { margin: 0; }
