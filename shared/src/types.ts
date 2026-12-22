@@ -282,8 +282,8 @@ export interface GameState {
   roundClock?: { startedAt: number; pausedAt?: number };
   /** Uppmätt speltid per avslutad runda i sekunder, utan pauser (index = runda). */
   roundSeconds?: (number | null | undefined)[];
-  /** Lagpresentationen på TV:n startade (serverns klocka); bara i lobbyn. */
-  presentAt?: number;
+  /** Lagpresentationens steg på TV:n; bara i lobbyn. */
+  present?: Presentation;
   /** placeringar vid förra pausen (för pilarna) */
   lastPausePlaces?: Record<string, number>;
   /** poängen vid förra pausen (Grinchens stöldval visar dem: de är redan kända för alla) */
@@ -308,9 +308,19 @@ export interface GameState {
   undoCount?: number;
 }
 
+/** Steget som visas i lagpresentationen. */
+export interface Presentation {
+  /** 'host', 'lineup' eller ett lags id */
+  show: string;
+  /** när steget valdes (serverns klocka) */
+  at: number;
+  /** första laget efter entrén: titeln visas först */
+  opening?: boolean;
+}
+
 export type Action =
   | { type: 'join'; teamId: string; name: string; color: string; mascot?: string; motto?: string }
-  | { type: 'presentTeams'; now: number }
+  | { type: 'present'; show: string; now: number }
   | { type: 'setConnected'; teamId: string; connected: boolean }
   | { type: 'startRound'; now?: number }
   | { type: 'play'; now?: number }

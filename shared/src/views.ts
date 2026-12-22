@@ -1,4 +1,4 @@
-import type { ClueGuess, Ending, FinalStep, GameState, Item, NearStep, Phase, Powerups, Round, RoundType, Team, ThreadGuess, Verdict } from './types';
+import type { ClueGuess, Ending, FinalStep, GameState, Item, NearStep, Phase, Powerups, Presentation, Round, RoundType, Team, ThreadGuess, Verdict } from './types';
 import { cluePointsAt, currentItem } from './game';
 import { places } from './places';
 import { roundSay, scoringText } from './rules';
@@ -129,8 +129,8 @@ export interface PublicView {
   itemNo: number;
   itemCount: number;
   teams: Team[];
-  /** Lagpresentationen (lobbyn): när den startade, på serverns klocka. */
-  presentAt?: number;
+  /** Lagpresentationen (lobbyn): steget quizmastern har valt. */
+  present?: Presentation;
   answeredTeamIds: string[];
   /** fritext: lag som tryckt "Vi är klara" */
   readyTeamIds?: string[];
@@ -452,7 +452,7 @@ function buildView(s: GameState): PublicView {
     teams: s.teams.map(t => ({ ...t, score: scoresVisible(s) ? shownScore(s, t.id) : 0 })),
     answeredTeamIds: answered(s),
     readyTeamIds: [...(s.ready ?? [])],
-    ...(s.phase === 'lobby' && s.presentAt !== undefined ? { presentAt: s.presentAt } : {}),
+    ...(s.phase === 'lobby' && s.present ? { present: s.present } : {}),
     answersClosesAt: s.answersClosesAt,
     buzzTeamId: s.buzz.teamId,
     buzzArtist: s.buzz.artist || undefined,

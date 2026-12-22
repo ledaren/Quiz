@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createGame, applyAction, GameError } from '../src/game';
 import { publicView } from '../src/views';
-import { presentationMs, presentationStep, PRESENT_HIT_MS, PRESENT_HOST_MS, PRESENT_INTRO_MS, PRESENT_LAND_MS, PRESENT_MOTTO_MS, PRESENT_TEAM_MS, mascotEmoji, isMascot } from '../src/mascots';
+import { presentationStep, presentNeighbours, PRESENT_HIT_MS, PRESENT_INTRO_MS, PRESENT_LAND_MS, PRESENT_MOTTO_MS, mascotEmoji, isMascot } from '../src/mascots';
 import type { Action, GameState, Quiz } from '../src/types';
 
 const settings = { answerSeconds: 30, correctPoints: 2, artistBonus: 1, wrongPenalty: 1, closestBonus: 0, fullHouseBonus: 0, wagerFloor: 0, openOnPlay: true, cardPoints: 1, nearScale: [{ within: 0, points: 3 }], sliderMin: 1950, sliderMax: 2025, cluePoints: [10, 8, 6, 4, 2], sackPoints: [1, 2, 3, 4, 5], snippetSteps: [1000, 3000, 6000, 12000], snippetPoints: [4, 3, 2, 1], threadPoints: 3 };
@@ -38,44 +38,67 @@ describe('lagens maskot och stridsrop', () => {
 });
 
 describe('lagpresentationen', () => {
-  const lobby = () => run(createGame('ABCD', quiz),
-    { type: 'join', teamId: 'a', name: 'Tomtarna', color: 'red' },
-    { type: 'join', teamId: 'b', name: 'Renarna', color: 'green' });
+  const join = (id: string, name: string): Action => ({ type: 'join', teamId: id, name, color: id });
+  const lobby = () => run(createGame('ABCD', quiz), join('a', 'Tomtarna'), join('b', 'Renarna'));
+  const show = (s: GameState, to: string, now = 1000) => applyAction(s, { type: 'present', show: to, now });
 
-  it('needs teams', () => {
-    expect(() => applyAction(createGame('ABCD', quiz), { type: 'presentTeams', now: 1 })).toThrow(GameError);
+  it('kräver minst ett lag, ett känt steg och lobbyn', () => {
+    expect(() => show(createGame('ABCD', quiz), 'host')).toThrow(GameError);
+    expect(() => show(lobby(), 'finns-inte')).toThrow(GameError);
+    expect(() => show(applyAction(lobby(), { type: 'startRound' }), 'host')).toThrow(GameError);
   });
 
-  it('starts the presentation on the TV in the lobby, and can be replayed', () => {
-    let s = applyAction(lobby(), { type: 'presentTeams', now: 1000 });
-    expect(publicView(s).presentAt).toBe(1000);
-    s = applyAction(s, { type: 'presentTeams', now: 5000 });
-    expect(publicView(s).presentAt).toBe(5000);
+  it('visar det steg quizmastern väljer, och bara i lobbyn', () => {
+    const s = show(lobby(), 'host');
+    expect(publicView(s).present).toEqual({ show: 'host', at: 1000 });
+    expect(publicView(applyAction(s, { type: 'startRound' })).present).toBeUndefined();
   });
 
-  it('is only for the lobby', () => {
-    const s = run(lobby(), { type: 'presentTeams', now: 1000 }, { type: 'startRound' });
-    expect(publicView(s).presentAt).toBeUndefined();
-    expect(() => applyAction(s, { type: 'presentTeams', now: 2000 })).toThrow(GameError);
+  it('samma steg två gånger ändrar ingenting', () => {
+    const s = show(show(show(lobby(), 'host'), 'a', 5000), 'a', 5200);
+    expect(s.present).toEqual({ show: 'a', at: 5000, opening: true });
   });
 
-  it('takes longer the more teams there are', () => {
-    expect(presentationMs(2)).toBe(PRESENT_HOST_MS + PRESENT_INTRO_MS + 2 * PRESENT_TEAM_MS);
+  it('titeln visas bara när man kommer från entrén', () => {
+    const first = show(show(lobby(), 'host'), 'a');
+    expect(first.present!.opening).toBe(true);
+    const second = show(first, 'b');
+    expect(second.present!.opening).toBeUndefined();
+    expect(show(second, 'a').present!.opening).toBeUndefined();
+    expect(show(show(first, 'host'), 'a').present!.opening).toBe(true);
   });
 
-  it('goes intro, silhouette, hit and battle cry per team, then the line-up', () => {
-    const first = PRESENT_HOST_MS + PRESENT_INTRO_MS;
-    const second = first + PRESENT_TEAM_MS;
-    expect(presentationStep(-50, 2)).toEqual({ stage: 'skate', team: -1 });
-    expect(presentationStep(PRESENT_LAND_MS, 2)).toEqual({ stage: 'host', team: -1 });
-    expect(presentationStep(PRESENT_HOST_MS, 2)).toEqual({ stage: 'intro', team: -1 });
-    expect(presentationStep(first - 1, 2)).toEqual({ stage: 'intro', team: -1 });
-    expect(presentationStep(first, 2)).toEqual({ stage: 'dark', team: 0 });
-    expect(presentationStep(first + PRESENT_HIT_MS, 2)).toEqual({ stage: 'hit', team: 0 });
-    expect(presentationStep(first + PRESENT_MOTTO_MS, 2)).toEqual({ stage: 'motto', team: 0 });
-    expect(presentationStep(second - 1, 2)).toEqual({ stage: 'motto', team: 0 });
-    expect(presentationStep(second, 2)).toEqual({ stage: 'dark', team: 1 });
-    expect(presentationStep(presentationMs(2), 2)).toEqual({ stage: 'lineup', team: 2 });
-    expect(presentationStep(1e9, 2)).toEqual({ stage: 'lineup', team: 2 });
+  it('ett lag som går med mitt i hamnar sist och ändrar inte vem som är framme', () => {
+    const s = applyAction(show(show(lobby(), 'host'), 'b'), join('c', 'Nissarna'));
+    expect(s.present).toEqual({ show: 'b', at: 1000, opening: true });
+    expect(presentNeighbours('b', s.teams.map(t => t.id))).toEqual({ prev: 'a', next: 'c' });
+  });
+
+  it('ett sparat spel från förra versionen visar väntrummet', () => {
+    expect(publicView({ ...lobby(), presentAt: 1000 } as GameState).present).toBeUndefined();
+  });
+
+  it('grannarna följer lagens ordning', () => {
+    const ids = ['a', 'b'];
+    expect(presentNeighbours('host', ids)).toEqual({ next: 'a' });
+    expect(presentNeighbours('a', ids)).toEqual({ prev: 'host', next: 'b' });
+    expect(presentNeighbours('b', ids)).toEqual({ prev: 'a', next: 'lineup' });
+    expect(presentNeighbours('lineup', ids)).toEqual({ prev: 'b' });
+  });
+
+  it('räknar bara tiden inom steget, och varje steg står kvar', () => {
+    const ids = ['a', 'b'];
+    const at = (s: string, ms: number, opening?: boolean) => presentationStep({ show: s, at: 1000, opening }, 1000 + ms, ids);
+    expect(at('host', -50)).toEqual({ stage: 'skate', team: -1 });
+    expect(at('host', PRESENT_LAND_MS)).toEqual({ stage: 'host', team: -1 });
+    expect(at('host', 1e9)).toEqual({ stage: 'host', team: -1 });
+    expect(at('a', PRESENT_INTRO_MS - 1, true)).toEqual({ stage: 'intro', team: -1 });
+    expect(at('a', PRESENT_INTRO_MS, true)).toEqual({ stage: 'dark', team: 0 });
+    expect(at('a', PRESENT_INTRO_MS + PRESENT_HIT_MS, true)).toEqual({ stage: 'hit', team: 0 });
+    expect(at('b', -50)).toEqual({ stage: 'dark', team: 1 });
+    expect(at('b', PRESENT_HIT_MS)).toEqual({ stage: 'hit', team: 1 });
+    expect(at('b', PRESENT_MOTTO_MS)).toEqual({ stage: 'motto', team: 1 });
+    expect(at('b', 1e9)).toEqual({ stage: 'motto', team: 1 });
+    expect(at('lineup', 0)).toEqual({ stage: 'lineup', team: 2 });
   });
 });

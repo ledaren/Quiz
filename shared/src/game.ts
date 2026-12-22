@@ -303,12 +303,16 @@ function reduce(prev: GameState, a: Action): GameState {
     }
     case 'undo':
       return undoLast(s, a.now);
-    case 'presentTeams':
-      // Lagpresentationen: TV:n visar lagen ett i taget, räknat från presentAt.
+    case 'present': {
+      // Lagpresentationen: quizmastern väljer vad TV:n visar, och tiden räknas från valet.
       requirePhase(s, 'lobby');
       if (!s.teams.length) throw new GameError('Inga lag att presentera än');
-      s.presentAt = a.now;
+      const isTeam = s.teams.some(t => t.id === a.show);
+      if (!isTeam && a.show !== 'host' && a.show !== 'lineup') throw new GameError('Laget finns inte');
+      if (s.present?.show === a.show) return s;
+      s.present = { show: a.show, at: a.now, ...(isTeam && s.present?.show === 'host' ? { opening: true } : {}) };
       return s;
+    }
     case 'setSfx':
       if (typeof a.on !== 'boolean' || ![1, 2, 3].includes(a.volume)) throw new GameError('Ogiltig ljudinställning');
       s.sfx = { on: a.on, volume: a.volume };
