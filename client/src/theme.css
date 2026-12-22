@@ -1885,8 +1885,7 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .slots .slot-btn { display: flex; align-items: center; gap: .8rem; padding: .45rem .9rem; border-style: solid; text-align: left; font-size: 1.15rem; }
 .slots .slot-btn b { color: var(--saffron); font: 800 1.4rem var(--body); min-width: 1.1em; }
 .slots-now { margin: 0; font: 1.25rem/1.5 var(--display); color: var(--snow); }
-.lamp-scene { width: 94vw; }
-.lamps { --lu: calc(var(--u) * var(--k)); position: relative; display: grid; align-items: center; justify-content: center; margin: calc(var(--u) * 1) 0; }
+.lamps { --lu: calc(var(--u) * var(--k)); position: relative; display: grid; align-items: center; justify-content: center; }
 .lamps-wire { position: absolute; left: 0; right: 0; top: calc(var(--lu) * 3.2); height: calc(var(--u) * .5); margin-top: calc(var(--u) * -.25); border-radius: 9px; background: #3FA46A; }
 .lamp, .lamp-slot { position: relative; grid-row: 1; }
 .lamp-slot { display: grid; place-items: center; height: calc(var(--lu) * 6.4); }
@@ -1894,27 +1893,8 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .lamp-gap { display: grid; place-items: center; width: calc(var(--lu) * 4); height: calc(var(--lu) * 4); border-radius: 50%; border: calc(var(--u) * .25) dashed var(--saffron); background: var(--stage); color: var(--snow); font: 800 calc(var(--lu) * 2.3)/1 var(--body); } /* brödtexten: C och G är för lika i rubriktypsnittet */
 .lamp-new { --bulb: #fff6e8; width: calc(var(--lu) * 9.6); margin: 0; box-sizing: border-box; border: calc(var(--u) * .4) solid var(--saffron); box-shadow: 0 0 calc(var(--u) * 4) #f2b233cc; animation: lamp-in .8s cubic-bezier(.3, 1.3, .5, 1) .4s both; }
 @keyframes lamp-in { from { opacity: 0; transform: translateY(calc(var(--u) * -12)) scale(1.5); } }
-.lamp-under { grid-row: 2; align-self: start; justify-self: center; width: 0; display: flex; justify-content: center; margin-top: calc(var(--u) * 1); }
-.lamp-under-first { justify-self: start; justify-content: flex-start; }
-.lamp-under-last { justify-self: end; justify-content: flex-end; }
-.lamp-teams { list-style: none; margin: 0; padding: 0; display: grid; gap: calc(var(--u) * .8); flex: none; }
 /* Samma höjd i alla tre bilderna, så att slingan står still när scenen byts. */
-.lamp-head { display: flex; flex-direction: column; justify-content: center; align-items: center; height: calc(var(--u) * 12.5); }
-.lamp-head .task-small { margin: 0 0 .25em; }
-.lamp-head .task-hint { margin: 0; font-size: calc(var(--u) * 2); }
-.lamp-head .equalizer { height: calc(var(--u) * 3.4) !important; margin: calc(var(--u) * 1) 0 0 !important; }
-.lamp-below { min-height: calc(var(--u) * 28); }
-.lamp-team { display: grid; justify-items: center; gap: calc(var(--u) * .3); animation: pop .4s ease-out both; }
-.lamp-team .dot { width: calc(var(--u) * 4.8); height: calc(var(--u) * 4.8); margin: 0; border-radius: calc(var(--u) * 1.2); display: grid; place-items: center; font-size: calc(var(--u) * 2.9); box-shadow: none; }
-.lamp-team.rb-right { background: none; }
-.lamp-team .rb-pill { min-width: calc(var(--u) * 4.8); box-sizing: border-box; padding: .15em .5em; font-size: calc(var(--u) * 1.9); }
-.lamp-team .rb-pill-loot { background: #A6D65A; color: #14230a; }
-.lamp-team .rb-pill-struck { background: #4a1219; color: var(--snow); }
-.lamp-none { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 1.5); margin-top: calc(var(--u) * 1.5); font-size: calc(var(--u) * 2); color: #c9b6b4; }
-.lamp-none .lamp-teams { grid-auto-flow: column; }
-.lamp-year { margin: 0; font: 400 calc(var(--u) * 7.4)/1.05 var(--display); color: var(--saffron); text-shadow: 0 0 .35em var(--gold-glow); animation: pop .5s ease-out both; }
-.lamp-song { margin: 0; font-size: calc(var(--u) * 2.6); font-weight: 700; text-wrap: balance; }
-@media (prefers-reduced-motion: reduce) { .lamp-new, .lamp-team, .lamp-year, .lamp-team .rb-pill { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .lamp-new { animation: none; } }
 
 /* Röda tråden: låtarna hänger på en tråd tvärs över TV:n. Måtten är i --u som resten av facit. */
 .thread-scene { width: 94vw; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 1.2); }
@@ -2132,4 +2112,14 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 @keyframes rum-linger { from { opacity: 1; } to { opacity: 1; } }
 @keyframes rum-grow { from { transform: none; } to { transform: scale(1.15); } }
 @keyframes rum-lift { from { transform: translate(-50%, calc(var(--u) * 2)); } to { transform: translateX(-50%); } }
+/* Tidslinjen: lagen under ljusslingan. Domen kommer när lampan har landat. */
+.rum-floor.rum-earth { height: calc(var(--u) * 10); background: linear-gradient(#7d4a22, #4a2810); }
+.rum-lamps { position: absolute; z-index: 1; left: calc(var(--u) * 3); right: calc(var(--u) * 3); bottom: calc(var(--u) * 25); }
+.rum-lit .rum-moves { animation-delay: 1.3s; }
+.rum-lit .rum-dim .rum-body { animation: rum-full .4s ease-out 1.3s both; }
+.rum-timeline .rum-top { top: calc(var(--u) * 9.8); }
+.rum-timeline .rum-eq { height: calc(var(--u) * 3); margin-top: calc(var(--u) * .9); }
+.rum-timeline .rum-pill .rb-loot { width: calc(var(--u) * 15); box-sizing: border-box; padding: .3em .5em; border-radius: calc(var(--u) * .8); font-size: calc(var(--u) * 1.3); background: rgba(20, 35, 10, .88); }
+@keyframes rum-full { from { opacity: 1; } }
+
 @media (prefers-reduced-motion: reduce) { .rum *, .rum-moves { animation: none !important; } }

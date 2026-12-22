@@ -6,7 +6,6 @@ import { useSongIntro } from '../rounds/choices';
 import { FinalIntro, FinalReveal } from '../components/Final';
 import { Answered, ScreenPlaying, ScreenReveal, SongIntro, WrongBuzzFlash } from '../rounds/ScreenRound';
 import { ThreadFinal } from '../rounds/Thread';
-import { TimelineGuesses } from '../rounds/Timeline';
 import { ScreenEffect } from '../rounds/Powerups';
 import { GrinchHeist, GrinchStageContext, HEART_MS, HEIST_MS, grinchBeat, verdictDelay, type GrinchStage } from '../rounds/GrinchHeist';
 import { GrinchAway, GrinchEntrance, GrinchHeartScene, GrinchOmen, GrinchSteal, GrinchTraces, GrinchUnveil, facitWait, rollFor, useGrinchOmen } from '../rounds/Grinch';
@@ -318,8 +317,7 @@ export default function Screen() {
       </main>
     );
   }
-  // Tidslinjen: under trumvirveln ser alla var lagen lade låten.
-  const hold = holding && view.phase === 'revealed' && (view.roundType === 'timeline' ? <TimelineGuesses view={view} /> :
+  const hold = holding && view.phase === 'revealed' && (
     <div className="screen-center reveal-hold" role="status">
       <p className="screen-kicker">{view.roundType === 'final' ? 'Nu avgörs finalen…' : view.thread?.step ? 'Den röda tråden är…' : 'Och svaret är…'}</p>
       <div className="drum" aria-hidden />

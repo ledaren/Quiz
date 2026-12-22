@@ -1,3 +1,4 @@
+import { GAP, LAMP, lampScale, NEW } from '../rounds/Timeline';
 import { linePos, type YearRange } from '../yearSlider';
 
 /** Placeringsregler för TV:ns platser. x är centrum i procent av scenens bredd, övriga mått räknas i --u. */
@@ -66,4 +67,20 @@ export function yearSpots(years: (number | undefined)[], range: YearRange): { po
   const xs = spaceOut(points, 14, 7.5, end - 1.5);
   let k = 0;
   return years.map(y => (y === undefined ? { point: NaN, x: NaN } : { point: points[k]!, x: xs[k++]! }));
+}
+
+/** Lagen utan svar står i egna kolumner på 10 u, längst till höger. */
+export const silentX = (i: number, count: number) => 94 - 10 * (count - 1 - i);
+
+/** Mitten av varje lucka på ljusslingan, i samma mått som LampLine ritar. fresh är luckan med den nya lampan. */
+export function slotXs(lamps: number, fresh?: number): number[] {
+  const k = lampScale(lamps);
+  const width = (i: number) => (i === fresh ? NEW : GAP);
+  const slots = Array.from({ length: lamps + 1 }, (_, i) => i);
+  let left = -(slots.reduce((sum, i) => sum + width(i), 0) + lamps * LAMP) / 2;
+  return slots.map(i => {
+    const x = left + width(i) / 2;
+    left += width(i) + LAMP;
+    return 50 + x * k;
+  });
 }

@@ -1,7 +1,5 @@
 import type { PublicView } from '@julquiz/shared';
 import { colorHex, TeamDot, teamLabel } from '../shared-ui';
-import { LampLine, TimelineFacit } from './Timeline';
-import { guessLine } from '../timeline';
 import { answerRows, fitText, questionRows, resultRows } from '../resultRows';
 import { pointsLabel, taskText } from '../taskText';
 import { useFreshLockout, wrongFlashText } from '../buzzClock';
@@ -81,22 +79,6 @@ export function ScreenPlaying({ view }: { view: PublicView }) {
       </div>
     );
   }
-  if (t === 'timeline' && (view.phase === 'playing' || view.phase === 'answering')) {
-    return (
-      <div className="screen-center lamp-scene">
-        <div className="lamp-head">
-        <h1 className="task-small">{taskText(view)}</h1>
-        {/* De första låtarna: en rad som säger hur man svarar. Sedan kan alla det. */}
-        {view.phase === 'answering' && view.itemNo <= 2 && <p className="task-hint">Välj en lucka i mobilen</p>}
-        <Eq small />
-        </div>
-        <div className="lamp-below">
-          <LampLine years={guessLine(view)} />
-          {view.phase === 'answering' && <Answered view={view} />}
-        </div>
-      </div>
-    );
-  }
   if (t === 'thread' && (view.phase === 'playing' || view.phase === 'answering') && view.thread) return <ThreadSong view={view} eq={<Eq small />} answered={<Answered view={view} />} />;
   if (t === 'snippet' && view.phase === 'playing') return <SnippetScreen view={view} eq={<Eq small />} answered={<Answered view={view} ids={view.clueGuessedTeamIds} />} />;
   return null;
@@ -118,7 +100,6 @@ export function ScreenReveal({ view }: { view: PublicView }) {
   const song = `${r.title} – ${r.artist} (${r.year})`;
   const artist = `${r.artist} (${r.year})`;
   if (t === 'sack') return <SackFacit view={view} />;
-  if (t === 'timeline') return <TimelineFacit view={view} />;
   if (t === 'thread' && view.thread) return <ThreadSongFacit view={view} />;
   if (t === 'film') {
     const still = view.image && <div className="monitor"><img className="film-still film-still-small" src={view.image} alt="Bild från filmen" /></div>;

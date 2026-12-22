@@ -7,7 +7,7 @@ import type { YearRange } from '../yearSlider';
 import { Backdrop } from './Backdrop';
 import { useMoveFrom, type At } from './motion';
 import { Bubble, Roll, ScenePill, SceneTeam, u, verdictBubble, type SceneProps } from './parts';
-import { lineSpot, teamXs, yearLineEnd, yearSpots } from './place';
+import { lineSpot, silentX, teamXs, yearLineEnd, yearSpots } from './place';
 
 type Team = PublicView['teams'][number];
 const LINE = 12, FEET = 14.5, SIZE = 13;
@@ -68,7 +68,7 @@ export function NearYearScene({ view, hold }: SceneProps) {
   const place = (i: number): { at: At; width: number } => {
     if (!line) return { at: { x: row[i]!, bottom: 5.5, size: 16 }, width: 17 };
     if (nobody) return { at: { x: row[i]!, bottom: FEET, size: SIZE }, width: 17 };
-    if (guesses[i] === undefined) return { at: { x: 94 - 10 * (silent.length - 1 - silent.indexOf(view.teams[i]!)), bottom: FEET, size: 8.5 }, width: 9.6 };
+    if (guesses[i] === undefined) return { at: { x: silentX(silent.indexOf(view.teams[i]!), silent.length), bottom: FEET, size: 8.5 }, width: 9.6 };
     return { at: { x: spots[i]!.x, bottom: FEET, size: SIZE }, width: 13.4 };
   };
   const over = view.phase === 'playing' && view.answersOpened;
