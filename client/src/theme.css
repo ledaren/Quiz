@@ -209,22 +209,30 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* ---------- Fas 3: power-ups och final ---------- */
-.powerups { margin: .75rem 0; }
-.powerup-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+.powerups { margin: 0 0 1rem; }
+/* Spelkortet: storleken följer texten runt om, så att samma kort passar i mobilen och på TV:n. */
+.spelkort { position: relative; box-sizing: border-box; flex: none; display: inline-grid; place-items: center; width: 2em; height: 2.8em; border: .14em solid #e2b44a; border-radius: .3em; background: #fffdf7; box-shadow: 0 .12em .35em rgba(0, 0, 0, .4); }
+.spelkort b { font: 800 1.45em/1 var(--body); }
+.spelkort-joker { color: #c3202f; }
+.spelkort-fifty { color: #14603a; }
+/* Kortet som går att spela nu: guldram och ett sken som andas. */
 .powerup {
-  display: flex; flex-direction: column; align-items: center; gap: .15rem;
-  padding: .6rem .4rem; border-radius: 14px; border: 2px solid var(--spruce-3);
-  background: var(--spruce-2); color: var(--snow); font: inherit; font-weight: 700; cursor: pointer;
-  touch-action: manipulation;
+  position: relative; display: flex; align-items: center; gap: .85rem; width: 100%; padding: .7rem .85rem;
+  border: 2px solid var(--saffron); border-radius: 14px; background: linear-gradient(rgba(242, 178, 51, .22), rgba(242, 178, 51, .08)), var(--spruce-2);
+  color: var(--snow); font: inherit; text-align: left; cursor: pointer; touch-action: manipulation;
 }
-.powerup:disabled { opacity: .35; cursor: not-allowed; }
-.powerup:not(:disabled):active { transform: translateY(2px); }
-/* Samma språk för alla tre krafterna: guldram = kan användas, guldfylld = vald, blek = slut eller inte nu.
-   (Förut hade Joker och 50/50 var sin ramfärg, så det gick inte att se vad som betydde "vald".) */
-.powerup:not(:disabled) { border-color: var(--saffron); }
-.powerup[aria-pressed="true"] { background: var(--saffron); border-color: var(--saffron); color: var(--stage, var(--spruce)); }
-.powerup-name { font-size: .95rem; }
-.powerup-left { font: 800 1.25rem var(--body); font-variant-numeric: tabular-nums; }
+.powerup::before { content: ''; position: absolute; inset: -2px; border-radius: inherit; box-shadow: 0 0 1.1rem .15rem rgba(242, 178, 51, .75); opacity: .35; pointer-events: none; animation: card-glow 2.4s ease-in-out infinite alternate; }
+@keyframes card-glow { to { opacity: 1; } }
+.powerup:active { transform: translateY(2px); }
+.powerup .spelkort { font-size: 1.15rem; transform: rotate(-6deg); }
+.powerup-text { display: grid; gap: .1rem; min-width: 0; line-height: 1.3; }
+.powerup-name { font: 1.35rem/1.15 var(--display); color: var(--saffron); }
+.powerup-last { font-size: .9375rem; }
+.powerup-rest { list-style: none; margin: 1.25rem 0 0; padding: 0; display: grid; gap: .5rem; font-size: .9375rem; color: var(--muted); }
+.powerup-rest li { display: flex; align-items: center; gap: .65rem; }
+.powerup-rest .spelkort { font-size: .8rem; opacity: .5; }
+.powerup-rest b { color: var(--snow); }
+.powerup-rest .spelkort b { color: inherit; }
 .joker-on { color: var(--saffron); font-weight: 700; text-align: center; margin-bottom: .4rem; }
 .fifty-hint { margin-top: .6rem; text-align: center; font-weight: 600; color: var(--saffron); }
 .fifty-options { display: flex; gap: .4rem; flex-wrap: wrap; margin: .3rem 0; }
@@ -599,9 +607,6 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .swatch.taken { opacity: .3; cursor: not-allowed; box-shadow: none; }
 .answer-head { align-items: baseline; gap: .5rem; }
 .answer-head .countdown-small { white-space: nowrap; }
-.powerups { margin-top: 1.25rem; }
-.powerup-help { list-style: none; padding: 0; margin: .5rem 0 0; display: grid; gap: .2rem; font-size: .875rem; color: var(--muted); }
-.powerup-help strong { color: var(--snow); }
 .powerup-confirm { margin-top: .6rem; padding: .75rem; border-radius: 12px; border: 2px solid var(--saffron); background: rgba(11, 2, 4, .55); }
 .powerup-confirm p { margin: 0 0 .6rem; font-weight: 600; }
 .wager-quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; margin: 0 0 .6rem; }
@@ -614,6 +619,7 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .rule-points-phone li { font-size: .9375rem; }
 .lobby-powerups { text-align: left; margin-top: 1.5rem; }
 .lobby-powerups ul { list-style: none; padding: 0; margin: .25rem 0 0; display: grid; gap: .4rem; }
+.lobby-powerups li { display: flex; align-items: center; gap: .75rem; }
 .lobby-powerups strong { color: var(--saffron); margin-right: .25rem; }
 .clue-lines-small li { background: rgba(11, 2, 4, .55); }
 .buzz:disabled { background: rgba(255, 253, 247, .08); }
@@ -1967,6 +1973,9 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .pall { position: absolute; bottom: calc(var(--u) * 2.2); opacity: 0; transform: translateY(calc(var(--u) * 6)); transition: opacity .35s, transform .7s cubic-bezier(.2, .8, .3, 1.25); }
 .pall.pall-in { opacity: 1; transform: none; }
 .pall-fig { position: relative; z-index: 1; }
+.pall-cards { position: absolute; z-index: 2; right: 4%; top: calc(var(--u) * 9.4); display: flex; font-size: calc(var(--u) * 1.5); }
+.pall-cards .spelkort { transform: rotate(-8deg); }
+.pall-cards .spelkort + .spelkort { margin-left: -.35em; transform: rotate(7deg); }
 .pall-block { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; padding: calc(var(--u) * 1.1) calc(var(--u) * .5) 0; border-radius: calc(var(--u) * .8) calc(var(--u) * .8) 0 0; border-top: calc(var(--u) * .7) solid #fffdf7; color: #2a1400; background: linear-gradient(#e9f1f6, #b9cddb); box-shadow: 0 calc(var(--u) * .5) 0 rgba(30, 60, 90, .28); }
 .pall-block-1 { background: linear-gradient(#ffd35a, #e09a1c); box-shadow: 0 0 calc(var(--u) * 5) var(--gold-glow), 0 calc(var(--u) * .5) 0 rgba(30, 60, 90, .28); }
 .pall-block-2 { background: linear-gradient(#f1f3f5, #b4bcc4); }

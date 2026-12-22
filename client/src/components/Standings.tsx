@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { PublicView, StandingRow, Standings as StandingsData } from '@julquiz/shared';
 import { colorHex, reducedMotion } from '../shared-ui';
-import { fmtPts } from '../rounds/Powerups';
+import { POWERUP_KINDS, type Powerups } from '@julquiz/shared';
+import { fmtPts, LABEL } from '../rounds/Powerups';
+import { CardFace } from './CardFace';
 import { podiumColumns, winnersText } from '../podium';
 import { MascotFigure } from '../mascots/MascotFigure';
 import { fitText } from '../resultRows';
@@ -54,7 +56,14 @@ const PALL: Record<number, number> = { 1: 22, 2: 18.5, 3: 15.5 };
 const PALL_FINAL: Record<number, number> = { 1: 23, 2: 20.5, 3: 18 };
 const FIG = 15.5;
 
-function Pall({ team, x, width, shown, final }: { team: StandingRow; x: number; width: number; shown: boolean; final: boolean }) {
+/** Korten laget har kvar, i handen på maskoten. Påminner alla om att de finns. */
+function PallCards({ left }: { left?: Powerups }) {
+  const kinds = POWERUP_KINDS.filter(k => (left?.[k] ?? 0) > 0);
+  if (kinds.length === 0) return null;
+  return <span className="pall-cards" role="img" aria-label={`Kvar: ${kinds.map(k => LABEL[k].toLowerCase()).join(' och ')}`}>{kinds.map(k => <CardFace key={k} kind={k} />)}</span>;
+}
+
+function Pall({ team, x, width, shown, final, cards }: { team: StandingRow; x: number; width: number; shown: boolean; final: boolean; cards?: Powerups }) {
   const step = Math.min(team.place, 4);
   // Ett långt namn får två rader i stället för att krocka med grannens.
   const size = Math.max(fitText(team.name, 2, width - 1.6, 1, .62, 1.1), fitText(team.name, 1.5, width - 1.6, 2, .62, 1.1));
@@ -63,6 +72,7 @@ function Pall({ team, x, width, shown, final }: { team: StandingRow; x: number; 
       {/* Grinchens entré kopierar den här rutan: allt inuti har egna klasser, så att kopian ser likadan ut. */}
       <div className="pall-team" data-team={team.id} style={{ '--team': colorHex(team.color), '--size': u(FIG) } as CSSProperties}>
         <div className={`rum-fig pall-fig${step === 1 && shown ? ' gala-cheer' : ''}`} aria-hidden><MascotFigure id={team.mascot ?? ''} /></div>
+        <PallCards left={cards} />
         <div className={`pall-block pall-block-${step}`} style={{ height: u(final ? PALL_FINAL[step] ?? 15.4 : PALL[step] ?? 12.6) }}>
           <b className="pall-name" style={{ fontSize: u(size) }}>{team.name}</b>
           <span className="pall-score">
@@ -122,7 +132,8 @@ export function Standings({ data, view, onStep }: { data: StandingsData; view: P
       {!data.final && data.nextRoundTitle && <p className="pall-next">Nästa: {data.nextRoundTitle}</p>}
       {data.final && data.teams[0] && allIn && <><p className="pall-winner" style={{ fontSize: u(fitText(winners, 3.4, 88, 1, .8)) }}>{winners}</p><Confetti /></>}
       <ul className="palls">
-        {columns.map((c, i) => <Pall key={c.team.id} team={c.team} x={xs[i]!} width={width} shown={shown >= c.at} final={data.final} />)}
+        {columns.map((c, i) => <Pall key={c.team.id} team={c.team} x={xs[i]!} width={width} shown={shown >= c.at} final={data.final}
+          cards={!data.final && view.cardRoundsLeft > 0 ? view.powerups[c.team.id] : undefined} />)}
       </ul>
     </div>
   );

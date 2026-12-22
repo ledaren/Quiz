@@ -8,7 +8,9 @@ import { Backdrop } from './Backdrop';
 
 /** Rundans presentation: Quizmastern åker in på skateboarden och visar skylten med namnet, vad man gör och hur man får poäng. */
 export function RoundSign({ view }: { view: PublicView }) {
-  const jokers = Math.max(0, ...view.teams.map(t => view.powerups[t.id]?.joker ?? 0));
+  const jokersOf = (id: string) => view.powerups[id]?.joker ?? 0;
+  const jokers = Math.max(0, ...view.teams.map(t => jokersOf(t.id)));
+  const holders = view.teams.filter(t => jokersOf(t.id) > 0).map(t => t.name);
   const rule = RULE_TEXT[view.roundType ?? ''] ?? '';
   const title = view.roundTitle ?? '';
   return (
@@ -22,7 +24,7 @@ export function RoundSign({ view }: { view: PublicView }) {
         <p className="rum-rule" style={{ fontSize: u(fitText(rule, 2.4, 45, 5)) }}>{rule}</p>
         {view.roundType === 'timeline' && view.startYear && <p className="rum-rule">Första lampan: <strong>{view.startYear}</strong>.</p>}
         {view.scoring && <ul>{view.scoring.split(' · ').map(p => <li key={p}>{p}</li>)}</ul>}
-        {jokers > 0 && <p className="rum-joker">{jokerHint(view, jokers)}</p>}
+        {jokers > 0 && <p className="rum-joker">{jokerHint(view, jokers, holders)}</p>}
       </div>
     </SceneLayer>
   );

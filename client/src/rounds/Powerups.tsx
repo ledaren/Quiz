@@ -1,20 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import { POWERUP_KINDS, type PowerupKind, type PublicView, type TeamView } from '@julquiz/shared';
+import { CardFace } from '../components/CardFace';
 import { colorHex } from '../shared-ui';
 import { nextUnit, unitWord } from '../taskText';
 
 type Act = (action: Record<string, unknown>) => Promise<unknown>;
 
-const LABEL: Record<PowerupKind, string> = { joker: 'Joker', fifty: '50/50' };
+export const LABEL: Record<PowerupKind, string> = { joker: 'Joker', fifty: '50/50' };
 const HELP: Record<PowerupKind, string> = {
-  joker: 'dubbla poäng på {joker}.',
-  fifty: 'en hemlig ledtråd till er på den här {fifty}.',
+  joker: 'Dubbla poäng på {joker}',
+  fifty: 'En hemlig ledtråd på den här {fifty}',
 };
 
 /** Förklaringen av power-ups som lagen ser i lobbyn. */
-export const POWERUP_INTRO: [string, string][] = [
-  ['Joker', 'Dubbla poäng på en låt. Ta den innan låten börjar: när rundan presenteras eller när facit visas.'],
-  ['50/50', 'En hemlig ledtråd: rätt decennium, två svarsalternativ eller begynnelsebokstäver.'],
+export const POWERUP_INTRO: [PowerupKind, string][] = [
+  ['joker', 'Dubbla poäng på en låt. Ta den innan låten börjar: när rundan presenteras eller när facit visas.'],
+  ['fifty', 'En hemlig ledtråd: rätt decennium, två svarsalternativ eller begynnelsebokstäver.'],
 ];
 
 /** Poäng med svensk decimal och tecken, t.ex. "+2,5" eller "−3". */
@@ -50,68 +51,90 @@ export function PowerupStatus({ view }: { view: TeamView }) {
 const perQuestion = (view: Pick<PublicView, 'phase' | 'roundType'>, text: string) =>
   text.replace('{joker}', jokerTarget(view)).replace('{fifty}', unitWord(view.roundType, 'fifty'));
 
-const CONFIRM: Record<'joker' | 'fifty', string> = {
+const CONFIRM: Record<PowerupKind, string> = {
   joker: 'Använda jokern på {joker}? Ni får dubbla poäng där, och valet går inte att ångra.',
   fifty: 'Använda 50/50 på den här {fifty}? Bara ni ser ledtråden.',
 };
 
-/** Lagets power-up-knappar, med förklaring och bekräftelse. Ligger under svaret, så att ingen trycker fel i stressen. */
-export function PowerupBar({ view, act }: { view: TeamView; act: Act }) {
-  const [confirm, setConfirm] = useState<'joker' | 'fifty'>();
-  const [error, setError] = useState('');
-  const me = view.me.id;
-  const left = view.powerups[me] ?? { joker: 0, fifty: 0 };
-  const live = view.phase === 'playing' || view.phase === 'answering';
-  useEffect(() => { setConfirm(undefined); setError(''); }, [view.phase, view.itemNo, view.clueStep]);
-  // 50/50 finns inte i Vart är vi på väg, och i Tomtesäcken bara för lag som är kvar i säcken.
-  const clues = view.roundType === 'journey';
-  const inSack = (id: string) => !view.sack || view.sack[id]?.status === 'in';
+const noCards = (v: TeamView) => v.phase === 'lobby' || v.phase === 'finished' || v.roundType === 'final';
+const cardsOf = (v: TeamView) => v.powerups[v.me.id] ?? { joker: 0, fifty: 0 };
 
-  const can: Record<PowerupKind, boolean> = {
-    joker: !view.jokerOff,
-    // Servern säger när 50/50 inte kan ge poäng (utelåst, redan gissat eller svarat, ute ur säcken).
-    fifty: live && !clues && !view.myFifty && !view.fiftyOff && inSack(me),
-  };
-  const use = (kind: PowerupKind) => {
+/** Kortet laget kan spela just nu. Jokern tas mellan låtarna och 50/50 under dem, så det är aldrig fler än ett. */
+export function usableCard(view: TeamView): PowerupKind | undefined {
+  if (noCards(view)) return undefined;
+  const left = cardsOf(view);
+  if (left.joker > 0 && !view.jokerOff) return 'joker';
+  const live = view.phase === 'playing' || view.phase === 'answering';
+  // 50/50 finns inte i Vart är vi på väg, och i Tomtesäcken bara för lag som är kvar i säcken.
+  // Servern säger när den inte kan ge poäng (utelåst, redan gissat eller svarat).
+  const inSack = !view.sack || view.sack[view.me.id]?.status === 'in';
+  return left.fifty > 0 && live && view.roundType !== 'journey' && !view.myFifty && !view.fiftyOff && inSack ? 'fifty' : undefined;
+}
+
+/** Varför kortet inte går att spela just nu. */
+export function cardNote(view: TeamView, kind: PowerupKind): string {
+  if (kind === 'fifty' && view.myFifty) return 'Används nu';
+  if (cardsOf(view)[kind] <= 0) return 'Förbrukad';
+  if (kind === 'joker') return view.jokerOff ?? '';
+  if (view.roundType === 'journey') return 'Går inte att använda i den här rundan';
+  if (view.fiftyOff) return view.fiftyOff;
+  if (view.roundType === 'sack' && view.sack?.[view.me.id]?.status !== 'in') return 'Bara för lag som är kvar i säcken';
+  return `Går att ta medan ${view.roundType === 'film' ? 'bilden visas' : view.roundType === 'sack' ? 'frågan visas' : 'låten spelar'}`;
+}
+
+/** Överst i mobilen: kortet som går att spela nu, stort och lysande. Bekräftelsen skyddar mot feltryck i stressen. */
+export function PowerupHand({ view, act }: { view: TeamView; act: Act }) {
+  const [confirm, setConfirm] = useState(false);
+  const [error, setError] = useState('');
+  const kind = usableCard(view);
+  useEffect(() => { setConfirm(false); setError(''); }, [kind, view.phase, view.itemNo, view.clueStep]);
+  if (noCards(view)) return null;
+  const use = () => {
     setError('');
     act({ type: 'usePowerup', kind })
-      .then(() => setConfirm(undefined))
+      .then(() => setConfirm(false))
       .catch(e => setError((e as Error).message));
   };
-  if (view.phase === 'lobby' || view.phase === 'finished' || view.roundType === 'final') return null;
-  const usable = POWERUP_KINDS.filter(k => can[k] && left[k] > 0);
-
+  const count = kind ? cardsOf(view)[kind] : 0;
   return (
-    <section className="powerups" aria-label="Power-ups">
-      <div className="powerup-row">
-        {POWERUP_KINDS.map(k => (
-          <button key={k} type="button" className={`powerup powerup-${k}`} disabled={!can[k] || left[k] <= 0}
-            aria-label={`${LABEL[k]}, ${left[k]} kvar`} aria-pressed={k === confirm}
-            onClick={() => setConfirm(c => (c === k ? undefined : k))}>
-            <span className="powerup-name">{LABEL[k]}</span>
-            <span className="powerup-left" aria-label={`${left[k]} kvar`}>{left[k]}</span>
-          </button>
-        ))}
-      </div>
-      {!confirm && usable.length > 0 && (
-        <ul className="powerup-help">{usable.map(k => <li key={k}><strong>{LABEL[k]}:</strong> {perQuestion(view, HELP[k])}</li>)}</ul>
-      )}
-      {/* Säcken: jokern går att ta först när laget valt att köra vidare. */}
-      {!confirm && left.joker > 0 && view.sack?.[me]?.canChoose && view.sack[me].status === 'stayed' && (
-        <p className="powerup-help"><strong>Joker:</strong> fortsätter ni kan ni ta den på nästa fråga.</p>
-      )}
-      {confirm && (
-        <div className="powerup-confirm" role="group" aria-label={`Bekräfta ${LABEL[confirm]}`}>
-          <p>{perQuestion(view, CONFIRM[confirm])}</p>
-          <div className="row">
-            <button type="button" className="btn" onClick={() => use(confirm)}>Ja, använd {LABEL[confirm].toLowerCase()}</button>
-            <button type="button" className="btn btn-quiet" onClick={() => setConfirm(undefined)}>Avbryt</button>
-          </div>
-        </div>
-      )}
-      {error && <p className="error" role="alert">{error}</p>}
+    <>
       <FiftyHint view={view} />
-    </section>
+      {kind && (
+        <section className="powerups" aria-label="Kort ni kan spela nu">
+          <button type="button" className={`powerup powerup-${kind}`} aria-expanded={confirm} onClick={() => setConfirm(c => !c)}>
+            <CardFace kind={kind} />
+            <span className="powerup-text">
+              <b className="powerup-name">{LABEL[kind]}{count > 1 ? ` ×${count}` : ''}</b>
+              <span>{perQuestion(view, HELP[kind])}</span>
+              {view.cardRoundsLeft === 1 && <strong className="powerup-last">Sista rundan ni kan ta den!</strong>}
+            </span>
+          </button>
+          {confirm && (
+            <div className="powerup-confirm" role="group" aria-label={`Bekräfta ${LABEL[kind]}`}>
+              <p>{perQuestion(view, CONFIRM[kind])}</p>
+              <div className="row">
+                <button type="button" className="btn" onClick={use}>Ja, använd {LABEL[kind].toLowerCase()}</button>
+                <button type="button" className="btn btn-quiet" onClick={() => setConfirm(false)}>Avbryt</button>
+              </div>
+            </div>
+          )}
+          {error && <p className="error" role="alert">{error}</p>}
+        </section>
+      )}
+    </>
+  );
+}
+
+/** Nederst i mobilen: korten som inte går att spela just nu, dämpade och med varför. */
+export function PowerupRest({ view }: { view: TeamView }) {
+  if (noCards(view)) return null;
+  const usable = usableCard(view);
+  return (
+    <ul className="powerup-rest" aria-label="Era andra kort">
+      {POWERUP_KINDS.filter(k => k !== usable).map(k => (
+        <li key={k}><CardFace kind={k} /><span><b>{LABEL[k]}</b> {cardNote(view, k)}</span></li>
+      ))}
+    </ul>
   );
 }
 

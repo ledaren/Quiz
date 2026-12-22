@@ -38,6 +38,24 @@ describe('pallarnas ordning', () => {
   });
 });
 
+describe('lagens kort i pausen', () => {
+  const powerups = { a: { joker: 1, fifty: 1 }, b: { joker: 0, fifty: 1 }, c: { joker: 0, fifty: 0 } };
+  const count = (html: string, kind: string) => html.split(`spelkort-${kind}"`).length - 1;
+  it('varje pall visar korten laget har kvar', () => {
+    calm();
+    const html = show(data([1, 2, 3]), { powerups, cardRoundsLeft: 2 });
+    expect(count(html, 'joker')).toBe(1);
+    expect(count(html, 'fifty')).toBe(2);
+    expect(html).toContain('aria-label="Kvar: joker och 50/50"');
+    expect(html).toContain('aria-label="Kvar: 50/50"');
+  });
+  it('inte när korten inte längre går att använda: före finalen och i slutställningen', () => {
+    calm();
+    expect(show(data([1, 2, 3]), { powerups, cardRoundsLeft: 0 })).not.toContain('spelkort');
+    expect(show(data([1, 2, 3], { final: true }), { powerups, cardRoundsLeft: 2 })).not.toContain('spelkort');
+  });
+});
+
 describe('pausen på torget', () => {
   it('varje lag står på sin pall med maskot, lagfärg, namn och poäng', () => {
     calm();

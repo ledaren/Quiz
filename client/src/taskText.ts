@@ -65,12 +65,16 @@ export function nextUnit(t: PublicView['roundType']): string {
 
 /**
  * Jokerraden på TV:n i rundintrot. Första rundan förklarar att jokern är dyrbar; sedan är det en fråga,
- * inte en order ("använd den nu" fick lagen att bränna jokern i runda 1).
+ * inte en order ("använd den nu" fick lagen att bränna jokern i runda 1). I sista rundan där jokern går att ta
+ * är det en påminnelse: holders är lagen som har den kvar.
  */
-export function jokerHint(v: Pick<PublicView, 'roundType' | 'roundNo'>, jokersEach: number): string {
+export function jokerHint(v: Pick<PublicView, 'roundType' | 'roundNo'> & { cardRoundsLeft?: number }, jokersEach: number, holders: string[] = []): string {
   if (v.roundNo === 1) {
     const times = jokersEach === 1 ? 'en gång per kväll' : `${jokersEach} gånger per kväll`;
     return `🃏 Jokern dubblar en enda låt – ${times}. Ta den i mobilen före låten ni tror på!`;
+  }
+  if (v.cardRoundsLeft === 1 && holders.length > 0) {
+    return `🃏 Sista chansen för jokern! ${holders.length === 1 ? holders[0] : `${holders.length} lag`} har den kvar.`;
   }
   return `🃏 Vill ni köra jokern på första ${unitWord(v.roundType, 'first')}? Ta den i mobilen nu.`;
 }

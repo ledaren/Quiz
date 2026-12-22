@@ -175,3 +175,22 @@ describe('removed powerups', () => {
     expect('blocked' in n).toBe(false);
   });
 });
+
+describe('cardRoundsLeft – rundor där korten går att använda', () => {
+  const final = { type: 'final', category: 'Jul', items: [{ ...item('f1', 1990), questions: [{ id: 'q', text: 'Vad heter det?', answer: 'Svar' }] }] };
+  const left = (s: GameState) => publicView(s).cardRoundsLeft;
+  it('räknar den här rundan tills dess sista facit, och aldrig finalen', () => {
+    let s = multi([yearRound, yearRound, final]);
+    expect(left(s)).toBe(2);
+    s = toNextRound(s);
+    expect(left(s)).toBe(1);
+    s = run(s, { type: 'play' }, { type: 'reveal' });
+    expect(left(s)).toBe(1);
+    s = run(s, { type: 'next' }, { type: 'play' }, { type: 'reveal' });
+    expect(left(s)).toBe(0);
+    expect(left(run(s, { type: 'next' }))).toBe(0);
+  });
+  it('i lobbyn räknas alla rundor', () => {
+    expect(left(createGame('ABCD', multi([yearRound, yearRound]).quiz))).toBe(2);
+  });
+});

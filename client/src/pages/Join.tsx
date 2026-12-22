@@ -11,7 +11,8 @@ import { guessLine } from '../timeline';
 import { waitText } from '../waitText';
 import { boardDelay, grinchBeat } from '../rounds/GrinchHeist';
 import { GrinchBar, GrinchPauseNote, facitWait, rollFor, omenFor } from '../rounds/Grinch';
-import { fmtPts, POWERUP_INTRO, PowerupBar, PowerupStatus, WagerForm } from '../rounds/Powerups';
+import { fmtPts, LABEL, POWERUP_INTRO, PowerupHand, PowerupRest, PowerupStatus, WagerForm } from '../rounds/Powerups';
+import { CardFace } from '../components/CardFace';
 import { roomCodeError, roomCodeInput } from '../roomCode';
 import { taskText } from '../taskText';
 import { alreadyDecided, sfxCues } from '../sfx';
@@ -182,6 +183,8 @@ export default function Join() {
   const act = (action: Record<string, unknown>) => call('team:action', { code, token: saved.token, action });
   // Röda trådens sista steg: hela skärmen handlar om tråden, inte om sista låten.
   const threadStep = !!view.thread?.step;
+  // Valet i Tomtens säck får vara ensamt på skärmen.
+  const showCards = !threadStep && !(view.sack?.[me.id]?.canChoose && !view.sack[me.id]!.chose);
   const active = threadStep ? null : songIntro ? <SongPhone view={view} big /> : TeamRound({ view, act, secondsLeft });
   return (
     <main className={`page team${pulse ? ' countdown-pulse' : ''}${robbed ? ' team-robbed' : ''}`} style={{ ['--team' as string]: colorHex(me.color) }}>
@@ -192,6 +195,7 @@ export default function Join() {
 
       {view.intermission ? <Intermission view={view} /> : view.video ? <Wait title="Titta på TV:n" text="En video spelas." /> : <>
       <PowerupStatus view={view} />
+      {showCards && <PowerupHand view={view} act={act} />}
       {view.phase === 'lobby' && <Lobby view={view} />}
       {view.phase === 'roundIntro' && <RoundIntro view={view} />}
       <WagerForm view={view} act={act} />
@@ -206,8 +210,7 @@ export default function Join() {
       )}
       {!threadStep && <>
         <GrinchBar view={view} act={act} waiting={holding || grinchAway} />
-        {/* Valet i Tomtens säck får vara ensamt på skärmen. */}
-        {!(view.sack?.[view.me.id]?.canChoose && !view.sack[view.me.id].chose) && <PowerupBar view={view} act={act} />}
+        {showCards && <PowerupRest view={view} />}
       </>}
       {view.phase === 'finished' && <FinalStandings view={view} />}
       </>}
@@ -230,7 +233,7 @@ function useOurTurn(view: TeamView): boolean {
 /** Lobbyn: vem som är med och vad power-upsen gör. */
 function Lobby({ view }: { view: TeamView }) {
   const left = view.powerups[view.me.id];
-  const counts = left ? [left.joker, left.fifty] : [];
+  const cards = POWERUP_INTRO.filter(([kind]) => (left?.[kind] ?? 0) > 0);
   const turn = useOurTurn(view);
   if (turn) {
     return (
@@ -244,14 +247,13 @@ function Lobby({ view }: { view: TeamView }) {
     <section className="wait">
       <h2>Ni är med!</h2>
       <p>Quizet börjar snart. Titta på TV:n – där står vad ni ska göra i varje runda.</p>
-      {counts.some(n => n > 0) && (
+      {cards.length > 0 && (
         <div className="panel lobby-powerups">
-          <p className="answer-head">Era power-ups</p>
+          <p className="answer-head">Era kort</p>
           <ul>
-            {POWERUP_INTRO.map(([label, text], i) => {
-              const n = counts[i];
-              return n > 0 ? <li key={label}><strong>{label} ×{n}</strong> {text}</li> : null;
-            })}
+            {cards.map(([kind, text]) => (
+              <li key={kind}><CardFace kind={kind} /><span><strong>{LABEL[kind]}{left![kind] > 1 ? ` ×${left![kind]}` : ''}</strong> {text}</span></li>
+            ))}
           </ul>
         </div>
       )}

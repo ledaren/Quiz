@@ -126,6 +126,8 @@ export interface PublicView {
   roundTitle?: string;
   roundNo: number;
   roundCount: number;
+  /** Rundor kvar där jokern och 50/50 går att använda: finalen räknas aldrig, och den här rundan bara tills dess sista facit. */
+  cardRoundsLeft: number;
   itemNo: number;
   itemCount: number;
   teams: Team[];
@@ -350,6 +352,12 @@ function finalReveal(s: GameState, step: FinalStep): FinalRevealView {
   };
 }
 
+function cardRoundsLeft(s: GameState): number {
+  if (s.phase === 'finished') return 0;
+  const roundOver = !!s.threadStep || (s.phase === 'revealed' && s.itemIndex + 1 >= (s.quiz.rounds[s.roundIndex]?.items.length ?? 0));
+  return s.quiz.rounds.slice(s.roundIndex + (roundOver ? 1 : 0)).filter(r => !r.final).length;
+}
+
 function standings(s: GameState): Standings {
   const scored = s.teams.map(t => ({ ...t, score: shownScore(s, t.id) }));
   const now = places(scored);
@@ -447,6 +455,7 @@ function buildView(s: GameState): PublicView {
     roundTitle: round?.title,
     roundNo: s.roundIndex + 1,
     roundCount: s.quiz.rounds.length,
+    cardRoundsLeft: cardRoundsLeft(s),
     itemNo: type === 'timeline' ? s.itemIndex : s.itemIndex + 1,
     itemCount: type === 'timeline' ? (round?.items.length ?? 1) - 1 : round?.items.length ?? 0,
     teams: s.teams.map(t => ({ ...t, score: scoresVisible(s) ? shownScore(s, t.id) : 0 })),
