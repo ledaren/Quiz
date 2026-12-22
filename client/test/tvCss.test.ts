@@ -27,6 +27,11 @@ describe('TV-sidans ram', () => {
     expect(own.length).toBeGreaterThan(1);
     expect(own.filter(s => !/^\.rum-(intro|nearYear|film|lyrics|questions|snippet|timeline|thread|journey) /.test(s))).toEqual([]);
   });
+  it('en ny flytt byter till en likadan animation med eget namn, annars startar den inte om', () => {
+    const frame = (name: string) => css.match(new RegExp(`@keyframes ${name}\\s*\\{((?:[^{}]*\\{[^{}]*\\})*)`))?.[1];
+    expect(frame('rum-move-again')).toBe(frame('rum-move'));
+    expect(rules.find(r => r.sel === '.rum .rum-moves.rum-again')?.body).toContain('animation-name: rum-move-again');
+  });
   it('varje animation har sina keyframes', () => {
     const defined = new Set([...css.matchAll(/@keyframes ([\w-]+)/g)].map(m => m[1]));
     const used = rules.flatMap(r => [...r.body.matchAll(/animation(?:-name)?:([^;]*)/g)].flatMap(m => [...m[1]!.matchAll(/(?:mf|rum|gala|grinch|santa|deer|sleigh)-[\w-]+/g)].map(n => n[0])));

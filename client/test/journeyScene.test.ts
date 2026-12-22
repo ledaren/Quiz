@@ -84,3 +84,30 @@ describe('Resan över byn', () => {
   });
   it('en omladdad TV vid facit: laget ligger redan i snön', () => expect(draw(JourneyScene, { ...facit, itemNo: 9 })).not.toContain('rum-falling'));
 });
+
+describe('flera flyttar i rad', () => {
+  // Webbläsaren startar bara om en animation som byter namn: två flyttar i följd får aldrig ha samma klass.
+  const moves = (html: string, cls: string) => html.match(new RegExp(`class="(${cls} rum-moves[^"]*)"`))?.[1];
+  it('släden och lagen på kälken glider vid varje ny ledtråd', () => {
+    const [, first, second, third] = [0, 1, 2, 3].map(clueStep => draw(JourneyScene, spel({ roundNo: 71, clueStep, clues: ['1', '2', '3', '4'].slice(0, clueStep + 1) })));
+    for (const cls of ['rum-ride', 'rum-team']) {
+      const seen = [first, second, third].map(html => moves(html!, cls));
+      expect(seen).not.toContain(undefined);
+      expect(seen[1]).not.toBe(seen[0]);
+      expect(seen[2]).toBe(seen[0]);
+    }
+  });
+  it('vid facit glider släden även nedåt, tillsammans med lagen på kälken', () => {
+    draw(JourneyScene, { ...spel({ roundNo: 74, clues: facit.clues, clueStep: 4 }) });
+    const ride = draw(JourneyScene, { ...facit, roundNo: 74 }).match(/class="rum-ride rum-moves[^>]*/)![0];
+    expect(ride).toContain('--dy:calc(var(--u) * -4)');
+  });
+  it('släden hoppar inte bakåt när kälken blir kortare vid facit', () => {
+    const num = (html: string, re: RegExp) => Number(html.match(re)![1]);
+    /** Kälkens framkant, där släden sitter fast. */
+    const front = (html: string) => num(html, /class="rum-ride[^>]*left:calc\(var\(--u\) \* ([\d.-]+)/) + num(html, /class="rum-sled[^>]*width:calc\(var\(--u\) \* ([\d.-]+)/);
+    const before = draw(JourneyScene, spel({ roundNo: 75, clues: facit.clues, clueStep: 4 }));
+    const after = draw(JourneyScene, { ...facit, roundNo: 75 });
+    expect(front(after) + num(after, /class="rum-ride[^>]*--dx:calc\(var\(--u\) \* ([\d.-]+)/)).toBeCloseTo(front(before), 1);
+  });
+});

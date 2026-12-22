@@ -31,9 +31,14 @@ const at = (x: number) => ({ x, bottom: 4, size: 13 });
 it('flyttar bara framåt: omladdad sida och ångra ställer figuren rätt direkt', () => {
   const mem: Memory = new Map();
   expect(moveFrom(mem, 'r1i1-a', 2, at(50))).toBeUndefined();     // omladdad mitt i låten
-  expect(moveFrom(mem, 'r1i1-a', 3, at(80))).toEqual(at(50));     // nästa steg: rör sig därifrån
+  expect(moveFrom(mem, 'r1i1-a', 3, at(80))).toMatchObject(at(50)); // nästa steg: rör sig därifrån
   expect(moveFrom(mem, 'r1i1-a', 3, at(80))).toBeUndefined();     // samma steg ritas om
   expect(moveFrom(mem, 'r1i1-a', 2, at(50))).toBeUndefined();     // ångra
-  expect(moveFrom(mem, 'r1i1-a', 3, at(80))).toEqual(at(50));     // och framåt igen
+  expect(moveFrom(mem, 'r1i1-a', 3, at(80))).toMatchObject(at(50)); // och framåt igen
   expect(moveFrom(mem, 'r1i2-a', 0, at(20))).toBeUndefined();     // ny låt
+});
+it('varannan flytt är märkt, så att figuren glider även när den flyttar sig flera steg i rad', () => {
+  const mem: Memory = new Map();
+  const marks = [10, 20, 30, 30, 40].map((x, step) => moveFrom(mem, 'r1i1-a', step, at(x))).map(from => from && !!from.again);
+  expect(marks).toEqual([undefined, false, true, undefined, false]);
 });

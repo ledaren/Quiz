@@ -6,7 +6,7 @@ import { fitText, resultRows, type ResultRow } from '../resultRows';
 import { clueStepPoints } from '../rounds/TeamRound';
 import { lastClueWarning } from '../taskText';
 import { Backdrop } from './Backdrop';
-import { useMoveFrom, type At } from './motion';
+import { moves, useMoveFrom, type At, type From } from './motion';
 import { Bubble, Roll, ScenePill, SceneTeam, Sign, u, type SceneProps } from './parts';
 import { groupSpots } from './place';
 import { clearRide, houseXs, landings } from './village';
@@ -55,14 +55,15 @@ function House({ x, points, color }: { x: number; points: number; color: string 
 }
 
 /** Släden med kälken bakom. Kälken har en plats per lag, och laget som bromsar lämnar sin plats tom. */
-function Ride({ at, y, from, sled, label }: { at: number; y: number; from?: number; sled: number; label?: string }) {
+function Ride({ at, y, from, sled, label }: { at: number; y: number; from?: From; sled: number; label?: string }) {
   const width = sled + ROPE + SLEIGH_W;
   const style = {
     left: u(at - sled / 2), width: u(width), bottom: u(y),
-    ...(from !== undefined && { '--dx': u(from - at), '--dy': '0px', '--ds': 1 }),
+    // Från kälkens framkant: vid facit blir kälken kortare, men släden sitter kvar på samma ställe.
+    ...(from && { '--dx': u(from.x + from.size / 2 - at - sled / 2), '--dy': u(y - from.bottom), '--ds': 1 }),
   } as CSSProperties;
   return (
-    <div className={`rum-ride${from !== undefined ? ' rum-moves' : ''}`} style={style} aria-hidden>
+    <div className={`rum-ride${moves(from)}`} style={style} aria-hidden>
       <i className={`rum-sled${label ? ' rum-sled-sign' : ''}`} style={{ width: u(sled) }}>{label}</i>
       <i className="rum-rope" style={{ left: u(sled - .6), width: u(ROPE + 3) }} />
       <div className="rum-sleigh" style={{ width: u(SLEIGH_W) }}><Sleigh driver="quizmaster" /></div>
@@ -239,7 +240,7 @@ export function JourneyScene({ view, hold }: SceneProps) {
       {reveal ? <Sign kicker="Vi är framme i" title={reveal.title} />
         : hold ? <Roll />
         : <Clue view={view} />}
-      <Ride at={rideX} y={rideY} from={rideFrom?.x} sled={sled} label={reveal && riders.length ? 'Inget svar' : undefined} />
+      <Ride at={rideX} y={rideY} from={rideFrom} sled={sled} label={reveal && riders.length ? 'Inget svar' : undefined} />
       {view.teams.map((t, i) => {
         const p = places[i]!;
         const roof = 'roof' in p ? p.roof : undefined;

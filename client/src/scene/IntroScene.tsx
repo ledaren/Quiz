@@ -4,7 +4,7 @@ import { BUZZ_ANSWER_S, buzzClockText, useBuzzClock, useFreshLockout } from '../
 import { QuizmasterFigure } from '../mascots/Quizmaster';
 import { fitText, resultRows, type ResultRow } from '../resultRows';
 import { Backdrop } from './Backdrop';
-import { useMoveFrom, type At } from './motion';
+import { moves, useMoveFrom, type At } from './motion';
 import { Bubble, ScenePill, SceneTeam, Roll, Sign, spot, u, type SceneProps } from './parts';
 import { teamGap, teamXs } from './place';
 
@@ -105,7 +105,7 @@ export function IntroScene({ view, hold }: SceneProps) {
           </div>
         )}
       {buzzTeam && (
-        <div className={`rum-team${qmFrom ? ' rum-moves' : ''}`} style={spot(QM, qmFrom)} aria-hidden>
+        <div className={`rum-team${moves(qmFrom)}`} style={spot(QM, qmFrom)} aria-hidden>
           <div className="rum-mic"><QuizmasterFigure pose="mic" /></div>
         </div>
       )}

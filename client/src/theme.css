@@ -1840,6 +1840,9 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .rum-team { position: absolute; z-index: 2; transform-origin: 50% 100%; }
 .rum-moves { animation: rum-move .8s cubic-bezier(.3, .7, .3, 1) both; }
 @keyframes rum-move { from { transform: translate(var(--dx), var(--dy)) scale(var(--ds)); } to { transform: none; } }
+/* Varannan flytt: samma rörelse med ett annat namn, annars startar den inte om. */
+.rum .rum-moves.rum-again { animation-name: rum-move-again; }
+@keyframes rum-move-again { from { transform: translate(var(--dx), var(--dy)) scale(var(--ds)); } to { transform: none; } }
 /* Figurerna står på y = 380 av 400 i sin egen ruta: rutan sänks så att fötterna hamnar på platsens nederkant. */
 .rum-fig { height: var(--size); margin-bottom: calc(var(--size) * -.05); }
 .rum-fig.gala-cheer { background: none; }

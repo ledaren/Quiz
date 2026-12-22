@@ -5,7 +5,7 @@ import { MascotFigure } from '../mascots/MascotFigure';
 import { fitText, type ResultRow } from '../resultRows';
 import { LootLine, ResultPill } from '../rounds/ResultBoard';
 import { boardDelay } from '../rounds/GrinchHeist';
-import type { At } from './motion';
+import { moves, type At, type From } from './motion';
 import { teamGap } from './place';
 
 export type Tone = 'ok' | 'wrong' | 'wait' | 'neutral';
@@ -66,13 +66,13 @@ export const spot = (at: At, from?: At) => ({
  * och barnen hamnar ovanför huvudet.
  */
 export function SceneTeam({ team, at, from, mood, base, front, nameWidth, children }: {
-  team: PublicView['teams'][number]; at: At; from?: At; mood?: 'cheer' | 'dim' | 'fallen'; base?: ReactNode; front?: ReactNode; nameWidth?: number; children?: ReactNode;
+  team: PublicView['teams'][number]; at: At; from?: From; mood?: 'cheer' | 'dim' | 'fallen'; base?: ReactNode; front?: ReactNode; nameWidth?: number; children?: ReactNode;
 }) {
   const gap = useContext(NameWidth);
   const width = nameWidth ?? gap;
   const style = { ...spot(at, from), '--team': colorHex(team.color) } as CSSProperties;
   return (
-    <div className={`rum-team${from ? ' rum-moves' : ''}${mood === 'dim' ? ' rum-dim' : mood === 'fallen' ? ' rum-fallen' : ''}`} style={style}>
+    <div className={`rum-team${moves(from)}${mood === 'dim' ? ' rum-dim' : mood === 'fallen' ? ' rum-fallen' : ''}`} style={style}>
       <div className="rum-body">
         <div className={`rum-fig${mood === 'cheer' ? ' gala-cheer' : ''}`} aria-hidden><MascotFigure id={team.mascot ?? ""} /></div>
         {base}

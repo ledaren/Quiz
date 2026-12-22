@@ -42,6 +42,15 @@ describe('Introtävlingen på scenen', () => {
     expect(html.match(/rum-dim/g)).toHaveLength(4);
   });
 
+  it('buzz, fel och ny buzz: laget och quizmastern glider varje gång', () => {
+    const at = (over: object) => draw(IntroScene, sceneView({ roundType: 'intro', roundNo: 72, ...over }));
+    at({});
+    const seen = [{ phase: 'buzzed', buzzTeamId: 'c' }, { lockedOut: ['c'] }, { phase: 'buzzed', buzzTeamId: 'd', lockedOut: ['c'] }, { lockedOut: ['c', 'd'] }]
+      .map(over => [...at(over).matchAll(/class="(rum-team rum-moves[^"]*)"[^>]*left:calc\(var\(--u\) \* ([\d.-]+)/g)].map(m => m[1]!.includes('rum-again')));
+    for (const s of seen) expect(s.length).toBeGreaterThan(0);
+    expect(seen[1]).toContain(true);
+  });
+
   it('trumvirveln avslöjar inget', () => {
     const html = draw(IntroScene, facit, true);
     expect(html).toContain('Och svaret är…');
