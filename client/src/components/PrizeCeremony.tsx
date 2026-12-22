@@ -3,7 +3,7 @@ import { settledStep, useGalaSound, usePresentationStep, type GalaSound } from '
 import { MascotFigure } from '../mascots/MascotFigure';
 import { fitText } from '../resultRows';
 import { reducedMotion } from '../shared-ui';
-import { DISPLAY, Spotlights, teamColor, u } from './TeamPresentation';
+import { DISPLAY, Spotlights, teamColor, u } from './galaParts';
 import { PrizeMedal } from './PrizeMedal';
 
 /**

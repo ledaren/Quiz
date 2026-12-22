@@ -32,9 +32,9 @@ const fetchFn = (async (url: string, init: RequestInit = {}) => {
   return new Response(null, { status: 204 });
 }) as unknown as typeof fetch;
 const tokens = { accessToken: 'a', refreshToken: 'r', expiresIn: 3600, clientId: 'c' };
-const SIRIUS = 'PUT /play {"uris":["spotify:track:7cElPn4sE6NmVvkA4R67TP"],"position_ms":21300}';
-/** Omstarten när låten har tagit slut går från början. */
-const SIRIUS_AGAIN = SIRIUS.replace('21300', '0');
+const SIRIUS = 'PUT /play {"uris":["spotify:track:7cElPn4sE6NmVvkA4R67TP"],"position_ms":0}';
+/** Hoppet till strax före smällen. */
+const SIRIUS_HIT = SIRIUS.replace(':0}', ':27780}');
 const VOLUME = (n: number) => `PUT /volume?volume_percent=${n}`;
 const PAUSE = 'PUT /pause';
 const RESUME = 'PUT /play';
@@ -92,11 +92,12 @@ describe('quizmastern kommer in på droppet', () => {
   const sirius = (progress_ms: number, is_playing = true) => ({ item: { uri: 'spotify:track:7cElPn4sE6NmVvkA4R67TP' }, progress_ms, is_playing });
   const left = (g: { shown(): any }) => g.shown().dropAt - Date.now();
 
-  it('låten börjar nio sekunder före, och TV:n får veta när det smäller', async () => {
+  it('låten börjar från början, och TV:n får veta när det smäller', async () => {
     const g = await start();
     await g.present('host');
-    expect(left(g)).toBeGreaterThan(8_500);
-    expect(left(g)).toBeLessThanOrEqual(9_000);
+    expect(left(g)).toBeGreaterThan(28_900);
+    expect(left(g)).toBeLessThanOrEqual(29_400);
+    expect(g.shown()).not.toHaveProperty('drums');
   });
 
   it('rättas efter var låten verkligen är', async () => {
@@ -104,8 +105,19 @@ describe('quizmastern kommer in på droppet', () => {
     player = () => sirius(23_300);
     await g.present('host');
     await wait(80);
-    expect(left(g)).toBeGreaterThan(6_500);
-    expect(left(g)).toBeLessThanOrEqual(7_000);
+    expect(left(g)).toBeGreaterThan(5_600);
+    expect(left(g)).toBeLessThanOrEqual(6_100);
+  });
+
+  it('läget läses av två gånger, så att smällen sitter även om den första avläsningen var fel', async () => {
+    const g = await start({ introSyncMs: 20 });
+    player = () => sirius(2_000);
+    await g.present('host');
+    player = () => sirius(9_400);
+    await wait(250);
+    expect(left(g)).toBeGreaterThan(19_500);
+    expect(left(g)).toBeLessThanOrEqual(20_000);
+    expect(urls.filter(u => u.includes('market'))).toHaveLength(2);
   });
 
   it('en låt som inte har kommit igång, eller en annan låt, flyttar inget', async () => {
@@ -114,20 +126,79 @@ describe('quizmastern kommer in på droppet', () => {
     await g.present('host');
     player = () => sirius(29_000, false);
     await wait(100);
-    expect(left(g)).toBeGreaterThan(8_300);
+    expect(left(g)).toBeGreaterThan(28_700);
   });
 
   it('utan Spotify, eller när låten inte startar, kommer han in ändå', async () => {
     const g = await start({ spotify: false });
     await g.present('host');
-    expect(left(g)).toBeGreaterThan(3_000);
-    expect(left(g)).toBeLessThanOrEqual(4_000);
+    expect(left(g)).toBeGreaterThan(9_000);
+    expect(left(g)).toBeLessThanOrEqual(10_000);
+    expect(g.shown()!.drums).toBe(true);
     await srv!.close();
     const h = await start();
     fail = url => url.includes('/play');
     await h.present('host');
-    expect(left(h)).toBeGreaterThan(3_000);
-    expect(left(h)).toBeLessThanOrEqual(4_000);
+    expect(left(h)).toBeGreaterThan(9_000);
+    expect(left(h)).toBeLessThanOrEqual(10_000);
+    expect(h.shown()!.drums).toBe(true);
+  });
+});
+
+describe('hoppa till smällen', () => {
+  const left = (g: { shown(): any }) => g.shown().dropAt - Date.now();
+  const soon = (g: { shown(): any }) => { expect(left(g)).toBeGreaterThan(1_000); expect(left(g)).toBeLessThanOrEqual(1_620); };
+
+  it('låten hoppar med bilden, och bara en gång', async () => {
+    const g = await start();
+    await g.present('host');
+    await g.act({ type: 'presentHit' });
+    soon(g);
+    await g.act({ type: 'presentHit' });
+    expect(count(SIRIUS_HIT)).toBe(1);
+    expect(await g.status()).toMatchObject({ state: 'playing', label: LABEL });
+  });
+
+  it('en avläsning på väg flyttar inte tillbaka smällen', async () => {
+    const g = await start({ introSyncMs: 100 });
+    player = () => ({ item: { uri: 'spotify:track:7cElPn4sE6NmVvkA4R67TP' }, progress_ms: 100, is_playing: true });
+    await g.present('host');
+    await g.act({ type: 'presentHit' });
+    await wait(150);
+    expect(left(g)).toBeLessThan(1_620);
+  });
+
+  it('pausad musik förblir pausad', async () => {
+    const g = await start();
+    await g.present('host');
+    await g.send('host:pause');
+    urls = [];
+    await g.act({ type: 'presentHit' });
+    soon(g);
+    expect(urls).toEqual([]);
+  });
+
+  it('fungerar utan Spotify och när hoppet i låten misslyckas', async () => {
+    const g = await start({ spotify: false });
+    await g.present('host');
+    await g.act({ type: 'presentHit' });
+    soon(g);
+    await srv!.close();
+    const h = await start();
+    await h.present('host');
+    fail = url => url.includes('/play');
+    await h.act({ type: 'presentHit' });
+    soon(h);
+    expect(h.notices).toHaveLength(1);
+  });
+
+  it('gör ingenting när ett lag visas', async () => {
+    const g = await start();
+    await g.present('host');
+    await g.present('a');
+    urls = [];
+    await g.act({ type: 'presentHit' });
+    expect(urls).toEqual([]);
   });
 });
 
@@ -192,7 +263,7 @@ describe('introlåten följer stegen', () => {
     await g.present('a');
     urls = [];
     await wait(300);
-    expect(count(SIRIUS_AGAIN)).toBeGreaterThanOrEqual(2);
+    expect(count(SIRIUS)).toBeGreaterThanOrEqual(2);
     expect(volumes()).toEqual([]);
     expect(volume).toBe(40);
   });

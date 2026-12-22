@@ -15,6 +15,16 @@ describe('lagpresentationens ljud', () => {
     expect(sounds.filter((_, i) => steps[i]!.stage !== 'dark' && steps[i - 1]?.stage === 'dark').every(s => s.stop === 'drumrollLoop')).toBe(true);
   });
 
+  it('uppladdningen är tyst till musik, och utan musik slår TV:n trumvirveln själv', () => {
+    const build = [20_000, 12_000, 8000, 3000, 2000, 1000, 100].map(left => step('host', -left));
+    const sounds = (drums: boolean) => build.map((s, i) => galaSounds(build[i - 1], s, false, drums));
+    expect(sounds(false).every(s => !s.play && s.stop === 'drumrollLoop')).toBe(true);
+    expect(sounds(true).map(s => s.play)).toEqual([undefined, 'gong', 'drumrollLoop', 'tick', 'tick', 'tick', undefined]);
+    // Virveln rullar under hela nedräkningen och tystnar i mörkret före smällen.
+    expect(sounds(true).map(s => !!s.stop)).toEqual([true, true, false, false, false, false, true]);
+    expect(sounds(true)[2]!.loop).toBe(true);
+  });
+
   it('minskad rörelse visar steget färdigt, och smällen hörs ändå', () => {
     expect(settledStep({ show: 'host', at: 0 }, IDS)).toEqual({ stage: 'host', team: -1 });
     expect(settledStep({ show: 'a', at: 0, opening: true }, IDS)).toEqual({ stage: 'motto', team: 0 });

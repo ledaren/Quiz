@@ -18,6 +18,7 @@ import { MusicBar } from '../components/MusicBar';
 import { PresentButtons, PresentPanel } from '../components/PresentPanel';
 import { PrizeButtons, PrizePanel } from '../components/PrizePanel';
 import { givingPrizes } from '../prizes';
+import { usePresentationStep } from '../gala';
 
 /** Vart är vi på väg: quizmastern är på resmålets sista ledtråd. */
 const onLastClue = (v: HostView) => (v.clueStep ?? 0) >= (v.clueCount ?? 1) - 1;
@@ -35,11 +36,12 @@ export function unjudged(v: HostView): number {
 }
 const withUnjudged = (label: string, v: HostView) => (unjudged(v) ? `${label} (${unjudged(v)} odömda)` : label);
 
-/** Lobbyn: lagen presenteras på TV:n ett steg i taget (när det finns lag), sedan börjar runda 1. */
-function lobbyStep(v: HostView): Step {
+/** Lobbyn: lagen presenteras på TV:n ett steg i taget (när det finns lag), sedan börjar runda 1. building: det laddas upp inför quizmasterns entré. */
+function lobbyStep(v: HostView, building: boolean): Step {
   const start: Step = { label: 'Starta runda 1', action: { type: 'startRound' } };
   if (!v.teams.length) return start;
   if (!v.present) return { label: 'Presentera lagen', action: { type: 'present', show: 'host' } };
+  if (building) return { label: 'Hoppa till smällen', action: { type: 'presentHit' }, quiet: true };
   const { next } = presentNeighbours(v.present.show, v.teams.map(t => t.id));
   if (!next) return start;
   const name = v.teams.find(t => t.id === next)?.name;
@@ -68,7 +70,7 @@ export function startPress({ unchecked, asked, guarded }: { unchecked: boolean; 
  * Quizmasterns nästa steg. I Tomtesäcken är knappen dämpad tills alla har valt att stanna eller fortsätta.
  * `songIntro`: låten presenteras på TV:n, så svaret på frågan får inte visas före frågan.
  */
-export function primaryStep(v: HostView, nextQuestionIn?: number, songIntro = false): Step {
+export function primaryStep(v: HostView, nextQuestionIn?: number, songIntro = false, building = false): Step {
   // Röda trådens sista steg: stäng gissningarna, döm dem och visa sedan tråden.
   if (v.thread?.step === 'guess') {
     if (v.phase === 'answering') return { label: 'Stäng gissningarna', action: { type: 'closeAnswers' } };
@@ -77,7 +79,7 @@ export function primaryStep(v: HostView, nextQuestionIn?: number, songIntro = fa
   const prizes = v.phase === 'roundIntro' && givingPrizes(v);
   if (prizes) return prizeStep(v, prizes.show);
   switch (v.phase) {
-    case 'lobby': return lobbyStep(v);
+    case 'lobby': return lobbyStep(v, building);
     case 'roundIntro': return { label: v.roundType === 'film' ? 'Visa första bilden' : v.roundType === 'journey' ? 'Visa första ledtråden' : v.roundType === 'final' ? 'Visa frågan (låser insatserna)' : v.roundType === 'sack' ? 'Visa första frågan' : v.roundType === 'snippet' ? 'Spela första klippet' : 'Spela första låten', action: { type: 'play' } };
     case 'playing':
       if (v.roundType === 'questions') return questionStep(v, nextQuestionIn);
@@ -211,7 +213,8 @@ export default function Host() {
   const facitGuard = facitKey !== '' && readyKey !== facitKey;
 
   // Samma spärr efter varje steg i presentationen och prisutdelningen, även bakåt, så att ett dubbeltryck aldrig hoppar över ett lag.
-  const presentKey = view?.present?.show ?? (view?.prizes ? `pris-${view.prizes.show}` : '');
+  const building = usePresentationStep(view?.present, view?.teams.map(t => t.id) ?? [])?.stage === 'search';
+  const presentKey = building ? 'uppladdning' : view?.present?.show ?? (view?.prizes ? `pris-${view.prizes.show}` : '');
   const [readyShow, setReadyShow] = useState('');
   useEffect(() => {
     if (!presentKey) return;
@@ -293,7 +296,7 @@ export default function Host() {
   }
   if (!view) return <main className="page"><p className="muted">Laddar…</p></main>;
 
-  const step = primaryStep(view, nextQuestionIn, songIntro);
+  const step = primaryStep(view, nextQuestionIn, songIntro, building);
   const item = view.item;
   const sorted = [...view.teams].sort((a, b) => b.score - a.score);
   const awarding = givingPrizes(view);
@@ -351,7 +354,7 @@ export default function Host() {
       </section>
       ))}
 
-      {view.present && <PresentPanel teams={view.teams} show={view.present.show} />}
+      {view.present && <PresentPanel teams={view.teams} show={view.present.show} landed={!building} />}
       {awarding && <PrizePanel teams={view.teams} show={awarding.show} prizes={awarding.given} />}
 
       {view.phase === 'lobby' && !view.present && (

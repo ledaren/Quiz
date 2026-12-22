@@ -2,9 +2,10 @@ import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import type { HostView, PresentationStep, Team } from '@julquiz/shared';
+import { presentationStep, type HostView, type PresentationStep, type PublicView, type Team } from '@julquiz/shared';
 import { PresentButtons, PresentPanel } from '../src/components/PresentPanel';
 import { isOurTurn } from '../src/gala';
+import { BuildUpScene, stompText } from '../src/components/BuildUp';
 import { primaryStep, startPress } from '../src/pages/Host';
 
 const TEAMS = [
@@ -34,6 +35,10 @@ describe('quizmasterns presentation i mobilen', () => {
     expect(primaryStep(lobby('lineup'))).toEqual(start);
   });
 
+  it('under uppladdningen hoppar stora knappen till smällen', () => {
+    expect(primaryStep(lobby('host'), undefined, false, true)).toEqual({ label: 'Hoppa till smällen', action: { type: 'presentHit' }, quiet: true });
+  });
+
   it('panelen visar vem som är framme', () => {
     const html = draw('b');
     expect(html).toContain('På TV:n nu');
@@ -46,6 +51,7 @@ describe('quizmasterns presentation i mobilen', () => {
 
   it('entrén och alla lag har egna rader', () => {
     expect(draw('host')).toContain('Du kör in när låten smäller på');
+    expect(renderToStaticMarkup(createElement(PresentPanel, { teams: TEAMS, show: 'host', landed: true }))).toContain('Du är på scenen');
     expect(draw('host')).toContain('Du står kvar på TV:n tills du trycker.');
     expect(draw('lineup')).toContain('Alla lag tillsammans');
     expect(draw('lineup')).not.toContain('tills du trycker');
@@ -85,7 +91,37 @@ describe('quizmasterns presentation i mobilen', () => {
   });
 });
 
+describe('uppladdningen på TV:n', () => {
+  const scene = (build: PresentationStep['build'], view: object = {}) =>
+    renderToStaticMarkup(createElement(BuildUpScene, { build: build!, view: { teams: TEAMS, roundCount: 9, ...view } as unknown as PublicView, year: 2026 }));
+
+  it('julbyn släcks en lampa i taget och strålkastaren kommer när det är mörkt', () => {
+    expect(scene({ part: 'lights', n: 0 })).toContain('gala-off-0');
+    expect(scene({ part: 'lights', n: 4 })).not.toContain('gala-spots');
+    expect(scene({ part: 'lights', n: 5 })).toMatch(/gala-off-5.*gala-spots/);
+  });
+
+  it('orden kommer från kvällens quiz', () => {
+    const word = (n: number, view?: object) => /gala-word[^>]*>([^<]*)</.exec(scene({ part: 'words', n }, view))![1];
+    expect([0, 1, 2, 3].map(n => word(n))).toEqual(['Julafton 2026', '3 lag', '9 rundor', 'En vinnare']);
+    expect(word(2, { roundCount: 1 })).toBe('1 runda');
+  });
+
+  it('en strålkastare per lag i lagfärgen, siluetten räknas in och sedan är det svart', () => {
+    expect(scene({ part: 'crowd', n: 0 }).match(/--team/g)).toHaveLength(3);
+    expect(scene({ part: 'count', n: 2 })).toContain('mf-quizmaster');
+    expect(scene({ part: 'count', n: 2 }).match(/gala-digit[^>]*>2</g)).toHaveLength(2);
+    expect(scene({ part: 'black', n: 0 })).not.toMatch(/gala-word|gala-spots|mf-/);
+  });
+});
+
 describe('lagets mobil i presentationen', () => {
+  it('blinkar och ropar med TV:n från stampet till smällen', () => {
+    const text = (left: number) => stompText(presentationStep({ show: 'host', at: 0, dropAt: 30_000 }, 30_000 - left, []));
+    expect([15_000, 12_000, 8000, 3000, 2000, 1000, 100, 0].map(text)).toEqual([undefined, 'Stampa i golvet!', 'Högre!', '3', '2', '1', '', undefined]);
+    expect(stompText(undefined)).toBeUndefined();
+  });
+
   it('er tur börjar vid smällen', () => {
     const turn = (stage: PresentationStep['stage'], team: number) => isOurTurn({ stage, team }, TEAMS, 'a');
     expect(turn('dark', 0)).toBe(false);

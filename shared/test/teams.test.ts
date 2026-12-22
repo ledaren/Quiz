@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createGame, applyAction, GameError } from '../src/game';
 import { publicView } from '../src/views';
-import { presentationStep, presentNeighbours, PRESENT_HIT_MS, PRESENT_INTRO_MS, PRESENT_LAND_MS, PRESENT_MOTTO_MS, PRESENT_SEARCH_MAX_MS, mascotEmoji, isMascot } from '../src/mascots';
+import { presentationStep, presentNeighbours, PRESENT_HIT_MS, PRESENT_INTRO_MS, PRESENT_LAND_MS, PRESENT_MOTTO_MS, PRESENT_SEARCH_MAX_MS, PRESENT_SKIP_MS, mascotEmoji, isMascot } from '../src/mascots';
 import type { Action, GameState, Quiz } from '../src/types';
 
 const settings = { answerSeconds: 30, correctPoints: 2, artistBonus: 1, wrongPenalty: 1, closestBonus: 0, fullHouseBonus: 0, wagerFloor: 0, openOnPlay: true, cardPoints: 1, nearScale: [{ within: 0, points: 3 }], sliderMin: 1950, sliderMax: 2025, cluePoints: [10, 8, 6, 4, 2], sackPoints: [1, 2, 3, 4, 5], snippetSteps: [1000, 3000, 6000, 12000], snippetPoints: [4, 3, 2, 1], threadPoints: 3 };
@@ -100,10 +100,41 @@ describe('lagpresentationen', () => {
     expect(presentNeighbours('lineup', ids)).toEqual({ prev: 'b' });
   });
 
+  it('scenen växer fram mot droppet: lamporna slocknar, orden, publiken, nedräkningen och mörkret', () => {
+    const at = (left: number) => presentationStep({ show: 'host', at: 0, dropAt: 60_000 }, 60_000 - left, ['a']).build!;
+    const said = (left: number) => `${at(left).part} ${at(left).n}`;
+    expect([29_400, 27_401, 27_400, 26_590, 22_540, 21_061].map(said)).toEqual(['lights 0', 'lights 0', 'lights 1', 'lights 2', 'lights 7', 'lights 7']);
+    expect([21_060, 18_901, 18_900, 16_740, 14_580, 12_421].map(said)).toEqual(['words 0', 'words 0', 'words 1', 'words 2', 'words 3', 'words 3']);
+    expect([12_420, 8_101, 8_100, 3_781].map(said)).toEqual(['crowd 0', 'crowd 0', 'crowd 1', 'crowd 1']);
+    expect([3_780, 2_700, 1_620, 541, 540, 1].map(said)).toEqual(['count 3', 'count 2', 'count 1', 'count 1', 'black 0', 'black 0']);
+    expect(at(0)).toBeUndefined();
+  });
+
+  it('quizmastern kan hoppa till smällen, men inte skjuta upp den', () => {
+    const hit = (s: GameState, now: number) => applyAction(s, { type: 'presentHit', now });
+    const drop = (s: GameState, dropAt: number, now: number) => applyAction(s, { type: 'presentDrop', dropAt, now });
+    const s = drop(show(lobby(), 'host'), 30_000, 1200);
+    expect(hit(s, 5000).present!.dropAt).toBe(5000 + PRESENT_SKIP_MS);
+    expect(presentationStep(hit(s, 5000).present!, 5000, ['a']).build).toEqual({ part: 'count', n: 1 });
+    // Före serverns besked, strax före smällen och efter den.
+    expect(hit(show(lobby(), 'host'), 1100).present!.dropAt).toBe(1100 + PRESENT_SKIP_MS);
+    expect(hit(s, 29_000).present!.dropAt).toBe(30_000);
+    expect(hit(s, 31_000).present).toEqual(s.present);
+    expect(hit(show(s, 'a'), 5000).present).not.toHaveProperty('dropAt');
+    expect(hit(lobby(), 5000).present).toBeUndefined();
+  });
+
+  it('utan musik får TV:n veta att den ska slå trumvirveln', () => {
+    const s = applyAction(show(lobby(), 'host'), { type: 'presentDrop', dropAt: 11_000, now: 1200, drums: true });
+    expect(s.present).toEqual({ show: 'host', at: 1000, dropAt: 11_000, drums: true });
+  });
+
   it('räknar bara tiden inom steget, och varje steg står kvar', () => {
     const ids = ['a', 'b'];
     const at = (s: string, ms: number, opening?: boolean) => presentationStep({ show: s, at: 1000, opening }, 1000 + ms, ids);
-    expect(at('host', -50)).toEqual({ stage: 'search', team: -1 });
+    // Tills servern har sagt när det smäller är julbyn tänd.
+    expect(at('host', -50)).toEqual({ stage: 'search', team: -1, build: { part: 'lights', n: 0 } });
+    expect(at('host', PRESENT_SEARCH_MAX_MS - 1).build).toEqual({ part: 'lights', n: 0 });
     // Kommer inget besked om droppet rullar quizmastern in ändå.
     expect(at('host', PRESENT_SEARCH_MAX_MS - 1).stage).toBe('search');
     expect(at('host', PRESENT_SEARCH_MAX_MS).stage).toBe('skate');

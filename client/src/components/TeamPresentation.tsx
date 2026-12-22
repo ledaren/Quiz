@@ -3,18 +3,16 @@ import { settledStep, useGalaSound, usePresentationStep, type GalaSound } from '
 import { MascotFigure } from '../mascots/MascotFigure';
 import { QuizmasterFigure } from '../mascots/Quizmaster';
 import { fitText } from '../resultRows';
-import { colorHex, reducedMotion } from '../shared-ui';
+import { reducedMotion } from '../shared-ui';
+import { BuildUpScene } from './BuildUp';
+import { DISPLAY, Spotlights, teamColor, u } from './galaParts';
 import { Confetti } from './Standings';
 
 /** Quizmasterns namn på TV:n. Figuren är ritad efter Johan. */
 const QUIZMASTER = 'Johan';
-/** Display-typsnittet är brett: ungefär 0,8 em per tecken. */
-export const DISPLAY = 0.8;
-export const u = (n: number) => `calc(${n} * var(--u))`;
-export const teamColor = (t: Team) => ({ ['--team' as string]: colorHex(t.color) });
 
 /**
- * TV:ns lagpresentation i lobbyn. Först söker strålkastarna i mörkret till introlåten, och på droppet rullar
+ * TV:ns lagpresentation i lobbyn. Först laddas det upp till introlåten (BuildUp), och på droppet rullar
  * quizmastern in på skateboard. Varje lag står först som siluett i mörkret, sedan smäller ljuset på i lagfärgen, figuren gör sin entré och stridsropet fyller scenen. Till sist står alla lag på varsitt podium.
  * Quizmastern väljer stegen, och varje steg står kvar tills han går vidare. Tiden räknas från serverns present.at, så att en omladdad TV hamnar rätt.
  */
@@ -24,9 +22,9 @@ export function TeamPresentation({ view, present, sound }: { view: PublicView; p
   const live = usePresentationStep(present, ids)!;
   const step: PresentationStep = reducedMotion() && live.stage !== 'search' ? settledStep(present, ids) : live;
 
-  useGalaSound(step, step.stage === 'skate' || step.stage === 'host' ? presentDropAt(present) : present.at, sound);
+  useGalaSound(step, step.stage === 'skate' || step.stage === 'host' ? presentDropAt(present) : present.at, sound, present.drums);
 
-  if (step.stage === 'search') return <div className="gala gala-search"><Spotlights /></div>;
+  if (step.stage === 'search') return <BuildUpScene build={step.build!} view={view} year={new Date(present.at).getFullYear()} />;
   if (step.stage === 'skate' || step.stage === 'host') return <Host landed={step.stage === 'host'} />;
   if (step.stage === 'intro') {
     return (
@@ -41,7 +39,11 @@ export function TeamPresentation({ view, present, sound }: { view: PublicView; p
   return team ? <Entrance key={team.id} team={team} stage={step.stage} no={step.team + 1} of={teams.length} /> : <Lineup teams={teams} />;
 }
 
-export const Spotlights = () => <div className="gala-spots" aria-hidden><i /><i /></div>;
+/** Eldfontänerna: samma gnistor varje gång, åt olika håll och olika högt. */
+const SPARKS = Array.from({ length: 14 }, (_, i) => ({ ['--x' as string]: ((i * 5) % 14) - 6.5, ['--y' as string]: 20 + ((i * 11) % 17), animationDelay: `${(i * .083).toFixed(2)}s` }));
+const Fire = ({ side }: { side: 'left' | 'right' }) => (
+  <div className={`gala-fire gala-fire-${side}`} aria-hidden><b />{SPARKS.map((style, i) => <i key={i} style={style} />)}</div>
+);
 
 /** Quizmasterns entré. Figuren byggs inte om när den landar: åkturen går över i segergesten. */
 function Host({ landed }: { landed: boolean }) {
@@ -49,9 +51,12 @@ function Host({ landed }: { landed: boolean }) {
     <div className={`gala gala-lit gala-host${landed ? ' gala-cheer' : ''}`} role="status">
       <div className="gala-rays" aria-hidden />
       <div className="gala-glow" aria-hidden />
-      <div className="gala-figure" aria-hidden><div className="gala-floor" /><QuizmasterFigure /></div>
-      <p className="gala-kicker">Kvällens quizmaster</p>
-      <h1 className="gala-name">{QUIZMASTER}</h1>
+      <Fire side="left" /><Fire side="right" />
+      <div className="gala-shake">
+        <div className="gala-figure" aria-hidden><div className="gala-floor" /><QuizmasterFigure /></div>
+        <p className="gala-kicker">Kvällens quizmaster</p>
+        <h1 className="gala-name">{QUIZMASTER}</h1>
+      </div>
       <div className="gala-flash" aria-hidden />
       <Confetti count={70} />
     </div>

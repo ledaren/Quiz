@@ -13,7 +13,7 @@ export function usePresentationStep(present: Presentation | undefined, teamIds: 
   // Ny vy med samma val och samma lag ska inte starta om klockan.
   useEffect(() => {
     if (!present) return;
-    const tick = () => { const s = now()!; redraw(`${s.stage} ${s.team}`); };
+    const tick = () => { const s = now()!; redraw(`${s.stage} ${s.team} ${s.build?.part} ${s.build?.n}`); };
     tick();
     const t = setInterval(tick, 50);
     return () => clearInterval(t);
@@ -42,20 +42,20 @@ export const settledStep = (present: Presentation, teamIds: readonly string[]) =
 
 export interface GalaSound { play(c: Cue, loop?: boolean): void; stop(c: Cue): void }
 
-/** Spelar galans ljud när steget byts. began: när steget började, så att en omladdad TV är tyst. */
-export function useGalaSound(step: PresentationStep | undefined, began: number, sound: GalaSound) {
+/** Spelar galans ljud när steget byts. began: när steget började, så att en omladdad TV är tyst. drums: se galaSounds. */
+export function useGalaSound(step: PresentationStep | undefined, began: number, sound: GalaSound, drums = false) {
   const out = useRef(sound);
   out.current = sound;
   const prev = useRef<PresentationStep>(undefined);
   useEffect(() => {
     if (!step) return;
     const late = Date.now() + clockOffset - began > PRESENT_LAND_MS / 2;
-    const s = galaSounds(prev.current, step, late);
+    const s = galaSounds(prev.current, step, late, drums);
     prev.current = step;
     if (s.stop) out.current.stop(s.stop);
     if (s.play) out.current.play(s.play, s.loop);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step?.stage, step?.team]);
+  }, [step?.stage, step?.team, step?.build?.part, step?.build?.n]);
   // Quizmastern går vidare mitt i: virveln får inte rulla in i nästa del av kvällen.
   useEffect(() => () => out.current.stop('drumrollLoop'), []);
 }
@@ -64,13 +64,16 @@ export interface GalaSounds { stop?: Cue; play?: Cue; loop?: boolean }
 
 /**
  * Ljuden när showen går från prev till next. late: TV:n laddades om mitt i, så det första steget
- * har redan hörts (eller missats) och ska vara tyst.
+ * har redan hörts (eller missats) och ska vara tyst. drums: ingen introlåt, så TV:n slår trumvirveln själv.
  */
-export function galaSounds(prev: PresentationStep | undefined, next: PresentationStep, late = false): GalaSounds {
+export function galaSounds(prev: PresentationStep | undefined, next: PresentationStep, late = false, drums = false): GalaSounds {
   if (!prev && late) return {};
   switch (next.stage) {
-    // Bara introlåten hörs medan strålkastarna söker. Cymbalen är på droppet.
-    case 'search': return { stop: 'drumrollLoop' };
+    // Bara introlåten hörs medan det laddas upp. Cymbalen är på droppet.
+    case 'search':
+      if (drums && next.build?.part === 'crowd') return next.build.n ? { play: 'drumrollLoop', loop: true } : { stop: 'drumrollLoop', play: 'gong' };
+      if (drums && next.build?.part === 'count') return { play: 'tick' };
+      return { stop: 'drumrollLoop' };
     case 'skate': return { stop: 'drumrollLoop', play: 'cymbal' };
     // Visas entrén färdig direkt (minskad rörelse) kan virveln från ett lag fortfarande rulla.
     case 'host': return { stop: 'drumrollLoop', play: 'applause' };

@@ -7,7 +7,7 @@ import { handlePowerup } from './powerups';
 import { places } from './places';
 import { youtubeId } from './youtube';
 import { endingDone, nextEnding, nextFinal } from './ending';
-import { presentDropAt } from './mascots';
+import { PRESENT_SKIP_MS, presentDropAt } from './mascots';
 import { logItem, logPause, prizesReady } from './prizes';
 import { grinchSteal, pickGrinch, settleGrinch, showGrinch } from './grinch';
 
@@ -323,7 +323,13 @@ function reduce(prev: GameState, a: Action): GameState {
       return s;
     case 'presentDrop':
       // Servern har hört var i låten Spotify är. Är quizmastern redan inne ändras inget.
-      if (s.present?.show === 'host' && a.now < presentDropAt(s.present)) s.present.dropAt = Math.max(a.dropAt, a.now);
+      if (s.present?.show === 'host' && a.now < presentDropAt(s.present)) {
+        s.present.dropAt = Math.max(a.dropAt, a.now);
+        if (a.drums) s.present.drums = true;
+      }
+      return s;
+    case 'presentHit':
+      if (s.present?.show === 'host' && a.now < presentDropAt(s.present)) s.present.dropAt = Math.min(presentDropAt(s.present), a.now + PRESENT_SKIP_MS);
       return s;
     case 'setSfx':
       if (typeof a.on !== 'boolean' || ![1, 2, 3].includes(a.volume)) throw new GameError('Ogiltig ljudinställning');

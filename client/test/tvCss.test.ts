@@ -26,7 +26,7 @@ describe('TV-sidans ram', () => {
     const block = [...css.matchAll(/@media \(prefers-reduced-motion: reduce\)\s*\{((?:[^{}]*\{[^{}]*\})*)\s*\}/g)].find(m => m[1]!.includes('.gala, .gala *'))!;
     const calm = (sel: string) => [...block[1]!.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(m => m[1]!.split(',').some(s => s.trim() === sel)).map(m => m[2]).join(';');
     for (const sel of ['.gala-host.gala-cheer .gala-kicker', '.gala-host.gala-cheer .gala-name', '.gala-cheer .gala-motto']) expect(calm(sel), sel).toMatch(/opacity:\s*1/);
-    expect(calm('.gala-flash')).toMatch(/display:\s*none/);
+    for (const sel of ['.gala-flash', '.gala-thump', '.gala-fire']) expect(calm(sel), sel).toMatch(/display:\s*none/);
     // Lika hög specificitet som grundreglerna: blocket måste komma efter dem.
     expect(block.index).toBeGreaterThan(css.indexOf('.gala .gala-motto'));
   });

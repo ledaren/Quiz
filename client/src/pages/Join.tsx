@@ -17,6 +17,7 @@ import { roomCodeError, roomCodeInput } from '../roomCode';
 import { taskText } from '../taskText';
 import { alreadyDecided, sfxCues } from '../sfx';
 import { HOLD_MARGIN_MS, isOurTurn, useBuzzOn, usePresentationStep } from '../gala';
+import { Stomp, stompText } from '../components/BuildUp';
 import { PrizePhone } from '../components/PrizePhone';
 import { givingPrizes } from '../prizes';
 import { useWakeLock } from '../wakeLock';
@@ -220,19 +221,21 @@ export default function Join() {
   );
 }
 
-/** Lagpresentationen: sant från att TV:n har visat laget tills quizmastern går vidare. Mobilen surrar till när det blir deras tur. */
-function useOurTurn(view: TeamView): boolean {
+/** Lagpresentationen. turn: sant från att TV:n har visat laget tills quizmastern går vidare. stomp: ropet före quizmasterns entré. Mobilen surrar till när de börjar. */
+function usePresentation(view: TeamView): { turn: boolean; stomp?: string } {
   const step = usePresentationStep(view.present, view.teams.map(t => t.id), HOLD_MARGIN_MS);
   const turn = isOurTurn(step, view.teams, view.me.id);
-  useBuzzOn(turn);
-  return turn;
+  const stomp = stompText(step);
+  useBuzzOn(turn || stomp !== undefined);
+  return { turn, stomp };
 }
 
 /** Lobbyn: vem som är med och vad power-upsen gör. */
 function Lobby({ view }: { view: TeamView }) {
   const left = view.powerups[view.me.id];
   const cards = POWERUP_INTRO.filter(([kind]) => (left?.[kind] ?? 0) > 0);
-  const turn = useOurTurn(view);
+  const { turn, stomp } = usePresentation(view);
+  if (stomp !== undefined) return <Stomp team={view.me} text={stomp} />;
   if (turn) {
     return (
       <section className="wait our-turn" role="status" style={{ ['--team' as string]: colorHex(view.me.color) }}>

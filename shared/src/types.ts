@@ -323,6 +323,8 @@ export interface Presentation {
   opening?: boolean;
   /** entrén: då smäller det och quizmastern kör in, på droppet i introlåten (serverns klocka) */
   dropAt?: number;
+  /** ingen musik: TV:n slår trumvirveln själv */
+  drums?: true;
 }
 
 export type Action =
@@ -330,7 +332,9 @@ export type Action =
   | { type: 'prizes'; show: string; now: number }
   | { type: 'join'; teamId: string; name: string; color: string; mascot?: string; motto?: string }
   | { type: 'present'; show: string; now: number }
-  | { type: 'presentDrop'; dropAt: number; now: number }
+  | { type: 'presentDrop'; dropAt: number; now: number; drums?: boolean }
+  /** Quizmastern hoppar över resten av uppladdningen. */
+  | { type: 'presentHit'; now: number }
   | { type: 'setConnected'; teamId: string; connected: boolean }
   | { type: 'startRound'; now?: number }
   | { type: 'play'; now?: number }
