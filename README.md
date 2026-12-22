@@ -36,6 +36,9 @@ reglerna före varje runda.
   på husets tak och står kvar där till facit.
 - **Tomtens säck:** lagen står i varsin säck som växer för varje rätt svar.
 
+Precis före finalen delar quizmastern ut kvällens priser: ett pris per lag, för något laget faktiskt gjort under kvällen.
+De delas ut ett i taget från telefonen, eller hoppas över.
+
 När svaren rättas för hand står Quizmastern med penna och papper på TV:n, och lagens svar är dolda tills facit visas.
 Har TV:n minskad rörelse påslagen hamnar allt direkt på sin plats, utan animationer.
 
