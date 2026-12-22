@@ -2007,7 +2007,7 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .rum-address { overflow-wrap: anywhere; }
 .rum-code { font-family: var(--display); font-weight: 400; line-height: 1.15; letter-spacing: .04em; color: #A81F2C; }
 .rum-square-teams { list-style: none; margin: 0; padding: 0; }
-.rum-square-teams .rum-name { width: max-content; margin-top: calc(var(--u) * .4); border: calc(var(--u) * .35) solid; white-space: normal; overflow-wrap: anywhere; text-wrap: balance; line-height: 1.15; color: #26211f; }
+.rum-square-teams .rum-name { width: max-content; margin-top: calc(var(--u) * .4); border: calc(var(--u) * .35) solid var(--team); white-space: normal; overflow-wrap: anywhere; text-wrap: balance; line-height: 1.15; color: #26211f; }
 .rum-shade { position: absolute; left: 18%; right: 18%; bottom: -3%; height: 9%; border-radius: 50%; background: rgba(30, 60, 90, .28); }
 .rum-unknown { display: block; font: calc(var(--size) * .75)/calc(var(--size) * 1.3) var(--display); color: #345a80; }
 /* Ett nytt lag går in från sidan med små skutt. */

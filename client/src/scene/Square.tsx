@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, type CSSProperties } from 'react';
 import type { PublicView } from '@julquiz/shared';
 import { MascotFigure } from '../mascots/MascotFigure';
 import { fitText } from '../resultRows';
@@ -80,12 +80,12 @@ function SquareTeam({ view, team, x, fresh }: { view: PublicView; team: PublicVi
   // Ett långt namn får två rader. De är lägre, så att skylten under laget ryms i bilden.
   const size = Math.max(fitText(team.name, 1.9, width - 2.6, 1, .62, 1.1), fitText(team.name, 1.5, width - 2.6, 2, .62, 1.1));
   return (
-    <li className={`rum-team${moves(from)}${walksIn ? ' rum-arrives' : ''}${team.connected ? '' : ' rum-dim'}`} style={spot(at, from)}>
+    <li className={`rum-team${moves(from)}${walksIn ? ' rum-arrives' : ''}${team.connected ? '' : ' rum-dim'}`} style={{ ...spot(at, from), '--team': colorHex(team.color) } as CSSProperties}>
       <div className="rum-body">
         <i className="rum-shade" />
         <div className="rum-fig" aria-hidden>{team.mascot ? <MascotFigure id={team.mascot} /> : <span className="rum-unknown">?</span>}</div>
       </div>
-      <b className="rum-name" style={{ maxWidth: u(width), borderColor: colorHex(team.color), fontSize: u(size) }}>{team.name}</b>
+      <b className="rum-name" style={{ maxWidth: u(width), fontSize: u(size) }}>{team.name}</b>
     </li>
   );
 }

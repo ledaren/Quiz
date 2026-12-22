@@ -29,14 +29,16 @@ describe('torget i julbyn', () => {
     expect(html).toContain('Väntar på lagen…');
     expect(html).toContain('(högst 5 lag)');
   });
-  it.each([1, 3, 5])('%i lag står på torget i den ordning de gick med, med lagfärgen runt namnet', n => {
+  it.each([1, 3, 5])('%i lag står på torget i den ordning de gick med, med lagfärgen på maskoten och runt namnet', n => {
     const view = lobby(n);
     const html = front(view);
+    const places = [...html.matchAll(/<li class="rum-team[^"]*" style="([^"]*)"/g)];
     const plates = [...html.matchAll(/<b class="rum-name[^"]*" style="([^"]*)">([^<]*)<\/b>/g)];
     expect(plates.map(p => p[2])).toEqual(view.teams.map(t => t.name));
     view.teams.forEach((t, i) => {
       expect(html.split(t.name)).toHaveLength(2);
-      expect(plates[i]![1]).toContain(`border-color:${colorHex(t.color)}`);
+      // Vantar, halsduk och fluga hämtar färgen ur --team, och det gör ramen i theme.css också.
+      expect(places[i]![1]).toContain(`--team:${colorHex(t.color)}`);
     });
     expect(html.match(/<svg class="mf /g)).toHaveLength(n);
     expect(html).not.toContain('Väntar på lagen');
