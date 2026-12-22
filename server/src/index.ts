@@ -220,9 +220,10 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
   /**
    * Volymen ett rum ska ha: `level` av den valda, där 1 är den valda själv. Den valda ligger i `musicVolume` från det
    * att den sänks tills en order tillbaka har lyckats. Den läses från Spotify bara när den inte finns där, så en sänkt
-   * volym kan aldrig sparas som den valda. `sent`: sänkningen är skickad (även om Spotify nekade) och görs inte om.
+   * volym kan aldrig sparas som den valda. `sent`: sänkningen är skickad och görs inte om, utom vid nästa steg om den
+   * misslyckades (`failed`).
    */
-  interface VolumeWant { sp: SpotifyClient; level: number; current: () => boolean; sent?: boolean }
+  interface VolumeWant { sp: SpotifyClient; level: number; current: () => boolean; sent?: boolean; failed?: boolean }
   const volumeWants = new Map<string, VolumeWant>();
   const volumeWorkers = new Map<string, Promise<void>>();
   /** Skickar en order i taget tills Spotify har fått det som önskades sist; önskemål däremellan hoppas över. */
@@ -247,7 +248,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
         done = want;
         want.sent = true;
         if (chosen === undefined) rooms.update(code, r => { r.musicVolume = v; });
-        await send(want.sp, v * want.level);
+        want.failed = !await send(want.sp, v * want.level);
       }
     } finally {
       volumeWorkers.delete(code);
@@ -262,11 +263,16 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     }
     return worker;
   };
-  /** Sänker volymen. Är den redan sänkt händer inget. */
-  const lower = async (code: string, sp: SpotifyClient, level: number, current: () => boolean = () => true) => {
+  /** Sänker volymen. Är den redan sänkt händer inget. `retry`: ett nytt steg, som gör om en sänkning som misslyckades. */
+  const lower = async (code: string, sp: SpotifyClient, level: number, current: () => boolean = () => true, retry = true) => {
     const want = volumeWants.get(code);
     // Utan önskemål har servern startat om: finns den valda volymen sparad är musiken redan sänkt.
-    if (want ? want.sent : rooms.get(code).musicVolume !== undefined) return;
+    if (want ? want.sent : rooms.get(code).musicVolume !== undefined) {
+      if (!want || !retry) return;
+      // Är sänkningen på väg syns det först efteråt om den kom fram.
+      await volumeWorkers.get(code);
+      if (!want.failed || volumeWants.get(code) !== want || closing || !current()) return;
+    }
     await wantVolume(code, { sp, level, current });
   };
   /** Pausar så att musiken kan fortsätta där den stannade. Ett klipp kommer ihåg hur mycket som är kvar. */
@@ -305,6 +311,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     if (s.what === 'playlist') await lower(code, sp, MUSIC_LEVEL, current);
     // Steget kan ha bytts medan introlåten var pausad.
     if (introOn(code)) await introLevel(code, current);
+    else if (s.what === 'song' && questionOpen(rooms.get(code).state)) await duck(code, sp);
   };
   /** Tystnad: inget finns kvar att fortsätta, och volymen är tillbaka. */
   const stopSound = async (code: string) => {
@@ -331,7 +338,7 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
 
   // Låt + följdfrågor: musiken sänks medan en fråga är öppen, så att lagen kan läsa och prata.
   const DUCK_LEVEL = 0.6;
-  const duck = (code: string, sp: SpotifyClient) => lower(code, sp, DUCK_LEVEL);
+  const duck = (code: string, sp: SpotifyClient, retry = true) => lower(code, sp, DUCK_LEVEL, undefined, retry);
   const questionOpen = (state: GameState) => state.quiz.rounds[state.roundIndex]?.type === 'questions' && state.phase === 'answering' && !state.intermission;
 
   const LYRICS_LEAD_MS = 3000;
@@ -569,7 +576,8 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     if (state.quiz.rounds[state.roundIndex]?.type === 'questions' && !state.intermission && action && action.type !== 'play' && action.type !== 'next') {
       // Play och next sänker själva efter att låten startat (onPlay).
       const sp = spotifyFor(code);
-      if (sp && questionOpen(state)) void duck(code, sp);
+      // Lagens svar är inget nytt steg: de gör inte om en sänkning som misslyckades.
+      if (sp && questionOpen(state)) void duck(code, sp, action.type === 'nextQuestion');
       else if (sp && (state.phase === 'playing' || state.phase === 'revealed') && sounds.get(code)?.what !== 'playlist' && rooms.get(code).musicVolume !== undefined) void restoreVolume(code, sp);
     }
     if (action && opts.onAction) opts.onAction(code, state, action, io);

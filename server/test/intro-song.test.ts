@@ -299,6 +299,73 @@ describe('när en volymorder misslyckas', () => {
   });
 });
 
+describe('en misslyckad sänkning görs om vid nästa steg', () => {
+  const noVolume = (url: string) => url.includes('/volume');
+  const stuck = (order: string) => (order.startsWith('PUT /volume') ? new Promise<void>(() => {}) : undefined);
+
+  it('nästa lag får sänkt musik när Spotify nekade för laget före', async () => {
+    const g = await start();
+    await g.present('host');
+    fail = noVolume;
+    await g.present('a');
+    fail = undefined;
+    urls = [];
+    await g.present('b');
+    await g.present('a');
+    expect(volumes()).toEqual([VOLUME(40)]);
+    expect(volume).toBe(40);
+  });
+
+  it('nästa lag får sänkt musik när ordern för laget före fastnade', async () => {
+    const g = await start({ volumeTimeoutMs: 100 });
+    await g.present('host');
+    hold = stuck;
+    await g.present('a');
+    await wait(100);
+    hold = undefined;
+    await g.present('b');
+    expect(volume).toBe(40);
+  });
+
+  it('nästa lag får sänkt musik även när det visas medan ordern hänger', async () => {
+    const g = await start({ volumeTimeoutMs: 200 });
+    await g.present('host');
+    hold = stuck;
+    await g.present('a');
+    hold = undefined;
+    await g.present('b');
+    expect(volumes()).toEqual([]);
+    await wait(200);
+    expect(volumes()).toEqual([VOLUME(40)]);
+  });
+
+  it('ett lag som visas medan sänkningen är på väg ger ingen extra order', async () => {
+    const g = await start();
+    await g.present('host');
+    const slow = gate();
+    hold = order => (order === VOLUME(40) ? slow.shut : undefined);
+    await g.present('a');
+    await g.present('b');
+    slow.open();
+    await wait();
+    expect(volumes()).toEqual([VOLUME(40)]);
+  });
+
+  it('väntemusiken sänks när den fortsätter eller startas om', async () => {
+    const g = await start();
+    for (const again of [['host:pause', 'host:resume'], ['host:music']]) {
+      fail = noVolume;
+      await g.send('host:music', { on: true });
+      expect(volume).toBe(80);
+      fail = undefined;
+      for (const ev of again) await g.send(ev, { on: true });
+      expect(volume).toBe(52);
+      await g.send('host:music', { on: false });
+      expect(volume).toBe(80);
+    }
+  });
+});
+
 describe('sänkningen under följdfrågorna när Spotify krånglar', () => {
   const wrongs = ['y', 'z', 'w'];
   const round = { id: 'r', type: 'questions', title: 'Frågor', items: [{ id: 'l', spotifyUri: 'spotify:track:l', title: 'Titel', artist: 'Artist', year: 1990,
@@ -351,6 +418,32 @@ describe('sänkningen under följdfrågorna när Spotify krånglar', () => {
     g.answers();
     await wait();
     expect(volumes()).toEqual([VOLUME(48)]);
+  });
+
+  it('en nekad sänkning görs om när låten fortsätter och vid nästa fråga', async () => {
+    const g = await questions();
+    fail = url => url.includes('/volume');
+    await g.act({ type: 'play' });
+    expect(volume).toBe(80);
+    fail = undefined;
+    await g.send('host:pause');
+    await g.send('host:resume');
+    expect(volume).toBe(48);
+    await g.act({ type: 'showAnswer' });
+    expect(volume).toBe(80);
+    await g.act({ type: 'nextQuestion' });
+    expect(volume).toBe(48);
+  });
+
+  it('väntemusik som inte kunde sänkas sänks vid nästa fråga', async () => {
+    const g = await questions();
+    await g.act({ type: 'play' });
+    await g.act({ type: 'showAnswer' });
+    fail = url => url.includes('/volume');
+    await g.send('host:music', { on: true });
+    fail = undefined;
+    await g.act({ type: 'nextQuestion' });
+    expect(volume).toBe(48);
   });
 
   it('en låt väntar aldrig längre än gränsen, även när flera order fastnar', async () => {
