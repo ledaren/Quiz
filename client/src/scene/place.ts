@@ -84,3 +84,36 @@ export function slotXs(lamps: number, fresh?: number): number[] {
     return 50 + x * k;
   });
 }
+
+export interface Stair { x: number; width: number; height: number }
+
+/** Så smalt får ett trappsteg bli när ett annat behöver plats. */
+const STAIR_MIN = 9;
+
+/**
+ * Snötrappan: ett steg per klipp från x 3 till 97, från 19 u ned till 7 u. crowd är hur många lag som står på varje steg.
+ * Stegen är lika breda så länge varje lag får bredden cell. Annars växer steget där många står och de andra smalnar.
+ */
+export function stairs(n: number, crowd: number[] = [], cell = 0): Stair[] {
+  const total = 94;
+  const fill = (c: number) => {
+    const need = Array.from({ length: n }, (_, i) => Math.max(STAIR_MIN, (crowd[i] ?? 0) * c));
+    // Alla steg får samma bredd, utom de som behöver mer.
+    let level = total / n;
+    for (let k = 0; k < n; k++) {
+      const big = need.filter(w => w > level);
+      if (big.length < n) level = (total - big.reduce((a, b) => a + b, 0)) / (n - big.length);
+    }
+    return need.map(w => Math.max(w, level));
+  };
+  const fits = (c: number) => Array.from({ length: n }, (_, i) => Math.max(STAIR_MIN, (crowd[i] ?? 0) * c)).reduce((a, b) => a + b, 0) <= total;
+  let c = cell;
+  while (c > 0 && !fits(c)) c -= .1;
+  const widths = fill(Math.max(0, c));
+  let left = 3;
+  return widths.map((width, i) => {
+    const x = left + width / 2;
+    left += width;
+    return { x, width, height: n > 1 ? 19 - (12 * i) / (n - 1) : 19 };
+  });
+}

@@ -1,9 +1,7 @@
 import type { PublicView } from '@julquiz/shared';
 import { colorHex, TeamDot, teamLabel } from '../shared-ui';
 import { useFreshLockout, wrongFlashText } from '../buzzClock';
-import { RevealScene } from './ResultBoard';
 import { SackFacit, SackScreen } from './SackStage';
-import { SnippetScreen } from './Snippet';
 import { ThreadSong, ThreadSongFacit } from './Thread';
 
 const nameOf = (v: PublicView, id: string) => v.teams.find(t => t.id === id);
@@ -15,7 +13,6 @@ export function ScreenPlaying({ view }: { view: PublicView }) {
   const t = view.roundType;
   if (t === 'sack' && view.phase === 'answering') return <SackScreen view={view} />;
   if (t === 'thread' && (view.phase === 'playing' || view.phase === 'answering') && view.thread) return <ThreadSong view={view} eq={<Eq small />} answered={<Answered view={view} />} />;
-  if (t === 'snippet' && view.phase === 'playing') return <SnippetScreen view={view} eq={<Eq small />} answered={<Answered view={view} ids={view.clueGuessedTeamIds} />} />;
   return null;
 }
 
@@ -29,12 +26,9 @@ export function WrongBuzzFlash({ view }: { view: PublicView }) {
 
 /** TV-vyns facit, i alla rundor utom finalen: rätt svar överst och lagen på resultattavlan. */
 export function ScreenReveal({ view }: { view: PublicView }) {
-  const r = view.reveal!;
   const t = view.roundType;
-  const artist = `${r.artist} (${r.year})`;
   if (t === 'sack') return <SackFacit view={view} />;
   if (t === 'thread' && view.thread) return <ThreadSongFacit view={view} />;
-  if (t === 'snippet') return <RevealScene view={view} answer={r.title} song={artist} />;
   return null;
 }
 

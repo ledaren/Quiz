@@ -24,23 +24,6 @@ export function SnippetLadder({ view, small }: { view: PublicView; small?: boole
   );
 }
 
-/** TV:n medan klippen spelas. */
-export function SnippetScreen({ view, eq, answered }: { view: PublicView; eq: React.ReactNode; answered: React.ReactNode }) {
-  const step = view.clueStep ?? 0;
-  return (
-    <div className="screen-center snippet-screen">
-      <div className="clue-head">
-        <p className="screen-kicker">Steg {step + 1} av {view.clueCount} · {secs(view.snippetSteps?.[step] ?? 0)}</p>
-        <p className="clue-points" key={step}>★ {view.cluePointsNow} p</p>
-      </div>
-      <h1 className="task-title">Vilken låt är det?</h1>
-      {eq}
-      <SnippetLadder view={view} />
-      {answered}
-    </div>
-  );
-}
-
 /** Mobilen: en enda gissning, låst vid stegets poäng. */
 export function SnippetGuess({ view, act }: { view: TeamView; act: Act }) {
   const [text, setText] = useState('');
