@@ -303,11 +303,11 @@ export default function Screen() {
       setStandingsSound(false);
     } : undefined;
     return (
-      <main className="screen screen-standings">
-        {beams}
+      <main className="screen screen-square">
+        <SquareBack />
         <Festive view={view} />
         {garland}
-        <Stage key={`standings-${view.phase}`}><Standings data={view.standings} view={view} onStep={onStep} /></Stage>
+        <Standings key={`standings-${view.phase}`} data={view.standings} view={view} onStep={onStep} />
         <ScreenEffect view={view} />
         <GrinchAway view={view} />
         <GrinchEntrance view={view} onArrive={() => { if (started && prevView.current) sfx.play('grinch', prevView.current.sfx); }}

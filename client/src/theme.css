@@ -331,34 +331,14 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
   @keyframes countdown-blink { 50% { box-shadow: inset 0 0 0 10px var(--team); } }
 }
 
-/* Paus och slutställning på TV:n */
-.standings { width: min(80rem, 100%); text-align: center; }
-.standings-title { font-size: clamp(2.5rem, 5vw, 5.5rem); margin: 0 0 2vw; }
-.st-list { list-style: none; padding: 0; margin: 0; display: grid; gap: .6em; }
-.st-row {
-  display: grid; grid-template-columns: 2em 1fr auto auto; gap: .8em; align-items: center;
-  padding: .55em 1em; border-radius: 14px; background: var(--spruce-2); border-left: .45em solid var(--team);
-  font-size: 1.5em; opacity: 0; transform: translateX(-1.5em); transition: opacity .5s, transform .5s cubic-bezier(.2,.8,.3,1.2);
-}
-.st-row.st-in { opacity: 1; transform: none; }
-.st-place { color: var(--muted); font-weight: 800; }
-.st-name { font-weight: 800; text-align: left; }
-.st-score { font: 800 1.4em var(--body); font-variant-numeric: tabular-nums; min-width: 3ch; text-align: right; }
 .st-arrow { font-size: .9em; }
 .st-up { color: var(--saffron); }
 .st-down { color: var(--lingon); }
-.st-same { color: var(--muted); }
-.st-wager { color: var(--muted); font-size: .8em; }
-.st-leader.st-in { background: var(--spruce-3); box-shadow: 0 0 0 3px var(--saffron); }
-.standings-final .st-leader { font-size: 2em; }
-.st-winner { font: clamp(2rem, 4vw, 4rem) var(--display); color: var(--saffron); margin-top: 2vw; }
 .final-list { list-style: none; padding: 0; display: grid; gap: .4em; text-align: left; }
 .final-list li { display: flex; justify-content: space-between; padding: .4em .8em; border-radius: 10px; background: var(--spruce-2); }
 /* Det egna laget: fylld i lagfärgen, ram och "Ni", så man hittar sig själv direkt. */
 .final-list li.mine { background: color-mix(in srgb, var(--team) 35%, var(--spruce-2)); box-shadow: 0 0 0 3px var(--team); font-weight: 800; }
 .final-list .me-tag { margin-left: .4em; padding: 0 .45em; border-radius: 6px; background: var(--team); color: var(--spruce); font-size: .8em; font-weight: 800; }
-@media (prefers-reduced-motion: reduce) { .st-row { opacity: 1; transform: none; } }
-
 /* Gissa filmen */
 .film-image { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
 .film-image img { max-width: min(28rem, 100%); max-height: 16rem; object-fit: contain; border-radius: 10px; }
@@ -410,27 +390,7 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 /* Power-ups */
 .screen-effect { background: var(--stage); box-shadow: 0 0 0 .25rem var(--stage-3), 0 0 2.5rem color-mix(in srgb, var(--team) 70%, transparent), 0 12px 40px rgba(0,0,0,.6); }
 
-/* Prispallen */
-.standings .screen-kicker { font-size: 2em; margin: 0 0 1.5vw; }
-.podium { display: flex; align-items: flex-end; justify-content: center; gap: 2vw; margin-bottom: 2vw; }
-.pd { display: grid; justify-items: center; gap: .8vw; width: 24vw; opacity: 0; transform: translateY(2vw); transition: opacity .5s, transform .6s cubic-bezier(.2,.8,.3,1.2); }
-.pd.pd-in { opacity: 1; transform: none; }
-.pd-tags { display: grid; gap: .5vw; justify-items: center; width: 100%; }
-/* Lagnamnen får radbryta i stället för att krocka med grannsteget. */
-.pd-tags .tag { flex-direction: column; gap: 0; font-size: 1.3em; line-height: 1.15; max-width: 100%; white-space: normal; text-align: center; overflow-wrap: break-word; padding: .3em .9em; }
-.pd-1 .pd-tags .tag { font-size: 1.65em; }
-.pd-tags small { font-size: .65em; font-weight: 600; opacity: .8; }
-.pd-block { width: 100%; height: var(--h, 9vw); clip-path: inset(100% 0 0 0); transition: clip-path .8s cubic-bezier(.2,.8,.3,1.1); border-radius: 1vw 1vw 0 0; display: grid; align-content: start; justify-items: center; padding-top: 1vw; color: var(--spruce); overflow: hidden; }
-.pd-block b { font: 4.6vw var(--display); font-weight: 400; }
-.pd-1 .pd-block b { font-size: 6vw; }
-.pd-1 .pd-block { background: var(--saffron); box-shadow: 0 0 5vw var(--gold-glow); }
-.pd-2 .pd-block { background: #d9d4c7; }
-.pd-3 .pd-block { background: #c98a5a; }
-.pd-1 .pd-block { --h: 17vw; }
-.pd-2 .pd-block { --h: 12.5vw; }
-.pd-3 .pd-block { --h: 9vw; }
-.pd.pd-in .pd-block { clip-path: inset(-6vw -6vw 0 -6vw); }
-@media (prefers-reduced-motion: reduce) { .pd-block { transition: none; } }
+
 
 /* Avslutningen: ett lag, de sista kvar eller vinnaren över hela TV:n. Bakom ljusslingan (z 2) men framför strålarna. */
 .ending { position: fixed; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(1.2 * var(--u)); text-align: center; padding: 5vw 4vw 3vw; color: var(--snow); animation: ending-in .6s ease-out both; }
@@ -461,15 +421,12 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 @keyframes ending-name { 0% { opacity: 0; transform: scale(.4); } 70% { opacity: 1; transform: scale(1.06); } 100% { transform: none; } }
 @keyframes ending-heart { 50% { transform: scale(1.025); box-shadow: 0 0 calc(3 * var(--u)) color-mix(in srgb, var(--team) 60%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .ending, .ending *, .ending-left li { animation: none; } }
-.standings .st-list { width: min(44rem, 100%); margin: 2vw auto 0; }
-.standings .st-row { background: rgba(11, 2, 4, .55); font-size: 1.2em; }
-.st-winner { text-shadow: 0 0 .4em var(--gold-glow); }
 
 /* Konfetti vid vinnaren */
 .confetti { position: fixed; inset: 0; pointer-events: none; z-index: 5; overflow: hidden; }
 .confetti i { position: absolute; top: -3vh; width: .9vw; height: 1.6vw; border-radius: 2px; animation: fall 3s linear infinite; }
 @keyframes fall { from { transform: translateY(0) rotate(0); } to { transform: translateY(110vh) rotate(720deg); } }
-@media (prefers-reduced-motion: reduce) { .confetti { display: none; } .pd, .pd-block { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .confetti { display: none; } .pall { transition: none; } }
 .tv-gate { background: rgba(26, 6, 9, .86); }
 .reveal-hold .screen-kicker { font: clamp(2.5rem, 5vw, 5rem) var(--display); color: var(--snow); text-shadow: 0 0 .3em var(--gold-glow); }
 
@@ -2019,3 +1976,27 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .rum-waiting small { display: block; font-size: .65em; font-weight: 700; color: #345a80; }
 
 @media (prefers-reduced-motion: reduce) { .rum *, .rum-moves { animation: none !important; } }
+
+/* Ställningen i pausen och i slutet: lagen på varsin prispall i snön på torget. */
+.standings { z-index: 2; }
+.pall-title { position: absolute; left: 0; right: 0; top: calc(var(--u) * 4.9); margin: 0; font: calc(var(--u) * 3.6)/1.15 var(--display); color: #fffdf7; text-shadow: 0 .08em 0 #8f1a25; }
+.pall-next { position: absolute; left: 0; right: 0; top: calc(var(--u) * 9.6); margin: 0; font-size: calc(var(--u) * 2.1); font-weight: 800; color: #ffd98a; }
+.pall-winner { position: absolute; left: 0; right: 0; top: calc(var(--u) * 9.4); margin: 0; font-family: var(--display); line-height: 1.15; color: #ffd98a; text-shadow: 0 .08em 0 #8f1a25; animation: rum-pop .5s ease-out both; }
+.palls { list-style: none; margin: 0; padding: 0; }
+.pall { position: absolute; bottom: calc(var(--u) * 2.2); opacity: 0; transform: translateY(calc(var(--u) * 6)); transition: opacity .35s, transform .7s cubic-bezier(.2, .8, .3, 1.25); }
+.pall.pall-in { opacity: 1; transform: none; }
+.pall-fig { position: relative; z-index: 1; }
+.pall-block { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; padding: calc(var(--u) * 1.1) calc(var(--u) * .5) 0; border-radius: calc(var(--u) * .8) calc(var(--u) * .8) 0 0; border-top: calc(var(--u) * .7) solid #fffdf7; color: #2a1400; background: linear-gradient(#e9f1f6, #b9cddb); box-shadow: 0 calc(var(--u) * .5) 0 rgba(30, 60, 90, .28); }
+.pall-block-1 { background: linear-gradient(#ffd35a, #e09a1c); box-shadow: 0 0 calc(var(--u) * 5) var(--gold-glow), 0 calc(var(--u) * .5) 0 rgba(30, 60, 90, .28); }
+.pall-block-2 { background: linear-gradient(#f1f3f5, #b4bcc4); }
+.pall-block-3 { background: linear-gradient(#e0a475, #b06f3f); }
+.pall-name { box-sizing: border-box; max-width: 100%; padding: .15em .5em; border: calc(var(--u) * .35) solid var(--team); border-radius: .5em; background: #fffdf7; color: #26211f; line-height: 1.15; overflow-wrap: anywhere; text-wrap: balance; }
+.pall-score { margin-top: calc(var(--u) * .5); font-size: calc(var(--u) * 3.4); font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pall-score small, .pall-wager { font-size: calc(var(--u) * 1.6); font-weight: 700; }
+.pall-score .st-arrow { margin-right: .25em; font-size: .7em; }
+.pall-score .st-up { color: #14603a; }
+.pall-score .st-down { color: #a3141f; }
+.pall-place { margin-top: auto; font: 400 calc(var(--u) * 6)/1 var(--display); opacity: .55; }
+.pall-block-1 .pall-place { font-size: calc(var(--u) * 8); }
+.pall-block-3 .pall-place { font-size: calc(var(--u) * 4.2); }
+.pall-block-4 .pall-place { margin-bottom: calc(var(--u) * .5); font-size: calc(var(--u) * 2); }

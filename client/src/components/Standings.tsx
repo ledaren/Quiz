@@ -1,8 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { PublicView, StandingRow, Standings as StandingsData } from '@julquiz/shared';
-import { colorHex, reducedMotion, teamLabel } from '../shared-ui';
+import { colorHex, reducedMotion } from '../shared-ui';
 import { fmtPts } from '../rounds/Powerups';
-import { podium, winnersText } from '../podium';
+import { podiumColumns, winnersText } from '../podium';
+import { MascotFigure } from '../mascots/MascotFigure';
+import { fitText } from '../resultRows';
+import { u } from '../scene/parts';
+import { teamGap, teamXs } from '../scene/place';
 
 const STEP_MS = 1400;
 const COUNT_MS = 800;
@@ -44,15 +48,43 @@ export function Confetti({ count = 42 }: { count?: number }) {
   );
 }
 
+/** Pallens höjd: ettan högst, och alla från fjärde plats lika låga. */
+const PALL: Record<number, number> = { 1: 22, 2: 18.5, 3: 15.5 };
+/** I slutställningen står finalens insats också på pallen, så de låga behöver bli högre. */
+const PALL_FINAL: Record<number, number> = { 1: 23, 2: 20.5, 3: 18 };
+const FIG = 15.5;
+
+function Pall({ team, x, width, shown, final }: { team: StandingRow; x: number; width: number; shown: boolean; final: boolean }) {
+  const step = Math.min(team.place, 4);
+  // Ett långt namn får två rader i stället för att krocka med grannens.
+  const size = Math.max(fitText(team.name, 2, width - 1.6, 1, .62, 1.1), fitText(team.name, 1.5, width - 1.6, 2, .62, 1.1));
+  return (
+    <li className={`pall pall-${step}${shown ? ' pall-in' : ''}`} aria-hidden={!shown} style={{ left: u(x - width / 2), width: u(width) }}>
+      {/* Grinchens entré kopierar den här rutan: allt inuti har egna klasser, så att kopian ser likadan ut. */}
+      <div className="pall-team" data-team={team.id} style={{ '--team': colorHex(team.color), '--size': u(FIG) } as CSSProperties}>
+        <div className={`rum-fig pall-fig${step === 1 && shown ? ' gala-cheer' : ''}`} aria-hidden><MascotFigure id={team.mascot ?? ''} /></div>
+        <div className={`pall-block pall-block-${step}`} style={{ height: u(final ? PALL_FINAL[step] ?? 15.4 : PALL[step] ?? 12.6) }}>
+          <b className="pall-name" style={{ fontSize: u(size) }}>{team.name}</b>
+          <span className="pall-score">
+            {!final && <Arrow place={team.place} prev={team.prevPlace} />}
+            {shown ? <CountUp to={team.score} /> : null}<small> p</small>
+          </span>
+          {final && team.wager !== undefined && <small className="pall-wager">satsade {team.wager}</small>}
+          <b className="pall-place" aria-label={`Plats ${team.place}`}>{team.place}</b>
+        </div>
+      </div>
+    </li>
+  );
+}
+
 /**
- * TV:ns ställning i pausen (listan från sista plats, sedan prispallen med ledaren sist) och i slutet.
+ * TV:ns ställning på torget i julbyn, i pausen (nerifrån, med ledaren sist) och i slutet.
  * Slutställningen visas på en gång: alla lag har redan haft sin egen bild (Ending).
  * onStep anropas när varje del visas (trumvirvel) och sista gången med last = true (applåd).
  */
 export function Standings({ data, view, onStep }: { data: StandingsData; view: PublicView; onStep?: (i: number, last: boolean) => void }) {
-  const { steps, rest } = podium(data.teams);
-  // Avslöjandeordning: listan nerifrån, sedan pallstegen från lägsta till högsta.
-  const units = rest.length + steps.length;
+  const columns = podiumColumns(data.teams);
+  const units = Math.max(0, ...columns.map(c => c.at));
   const key = data.teams.map(t => `${t.id}:${t.score}`).join('|');
   const [shown, setShown] = useState(reducedMotion() ? units : 0);
   const stepRef = useRef(onStep);
@@ -75,54 +107,23 @@ export function Standings({ data, view, onStep }: { data: StandingsData; view: P
     return () => clearInterval(t);
   }, [key, units, data.final]);
 
-  const restShown = (i: number) => shown >= rest.length - i;
-  const stepShown = (s: number) => shown >= rest.length + (steps.length - s);
   const roundDone = view.phase === 'revealed' && view.itemNo >= view.itemCount;
   const done = view.phase === 'roundIntro' ? view.roundNo - 1 : roundDone ? view.roundNo : undefined;
   const heading = data.final ? 'Slutställning'
     : done === undefined ? `Ställning – mitt i runda ${view.roundNo} av ${view.roundCount}`
     : done > 0 ? `Ställning efter runda ${done} av ${view.roundCount}` : 'Ställning';
-  // Pallen visas som 2–1–3, som på riktigt.
-  const order = steps.length >= 2 ? [1, 0, ...steps.slice(2).map((_, i) => i + 2)] : steps.map((_, i) => i);
-  const tag = (t: StandingRow) => (
-    <span key={t.id} data-team={t.id} className="tag" style={{ ['--team' as string]: colorHex(t.color) }}>
-      {!data.final && <Arrow place={t.place} prev={t.prevPlace} />}{teamLabel(t)}
-      {data.final && t.wager !== undefined && <small> satsade {t.wager}</small>}
-    </span>
-  );
   const allIn = shown >= units;
+  const xs = teamXs(columns.length);
+  const width = Math.min(20, teamGap(columns.length) - 1);
+  const winners = `Grattis, ${winnersText(data.teams)}!`;
   return (
-    <div className={`standings${data.final ? ' standings-final' : ''}`}>
-      <p className="screen-kicker">{heading}</p>
-      <div className="podium">
-        {order.map(s => {
-          const step = steps[s];
-          const visible = stepShown(s);
-          return (
-            <div key={step.place} className={`pd pd-${Math.min(step.place, 3)}${visible ? ' pd-in' : ''}`} aria-hidden={!visible}>
-              <div className="pd-tags">{step.teams.map(tag)}</div>
-              <div className="pd-block">
-                <b aria-label={`Plats ${step.place}`}>{visible ? <CountUp to={step.teams[0].score} /> : null}</b>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      {rest.length > 0 && (
-        <ol className="st-list">
-          {rest.map((t, i) => (
-            <li key={t.id} data-team={t.id} className={`st-row${restShown(i) ? ' st-in' : ''}`} style={{ ['--team' as string]: colorHex(t.color) }} aria-hidden={!restShown(i)}>
-              <span className="st-place">{t.place}</span>
-              <span className="st-name">{t.name}</span>
-              {!data.final && <Arrow place={t.place} prev={t.prevPlace} />}
-              <span className="st-score">{restShown(i) ? <CountUp to={t.score} /> : null}</span>
-            </li>
-          ))}
-        </ol>
-      )}
-      {/* Raden finns från början (osynlig), så att scenen inte krymper när den dyker upp. */}
-      {data.final && data.teams[0] && <><p className="st-winner" style={allIn ? undefined : { visibility: 'hidden' }}>Grattis, {winnersText(data.teams)}!</p>{allIn && <Confetti />}</>}
-      {!data.final && data.nextRoundTitle && <p className="screen-sub">Nästa: {data.nextRoundTitle}</p>}
+    <div className="rum standings">
+      <h1 className="pall-title">{heading}</h1>
+      {!data.final && data.nextRoundTitle && <p className="pall-next">Nästa: {data.nextRoundTitle}</p>}
+      {data.final && data.teams[0] && allIn && <><p className="pall-winner" style={{ fontSize: u(fitText(winners, 3.4, 88, 1, .8)) }}>{winners}</p><Confetti /></>}
+      <ul className="palls">
+        {columns.map((c, i) => <Pall key={c.team.id} team={c.team} x={xs[i]!} width={width} shown={shown >= c.at} final={data.final} />)}
+      </ul>
     </div>
   );
 }

@@ -110,6 +110,8 @@ function findVictim(teamId: string, eyes: Element | null): Victim | undefined {
   // Kopian står utanför ställningen: ta med radens uträknade stil (storlek, typsnitt, bakgrund), så att den ser likadan ut.
   const cs = getComputedStyle(el);
   for (const prop of Array.from(cs)) row.style.setProperty(prop, cs.getPropertyValue(prop));
+  // Den uträknade textfyllningen är en fast färg som annars skulle ärvas av text med egen färg.
+  row.style.setProperty('-webkit-text-fill-color', 'currentcolor');
   const look = { x: 0, y: 0 };
   const e = eyes?.getBoundingClientRect();
   if (e?.width) {
