@@ -17,7 +17,7 @@ export function usePresentationStep(present: Presentation | undefined, teamIds: 
     tick();
     const t = setInterval(tick, 50);
     return () => clearInterval(t);
-  }, [present?.show, present?.at, present?.opening, teamIds.join(), lagMs]);
+  }, [present?.show, present?.at, present?.dropAt, present?.opening, teamIds.join(), lagMs]);
   return now();
 }
 
@@ -37,8 +37,11 @@ export interface GalaSounds { stop?: Cue; play?: Cue; loop?: boolean }
 export function galaSounds(prev: PresentationStep | undefined, next: PresentationStep, late = false): GalaSounds {
   if (!prev && late) return {};
   switch (next.stage) {
-    case 'skate': return { stop: 'drumrollLoop', play: 'swoosh' };
-    case 'host': return { play: 'applause' };
+    // Bara introlåten hörs medan strålkastarna söker. Cymbalen är på droppet.
+    case 'search': return { stop: 'drumrollLoop' };
+    case 'skate': return { stop: 'drumrollLoop', play: 'cymbal' };
+    // Visas entrén färdig direkt (minskad rörelse) kan virveln från ett lag fortfarande rulla.
+    case 'host': return { stop: 'drumrollLoop', play: 'applause' };
     case 'intro': return { stop: 'drumrollLoop', play: 'jingle' };
     case 'dark': return { play: 'drumrollLoop', loop: true };
     case 'hit': return { stop: 'drumrollLoop', play: 'cymbal' };

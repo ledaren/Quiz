@@ -13,7 +13,9 @@ let fail: ((url: string) => boolean) | undefined;
 /** Håller kvar en order på vägen till Spotify; den syns i `urls` först när den kommer fram. */
 let hold: ((order: string) => Promise<void> | undefined) | undefined;
 let volume = 80;
-beforeEach(() => { urls = []; fail = undefined; hold = undefined; volume = 80; });
+/** Vad Spotify säger att den spelar; utan den svarar den ingenting. */
+let player: (() => object) | undefined;
+beforeEach(() => { urls = []; fail = undefined; hold = undefined; volume = 80; player = undefined; });
 afterEach(async () => { socks.splice(0).forEach(s => s.disconnect()); await srv?.close(); srv = undefined; });
 
 const call = (s: Socket, ev: string, p: unknown) => new Promise<any>(r => s.emit(ev, p, r));
@@ -23,13 +25,16 @@ const fetchFn = (async (url: string, init: RequestInit = {}) => {
   init.signal?.throwIfAborted(); // en avbruten order kommer aldrig fram
   urls.push(order);
   if (fail?.(url)) return new Response('{}', { status: 404 });
+  if (player && url.includes('/me/player?market')) return new Response(JSON.stringify(player()));
   if (init.method === 'GET' && url.endsWith('/me/player')) return new Response(JSON.stringify({ device: { volume_percent: volume } }));
   const set = /volume_percent=(\d+)/.exec(url);
   if (set) volume = Number(set[1]);
   return new Response(null, { status: 204 });
 }) as unknown as typeof fetch;
 const tokens = { accessToken: 'a', refreshToken: 'r', expiresIn: 3600, clientId: 'c' };
-const SIRIUS = 'PUT /play {"uris":["spotify:track:7cElPn4sE6NmVvkA4R67TP"],"position_ms":0}';
+const SIRIUS = 'PUT /play {"uris":["spotify:track:7cElPn4sE6NmVvkA4R67TP"],"position_ms":21300}';
+/** Omstarten när låten har tagit slut går från början. */
+const SIRIUS_AGAIN = SIRIUS.replace('21300', '0');
 const VOLUME = (n: number) => `PUT /volume?volume_percent=${n}`;
 const PAUSE = 'PUT /pause';
 const RESUME = 'PUT /play';
@@ -40,7 +45,7 @@ const volumes = () => urls.filter(u => u.startsWith('PUT /volume'));
 /** En spärr som testet öppnar själv. */
 const gate = () => { let open!: () => void; const shut = new Promise<void>(r => { open = r; }); return { shut, open }; };
 
-async function start({ spotify = true, round, ...times }: { spotify?: boolean; round?: object; introSongMs?: number; volumeTimeoutMs?: number } = {}) {
+async function start({ spotify = true, round, ...times }: { spotify?: boolean; round?: object; introSongMs?: number; volumeTimeoutMs?: number; introSyncMs?: number } = {}) {
   srv = await startServer({ port: 0, dataDir: mkdtempSync(join(tmpdir(), 'julquiz-')), fetchFn, musicDelayMs: 20, ...times });
   const host = ioc(`http://127.0.0.1:${srv.port}`, { transports: ['websocket'], forceNew: true });
   socks.push(host);
@@ -78,6 +83,61 @@ describe('steget från quizmastern', () => {
     const g = await start();
     await g.act({ type: 'present', show: 'host', now: 1 });
     expect(g.shown()!.at).toBeGreaterThan(1);
+  });
+});
+
+describe('quizmastern kommer in på droppet', () => {
+  const sirius = (progress_ms: number, is_playing = true) => ({ item: { uri: 'spotify:track:7cElPn4sE6NmVvkA4R67TP' }, progress_ms, is_playing });
+  const left = (g: { shown(): any }) => g.shown().dropAt - Date.now();
+
+  it('låten börjar nio sekunder före, och TV:n får veta när det smäller', async () => {
+    const g = await start();
+    await g.present('host');
+    expect(left(g)).toBeGreaterThan(8_500);
+    expect(left(g)).toBeLessThanOrEqual(9_000);
+  });
+
+  it('rättas efter var låten verkligen är', async () => {
+    const g = await start({ introSyncMs: 20 });
+    player = () => sirius(23_300);
+    await g.present('host');
+    await wait(80);
+    expect(left(g)).toBeGreaterThan(6_500);
+    expect(left(g)).toBeLessThanOrEqual(7_000);
+  });
+
+  it('en låt som inte har kommit igång, eller en annan låt, flyttar inget', async () => {
+    const g = await start({ introSyncMs: 20 });
+    player = () => ({ ...sirius(23_300), item: { uri: 'spotify:track:annan' } });
+    await g.present('host');
+    player = () => sirius(29_000, false);
+    await wait(100);
+    expect(left(g)).toBeGreaterThan(8_300);
+  });
+
+  it('utan Spotify, eller när låten inte startar, kommer han in ändå', async () => {
+    const g = await start({ spotify: false });
+    await g.present('host');
+    expect(left(g)).toBeGreaterThan(3_000);
+    expect(left(g)).toBeLessThanOrEqual(4_000);
+    await srv!.close();
+    const h = await start();
+    fail = url => url.includes('/play');
+    await h.present('host');
+    expect(left(h)).toBeGreaterThan(3_000);
+    expect(left(h)).toBeLessThanOrEqual(4_000);
+  });
+});
+
+describe('bakåt till entrén', () => {
+  it('låten spelar vidare, volymen höjs och quizmastern kommer in direkt', async () => {
+    const g = await start();
+    await g.present('host');
+    await g.present('a');
+    await g.present('host');
+    expect(count(SIRIUS)).toBe(1);
+    expect(volume).toBe(80);
+    expect(g.shown()!.dropAt).toBeLessThanOrEqual(Date.now());
   });
 });
 
@@ -130,7 +190,7 @@ describe('introlåten följer stegen', () => {
     await g.present('a');
     urls = [];
     await wait(300);
-    expect(count(SIRIUS)).toBeGreaterThanOrEqual(2);
+    expect(count(SIRIUS_AGAIN)).toBeGreaterThanOrEqual(2);
     expect(volumes()).toEqual([]);
     expect(volume).toBe(40);
   });

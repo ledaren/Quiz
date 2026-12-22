@@ -1659,6 +1659,7 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .gala-cheer .mf-bits { animation: mf-bits 1.3s ease-out infinite; }
 @keyframes mf-bits { 0%, 14% { opacity: 0; transform: translateY(170px); } 24% { opacity: 1; } 55% { opacity: 1; transform: translateY(-60px); } 75%, 100% { opacity: 0; transform: translateY(-20px); } }
 /* Quizmastern: rullar in på skateboard, gör en kickflip och landar lagom till namnet (PRESENT_LAND_MS). */
+.gala-search { z-index: 3; background: #050203; } /* även ljusslingan slocknar */
 .gala-host { --team: #12633f; }
 .gala-host .gala-figure { width: calc(33 * var(--u)); height: calc(33 * var(--u)); margin-top: 0; }
 .gala-host .gala-name { font-size: calc(8 * var(--u)); }

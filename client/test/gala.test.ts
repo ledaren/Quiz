@@ -3,13 +3,13 @@ import { presentationStep } from '@julquiz/shared';
 import { galaSounds, settledStep } from '../src/gala';
 
 const IDS = ['a', 'b'];
-const step = (show: string, ms: number, opening?: boolean) => presentationStep({ show, at: 0, opening }, ms, IDS);
+const step = (show: string, ms: number, opening?: boolean) => presentationStep({ show, at: 0, opening, dropAt: 0 }, ms, IDS);
 
 describe('lagpresentationens ljud', () => {
   it('spelar rätt ljud i varje steg', () => {
-    const steps = [step('host', 0), step('host', 2400), step('a', 0, true), step('a', 3000, true), step('a', 5000, true), step('a', 6400, true), step('b', 0), step('b', 2000), step('b', 3400), step('lineup', 0)];
+    const steps = [step('host', -1), step('host', 0), step('host', 2400), step('a', 0, true), step('a', 3000, true), step('a', 5000, true), step('a', 6400, true), step('b', 0), step('b', 2000), step('b', 3400), step('lineup', 0)];
     const sounds = steps.map((s, i) => galaSounds(steps[i - 1], s));
-    expect(sounds.map(s => s.play)).toEqual(['swoosh', 'applause', 'jingle', 'drumrollLoop', 'cymbal', undefined, 'drumrollLoop', 'cymbal', undefined, 'applause']);
+    expect(sounds.map(s => s.play)).toEqual([undefined, 'cymbal', 'applause', 'jingle', 'drumrollLoop', 'cymbal', undefined, 'drumrollLoop', 'cymbal', undefined, 'applause']);
     // Virveln är en loop: allt som följer på den måste stoppa den.
     expect(sounds.filter(s => s.play === 'drumrollLoop').every(s => s.loop)).toBe(true);
     expect(sounds.filter((_, i) => steps[i]!.stage !== 'dark' && steps[i - 1]?.stage === 'dark').every(s => s.stop === 'drumrollLoop')).toBe(true);

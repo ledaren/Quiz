@@ -45,7 +45,7 @@ describe('quizmasterns presentation i mobilen', () => {
   });
 
   it('entrén och alla lag har egna rader', () => {
-    expect(draw('host')).toContain('Du åker in');
+    expect(draw('host')).toContain('Du kör in när låten smäller på');
     expect(draw('host')).toContain('Du står kvar på TV:n tills du trycker.');
     expect(draw('lineup')).toContain('Alla lag tillsammans');
     expect(draw('lineup')).not.toContain('tills du trycker');

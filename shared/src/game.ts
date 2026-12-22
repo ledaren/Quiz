@@ -7,6 +7,7 @@ import { handlePowerup } from './powerups';
 import { places } from './places';
 import { youtubeId } from './youtube';
 import { endingDone, nextEnding, nextFinal } from './ending';
+import { presentDropAt } from './mascots';
 import { grinchSteal, pickGrinch, settleGrinch, showGrinch } from './grinch';
 
 export { GameError, currentItem, MIN_YEAR, MAX_YEAR, cluePointsAt, snippetStepCount, THREAD_MS } from './rounds';
@@ -313,6 +314,10 @@ function reduce(prev: GameState, a: Action): GameState {
       s.present = { show: a.show, at: a.now, ...(isTeam && s.present?.show === 'host' ? { opening: true } : {}) };
       return s;
     }
+    case 'presentDrop':
+      // Servern har hört var i låten Spotify är. Är quizmastern redan inne ändras inget.
+      if (s.present?.show === 'host' && a.now < presentDropAt(s.present)) s.present.dropAt = Math.max(a.dropAt, a.now);
+      return s;
     case 'setSfx':
       if (typeof a.on !== 'boolean' || ![1, 2, 3].includes(a.volume)) throw new GameError('Ogiltig ljudinställning');
       s.sfx = { on: a.on, volume: a.volume };

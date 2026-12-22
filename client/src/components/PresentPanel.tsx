@@ -17,7 +17,7 @@ export function PresentPanel({ teams, show }: { teams: Team[]; show: string }) {
               {team.motto && <p className="present-motto">”{team.motto}”</p>}
             </div>
           </div>
-        ) : <p className="present-name">{show === 'lineup' ? 'Alla lag tillsammans' : 'Du åker in'}</p>}
+        ) : <p className="present-name">{show === 'lineup' ? 'Alla lag tillsammans' : 'Du kör in när låten smäller på'}</p>}
       </div>
       <div className="panel">
         <p className="muted">Ordningen</p>

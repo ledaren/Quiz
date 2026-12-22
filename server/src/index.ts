@@ -32,6 +32,8 @@ export interface ServerOptions {
   winnerSongMs?: number;
   /** introlåtens längd (tester kortar den) */
   introSongMs?: number;
+  /** Så ofta servern frågar Spotify var i introlåten den är (för tester). */
+  introSyncMs?: number;
   /** Så länge en volymorder får hänga, och så länge en låt väntar på volymen (standard 3000 ms). */
   volumeTimeoutMs?: number;
   /** Backa Spela/Nästa låt en gång när musiken inte startar (standard på; tester av spelflödet utan Spotify stänger av det). */
@@ -56,8 +58,15 @@ const SOUNDCHECK_GAP_MS = 2500;
 const SOUNDCHECK_PLAY_MS = 5000;
 /** Låten när vinnaren visas. Speltiden är 2:59; strax före slutet tar bakgrundsmusiken över. */
 const WINNER_SONG = { uri: 'spotify:track:7ccI9cStQbQdystvc6TvxD', artist: 'Queen', title: 'We Are the Champions', label: 'Queen – We Are the Champions', ms: 178_000 };
-/** Låten under lagpresentationen. Den börjar om tills runda 1 startar. */
-const INTRO_SONG = { uri: 'spotify:track:7cElPn4sE6NmVvkA4R67TP', artist: 'The Alan Parsons Project', title: 'Sirius', label: 'The Alan Parsons Project – Sirius', ms: 106_945 };
+/**
+ * Låten under lagpresentationen. Den börjar om tills runda 1 startar. drop: då smäller hela bandet på och quizmastern
+ * kör in. Tiden är räknad ur trumnoterna (111 slag i minuten, takt 15) och bara en ungefärlig punkt tills någon har lyssnat efter.
+ */
+const INTRO_SONG = { uri: 'spotify:track:7cElPn4sE6NmVvkA4R67TP', artist: 'The Alan Parsons Project', title: 'Sirius', label: 'The Alan Parsons Project – Sirius', ms: 106_945, drop: 30_300 };
+/** Så länge söker strålkastarna till musiken innan det smäller. */
+const INTRO_LEAD_MS = 9000;
+/** Utan musik finns inget att vänta in: då kommer quizmastern snabbare. */
+const SILENT_ENTRANCE_MS = 4000;
 
 /** Quizets första låt (även ett resmåls steg), för ljudkollen. */
 function firstSong(quiz: GameState['quiz']): { uri: string; startMs: number; label: string } | undefined {
@@ -421,23 +430,48 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     if (teamShown()) await lower(code, sp, INTRO_LEVEL, () => current() && teamShown());
     else await restoreVolume(code, sp);
   };
-  /** Introlåten från början. `again`: den tog slut och börjar om på den volym den har. */
+  /** Säger till TV:n när quizmastern ska köra in. */
+  const setDrop = (code: string, dropAt: number) => {
+    if (!closing && rooms.get(code).state.present) rooms.dispatch(code, { type: 'presentDrop', dropAt: Math.round(dropAt), now: Date.now() });
+  };
+  /** Rättar droppet efter var låten verkligen är: Spotify kan ta någon sekund på sig att komma igång. */
+  const syncDrop = async (code: string, sp: SpotifyClient, current: () => boolean): Promise<void> => {
+    for (let tries = 0; tries < 5; tries++) {
+      await new Promise(r => setTimeout(r, opts.introSyncMs ?? 1200));
+      if (closing || !current()) return;
+      const asked = Date.now();
+      const st = await sp.playerState();
+      if (closing || !current()) return;
+      if (!st?.isPlaying || (st.uri !== INTRO_SONG.uri && st.linkedUri !== INTRO_SONG.uri)) continue;
+      const left = INTRO_SONG.drop - st.progressMs;
+      // Började enheten om från 0:00 är droppet för långt bort: då gäller den första tiden.
+      if (left > 0 && left <= INTRO_LEAD_MS + 3000) setDrop(code, (asked + Date.now()) / 2 + left);
+      return;
+    }
+  };
+  /** Introlåten, från strax före droppet. `again`: den tog slut och börjar om från början på den volym den har. */
   const playIntroSong = async (code: string, again = false): Promise<void> => {
     const fail = (e: unknown) => notifyHost(code, 'error', errText(e));
     const sp = spotifyFor(code);
-    if (!sp) { notifyHost(code, 'error', 'Spotify är inte kopplat, så introlåten spelas inte. Allt annat fungerar.'); return; }
+    if (!sp) {
+      setDrop(code, Date.now() + SILENT_ENTRANCE_MS);
+      notifyHost(code, 'error', 'Spotify är inte kopplat, så introlåten spelas inte. Allt annat fungerar.');
+      return;
+    }
     const current = newOrder(code);
     clearSound(code);
-    const ms = opts.introSongMs ?? INTRO_SONG.ms;
+    const from = again ? 0 : INTRO_SONG.drop - INTRO_LEAD_MS;
+    const ms = opts.introSongMs ?? INTRO_SONG.ms - from;
     const stop = () => { if (!closing && introOn(code) && rooms.get(code).state.present) playIntroSong(code, true).catch(fail); };
     clips.set(code, { stop, endsAt: 0, left: ms });
     setSound(code, { what: 'song', state: 'playing', label: INTRO_SONG.label });
     try {
       if (!again) await restoreVolume(code, sp);
       if (!current()) return;
-      await sp.play(INTRO_SONG.uri, 0, deviceFor(code));
+      await sp.play(INTRO_SONG.uri, from, deviceFor(code));
     } catch (e) {
       if (!current()) return;
+      setDrop(code, Date.now() + SILENT_ENTRANCE_MS);
       clips.delete(code);
       setSound(code, undefined);
       notifyHost(code, 'error', `Introlåten startade inte: ${errText(e)}`);
@@ -446,6 +480,10 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     if (!current()) { if (sounds.get(code)?.state !== 'playing') sp.pause().catch(fail); return; }
     checkPlaying(code, sp, { spotifyUri: INTRO_SONG.uri, artist: INTRO_SONG.artist, title: INTRO_SONG.title }, 'Starta den i Spotify, eller kör vidare utan.');
     startClip(code, ms, stop);
+    if (!again) {
+      setDrop(code, Date.now() + INTRO_LEAD_MS);
+      syncDrop(code, sp, current).catch(() => { /* den första tiden gäller */ });
+    }
     // Steget kan ha bytts medan låten startade.
     await introLevel(code, current);
   };
@@ -534,8 +572,9 @@ export async function startServer(opts: ServerOptions & { onAction?: ActionHook 
     // Lagpresentationen: entrén startar introlåten och de andra stegen ändrar bara volymen.
     if (action?.type === 'present' && state.present && state.present.show !== shownBefore) {
       if (state.present.show !== 'host') { if (introPlaying(code)) introLevel(code).catch(fail); }
-      // Har quizmastern pausat låten förblir den tyst, utom när presentationen visas en gång till.
-      else if (!introOn(code) || introPlaying(code) || shownBefore === 'lineup') playIntroSong(code).catch(fail);
+      else if (!introOn(code) || shownBefore === 'lineup') playIntroSong(code).catch(fail);
+      // Bakåt till entrén: låten är redan förbi droppet (eller pausad av quizmastern), så det finns inget att vänta på.
+      else { setDrop(code, Date.now()); if (introPlaying(code)) introLevel(code).catch(fail); }
     }
     if (action?.type === 'startRound' && introOn(code)) stopSound(code).catch(fail);
     const playlistOn = sounds.get(code)?.what === 'playlist';

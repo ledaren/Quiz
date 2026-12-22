@@ -62,7 +62,7 @@ Sitt där gästerna sitter. Skriv ned allt som låter fel, med rundans namn. Eft
 - [ ] **Lagen presenteras** ("Presentera lagen").
   *Vad som ska hända:* TV:n visar ett lag i taget med maskot och stridsrop, och ljudet hörs. Varje steg står kvar tills quizmastern trycker "Nästa: lagets namn", "Visa alla lag" eller "Starta runda 1". "Tillbaka" går ett steg bakåt.
 - [ ] **Introlåten provas på den riktiga högtalaren** (Sirius med The Alan Parsons Project, startar med "Presentera lagen").
-  *Vad som ska hända:* den hörs när quizmastern rullar in, sänks när ett lag visas, höjs igen när alla lag visas och tystnar när runda 1 startar. Är början för lugn: säg till, så börjar låten längre in.
+  *Vad som ska hända:* strålkastarna söker medan låten byggs upp, och quizmastern rullar in precis när den smäller på. Sedan sänks den när ett lag visas, höjs igen när alla lag visas och tystnar när runda 1 startar. Kommer quizmastern för tidigt eller för sent: ändra `INTRO_SONG.drop` i `server/src/index.ts` (tid i låten, i millisekunder).
 - [ ] **En runda av varje typ spelas** som finns i quizet.
   *Vad som ska hända:* musiken startar på rätt ställe och pausar vid buzz, klipp och "Fortsätt texten".
 - [ ] **En mobil tappar anslutningen** (flygplansläge i 30 sekunder och sedan tillbaka).

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createGame, applyAction, GameError } from '../src/game';
 import { publicView } from '../src/views';
-import { presentationStep, presentNeighbours, PRESENT_HIT_MS, PRESENT_INTRO_MS, PRESENT_LAND_MS, PRESENT_MOTTO_MS, mascotEmoji, isMascot } from '../src/mascots';
+import { presentationStep, presentNeighbours, PRESENT_HIT_MS, PRESENT_INTRO_MS, PRESENT_LAND_MS, PRESENT_MOTTO_MS, PRESENT_SEARCH_MAX_MS, mascotEmoji, isMascot } from '../src/mascots';
 import type { Action, GameState, Quiz } from '../src/types';
 
 const settings = { answerSeconds: 30, correctPoints: 2, artistBonus: 1, wrongPenalty: 1, closestBonus: 0, fullHouseBonus: 0, wagerFloor: 0, openOnPlay: true, cardPoints: 1, nearScale: [{ within: 0, points: 3 }], sliderMin: 1950, sliderMax: 2025, cluePoints: [10, 8, 6, 4, 2], sackPoints: [1, 2, 3, 4, 5], snippetSteps: [1000, 3000, 6000, 12000], snippetPoints: [4, 3, 2, 1], threadPoints: 3 };
@@ -68,6 +68,20 @@ describe('lagpresentationen', () => {
     expect(show(show(first, 'host'), 'a').present!.opening).toBe(true);
   });
 
+  it('droppet kan flyttas tills quizmastern har kört in, och bara vid entrén', () => {
+    const drop = (s: GameState, dropAt: number, now: number) => applyAction(s, { type: 'presentDrop', dropAt, now });
+    let s = drop(show(lobby(), 'host'), 10_000, 1200);
+    expect(s.present).toEqual({ show: 'host', at: 1000, dropAt: 10_000 });
+    s = drop(s, 9_500, 3000);
+    expect(s.present!.dropAt).toBe(9_500);
+    // Ett läge som redan har varit betyder nu, inte att entrén hoppas över.
+    expect(drop(s, 2_000, 3000).present!.dropAt).toBe(3000);
+    // Han är redan inne: ett sent besked startar inte om entrén.
+    expect(drop(s, 20_000, 9_600).present!.dropAt).toBe(9_500);
+    expect(drop(show(s, 'a'), 20_000, 2000).present).not.toHaveProperty('dropAt');
+    expect(drop(lobby(), 20_000, 2000).present).toBeUndefined();
+  });
+
   it('ett lag som går med mitt i hamnar sist och ändrar inte vem som är framme', () => {
     const s = applyAction(show(show(lobby(), 'host'), 'b'), join('c', 'Nissarna'));
     expect(s.present).toEqual({ show: 'b', at: 1000, opening: true });
@@ -89,8 +103,14 @@ describe('lagpresentationen', () => {
   it('räknar bara tiden inom steget, och varje steg står kvar', () => {
     const ids = ['a', 'b'];
     const at = (s: string, ms: number, opening?: boolean) => presentationStep({ show: s, at: 1000, opening }, 1000 + ms, ids);
-    expect(at('host', -50)).toEqual({ stage: 'skate', team: -1 });
-    expect(at('host', PRESENT_LAND_MS)).toEqual({ stage: 'host', team: -1 });
+    expect(at('host', -50)).toEqual({ stage: 'search', team: -1 });
+    // Kommer inget besked om droppet rullar quizmastern in ändå.
+    expect(at('host', PRESENT_SEARCH_MAX_MS - 1).stage).toBe('search');
+    expect(at('host', PRESENT_SEARCH_MAX_MS).stage).toBe('skate');
+    expect(at('host', PRESENT_SEARCH_MAX_MS + PRESENT_LAND_MS)).toEqual({ stage: 'host', team: -1 });
+    // På droppet: exakt då.
+    const drop = (now: number) => presentationStep({ show: 'host', at: 1000, dropAt: 11_000 }, now, ids).stage;
+    expect([drop(10_999), drop(11_000), drop(11_000 + PRESENT_LAND_MS)]).toEqual(['search', 'skate', 'host']);
     expect(at('host', 1e9)).toEqual({ stage: 'host', team: -1 });
     expect(at('a', PRESENT_INTRO_MS - 1, true)).toEqual({ stage: 'intro', team: -1 });
     expect(at('a', PRESENT_INTRO_MS, true)).toEqual({ stage: 'dark', team: 0 });
