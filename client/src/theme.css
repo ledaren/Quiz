@@ -152,17 +152,6 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .screen-center { text-align: center; }
 .screen-kicker { color: var(--saffron); font-size: 1.5em; font-weight: 800; }
 .screen-sub { color: var(--muted); font-size: 1.25em; }
-.answered { display: flex; gap: .75rem; justify-content: center; flex-wrap: wrap; margin: 1.5rem 0; }
-/* Ej svarat: dämpad men läsbar på avstånd (förut opacity .45 på allt, vilket gjorde namnet mörkt mot mörk bakgrund). */
-.chip { padding: .4em 1em; border-radius: 999px; border: 3px solid color-mix(in srgb, var(--team) 55%, transparent); color: rgba(255, 253, 247, .72); font-weight: 800; }
-.chip-on { background: var(--team); border-color: var(--team); color: var(--spruce); }
-.equalizer { display: flex; gap: 1vw; height: 12vw; align-items: flex-end; justify-content: center; margin: 2vw 0; }
-.equalizer span { width: 2.2vw; height: 100%; background: var(--saffron); border-radius: 1vw; transform-origin: bottom; animation: eq 1s ease-in-out infinite alternate; }
-.equalizer span:nth-child(2) { animation-delay: -.3s; background: var(--lingon); }
-.equalizer span:nth-child(3) { animation-delay: -.6s; }
-.equalizer span:nth-child(4) { animation-delay: -.15s; background: var(--lingon); }
-.equalizer span:nth-child(5) { animation-delay: -.45s; }
-@keyframes eq { from { transform: scaleY(.15); } to { transform: none; } }
 
 
 
@@ -367,23 +356,15 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .tag { display: inline-flex; align-items: center; gap: .35em; padding: .25em .9em; border-radius: 99px; font-weight: 800; background: var(--spruce); color: var(--snow); border: 3px solid var(--team, var(--saffron)); box-shadow: 0 0 1.2em color-mix(in srgb, var(--team, var(--saffron)) 45%, transparent); }
 
 /* Uppspelning och nedräkning */
-.equalizer span { box-shadow: 0 0 2vw var(--gold-glow); background: linear-gradient(var(--saffron), var(--lingon)); }
 .stage-clock { text-shadow: 0 0 .25em var(--gold-glow); }
 .clock-hot { color: var(--lingon) !important; text-shadow: 0 0 .3em rgba(212,49,63,.8); animation: hot 1s ease-in-out infinite; }
 @keyframes hot { 50% { transform: scale(1.08); } }
-.chip { background: rgba(11, 2, 4, .5); }
-.screen .chip-on { background: color-mix(in srgb, var(--team) 40%, var(--stage)); color: var(--snow); box-shadow: 0 0 1.2em color-mix(in srgb, var(--team) 70%, transparent); }
-.screen .chip-on::before { content: '✓ '; color: var(--saffron); }
-/* Fem lag ska rymmas på en rad: radbrytna chips gjorde scenerna höga, och då krympte TV:n allt. */
-.screen .answered { gap: .5rem; margin: 1rem 0; }
-.screen .answered .chip { padding: .3em .8em; white-space: nowrap; }
 
 /* Buzz */
 /* Skenet ska fylla hela TV:n, men scenen har en egen ruta. Det målas därför utanför rutan med border-image.
    En större ruta (negativ inset) räknas in i scenens bredd, och då krympte TV:n facit till hälften. */
 
 /* Facit */
-.reveal-hold .drum { width: 9vw; height: 9vw; margin: 2vw auto 0; border-radius: 50%; background: radial-gradient(circle at 40% 35%, var(--snow), #d9d4c7 60%, #8d8778); box-shadow: 0 0 0 .8vw var(--lingon), 0 0 4vw var(--gold-glow); animation: drum .09s linear infinite alternate; }
 @keyframes drum { from { transform: translateY(-.25vw) rotate(-2deg); } to { transform: translateY(.25vw) rotate(2deg); } }
 @keyframes pts-up { 0% { transform: translateY(.8em) scale(.3); opacity: 0; } 60% { transform: translateY(-.25em) scale(1.25); opacity: 1; } 100% { transform: none; opacity: 1; } }
 
@@ -428,7 +409,6 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 @keyframes fall { from { transform: translateY(0) rotate(0); } to { transform: translateY(110vh) rotate(720deg); } }
 @media (prefers-reduced-motion: reduce) { .confetti { display: none; } .pall { transition: none; } }
 .tv-gate { background: rgba(26, 6, 9, .86); }
-.reveal-hold .screen-kicker { font: clamp(2.5rem, 5vw, 5rem) var(--display); color: var(--snow); text-shadow: 0 0 .3em var(--gold-glow); }
 
 /* ---- Fas 6 del 5: mobilerna i studions färger ---- */
 .page.team { min-height: 100vh; background: radial-gradient(circle at 50% 0%, var(--stage-2) 0%, var(--stage) 55%, var(--stage-3) 100%); border-top: 0; }
@@ -592,11 +572,6 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .scene > * { animation: scene-in .45s cubic-bezier(.2, .8, .3, 1) both; }
 @keyframes scene-in { from { opacity: 0; transform: translateY(1.2vw) scale(.98); } to { opacity: 1; transform: none; } }
 
-/* Uppgiften medan låten spelar */
-.task-title { font: clamp(2.4rem, 5.2vw, 5.8rem)/1.08 var(--display); color: var(--snow); margin: 0 0 .2em; text-wrap: balance; text-shadow: 0 0 .35em var(--gold-glow); }
-.task-small { font: clamp(1.5rem, 2.8vw, 3rem)/1.15 var(--display); color: var(--snow); margin: 0 0 .5em; text-wrap: balance; }
-.task-hint { color: var(--saffron); font-size: 1.35em; font-weight: 700; }
-.task .equalizer { height: 9vw; margin: 1.5vw 0; }
 
 /* Rundans presentation */
 .rule-points { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: .5em; }
@@ -688,6 +663,9 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .fin-title { position: absolute; left: 0; right: 0; top: calc(6 * var(--u)); font: calc(5 * var(--u))/1.1 var(--display); text-shadow: 0 .06em 0 #8f1a25; }
 /* Rubriken ligger mitt i ytan ovanför figurerna. */
 .fin-head { position: absolute; left: 4%; right: 4%; top: calc(4.5 * var(--u)); height: calc(17 * var(--u)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(.8 * var(--u)); }
+/* Medan frågan visas ligger rundans namn och klockan överst. */
+.fin-ask { top: calc(9 * var(--u)); height: calc(19.5 * var(--u)); }
+.screen-final .stage-head { z-index: 3; }
 .fin-slam { font: calc(7 * var(--u))/1.1 var(--display); text-wrap: balance; text-shadow: 0 .06em 0 #8f1a25; animation: fin-slam .55s cubic-bezier(.2, .9, .3, 1.2) both; }
 @keyframes fin-slam { from { transform: scale(1.7); opacity: 0; } to { transform: none; opacity: 1; } }
 .fin-dark .fin-slam { font-size: calc(12 * var(--u)); }
@@ -1740,7 +1718,10 @@ input[type=file] { color: var(--snow); background: none; padding: 0; }
 .rum-kicker { margin: 0 0 .25em; font-size: calc(var(--u) * 2.1); font-weight: 800; color: #ffd98a; }
 .rum-title { margin: 0; font-size: calc(var(--u) * 4.4); color: var(--snow); text-wrap: balance; }
 .rum-sign { display: inline-block; max-width: calc(var(--u) * 84); box-sizing: border-box; padding: .25em .8em; border-radius: calc(var(--u) * 1.2); background: #23784f; color: #fff; font-family: var(--display); text-wrap: balance; overflow-wrap: anywhere; animation: rum-pop .4s ease-out both; }
-.rum-roll .drum { width: calc(var(--u) * 7); height: calc(var(--u) * 7); margin: calc(var(--u) * 1.8) auto 0; border-radius: 50%; background: radial-gradient(circle at 40% 35%, var(--snow), #d9d4c7 60%, #8d8778); box-shadow: 0 0 0 calc(var(--u) * .7) var(--lingon), 0 0 calc(var(--u) * 4) var(--gold-glow); animation: drum .09s linear infinite alternate; }
+/* Tomtens säck: virveln mitt i verkstaden. */
+.screen-sack .rum-roll { top: calc(var(--u) * 17); text-align: center; }
+.screen-sack .rum-roll .rum-title { font-size: calc(var(--u) * 6); text-shadow: 0 0 .3em var(--gold-glow); }
+.rum-roll .drum, .fin-ask .drum { width: calc(var(--u) * 7); height: calc(var(--u) * 7); margin: calc(var(--u) * 1.8) auto 0; border-radius: 50%; background: radial-gradient(circle at 40% 35%, var(--snow), #d9d4c7 60%, #8d8778); box-shadow: 0 0 0 calc(var(--u) * .7) var(--lingon), 0 0 calc(var(--u) * 4) var(--gold-glow); animation: drum .09s linear infinite alternate; }
 .rum-pill { display: flex; flex-direction: column; align-items: center; }
 .rum-pill .rb-pill { min-width: calc(var(--u) * 6); box-sizing: border-box; padding: .15em .6em; font-size: calc(var(--u) * 2.2); }
 .rum-pill.rb-wrong .rb-pill, .rum-pill.rb-none .rb-pill { background: #e7dcd6; color: #7d1620; }

@@ -19,7 +19,7 @@ function Pall({ team, height, cls = '', above, mark, children }: {
   team: PublicView['teams'][number]; height: number; cls?: string; above?: ReactNode; mark?: ReactNode; children: ReactNode;
 }) {
   return (
-    <li className={`fin-pall ${cls}`} style={{ ['--team' as string]: colorHex(team.color) }}>
+    <li className={`fin-pall ${cls}`} data-team={team.id} style={{ ['--team' as string]: colorHex(team.color) }}>
       {above}
       <div className="fin-figure">{team.mascot && <MascotFigure id={team.mascot} />}</div>
       <div className="fin-pod" style={{ height: u(height) }}>
@@ -31,6 +31,11 @@ function Pall({ team, height, cls = '', above, mark, children }: {
   );
 }
 
+/** Lagen från vänster till höger i hela finalen: sista platsen först och ledaren längst till höger. */
+const inOrder = (view: PublicView) => [...view.teams].sort((a, b) => a.score - b.score || a.name.localeCompare(b.name, 'sv'));
+
+const Check = ({ label }: { label: string }) => <span className="fin-check" role="img" aria-label={label}>✓</span>;
+
 const Spotlights = () => <div className="gala-spots" aria-hidden><i /><i /></div>;
 
 /**
@@ -38,7 +43,7 @@ const Spotlights = () => <div className="gala-spots" aria-hidden><i /><i /></div
  * play: false när TV:n laddades om, då står allt på plats direkt.
  */
 export function FinalIntro({ view, play, sound }: { view: PublicView; play: boolean; sound(c: Cue): void }) {
-  const teams = [...view.teams].sort((a, b) => a.score - b.score || a.name.localeCompare(b.name, 'sv'));
+  const teams = inOrder(view);
   const step = useFinalIntro(play && !reducedMotion(), teams.length);
   const shown = step.stage === 'dark' ? 0 : step.stage === 'team' ? step.team + 1 : teams.length;
 
@@ -80,7 +85,39 @@ export function FinalIntro({ view, play, sound }: { view: PublicView; play: bool
       <ol className="fin-row">
         {teams.map((t, i) => (
           <Pall key={t.id} team={t} height={9 + i * 1.7} cls={i >= shown ? 'fin-out' : stage === 'stakes' ? 'gala-cheer' : 'gala-lit'}
-            mark={stage === 'category' && wagered.includes(t.id) && <span className="fin-check" role="img" aria-label="Har satsat">✓</span>}>
+            mark={stage === 'category' && wagered.includes(t.id) && <Check label="Har satsat" />}>
+            {fmtPts(t.score, false)} p
+          </Pall>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+/**
+ * Finalens fråga: samma scen som presentationen. Bocken på pallen visar vilka som satsat och sedan, när svarstiden
+ * börjat, vilka som svarat. hold: trumvirveln innan svaren visas.
+ */
+export function FinalQuestion({ view, hold }: { view: PublicView; hold?: boolean }) {
+  const teams = inOrder(view);
+  const over = view.phase === 'playing' && view.answersOpened;
+  const wagering = view.phase === 'playing' && !over;
+  const done = wagering ? view.wageredTeamIds : view.answeredTeamIds;
+  const text = taskText(view);
+  return (
+    <div className="fin" role="status">
+      <Spotlights />
+      <div key={hold ? 'hold' : over ? 'over' : 'question'} className="fin-head fin-ask">
+        {hold ? <><h1 className="fin-slam fin-mid">Nu avgörs finalen…</h1><div className="drum" aria-hidden /></>
+          : over ? <><p className="fin-sub">Tiden är ute!</p><h1 className="fin-slam fin-gold">Svaren är inne</h1><p className="fin-note">Quizmastern rättar, snart kommer facit.</p></>
+          : <>
+            <h1 className="fin-slam" style={{ fontSize: u(fitText(text, 5, 88, 3, 0.7, 2.2)) }}>{text}</h1>
+            <p className="fin-note">{done.length} av {teams.length} lag {wagering ? 'har satsat' : 'är klara'}</p>
+          </>}
+      </div>
+      <ol className="fin-row">
+        {teams.map(t => (
+          <Pall key={t.id} team={t} height={12} mark={!hold && done.includes(t.id) && <Check key={String(wagering)} label={wagering ? 'Har satsat' : 'Har svarat'} />}>
             {fmtPts(t.score, false)} p
           </Pall>
         ))}
