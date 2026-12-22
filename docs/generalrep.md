@@ -17,8 +17,10 @@ Efter generalrepet rättas bara fel.
   *Vad som ska hända:* knappen är markerad direkt, och OK startar TV-vyn.
 - [ ] **Rubrikerna är feta och runda** (Rammetto), inte tunna med klackar.
   *Vad som ska hända:* om de ser tunna ut når TV:n inte Google Fonts. Det fungerar ändå, men ser plattare ut.
-- [ ] **Lagchipsen i lobbyn har färgad bakgrund och glöd.**
-  *Vad som ska hända:* om de bara har färgad ram saknar webbläsaren `color-mix`. Det fungerar, men "har svarat" syns bara som en bock.
+- [ ] **Lagen står på torget** när de har gått med.
+  *Vad som ska hända:* varje maskot står i snön med namnet på en skylt med ram i lagets färg, och QR-koden syns hel.
+- [ ] **Lagen lyser när de har svarat.** Starta en fråga där alla lag svarar.
+  *Vad som ska hända:* lagets namn får färgad bakgrund och glöd. Om det bara har färgad ram saknar webbläsaren `color-mix`. Det fungerar, men "har svarat" syns bara som en bock.
 - [ ] **Hela rubrikraden och julslingan syns ända ut i kanterna.**
   *Vad som ska hända:* om kanterna klipps zoomar TV:n in bilden. Leta efter "Just scan", "Skärmanpassning" eller liknande i bildinställningarna.
 - [ ] **Snö, släde, ställning och konfetti rör sig mjukt.**
@@ -58,7 +60,9 @@ Sitt där gästerna sitter. Skriv ned allt som låter fel, med rundans namn. Eft
 - [ ] **3–4 riktiga mobiler går med**, minst en på 4G och minst en på wifi.
   *Vad som ska hända:* QR-koden öppnar den publika adressen, och lagen syns hos quizmastern och på TV:n.
 - [ ] **Lagen presenteras** ("Presentera lagen").
-  *Vad som ska hända:* TV:n visar varje lag med maskot och stridsrop, och ljudet hörs.
+  *Vad som ska hända:* TV:n visar ett lag i taget med maskot och stridsrop, och ljudet hörs. Varje steg står kvar tills quizmastern trycker "Nästa: lagets namn", "Visa alla lag" eller "Starta runda 1". "Tillbaka" går ett steg bakåt.
+- [ ] **Introlåten provas på den riktiga högtalaren** (Sirius med The Alan Parsons Project, startar med "Presentera lagen").
+  *Vad som ska hända:* den hörs när quizmastern rullar in, sänks medan lagen visas ett i taget och tystnar när runda 1 startar. Är början för lugn: säg till, så börjar låten längre in.
 - [ ] **En runda av varje typ spelas** som finns i quizet.
   *Vad som ska hända:* musiken startar på rätt ställe och pausar vid buzz, klipp och "Fortsätt texten".
 - [ ] **En mobil tappar anslutningen** (flygplansläge i 30 sekunder och sedan tillbaka).
